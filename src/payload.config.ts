@@ -10,6 +10,9 @@ import { Media } from './collections/Media'
 import { Categories } from './collections/Categories'
 import { Articles } from './collections/Articles'
 
+import { Ads } from './collections/Ads'
+import { Offers } from './collections/Offers'
+
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
@@ -20,7 +23,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Categories, Articles],
+  collections: [Users, Media, Categories, Articles, Ads, Offers],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
@@ -34,3 +37,5 @@ export default buildConfig({
   sharp,
   plugins: [],
 })
+
+

@@ -29,6 +29,11 @@ export async function Header() {
               {c.title}
             </Link>
           ))}
+
+                  <span className="text-neutral-300">|</span>
+          <Link href="/section/features" className="kicker hover:underline">Features</Link>
+          <Link href="/section/our-people" className="kicker hover:underline">Our People</Link>
+          <Link href="/section/press-releases" className="kicker hover:underline">Press</Link>
         </nav>
         <div className="ml-auto flex items-center gap-4">
           <Link href="/newsletter" className="kicker">Newsletter</Link>
