@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     media: Media;
     categories: Category;
+    articles: Article;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -80,6 +81,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    articles: ArticlesSelect<false> | ArticlesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -191,6 +193,84 @@ export interface Category {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles".
+ */
+export interface Article {
+  id: number;
+  title: string;
+  /**
+   * Auto-filled from the title if left empty.
+   */
+  slug?: string | null;
+  /**
+   * The standfirst under the headline.
+   */
+  subtitle?: string | null;
+  type: 'news' | 'feature' | 'our-people' | 'data-story' | 'press-release' | 'sponsored';
+  status: 'draft' | 'pending' | 'published';
+  /**
+   * Set a future date to schedule publishing.
+   */
+  publishedAt?: string | null;
+  author: number | User;
+  /**
+   * Main category. Drives the breadcrumb.
+   */
+  category: number | Category;
+  /**
+   * Optional extra tags.
+   */
+  extraCategories?: (number | Category)[] | null;
+  heroImage?: (number | null) | Media;
+  imageCredit?: string | null;
+  /**
+   * Short summary for the homepage grid and social shares.
+   */
+  excerpt?: string | null;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  isEditorsPick?: boolean | null;
+  isPremium?: boolean | null;
+  sponsor?: {
+    name?: string | null;
+    logo?: (number | null) | Media;
+    url?: string | null;
+  };
+  sources?:
+    | {
+        label: string;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Shown publicly at the end of the article.
+   */
+  corrections?:
+    | {
+        date: string;
+        note: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -224,6 +304,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'categories';
         value: number | Category;
+      } | null)
+    | ({
+        relationTo: 'articles';
+        value: number | Article;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -323,6 +407,50 @@ export interface CategoriesSelect<T extends boolean = true> {
   parent?: T;
   showInMenu?: T;
   menuOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles_select".
+ */
+export interface ArticlesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  subtitle?: T;
+  type?: T;
+  status?: T;
+  publishedAt?: T;
+  author?: T;
+  category?: T;
+  extraCategories?: T;
+  heroImage?: T;
+  imageCredit?: T;
+  excerpt?: T;
+  content?: T;
+  isEditorsPick?: T;
+  isPremium?: T;
+  sponsor?:
+    | T
+    | {
+        name?: T;
+        logo?: T;
+        url?: T;
+      };
+  sources?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        id?: T;
+      };
+  corrections?:
+    | T
+    | {
+        date?: T;
+        note?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
