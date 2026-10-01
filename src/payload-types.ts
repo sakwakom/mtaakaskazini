@@ -244,6 +244,7 @@ export interface Article {
   };
   isEditorsPick?: boolean | null;
   isPremium?: boolean | null;
+  views?: number | null;
   sponsor?: {
     name?: string | null;
     logo?: (number | null) | Media;
@@ -430,6 +431,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   content?: T;
   isEditorsPick?: T;
   isPremium?: T;
+  views?: T;
   sponsor?:
     | T
     | {

@@ -157,7 +157,12 @@ export const Articles: CollectionConfig = {
         update: ({ req }) => isEditorOrAdmin(req.user),
       },
     },
-
+    {
+      name: 'views',
+      type: 'number',
+      defaultValue: 0,
+      admin: { position: 'sidebar', readOnly: true },
+    },
     // Sponsored content details
     {
       name: 'sponsor',
