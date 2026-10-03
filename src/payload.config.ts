@@ -12,7 +12,7 @@ import { Articles } from './collections/Articles'
 
 import { Ads } from './collections/Ads'
 import { Offers } from './collections/Offers'
-
+import { Newsletters } from './collections/Newsletters'
 import { resendAdapter } from '@payloadcms/email-resend'
 import { Subscribers } from './collections/Subscribers'
 import { Comments } from './collections/Comments'
@@ -22,19 +22,29 @@ const dirname = path.dirname(filename)
 
 export default buildConfig({
   email: process.env.RESEND_API_KEY
-  ? resendAdapter({
-      defaultFromAddress: process.env.EMAIL_FROM || 'onboarding@resend.dev',
-      defaultFromName: 'MtaaKaskazini',
-      apiKey: process.env.RESEND_API_KEY,
-    })
-  : undefined,
+    ? resendAdapter({
+        defaultFromAddress: process.env.EMAIL_FROM || 'onboarding@resend.dev',
+        defaultFromName: 'MtaaKaskazini',
+        apiKey: process.env.RESEND_API_KEY,
+      })
+    : undefined,
   admin: {
     user: Users.slug,
     importMap: {
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Categories, Articles, Ads, Offers, Subscribers, Comments],
+  collections: [
+    Users,
+    Media,
+    Categories,
+    Articles,
+    Ads,
+    Offers,
+    Subscribers,
+    Comments,
+    Newsletters,
+  ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
@@ -48,5 +58,3 @@ export default buildConfig({
   sharp,
   plugins: [],
 })
-
-

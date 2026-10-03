@@ -75,6 +75,7 @@ export interface Config {
     offers: Offer;
     subscribers: Subscriber;
     comments: Comment;
+    newsletters: Newsletter;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -90,6 +91,7 @@ export interface Config {
     offers: OffersSelect<false> | OffersSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     comments: CommentsSelect<false> | CommentsSelect<true>;
+    newsletters: NewslettersSelect<false> | NewslettersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -343,6 +345,39 @@ export interface Comment {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletters".
+ */
+export interface Newsletter {
+  id: number;
+  subject: string;
+  /**
+   * The grey preview text next to the subject in inboxes.
+   */
+  preheader?: string | null;
+  /**
+   * A short note from the editor above the stories.
+   */
+  intro?: string | null;
+  /**
+   * Pick the stories to embed. Drag to reorder. Only published ones are included.
+   */
+  articles: (number | Article)[];
+  audience: 'all' | 'daily' | 'weekly';
+  /**
+   * Set to Scheduled and pick a time to queue it.
+   */
+  status: 'draft' | 'scheduled' | 'sending' | 'sent' | 'failed';
+  scheduledFor?: string | null;
+  testEmail?: string | null;
+  sendTest?: boolean | null;
+  sentAt?: string | null;
+  sentCount?: number | null;
+  failedCount?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -396,6 +431,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'comments';
         value: number | Comment;
+      } | null)
+    | ({
+        relationTo: 'newsletters';
+        value: number | Newsletter;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -596,6 +635,26 @@ export interface CommentsSelect<T extends boolean = true> {
   user?: T;
   body?: T;
   status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletters_select".
+ */
+export interface NewslettersSelect<T extends boolean = true> {
+  subject?: T;
+  preheader?: T;
+  intro?: T;
+  articles?: T;
+  audience?: T;
+  status?: T;
+  scheduledFor?: T;
+  testEmail?: T;
+  sendTest?: T;
+  sentAt?: T;
+  sentCount?: T;
+  failedCount?: T;
   updatedAt?: T;
   createdAt?: T;
 }
