@@ -3,6 +3,9 @@ import Link from 'next/link'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
+import { getCurrentUser } from '@/lib/auth'
+import { LogoutButton } from './LogoutButton'
+
 export async function Header() {
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
@@ -13,7 +16,7 @@ export async function Header() {
     sort: 'menuOrder',
     limit: 12,
   })
-
+    const user = await getCurrentUser()
   return (
     <header className="border-b border-ink">
       <div className="bg-ink py-2 text-center">
@@ -36,9 +39,17 @@ export async function Header() {
           <Link href="/section/press-releases" className="kicker hover:underline">Press</Link>
         </nav>
         <div className="ml-auto flex items-center gap-4">
-          <Link href="/newsletter" className="kicker">Newsletter</Link>
-          <Link href="/subscribe" className="kicker text-accent">Subscribe</Link>
-        </div>
+            {user ? (
+                <>
+                <span className="kicker">Hi, {user.name?.split(' ')[0]}</span>
+                <LogoutButton />
+                </>
+            ) : (
+        <Link href="/login" className="kicker">Log in</Link>
+            )}
+        <Link href="/#newsletter" className="kicker">Newsletter</Link>
+        <Link href="/subscribe" className="kicker text-accent">Subscribe</Link>
+</div>
       </div>
     </header>
   )

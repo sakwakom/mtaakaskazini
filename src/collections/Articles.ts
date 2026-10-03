@@ -1,10 +1,12 @@
-
-
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Where } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 
 const slugify = (s: string) =>
-  s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+  s
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
 
 export const Articles: CollectionConfig = {
   slug: 'articles',
@@ -17,7 +19,8 @@ export const Articles: CollectionConfig = {
     // Authors also see their own. Editors/admins see everything.
     read: ({ req: { user } }) => {
       if (isEditorOrAdmin(user)) return true
-      const published = {
+
+      const published: Where = {
         and: [
           { status: { equals: 'published' } },
           { publishedAt: { less_than_equal: new Date().toISOString() } },
@@ -66,7 +69,11 @@ export const Articles: CollectionConfig = {
       index: true,
       admin: { position: 'sidebar', description: 'Auto-filled from the title if left empty.' },
     },
-    { name: 'subtitle', type: 'text', admin: { description: 'The standfirst under the headline.' } },
+    {
+      name: 'subtitle',
+      type: 'text',
+      admin: { description: 'The standfirst under the headline.' },
+    },
     {
       name: 'type',
       type: 'select',

@@ -1,0 +1,75 @@
+'use client'
+import { useActionState, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { signUp } from '@/app/(frontend)/actions'
+import { Turnstile } from './Turnstile'
+
+const input = 'mb-3 w-full border border-ink px-3 py-2'
+const btn = 'kicker bg-ink px-4 py-3 text-white hover:bg-accent disabled:opacity-50'
+
+export function SignUpForm() {
+  const [state, action, pending] = useActionState(signUp, {})
+  if (state.ok) return <p className="text-lg">{state.message}</p>
+  return (
+    <form action={action}>
+      <div className="absolute left-[-9999px]" aria-hidden="true">
+        <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+      </div>
+      <input name="name" required placeholder="Your name" className={input} />
+      <input name="email" type="email" required placeholder="Email" className={input} />
+      <input
+        name="password"
+        type="password"
+        required
+        minLength={8}
+        placeholder="Password (8+ characters)"
+        className={input}
+      />
+      <Turnstile resetKey={state} />
+      <p className="kicker mb-3 text-neutral-500">
+        By signing up you will also receive our weekly newsletter. You can unsubscribe at any time.
+      </p>
+      <button disabled={pending} className={btn}>
+        {pending ? 'Creating...' : 'Create account'}
+      </button>
+      {state.message && <p className="kicker mt-3 text-red-700">{state.message}</p>}
+    </form>
+  )
+}
+
+export function LoginForm() {
+  const router = useRouter()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    const f = new FormData(e.currentTarget)
+    const res = await fetch('/api/users/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: f.get('email'), password: f.get('password') }),
+    })
+    const data = await res.json().catch(() => ({}))
+    setBusy(false)
+    if (!res.ok) {
+      setError(data?.errors?.[0]?.message || 'Login failed.')
+      return
+    }
+    router.push('/')
+    router.refresh()
+  }
+
+  return (
+    <form onSubmit={onSubmit}>
+      <input name="email" type="email" required placeholder="Email" className={input} />
+      <input name="password" type="password" required placeholder="Password" className={input} />
+      <button disabled={busy} className={btn}>
+        {busy ? 'Signing in...' : 'Log in'}
+      </button>
+      {error && <p className="kicker mt-3 text-red-700">{error}</p>}
+    </form>
+  )
+}

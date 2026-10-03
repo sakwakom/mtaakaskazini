@@ -1,14 +1,99 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { RichText } from '@payloadcms/richtext-lexical/react'
+import { getPayloadClient, publishedWhere } from '@/lib/articles'
+import { ViewTracker } from '@/components/ViewTracker'
+import { AdSlot } from '@/components/AdSlot'
+import { ShareButtons } from '@/components/ShareButtons'
+import { CommentSection } from '@/components/CommentSection'
+import { NewsletterForm } from '@/components/NewsletterForm'
 
-import { getPayloadClient } from '@/lib/articles'
+export const dynamic = 'force-dynamic'
 
-export async function POST(req: Request) {
-  const { id } = await req.json()
+export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
   const payload = await getPayloadClient()
-  const article = await payload.findByID({ collection: 'articles', id, depth: 0 })
-  await payload.update({
+  const { docs } = await payload.find({
     collection: 'articles',
-    id,
-    data: { views: (article.views ?? 0) + 1 },
+    where: publishedWhere([{ slug: { equals: slug } }]),
+    depth: 2,
+    limit: 1,
   })
-  return Response.json({ ok: true })
+  const article = docs[0]
+  if (!article) notFound()
+
+  const cat = typeof article.category === 'object' ? article.category : null
+  const parent = cat && typeof cat.parent === 'object' ? cat.parent : null
+  const author = typeof article.author === 'object' ? article.author : null
+  const img = typeof article.heroImage === 'object' && article.heroImage ? article.heroImage : null
+
+  return (
+    <article className="mx-auto max-w-3xl py-10">
+      <ViewTracker id={article.id} />
+
+      <nav className="kicker mb-4 text-neutral-500">
+        <Link href="/" className="hover:underline">Home</Link>
+        {parent && (<> › <Link href={`/category/${parent.slug}`} className="hover:underline">{parent.title}</Link></>)}
+        {cat && (<> › <Link href={`/category/${cat.slug}`} className="hover:underline">{cat.title}</Link></>)}
+      </nav>
+
+      {article.type === 'sponsored' && (
+        <p className="kicker mb-2 bg-neutral-100 px-2 py-1">
+          Sponsored{article.sponsor?.name ? ` by ${article.sponsor.name}` : ''}
+        </p>
+      )}
+
+      <h1 className="headline text-5xl md:text-7xl">{article.title}</h1>
+      {article.subtitle && <p className="mt-4 text-xl text-neutral-700">{article.subtitle}</p>}
+
+      <p className="kicker mt-4 border-y border-rule py-3">
+        {author && <>By <Link href={`/author/${author.id}`} className="underline">{author.name}</Link> · </>}
+        {article.publishedAt && new Date(article.publishedAt).toLocaleDateString('en-KE', { dateStyle: 'long' })}
+      </p>
+
+      <ShareButtons url={`${process.env.NEXT_PUBLIC_SITE_URL}/article/${article.slug}`} title={article.title} />
+
+      {img?.url && (
+        <figure className="my-6">
+          <img src={img.url} alt={article.title} className="w-full" />
+          {article.imageCredit && <figcaption className="kicker mt-1 text-neutral-500">{article.imageCredit}</figcaption>}
+        </figure>
+      )}
+
+      <AdSlot slot="article-inline" />
+
+      <div className="prose-article text-lg leading-relaxed">
+        <RichText data={article.content} />
+      </div>
+
+      {article.sources && article.sources.length > 0 && (
+        <section className="mt-10 border-t border-rule pt-4">
+          <h3 className="kicker mb-2">Sources</h3>
+          <ul className="list-disc pl-5 text-sm">
+            {article.sources.map((s) => (
+              <li key={s.id}>{s.url ? <a href={s.url} className="underline">{s.label}</a> : s.label}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {article.corrections && article.corrections.length > 0 && (
+        <section className="mt-6 border-l-4 border-accent bg-neutral-50 p-4">
+          <h3 className="kicker mb-2">Corrections</h3>
+          {article.corrections.map((c) => (
+            <p key={c.id} className="text-sm">
+              <strong>{new Date(c.date).toLocaleDateString('en-KE')}:</strong> {c.note}
+            </p>
+          ))}
+        </section>
+      )}
+
+      <section className="mt-10 bg-neutral-50 p-6">
+        <h3 className="headline mb-2 text-2xl">Enjoyed this? Get the digest.</h3>
+        <NewsletterForm />
+      </section>
+
+      <CommentSection articleId={article.id} />
+    </article>
+  )
 }

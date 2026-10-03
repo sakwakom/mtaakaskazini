@@ -49,7 +49,8 @@ export default async function Home() {
 
   const [lead, ...rest] = latest.docs
   const person = people.docs[0]
-  const personImg = person && typeof person.heroImage === 'object' && person.heroImage ? person.heroImage.url : null
+  const personImg =
+    person && typeof person.heroImage === 'object' && person.heroImage ? person.heroImage.url : null
 
   return (
     <div>
@@ -58,7 +59,9 @@ export default async function Home() {
       <div className="grid gap-8 py-8 lg:grid-cols-[250px_1fr_280px]">
         {/* Left: most read this week */}
         <aside className="order-2 lg:order-1">
-          <h3 className="kicker mb-3 inline-block bg-ink px-2 py-1 text-white">Most read this week</h3>
+          <h3 className="kicker mb-3 inline-block bg-ink px-2 py-1 text-white">
+            Most read this week
+          </h3>
           {mostRead.docs.map((a, i) => (
             <div key={a.id} className="flex gap-3">
               <span className="headline pt-3 text-3xl text-neutral-300">{i + 1}</span>
@@ -98,12 +101,18 @@ export default async function Home() {
         <section className="border-t-4 border-ink py-8">
           <div className="mb-4 flex items-baseline justify-between">
             <h3 className="kicker bg-ink px-2 py-1 text-white">Our People</h3>
-            <Link href="/section/our-people" className="kicker hover:underline">All people stories →</Link>
+            <Link href="/section/our-people" className="kicker hover:underline">
+              All people stories →
+            </Link>
           </div>
           <div className="grid items-center gap-6 md:grid-cols-2">
             {personImg && (
               <Link href={`/article/${person.slug}`}>
-                <img src={personImg} alt={person.title} className="aspect-[16/10] w-full object-cover" />
+                <img
+                  src={personImg}
+                  alt={person.title}
+                  className="aspect-[16/10] w-full object-cover"
+                />
               </Link>
             )}
             <div>
@@ -123,7 +132,9 @@ export default async function Home() {
         <section className="border-t border-rule py-8">
           <div className="mb-4 flex items-baseline justify-between">
             <h3 className="kicker bg-neutral-200 px-2 py-1">Sponsored stories</h3>
-            <Link href="/section/sponsored" className="kicker hover:underline">More →</Link>
+            <Link href="/section/sponsored" className="kicker hover:underline">
+              More →
+            </Link>
           </div>
           <div className="grid gap-x-8 md:grid-cols-3">
             {sponsored.docs.map((a) => (
