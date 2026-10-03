@@ -62,11 +62,97 @@ export const Newsletters: CollectionConfig = {
       type: 'relationship',
       relationTo: 'articles',
       hasMany: true,
-      required: true,
+      label: 'More stories (links)',
+      admin: { description: 'Other stories, shown as links under the big story. Drag to reorder.' },
+    },
+    {
+      name: 'headerImage',
+      type: 'upload',
+      relationTo: 'media',
+      admin: { description: 'Wide banner (about 1120x400). Leave empty to use the text wordmark.' },
+    },
+    {
+      type: 'collapsible',
+      label: 'Header sponsor (optional)',
+      admin: { initCollapsed: true },
+      fields: [
+        { name: 'sponsorName', type: 'text' },
+        { name: 'sponsorLogo', type: 'upload', relationTo: 'media' },
+        { name: 'sponsorUrl', type: 'text' },
+      ],
+    },
+    {
+      name: 'bigStory',
+      type: 'relationship',
+      relationTo: 'articles',
+      admin: { description: 'The lead story.' },
+    },
+    {
+      type: 'collapsible',
+      label: 'Image under the big story (optional, e.g. sponsor)',
+      admin: { initCollapsed: true },
+      fields: [
+        { name: 'midBannerImage', type: 'upload', relationTo: 'media' },
+        { name: 'midBannerUrl', type: 'text' },
+      ],
+    },
+    {
+      name: 'sponsoredStory',
+      type: 'relationship',
+      relationTo: 'articles',
+      label: 'Sponsored story (our partner)',
+      filterOptions: { type: { equals: 'sponsored' } },
+    },
+    {
+      name: 'dataStory',
+      type: 'relationship',
+      relationTo: 'articles',
+      label: 'Data story',
+      filterOptions: { type: { equals: 'data-story' } },
+    },
+    {
+      name: 'dataChartImage',
+      type: 'upload',
+      relationTo: 'media',
       admin: {
-        description:
-          'Pick the stories to embed. Drag to reorder. Only published ones are included.',
+        description: 'Image of the chart for the email. Falls back to the story hero image.',
       },
+    },
+    {
+      type: 'collapsible',
+      label: 'Events and jobs',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: 'events',
+          type: 'array',
+          fields: [
+            { name: 'title', type: 'text', required: true },
+            { name: 'date', type: 'text', admin: { description: 'e.g. "12 Oct, Nairobi"' } },
+            { name: 'url', type: 'text' },
+          ],
+        },
+        {
+          name: 'jobs',
+          type: 'array',
+          label: 'Job openings',
+          fields: [
+            { name: 'title', type: 'text', required: true },
+            { name: 'company', type: 'text' },
+            { name: 'url', type: 'text' },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'bottomBanners',
+      type: 'array',
+      label: 'Banners at the bottom',
+      fields: [
+        { name: 'image', type: 'upload', relationTo: 'media', required: true },
+        { name: 'url', type: 'text', required: true },
+        { name: 'alt', type: 'text' },
+      ],
     },
     {
       name: 'audience',

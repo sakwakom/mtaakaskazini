@@ -359,9 +359,55 @@ export interface Newsletter {
    */
   intro?: string | null;
   /**
-   * Pick the stories to embed. Drag to reorder. Only published ones are included.
+   * Other stories, shown as links under the big story. Drag to reorder.
    */
-  articles: (number | Article)[];
+  articles?: (number | Article)[] | null;
+  /**
+   * Wide banner (about 1120x400). Leave empty to use the text wordmark.
+   */
+  headerImage?: (number | null) | Media;
+  sponsorName?: string | null;
+  sponsorLogo?: (number | null) | Media;
+  sponsorUrl?: string | null;
+  /**
+   * The lead story.
+   */
+  bigStory?: (number | null) | Article;
+  midBannerImage?: (number | null) | Media;
+  midBannerUrl?: string | null;
+  sponsoredStory?: (number | null) | Article;
+  dataStory?: (number | null) | Article;
+  /**
+   * Image of the chart for the email. Falls back to the story hero image.
+   */
+  dataChartImage?: (number | null) | Media;
+  events?:
+    | {
+        title: string;
+        /**
+         * e.g. "12 Oct, Nairobi"
+         */
+        date?: string | null;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  jobs?:
+    | {
+        title: string;
+        company?: string | null;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  bottomBanners?:
+    | {
+        image: number | Media;
+        url: string;
+        alt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   audience: 'all' | 'daily' | 'weekly';
   /**
    * Set to Scheduled and pick a time to queue it.
@@ -647,6 +693,40 @@ export interface NewslettersSelect<T extends boolean = true> {
   preheader?: T;
   intro?: T;
   articles?: T;
+  headerImage?: T;
+  sponsorName?: T;
+  sponsorLogo?: T;
+  sponsorUrl?: T;
+  bigStory?: T;
+  midBannerImage?: T;
+  midBannerUrl?: T;
+  sponsoredStory?: T;
+  dataStory?: T;
+  dataChartImage?: T;
+  events?:
+    | T
+    | {
+        title?: T;
+        date?: T;
+        url?: T;
+        id?: T;
+      };
+  jobs?:
+    | T
+    | {
+        title?: T;
+        company?: T;
+        url?: T;
+        id?: T;
+      };
+  bottomBanners?:
+    | T
+    | {
+        image?: T;
+        url?: T;
+        alt?: T;
+        id?: T;
+      };
   audience?: T;
   status?: T;
   scheduledFor?: T;
