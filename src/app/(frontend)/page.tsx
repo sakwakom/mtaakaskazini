@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArticleCard } from '@/components/ArticleCard'
 import { AdSlot } from '@/components/AdSlot'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
+import { Livescore } from '@/components/Livescore'
 
 export const dynamic = 'force-dynamic'
 
@@ -92,6 +93,9 @@ export default async function Home() {
           {picks.docs.map((a) => (
             <ArticleCard key={a.id} article={a} />
           ))}
+          <div className="mt-8">
+            <Livescore scroll />
+          </div>
           <AdSlot slot="sidebar" />
         </aside>
       </div>

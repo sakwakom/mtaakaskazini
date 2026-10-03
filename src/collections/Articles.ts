@@ -165,6 +165,14 @@ export const Articles: CollectionConfig = {
       },
     },
     {
+      name: 'isLive',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Live blog (shows the live updates feed)',
+      admin: { position: 'sidebar' },
+    },
+
+    {
       name: 'views',
       type: 'number',
       defaultValue: 0,

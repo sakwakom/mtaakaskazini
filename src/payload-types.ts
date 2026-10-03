@@ -76,6 +76,12 @@ export interface Config {
     subscribers: Subscriber;
     comments: Comment;
     newsletters: Newsletter;
+    sports: Sport;
+    competitions: Competition;
+    matches: Match;
+    'fetch-windows': FetchWindow;
+    'live-entries': LiveEntry;
+    'gate-reports': GateReport;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -92,6 +98,12 @@ export interface Config {
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     comments: CommentsSelect<false> | CommentsSelect<true>;
     newsletters: NewslettersSelect<false> | NewslettersSelect<true>;
+    sports: SportsSelect<false> | SportsSelect<true>;
+    competitions: CompetitionsSelect<false> | CompetitionsSelect<true>;
+    matches: MatchesSelect<false> | MatchesSelect<true>;
+    'fetch-windows': FetchWindowsSelect<false> | FetchWindowsSelect<true>;
+    'live-entries': LiveEntriesSelect<false> | LiveEntriesSelect<true>;
+    'gate-reports': GateReportsSelect<false> | GateReportsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -101,8 +113,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'livescore-settings': LivescoreSetting;
+  };
+  globalsSelect: {
+    'livescore-settings': LivescoreSettingsSelect<false> | LivescoreSettingsSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -200,6 +216,10 @@ export interface Category {
   parent?: (number | null) | Category;
   showInMenu?: boolean | null;
   menuOrder?: number | null;
+  /**
+   * Show the livescore sidebar on this category page and its articles (use for Sports).
+   */
+  showLivescore?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -256,6 +276,7 @@ export interface Article {
   };
   isEditorsPick?: boolean | null;
   isPremium?: boolean | null;
+  isLive?: boolean | null;
   views?: number | null;
   sponsor?: {
     name?: string | null;
@@ -424,6 +445,169 @@ export interface Newsletter {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sports".
+ */
+export interface Sport {
+  id: number;
+  name: string;
+  /**
+   * e.g. football, basketball, rugby
+   */
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "competitions".
+ */
+export interface Competition {
+  id: number;
+  /**
+   * e.g. Premier League, Nairobi County Cup
+   */
+  name: string;
+  sport: number | Sport;
+  country?: string | null;
+  source?: ('manual' | 'api') | null;
+  /**
+   * Premier League = 39, Champions League = 2. Confirm IDs in your API-Football dashboard.
+   */
+  apiLeagueId?: number | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matches".
+ */
+export interface Match {
+  id: number;
+  label?: string | null;
+  competition: number | Competition;
+  home: string;
+  away: string;
+  kickoff: string;
+  status: 'scheduled' | 'live' | 'halftime' | 'finished' | 'postponed';
+  homeScore?: number | null;
+  awayScore?: number | null;
+  /**
+   * Shown while live, e.g. 67' or Q3 or Set 2
+   */
+  minute?: string | null;
+  /**
+   * Optional, e.g. "Pens 4-3" or "Sets 6-4, 3-6, 7-5"
+   */
+  note?: string | null;
+  venue?: string | null;
+  /**
+   * Tick if there is no gate charge. Clears the ticket tiers.
+   */
+  freeEntry?: boolean | null;
+  /**
+   * One row per ticket type, e.g. Normal 200, VIP 500, VVIP 1000.
+   */
+  tickets?:
+    | {
+        tier: 'Normal' | 'VIP' | 'VVIP' | 'Other';
+        customName?: string | null;
+        price: number;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Enter when the team reports. Never shown publicly.
+   */
+  gateCollection?: number | null;
+  /**
+   * e.g. "Reported by club treasurer, 25 Oct".
+   */
+  gateNote?: string | null;
+  /**
+   * Tick to stop the API overwriting your manual edits to this match.
+   */
+  lockScore?: boolean | null;
+  /**
+   * Hide from the public livescore.
+   */
+  hidden?: boolean | null;
+  apiFixtureId?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Times are Nairobi time (EAT). The API is only called inside these windows.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fetch-windows".
+ */
+export interface FetchWindow {
+  id: number;
+  /**
+   * e.g. "Champions League night" or "Weekend afternoons"
+   */
+  label: string;
+  repeat: 'once' | 'weekly';
+  date?: string | null;
+  days?: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[] | null;
+  startTime: string;
+  endTime: string;
+  /**
+   * If windows overlap, the shortest interval wins.
+   */
+  intervalMinutes: number;
+  /**
+   * Calls this window uses per day. Compare with your daily cap.
+   */
+  estimatedCalls?: number | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "live-entries".
+ */
+export interface LiveEntry {
+  id: number;
+  /**
+   * Only articles with "Live blog" ticked appear here.
+   */
+  article: number | Article;
+  kind?: ('update' | 'key' | 'breaking' | 'result') | null;
+  body: string;
+  image?: (number | null) | Media;
+  youtubeUrl?: string | null;
+  /**
+   * Pinned updates stay at the top.
+   */
+  pinned?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Reported voluntarily by clubs. Shown publicly on the Gate tracker page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gate-reports".
+ */
+export interface GateReport {
+  id: number;
+  /**
+   * Spell it the same way every time, e.g. "Gor Mahia".
+   */
+  club: string;
+  level: 'kpl' | 'nsl' | 'div1' | 'div2' | 'regional';
+  season: string;
+  date: string;
+  opponent: string;
+  amount: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -481,6 +665,30 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'newsletters';
         value: number | Newsletter;
+      } | null)
+    | ({
+        relationTo: 'sports';
+        value: number | Sport;
+      } | null)
+    | ({
+        relationTo: 'competitions';
+        value: number | Competition;
+      } | null)
+    | ({
+        relationTo: 'matches';
+        value: number | Match;
+      } | null)
+    | ({
+        relationTo: 'fetch-windows';
+        value: number | FetchWindow;
+      } | null)
+    | ({
+        relationTo: 'live-entries';
+        value: number | LiveEntry;
+      } | null)
+    | ({
+        relationTo: 'gate-reports';
+        value: number | GateReport;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -582,6 +790,7 @@ export interface CategoriesSelect<T extends boolean = true> {
   parent?: T;
   showInMenu?: T;
   menuOrder?: T;
+  showLivescore?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -605,6 +814,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   content?: T;
   isEditorsPick?: T;
   isPremium?: T;
+  isLive?: T;
   views?: T;
   sponsor?:
     | T
@@ -740,6 +950,108 @@ export interface NewslettersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sports_select".
+ */
+export interface SportsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "competitions_select".
+ */
+export interface CompetitionsSelect<T extends boolean = true> {
+  name?: T;
+  sport?: T;
+  country?: T;
+  source?: T;
+  apiLeagueId?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matches_select".
+ */
+export interface MatchesSelect<T extends boolean = true> {
+  label?: T;
+  competition?: T;
+  home?: T;
+  away?: T;
+  kickoff?: T;
+  status?: T;
+  homeScore?: T;
+  awayScore?: T;
+  minute?: T;
+  note?: T;
+  venue?: T;
+  freeEntry?: T;
+  tickets?:
+    | T
+    | {
+        tier?: T;
+        customName?: T;
+        price?: T;
+        id?: T;
+      };
+  gateCollection?: T;
+  gateNote?: T;
+  lockScore?: T;
+  hidden?: T;
+  apiFixtureId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fetch-windows_select".
+ */
+export interface FetchWindowsSelect<T extends boolean = true> {
+  label?: T;
+  repeat?: T;
+  date?: T;
+  days?: T;
+  startTime?: T;
+  endTime?: T;
+  intervalMinutes?: T;
+  estimatedCalls?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "live-entries_select".
+ */
+export interface LiveEntriesSelect<T extends boolean = true> {
+  article?: T;
+  kind?: T;
+  body?: T;
+  image?: T;
+  youtubeUrl?: T;
+  pinned?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gate-reports_select".
+ */
+export interface GateReportsSelect<T extends boolean = true> {
+  club?: T;
+  level?: T;
+  season?: T;
+  date?: T;
+  opponent?: T;
+  amount?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -777,6 +1089,42 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "livescore-settings".
+ */
+export interface LivescoreSetting {
+  id: number;
+  enabled?: boolean | null;
+  /**
+   * Hard cap per day. Keep it below your plan limit (100 on free) to leave a safety margin.
+   */
+  dailyLimit?: number | null;
+  usageDate?: string | null;
+  /**
+   * API calls used today
+   */
+  usageCount?: number | null;
+  lastFetchAt?: string | null;
+  lastResult?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "livescore-settings_select".
+ */
+export interface LivescoreSettingsSelect<T extends boolean = true> {
+  enabled?: T;
+  dailyLimit?: T;
+  usageDate?: T;
+  usageCount?: T;
+  lastFetchAt?: T;
+  lastResult?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -17,6 +17,15 @@ import { resendAdapter } from '@payloadcms/email-resend'
 import { Subscribers } from './collections/Subscribers'
 import { Comments } from './collections/Comments'
 
+import { Sports } from './collections/Sports'
+import { Competitions } from './collections/Competitions'
+import { Matches } from './collections/Matches'
+import { FetchWindows } from './collections/FetchWindows'
+import { LiveEntries } from './collections/LiveEntries'
+import { LivescoreSettings } from './globals/LivescoreSettings'
+
+import { GateReports } from './collections/GateReports'
+
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
@@ -34,6 +43,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
+
   collections: [
     Users,
     Media,
@@ -44,7 +54,15 @@ export default buildConfig({
     Subscribers,
     Comments,
     Newsletters,
+    Sports,
+    Competitions,
+    Matches,
+    FetchWindows,
+    LiveEntries,
+    GateReports,
   ],
+  globals: [LivescoreSettings],
+
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
