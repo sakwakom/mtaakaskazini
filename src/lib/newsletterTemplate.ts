@@ -1,4 +1,5 @@
-import type { Article, Newsletter } from '@/payload-types'
+import type { Article, Newsletter, Visual } from '@/payload-types'
+import { chartImageUrl } from './chartImage'
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
 const INK = '#111111'
@@ -140,7 +141,14 @@ ${button(url(sponsored), 'Read more')}`,
 
   // ── Data story ──
   if (data) {
-    const chart = img(n.dataChartImage) ?? img(data.heroImage)
+    const firstVisual = (data.visuals ?? []).find(
+      (v): v is Visual => typeof v === 'object' && v !== null,
+    )
+    const chart =
+      img(n.dataChartImage) ??
+      (firstVisual ? chartImageUrl(firstVisual) : null) ??
+      img(data.heroImage)
+
     parts.push(
       block(`${tab('Data story')}
 ${chart ? `<a href="${url(data)}"><img src="${chart}" alt="Chart: ${esc(data.title)}" width="552" style="width:100%;height:auto;display:block;margin:14px 0 0;border:1px solid ${RULE}" border="0"></a>` : ''}

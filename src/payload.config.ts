@@ -25,6 +25,7 @@ import { LiveEntries } from './collections/LiveEntries'
 import { LivescoreSettings } from './globals/LivescoreSettings'
 
 import { GateReports } from './collections/GateReports'
+import { Visuals } from './collections/Visuals'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -60,6 +61,7 @@ export default buildConfig({
     FetchWindows,
     LiveEntries,
     GateReports,
+    Visuals,
   ],
   globals: [LivescoreSettings],
 

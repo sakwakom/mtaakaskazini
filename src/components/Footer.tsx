@@ -1,3 +1,8 @@
+/**
+ * Footer.tsx
+ * The site footer: newsletter sign-up, section links, and links to Data stories,
+ * Livescores and the Gate tracker.
+ */
 import Link from 'next/link'
 import { NewsletterForm } from './NewsletterForm'
 
@@ -15,10 +20,12 @@ export function Footer() {
         <nav className="kicker flex flex-wrap content-start gap-4 md:justify-end">
           <Link href="/section/features">Features</Link>
           <Link href="/section/our-people">Our People</Link>
+          <Link href="/data">Data stories</Link>
           <Link href="/section/press-releases">Press</Link>
           <Link href="/section/sponsored">Sponsored</Link>
           <Link href="/livescores">Livescores</Link>
           <Link href="/gate-tracker">Gate tracker</Link>
+          <Link href="/newsletter">Newsletter archive</Link>
         </nav>
       </div>
       <p className="kicker pb-6 text-center text-neutral-500">

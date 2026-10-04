@@ -1,7 +1,14 @@
+/**
+ * article/[slug]/page.tsx
+ * The public article page: breadcrumbs, byline, share buttons, hero image, ad slot,
+ * live blog feed, attached data visuals, body, sources, corrections, newsletter box,
+ * comments, and the livescore sidebar for sports categories.
+ */
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
+import { populatedVisuals } from '@/lib/visualData'
 import { ViewTracker } from '@/components/ViewTracker'
 import { AdSlot } from '@/components/AdSlot'
 import { ShareButtons } from '@/components/ShareButtons'
@@ -9,6 +16,7 @@ import { CommentSection } from '@/components/CommentSection'
 import { NewsletterForm } from '@/components/NewsletterForm'
 import { LiveFeed } from '@/components/LiveFeed'
 import { Livescore } from '@/components/Livescore'
+import { VisualBlock } from '@/components/VisualBlock'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,6 +37,18 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const author = typeof article.author === 'object' ? article.author : null
   const img = typeof article.heroImage === 'object' && article.heroImage ? article.heroImage : null
   const withScores = !!(cat?.showLivescore || parent?.showLivescore)
+
+  // data stories show their visuals above the text; other articles show them after it
+  const visuals = populatedVisuals(article)
+  const visualsFirst = article.type === 'data-story'
+  const visualsEl =
+    visuals.length > 0 ? (
+      <section aria-label="Data and visuals">
+        {visuals.map((v) => (
+          <VisualBlock key={v.id} visual={v} />
+        ))}
+      </section>
+    ) : null
 
   return (
     <div
@@ -68,7 +88,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             Sponsored{article.sponsor?.name ? ` by ${article.sponsor.name}` : ''}
           </p>
         )}
-
+        {article.type === 'data-story' && (
+          <p className="kicker mb-2 inline-block bg-accent px-2 py-1 text-white">Data story</p>
+        )}
         {article.isLive && (
           <p className="kicker mb-2 inline-block bg-red-600 px-2 py-1 text-white">● Live</p>
         )}
@@ -110,9 +132,13 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
         {article.isLive && <LiveFeed articleId={article.id} />}
 
+        {visualsFirst && visualsEl}
+
         <div className="prose-article text-lg leading-relaxed">
           <RichText data={article.content} />
         </div>
+
+        {!visualsFirst && visualsEl}
 
         {article.sources && article.sources.length > 0 && (
           <section className="mt-10 border-t border-rule pt-4">

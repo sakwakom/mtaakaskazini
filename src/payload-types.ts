@@ -82,6 +82,7 @@ export interface Config {
     'fetch-windows': FetchWindow;
     'live-entries': LiveEntry;
     'gate-reports': GateReport;
+    visuals: Visual;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -104,6 +105,7 @@ export interface Config {
     'fetch-windows': FetchWindowsSelect<false> | FetchWindowsSelect<true>;
     'live-entries': LiveEntriesSelect<false> | LiveEntriesSelect<true>;
     'gate-reports': GateReportsSelect<false> | GateReportsSelect<true>;
+    visuals: VisualsSelect<false> | VisualsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -256,7 +258,7 @@ export interface Article {
   heroImage?: (number | null) | Media;
   imageCredit?: string | null;
   /**
-   * Short summary for the homepage grid and social shares.
+   * Short summary for the homepage grid, data story block and social shares.
    */
   excerpt?: string | null;
   content: {
@@ -274,7 +276,12 @@ export interface Article {
     };
     [k: string]: unknown;
   };
+  /**
+   * Shown with the article. On data stories they appear above the text. The first one is used on the homepage and in the newsletter.
+   */
+  visuals?: (number | Visual)[] | null;
   isEditorsPick?: boolean | null;
+  isDataStoryOfWeek?: boolean | null;
   isPremium?: boolean | null;
   isLive?: boolean | null;
   views?: number | null;
@@ -300,6 +307,73 @@ export interface Article {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Charts, maps, timelines and embeds. Attach them to articles from the article editor.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "visuals".
+ */
+export interface Visual {
+  id: number;
+  title: string;
+  kind: 'chart' | 'map' | 'timeline' | 'embed';
+  chartType?: ('line' | 'bar' | 'pie' | 'doughnut' | 'scatter') | null;
+  /**
+   * First row = headings. Line/bar/pie: first column is the label, other columns are series (e.g. "Month,Goals,Assists"). Pie uses the first series only. Scatter: "x,y,label". Paste straight from Excel or Sheets saved as CSV.
+   */
+  chartData?: string | null;
+  xLabel?: string | null;
+  yLabel?: string | null;
+  /**
+   * e.g. "Fans" or "Matches". Circle size follows the value.
+   */
+  valueLabel?: string | null;
+  /**
+   * Right-click a spot in Google Maps to copy its latitude and longitude.
+   */
+  points?:
+    | {
+        label: string;
+        lat: number;
+        lng: number;
+        value?: number | null;
+        description?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Shown in the order entered. Drag to reorder.
+   */
+  timeline?:
+    | {
+        /**
+         * Free text, e.g. "12 Oct 2026" or "1963"
+         */
+        date: string;
+        title: string;
+        body?: string | null;
+        image?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Paste only the address inside src="..." of the embed code. Allowed sites: datawrapper.dwcdn.net, www.datawrapper.de, flo.uri.sh, public.flourish.studio, public.tableau.com, e.infogram.com, lookerstudio.google.com, docs.google.com, www.google.com, www.openstreetmap.org, www.youtube-nocookie.com, www.youtube.com, player.vimeo.com, open.spotify.com, w.soundcloud.com
+   */
+  embedUrl?: string | null;
+  embedHeight?: number | null;
+  /**
+   * One or two sentences describing what the visual shows.
+   */
+  altText?: string | null;
+  caption?: string | null;
+  /**
+   * e.g. "Club reports, FKF". Shown under the visual.
+   */
+  source?: string | null;
+  sourceUrl?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -689,6 +763,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'gate-reports';
         value: number | GateReport;
+      } | null)
+    | ({
+        relationTo: 'visuals';
+        value: number | Visual;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -812,7 +890,9 @@ export interface ArticlesSelect<T extends boolean = true> {
   imageCredit?: T;
   excerpt?: T;
   content?: T;
+  visuals?: T;
   isEditorsPick?: T;
+  isDataStoryOfWeek?: T;
   isPremium?: T;
   isLive?: T;
   views?: T;
@@ -1047,6 +1127,46 @@ export interface GateReportsSelect<T extends boolean = true> {
   date?: T;
   opponent?: T;
   amount?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "visuals_select".
+ */
+export interface VisualsSelect<T extends boolean = true> {
+  title?: T;
+  kind?: T;
+  chartType?: T;
+  chartData?: T;
+  xLabel?: T;
+  yLabel?: T;
+  valueLabel?: T;
+  points?:
+    | T
+    | {
+        label?: T;
+        lat?: T;
+        lng?: T;
+        value?: T;
+        description?: T;
+        id?: T;
+      };
+  timeline?:
+    | T
+    | {
+        date?: T;
+        title?: T;
+        body?: T;
+        image?: T;
+        id?: T;
+      };
+  embedUrl?: T;
+  embedHeight?: T;
+  altText?: T;
+  caption?: T;
+  source?: T;
+  sourceUrl?: T;
   updatedAt?: T;
   createdAt?: T;
 }

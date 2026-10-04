@@ -1,3 +1,10 @@
+/**
+ * Articles.ts
+ * The main content collection: news, features, Our People, data stories, press releases
+ * and sponsored stories. Handles the editorial workflow (draft, pending, published,
+ * scheduled), editor-only flags (Editor's pick, Premium, Data story of the week),
+ * live blogs, sources, corrections and attached data visuals.
+ */
 import type { CollectionConfig, Where } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 
@@ -19,7 +26,6 @@ export const Articles: CollectionConfig = {
     // Authors also see their own. Editors/admins see everything.
     read: ({ req: { user } }) => {
       if (isEditorOrAdmin(user)) return true
-
       const published: Where = {
         and: [
           { status: { equals: 'published' } },
@@ -137,9 +143,24 @@ export const Articles: CollectionConfig = {
       name: 'excerpt',
       type: 'textarea',
       maxLength: 300,
-      admin: { description: 'Short summary for the homepage grid and social shares.' },
+      admin: {
+        description: 'Short summary for the homepage grid, data story block and social shares.',
+      },
     },
     { name: 'content', type: 'richText', required: true },
+
+    // Data visuals: charts, maps, timelines and embeds built under Data > Visuals
+    {
+      name: 'visuals',
+      type: 'relationship',
+      relationTo: 'visuals',
+      hasMany: true,
+      label: 'Data visuals (charts, maps, timelines, embeds)',
+      admin: {
+        description:
+          'Shown with the article. On data stories they appear above the text. The first one is used on the homepage and in the newsletter.',
+      },
+    },
 
     // Editor-only flags
     {
@@ -148,6 +169,17 @@ export const Articles: CollectionConfig = {
       defaultValue: false,
       label: "Editor's pick (shows in Top Picks)",
       admin: { position: 'sidebar' },
+      access: {
+        create: ({ req }) => isEditorOrAdmin(req.user),
+        update: ({ req }) => isEditorOrAdmin(req.user),
+      },
+    },
+    {
+      name: 'isDataStoryOfWeek',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Data story of the week (homepage)',
+      admin: { position: 'sidebar', condition: (data) => data?.type === 'data-story' },
       access: {
         create: ({ req }) => isEditorOrAdmin(req.user),
         update: ({ req }) => isEditorOrAdmin(req.user),
@@ -171,13 +203,13 @@ export const Articles: CollectionConfig = {
       label: 'Live blog (shows the live updates feed)',
       admin: { position: 'sidebar' },
     },
-
     {
       name: 'views',
       type: 'number',
       defaultValue: 0,
       admin: { position: 'sidebar', readOnly: true },
     },
+
     // Sponsored content details
     {
       name: 'sponsor',

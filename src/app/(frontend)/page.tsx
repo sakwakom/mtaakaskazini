@@ -1,21 +1,41 @@
+/**
+ * page.tsx (homepage)
+ * The Wired-style homepage: ad banner; three columns (most read, latest news, top picks
+ * plus scrolling livescore); quick strip; feature of the week; DATA STORY OF THE WEEK;
+ * Our People; category columns; sponsored stories.
+ */
 import Link from 'next/link'
 import { ArticleCard } from '@/components/ArticleCard'
 import { AdSlot } from '@/components/AdSlot'
-import { getPayloadClient, publishedWhere } from '@/lib/articles'
 import { Livescore } from '@/components/Livescore'
+import { DataStoryBlock } from '@/components/DataStoryBlock'
+import {
+  Label,
+  ThumbRow,
+  TextRow,
+  MidCard,
+  QuickStrip,
+  FeatureBand,
+  CategoryColumn,
+} from '@/components/HomeBlocks'
+import { getPayloadClient, publishedWhere } from '@/lib/articles'
 
 export const dynamic = 'force-dynamic'
+
+const NEWS_ONLY = {
+  type: { not_in: ['sponsored', 'press-release', 'our-people', 'feature', 'data-story'] },
+}
 
 export default async function Home() {
   const payload = await getPayloadClient()
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
 
-  const [latest, picks, mostRead, people, sponsored] = await Promise.all([
+  const [latest, picks, mostRead, feature, dataStory, people, sponsored, cats] = await Promise.all([
     payload.find({
       collection: 'articles',
-      where: publishedWhere([{ type: { not_in: ['sponsored', 'press-release', 'our-people'] } }]),
+      where: publishedWhere([NEWS_ONLY]),
       sort: '-publishedAt',
-      limit: 7,
+      limit: 9,
       depth: 1,
     }),
     payload.find({
@@ -34,6 +54,20 @@ export default async function Home() {
     }),
     payload.find({
       collection: 'articles',
+      where: publishedWhere([{ type: { equals: 'feature' } }]),
+      sort: '-publishedAt',
+      limit: 1,
+      depth: 1,
+    }),
+    payload.find({
+      collection: 'articles',
+      where: publishedWhere([{ type: { equals: 'data-story' } }]),
+      sort: ['-isDataStoryOfWeek', '-publishedAt'],
+      limit: 1,
+      depth: 2,
+    }),
+    payload.find({
+      collection: 'articles',
       where: publishedWhere([{ type: { equals: 'our-people' } }]),
       sort: '-publishedAt',
       limit: 1,
@@ -46,52 +80,72 @@ export default async function Home() {
       limit: 3,
       depth: 1,
     }),
+    payload.find({
+      collection: 'categories',
+      where: { and: [{ showInMenu: { equals: true } }, { parent: { exists: false } }] },
+      sort: 'menuOrder',
+      limit: 3,
+    }),
   ])
 
-  const [lead, ...rest] = latest.docs
-  const person = people.docs[0]
-  const personImg =
-    person && typeof person.heroImage === 'object' && person.heroImage ? person.heroImage.url : null
+  // one query per category column (includes sub-categories like Football under Sports)
+  const columns = await Promise.all(
+    cats.docs.map(async (c) => {
+      const kids = await payload.find({
+        collection: 'categories',
+        where: { parent: { equals: c.id } },
+        limit: 50,
+      })
+      const ids = [c.id, ...kids.docs.map((k) => k.id)]
+      const res = await payload.find({
+        collection: 'articles',
+        where: publishedWhere([{ category: { in: ids } }]),
+        sort: '-publishedAt',
+        limit: 4,
+        depth: 1,
+      })
+      return { cat: c, articles: res.docs }
+    }),
+  )
+
+  const [lead, ...others] = latest.docs
+  const twoUp = others.slice(0, 2)
+  const strip = others.slice(2, 6)
 
   return (
     <div>
       <AdSlot slot="home-top" />
 
-      <div className="grid gap-8 py-8 lg:grid-cols-[250px_1fr_280px]">
-        {/* Left: most read this week */}
+      {/* Band 1: three columns */}
+      <div className="grid gap-8 py-8 lg:grid-cols-[260px_1fr_280px]">
         <aside className="order-2 lg:order-1">
-          <h3 className="kicker mb-3 inline-block bg-ink px-2 py-1 text-white">
-            Most read this week
-          </h3>
-          {mostRead.docs.map((a, i) => (
-            <div key={a.id} className="flex gap-3">
-              <span className="headline pt-3 text-3xl text-neutral-300">{i + 1}</span>
-              <div className="flex-1">
-                <ArticleCard article={a} variant="compact" />
-              </div>
-            </div>
+          <Label>Most read this week</Label>
+          {mostRead.docs.map((a) => (
+            <ThumbRow key={a.id} a={a} />
           ))}
         </aside>
 
-        {/* Centre: latest news */}
         <section className="order-1 lg:order-2 lg:border-x lg:border-rule lg:px-8">
           {lead ? (
             <>
               <ArticleCard article={lead} variant="lead" />
-              {rest.map((a) => (
-                <ArticleCard key={a.id} article={a} />
-              ))}
+              {twoUp.length > 0 && (
+                <div className="grid gap-6 border-t border-rule pt-5 sm:grid-cols-2">
+                  {twoUp.map((a) => (
+                    <MidCard key={a.id} a={a} />
+                  ))}
+                </div>
+              )}
             </>
           ) : (
             <p className="kicker">No published articles yet.</p>
           )}
         </section>
 
-        {/* Right: editor's picks + ad */}
         <aside className="order-3">
-          <h3 className="kicker mb-3 inline-block bg-ink px-2 py-1 text-white">Top picks</h3>
+          <Label>Top picks</Label>
           {picks.docs.map((a) => (
-            <ArticleCard key={a.id} article={a} />
+            <TextRow key={a.id} a={a} />
           ))}
           <div className="mt-8">
             <Livescore scroll />
@@ -100,36 +154,28 @@ export default async function Home() {
         </aside>
       </div>
 
-      {/* Our People */}
-      {person && (
-        <section className="border-t-4 border-ink py-8">
-          <div className="mb-4 flex items-baseline justify-between">
-            <h3 className="kicker bg-ink px-2 py-1 text-white">Our People</h3>
-            <Link href="/section/our-people" className="kicker hover:underline">
-              All people stories →
-            </Link>
-          </div>
-          <div className="grid items-center gap-6 md:grid-cols-2">
-            {personImg && (
-              <Link href={`/article/${person.slug}`}>
-                <img
-                  src={personImg}
-                  alt={person.title}
-                  className="aspect-[16/10] w-full object-cover"
-                />
-              </Link>
-            )}
-            <div>
-              <Link href={`/article/${person.slug}`}>
-                <h2 className="headline text-4xl hover:underline md:text-5xl">{person.title}</h2>
-              </Link>
-              {person.excerpt && <p className="mt-3 text-lg text-neutral-700">{person.excerpt}</p>}
-            </div>
-          </div>
-        </section>
-      )}
+      {/* Band 2: quick strip */}
+      <QuickStrip label="Latest" articles={strip} />
+
+      {/* Band 3: full-width feature */}
+      <FeatureBand a={feature.docs[0]} label="Feature of the week" />
+
+      {/* Band 4: data story of the week, with an interactive visual */}
+      <DataStoryBlock a={dataStory.docs[0]} />
+
+      {/* Band 5: Our People */}
+      <FeatureBand a={people.docs[0]} label="Our People" />
 
       <AdSlot slot="home-middle" />
+
+      {/* Band 6: category columns */}
+      <section className="border-t-4 border-ink py-8">
+        <div className="grid gap-8 md:grid-cols-3">
+          {columns.map(({ cat, articles }) => (
+            <CategoryColumn key={cat.id} slug={cat.slug} title={cat.title} articles={articles} />
+          ))}
+        </div>
+      </section>
 
       {/* Sponsored */}
       {sponsored.docs.length > 0 && (
