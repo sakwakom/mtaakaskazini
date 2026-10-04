@@ -83,6 +83,7 @@ export interface Config {
     'live-entries': LiveEntry;
     'gate-reports': GateReport;
     visuals: Visual;
+    'page-views': PageView;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -106,6 +107,7 @@ export interface Config {
     'live-entries': LiveEntriesSelect<false> | LiveEntriesSelect<true>;
     'gate-reports': GateReportsSelect<false> | GateReportsSelect<true>;
     visuals: VisualsSelect<false> | VisualsSelect<true>;
+    'page-views': PageViewsSelect<false> | PageViewsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -117,9 +119,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'livescore-settings': LivescoreSetting;
+    'analytics-settings': AnalyticsSetting;
   };
   globalsSelect: {
     'livescore-settings': LivescoreSettingsSelect<false> | LivescoreSettingsSelect<true>;
+    'analytics-settings': AnalyticsSettingsSelect<false> | AnalyticsSettingsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -684,6 +688,31 @@ export interface GateReport {
   createdAt: string;
 }
 /**
+ * Written automatically. Use the dashboard at /stats to read it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-views".
+ */
+export interface PageView {
+  id: number;
+  pvid: string;
+  session: string;
+  path: string;
+  title?: string | null;
+  articleId?: number | null;
+  category?: string | null;
+  type?: string | null;
+  /**
+   * utm_source or referring site. Empty means direct.
+   */
+  source?: string | null;
+  device?: ('mobile' | 'tablet' | 'desktop') | null;
+  maxScroll?: number | null;
+  seconds?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -770,6 +799,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'visuals';
         value: number | Visual;
+      } | null)
+    | ({
+        relationTo: 'page-views';
+        value: number | PageView;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1175,6 +1208,25 @@ export interface VisualsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-views_select".
+ */
+export interface PageViewsSelect<T extends boolean = true> {
+  pvid?: T;
+  session?: T;
+  path?: T;
+  title?: T;
+  articleId?: T;
+  category?: T;
+  type?: T;
+  source?: T;
+  device?: T;
+  maxScroll?: T;
+  seconds?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1235,6 +1287,43 @@ export interface LivescoreSetting {
   createdAt?: string | null;
 }
 /**
+ * The dashboard is on the website at /stats (log in on the site as an editor or admin).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics-settings".
+ */
+export interface AnalyticsSetting {
+  id: number;
+  firstPartyEnabled?: boolean | null;
+  excludeStaff?: boolean | null;
+  /**
+   * Older records are deleted by the cleanup job (/cron/analytics-cleanup).
+   */
+  retentionDays?: number | null;
+  /**
+   * Recommended. Switching this off loads every tool below for every visitor without asking, including Meta Pixel, which shares visitor data with Meta.
+   */
+  requireConsent?: boolean | null;
+  /**
+   * Looks like G-XXXXXXXXXX. Found in Google Analytics: Admin, Data streams.
+   */
+  ga4Id?: string | null;
+  /**
+   * e.g. mtaakaskazini.com (the domain you added in Plausible).
+   */
+  plausibleDomain?: string | null;
+  /**
+   * Heatmaps and session recordings. Found in your Clarity project settings.
+   */
+  clarityId?: string | null;
+  /**
+   * Numbers only (15 to 16 digits). Found in Meta Events Manager, under Data sources. Used for Facebook and Instagram ad measurement and audiences.
+   */
+  metaPixelId?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "livescore-settings_select".
  */
@@ -1245,6 +1334,23 @@ export interface LivescoreSettingsSelect<T extends boolean = true> {
   usageCount?: T;
   lastFetchAt?: T;
   lastResult?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics-settings_select".
+ */
+export interface AnalyticsSettingsSelect<T extends boolean = true> {
+  firstPartyEnabled?: T;
+  excludeStaff?: T;
+  retentionDays?: T;
+  requireConsent?: T;
+  ga4Id?: T;
+  plausibleDomain?: T;
+  clarityId?: T;
+  metaPixelId?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -27,6 +27,9 @@ import { LivescoreSettings } from './globals/LivescoreSettings'
 import { GateReports } from './collections/GateReports'
 import { Visuals } from './collections/Visuals'
 
+import { PageViews } from './collections/PageViews'
+import { AnalyticsSettings } from './globals/AnalyticsSettings'
+
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
@@ -62,8 +65,9 @@ export default buildConfig({
     LiveEntries,
     GateReports,
     Visuals,
+    PageViews,
   ],
-  globals: [LivescoreSettings],
+  globals: [LivescoreSettings, AnalyticsSettings],
 
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

@@ -1,10 +1,12 @@
 /**
  * Footer.tsx
- * The site footer: newsletter sign-up, section links, and links to Data stories,
- * Livescores and the Gate tracker.
+ * The site footer: newsletter sign-up, section links, Data stories, Livescores, Gate
+ * tracker, the newsletter archive, and a "Cookie settings" button so readers can change
+ * their analytics and advertising choice.
  */
 import Link from 'next/link'
 import { NewsletterForm } from './NewsletterForm'
+import { CookieSettingsButton } from './ThirdPartyAnalytics'
 
 export function Footer() {
   return (
@@ -28,8 +30,9 @@ export function Footer() {
           <Link href="/newsletter">Newsletter archive</Link>
         </nav>
       </div>
-      <p className="kicker pb-6 text-center text-neutral-500">
-        © {new Date().getFullYear()} MtaaKaskazini
+      <p className="kicker flex flex-wrap items-center justify-center gap-4 pb-6 text-neutral-500">
+        <span>© {new Date().getFullYear()} MtaaKaskazini</span>
+        <CookieSettingsButton />
       </p>
     </footer>
   )

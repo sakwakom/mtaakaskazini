@@ -1,4 +1,3 @@
-
 import { notFound } from 'next/navigation'
 import { ArticleCard } from '@/components/ArticleCard'
 import { AdSlot } from '@/components/AdSlot'
@@ -17,7 +16,7 @@ const SECTIONS: Record<string, { type: string; title: string; note?: string }> =
   sponsored: {
     type: 'sponsored',
     title: 'Sponsored',
-    note: 'Paid content from our partners. It is not written by the MtaaKaskazini newsroom.',
+    note: 'Paid content from our partners.',
   },
 }
 
