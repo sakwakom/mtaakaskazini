@@ -1,14 +1,15 @@
 /**
  * article/[slug]/page.tsx
  * The public article page: breadcrumbs, byline, share buttons, hero image, ad slot,
- * live blog feed, attached data visuals, body, sources, corrections, newsletter box,
- * comments, and the livescore sidebar for sports categories.
+ * live blog feed, attached data visuals, the body (with embed blocks), sources,
+ * corrections, newsletter box, comments, and the livescore sidebar for sports categories.
  */
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { RichText } from '@payloadcms/richtext-lexical/react'
+import type { Visual } from '@/payload-types'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
 import { populatedVisuals } from '@/lib/visualData'
+import { collectBlockVisualIds } from '@/lib/richtext'
 import { ViewTracker } from '@/components/ViewTracker'
 import { AdSlot } from '@/components/AdSlot'
 import { ShareButtons } from '@/components/ShareButtons'
@@ -17,6 +18,7 @@ import { NewsletterForm } from '@/components/NewsletterForm'
 import { LiveFeed } from '@/components/LiveFeed'
 import { Livescore } from '@/components/Livescore'
 import { VisualBlock } from '@/components/VisualBlock'
+import { RichBody } from '@/components/RichBody'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,7 +40,20 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const img = typeof article.heroImage === 'object' && article.heroImage ? article.heroImage : null
   const withScores = !!(cat?.showLivescore || parent?.showLivescore)
 
-  // data stories show their visuals above the text; other articles show them after it
+  // visuals placed inside the text with the "Data visual" block: load them in one query
+  const inlineIds = collectBlockVisualIds(article.content)
+  const inlineVisuals = new Map<number, Visual>()
+  if (inlineIds.length) {
+    const res = await payload.find({
+      collection: 'visuals',
+      where: { id: { in: inlineIds } },
+      limit: 50,
+      depth: 1,
+    })
+    res.docs.forEach((v) => inlineVisuals.set(v.id, v))
+  }
+
+  // visuals attached to the article: data stories show them above the text, others after
   const visuals = populatedVisuals(article)
   const visualsFirst = article.type === 'data-story'
   const visualsEl =
@@ -134,8 +149,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
         {visualsFirst && visualsEl}
 
-        <div className="prose-article text-lg leading-relaxed">
-          <RichText data={article.content} />
+        <div className="prose-article">
+          <RichBody data={article.content} visuals={inlineVisuals} />
         </div>
 
         {!visualsFirst && visualsEl}

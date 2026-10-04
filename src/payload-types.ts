@@ -261,6 +261,9 @@ export interface Article {
    * Short summary for the homepage grid, data story block and social shares.
    */
   excerpt?: string | null;
+  /**
+   * Type "/" to insert a media embed, a data visual or a pull quote.
+   */
   content: {
     root: {
       type: string;
@@ -277,7 +280,7 @@ export interface Article {
     [k: string]: unknown;
   };
   /**
-   * Shown with the article. On data stories they appear above the text. The first one is used on the homepage and in the newsletter.
+   * Shown with the article. On data stories they appear above the text. The first one is used on the homepage and in the newsletter. To place a visual inside the text instead, use the "Data visual" block.
    */
   visuals?: (number | Visual)[] | null;
   isEditorsPick?: boolean | null;
@@ -360,7 +363,7 @@ export interface Visual {
       }[]
     | null;
   /**
-   * Paste only the address inside src="..." of the embed code. Allowed sites: datawrapper.dwcdn.net, www.datawrapper.de, flo.uri.sh, public.flourish.studio, public.tableau.com, e.infogram.com, lookerstudio.google.com, docs.google.com, www.google.com, www.openstreetmap.org, www.youtube-nocookie.com, www.youtube.com, player.vimeo.com, open.spotify.com, w.soundcloud.com
+   * Paste only the address inside src="..." of the embed code. Allowed sites: datawrapper.dwcdn.net, www.datawrapper.de, flo.uri.sh, public.flourish.studio, public.tableau.com, e.infogram.com, lookerstudio.google.com, docs.google.com, www.google.com, www.openstreetmap.org, www.youtube-nocookie.com, www.youtube.com, player.vimeo.com, open.spotify.com, w.soundcloud.com, platform.twitter.com, www.instagram.com, www.tiktok.com
    */
   embedUrl?: string | null;
   embedHeight?: number | null;

@@ -1,9 +1,8 @@
 /**
  * embeds.ts
- * The allow-list for external embeds (Datawrapper, Flourish, Tableau, YouTube...).
- * Editors paste only an https address, and it must be on this list. This is checked
- * twice: when saving in the admin, and again when the page renders. Nothing outside
- * the list can ever be framed on the site.
+ * The allow-list for external embeds (Datawrapper, Flourish, Tableau, YouTube, X,
+ * Instagram...). An address must be https and on this list. It is checked in the admin
+ * when saving, and again when the page renders. Nothing outside the list can be framed.
  */
 
 type Rule = { host: string; path?: string }
@@ -25,6 +24,10 @@ const ALLOWED: Rule[] = [
   { host: 'player.vimeo.com', path: '/video/' },
   { host: 'open.spotify.com', path: '/embed/' },
   { host: 'w.soundcloud.com', path: '/player/' },
+  { host: 'platform.twitter.com', path: '/embed/' },
+  { host: 'www.instagram.com', path: '/p/' },
+  { host: 'www.instagram.com', path: '/reel/' },
+  { host: 'www.tiktok.com', path: '/embed/' },
 ]
 
 export function isAllowedEmbed(raw: string): boolean {

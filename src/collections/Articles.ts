@@ -3,10 +3,13 @@
  * The main content collection: news, features, Our People, data stories, press releases
  * and sponsored stories. Handles the editorial workflow (draft, pending, published,
  * scheduled), editor-only flags (Editor's pick, Premium, Data story of the week),
- * live blogs, sources, corrections and attached data visuals.
+ * live blogs, sources, corrections, attached data visuals, and a rich text body that
+ * supports embed blocks (media, data visuals, pull quotes).
  */
 import type { CollectionConfig, Where } from 'payload'
+import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
+import { articleBlocks } from '../blocks/articleBlocks'
 
 const slugify = (s: string) =>
   s
@@ -147,7 +150,20 @@ export const Articles: CollectionConfig = {
         description: 'Short summary for the homepage grid, data story block and social shares.',
       },
     },
-    { name: 'content', type: 'richText', required: true },
+    {
+      name: 'content',
+      type: 'richText',
+      required: true,
+      editor: lexicalEditor({
+        features: ({ defaultFeatures }) => [
+          ...defaultFeatures,
+          BlocksFeature({ blocks: articleBlocks }),
+        ],
+      }),
+      admin: {
+        description: 'Type "/" to insert a media embed, a data visual or a pull quote.',
+      },
+    },
 
     // Data visuals: charts, maps, timelines and embeds built under Data > Visuals
     {
@@ -158,7 +174,7 @@ export const Articles: CollectionConfig = {
       label: 'Data visuals (charts, maps, timelines, embeds)',
       admin: {
         description:
-          'Shown with the article. On data stories they appear above the text. The first one is used on the homepage and in the newsletter.',
+          'Shown with the article. On data stories they appear above the text. The first one is used on the homepage and in the newsletter. To place a visual inside the text instead, use the "Data visual" block.',
       },
     },
 
