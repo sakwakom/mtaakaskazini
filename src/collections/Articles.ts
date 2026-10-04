@@ -2,9 +2,9 @@
  * Articles.ts
  * The main content collection: news, features, Our People, data stories, press releases
  * and sponsored stories. Handles the editorial workflow (draft, pending, published,
- * scheduled), editor-only flags (Editor's pick, Premium, Data story of the week),
- * live blogs, sources, corrections, attached data visuals, and a rich text body that
- * supports embed blocks (media, data visuals, pull quotes).
+ * scheduled), editor-only flags (Editor's pick, Premium, Data story of the week), live
+ * blogs, sources, corrections, TAGS, attached data visuals, and a rich text body that
+ * supports blocks (media embed, data visual, table, pull quote).
  */
 import type { CollectionConfig, Where } from 'payload'
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -138,7 +138,18 @@ export const Articles: CollectionConfig = {
       type: 'relationship',
       relationTo: 'categories',
       hasMany: true,
-      admin: { position: 'sidebar', description: 'Optional extra tags.' },
+      admin: { position: 'sidebar', description: 'Optional extra categories.' },
+    },
+    {
+      name: 'tags',
+      type: 'relationship',
+      relationTo: 'tags',
+      hasMany: true,
+      admin: {
+        position: 'sidebar',
+        description:
+          'Shown at the bottom of the story. Stories with the same tags are suggested underneath. Type a new tag to create it.',
+      },
     },
     { name: 'heroImage', type: 'upload', relationTo: 'media' },
     { name: 'imageCredit', type: 'text' },
@@ -161,7 +172,7 @@ export const Articles: CollectionConfig = {
         ],
       }),
       admin: {
-        description: 'Type "/" to insert a media embed, a data visual or a pull quote.',
+        description: 'Type "/" to insert a media embed, a data visual, a table or a pull quote.',
       },
     },
 

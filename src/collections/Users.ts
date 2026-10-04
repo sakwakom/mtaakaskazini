@@ -1,8 +1,18 @@
-
+/**
+ * Users.ts
+ * Everyone with an account: readers (comment), authors, editors and admins. Staff-only
+ * admin panel access, email verification, and the profile fields shown in the author box
+ * and on author pages: name, bio, photo and social accounts (X/Twitter, LinkedIn,
+ * Facebook, Bluesky). Only admins can change roles.
+ */
 import type { CollectionConfig } from 'payload'
 import { isStaff } from '../access/roles'
+import { BSKY_RE, TWITTER_RE, blueskyHandle, httpsOn, twitterHandle } from '../lib/social'
 
 const clean = (s: string) => s.replace(/[<>&"']/g, '')
+
+const siteLink = (hosts: string[]) => (v: unknown) =>
+  !String(v ?? '').trim() || httpsOn(v, hosts) ? true : `Use a full https:// link on ${hosts[0]}.`
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -51,8 +61,45 @@ export const Users: CollectionConfig = {
         create: ({ req }) => req.user?.role === 'admin',
       },
     },
-    { name: 'bio', type: 'textarea' },
+    { name: 'bio', type: 'textarea', admin: { description: "Shown under the author's articles." } },
     { name: 'avatar', type: 'upload', relationTo: 'media' },
-    { name: 'twitter', type: 'text' },
+
+    // Social accounts, shown as clickable badges in the author box
+    {
+      name: 'twitter',
+      type: 'text',
+      label: 'X (Twitter) handle',
+      admin: { description: 'e.g. mtaakaskazini (no @ needed)' },
+      validate: (v: unknown) =>
+        !String(v ?? '').trim() || TWITTER_RE.test(twitterHandle(v))
+          ? true
+          : 'Enter just the handle, e.g. mtaakaskazini.',
+    },
+    {
+      name: 'linkedin',
+      type: 'text',
+      label: 'LinkedIn link',
+      admin: { description: 'Full link, e.g. https://www.linkedin.com/in/your-name' },
+      validate: siteLink(['linkedin.com']),
+    },
+    {
+      name: 'facebook',
+      type: 'text',
+      label: 'Facebook link',
+      admin: {
+        description: 'Full link to your profile or page, e.g. https://www.facebook.com/yourname',
+      },
+      validate: siteLink(['facebook.com', 'fb.com']),
+    },
+    {
+      name: 'bluesky',
+      type: 'text',
+      label: 'Bluesky handle',
+      admin: { description: 'e.g. yourname.bsky.social' },
+      validate: (v: unknown) =>
+        !String(v ?? '').trim() || BSKY_RE.test(blueskyHandle(v))
+          ? true
+          : 'Enter a handle such as yourname.bsky.social.',
+    },
   ],
 }

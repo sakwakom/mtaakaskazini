@@ -1,16 +1,18 @@
 /**
  * RichBody.tsx
  * Renders an article's rich text, including the custom blocks: Media embed (click to
- * load), Data visual (from Data > Visuals) and Pull quote. Everything else (headings,
- * lists, links, images) uses Payload's standard rendering.
+ * load), Data visual (from Data > Visuals), Table (sortable) and Pull quote. Everything
+ * else (headings, lists, links, images) uses Payload's standard rendering.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { RichText, type JSXConvertersFunction } from '@payloadcms/richtext-lexical/react'
 import type { ComponentProps } from 'react'
 import type { Visual } from '@/payload-types'
 import { resolveEmbed } from '@/lib/socialEmbed'
+import { parseTable } from '@/lib/tableData'
 import { EmbedFrame } from './EmbedFrame'
 import { VisualBlock } from './VisualBlock'
+import { DataTable } from './DataTable'
 
 type Props = {
   data: ComponentProps<typeof RichText>['data']
@@ -47,6 +49,28 @@ export function RichBody({ data, visuals }: Props) {
           const id = Number(typeof v === 'object' && v ? v.id : v)
           const visual = visuals.get(id)
           return visual ? <VisualBlock visual={visual} /> : null
+        },
+
+        dataTable: ({ node }: { node: { fields: any } }) => {
+          const f = node.fields
+          const t = parseTable(String(f.data ?? ''))
+          if (!t.ok) return null
+          return (
+            <figure className="not-prose my-8">
+              <DataTable
+                rows={t.rows}
+                headerRow={f.headerRow !== false}
+                firstColumnHeader={!!f.firstColumnHeader}
+                striped={f.striped !== false}
+                sortable={f.sortable !== false}
+                footerRow={!!f.footerRow}
+                caption={f.caption}
+              />
+              {f.source && (
+                <figcaption className="kicker mt-2 text-neutral-500">Source: {f.source}</figcaption>
+              )}
+            </figure>
+          )
         },
 
         pullQuote: ({ node }: { node: { fields: any } }) => (

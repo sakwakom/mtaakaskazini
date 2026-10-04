@@ -1,12 +1,13 @@
 /**
  * article/[slug]/page.tsx
- * The public article page: breadcrumbs, byline, share buttons, hero image, ad slot,
- * live blog feed, attached data visuals, the body (with embed blocks), sources,
- * corrections, newsletter box, comments, and the livescore sidebar for sports categories.
+ * The public article page: breadcrumbs, byline, share buttons, hero image, ad slot, live
+ * blog feed, attached data visuals, the body (embeds, tables, visuals), sources,
+ * corrections, TAGS, the AUTHOR BOX (bio and socials), RELATED STORIES with similar tags,
+ * newsletter box, comments, and the livescore sidebar for sports categories.
  */
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import type { Visual } from '@/payload-types'
+import type { Article, Tag, User, Visual } from '@/payload-types'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
 import { populatedVisuals } from '@/lib/visualData'
 import { collectBlockVisualIds } from '@/lib/richtext'
@@ -19,6 +20,8 @@ import { LiveFeed } from '@/components/LiveFeed'
 import { Livescore } from '@/components/Livescore'
 import { VisualBlock } from '@/components/VisualBlock'
 import { RichBody } from '@/components/RichBody'
+import { AuthorBox } from '@/components/AuthorBox'
+import { ArticleCard } from '@/components/ArticleCard'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,9 +39,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
   const cat = typeof article.category === 'object' ? article.category : null
   const parent = cat && typeof cat.parent === 'object' ? cat.parent : null
-  const author = typeof article.author === 'object' ? article.author : null
+  const author = typeof article.author === 'object' ? (article.author as User) : null
   const img = typeof article.heroImage === 'object' && article.heroImage ? article.heroImage : null
   const withScores = !!(cat?.showLivescore || parent?.showLivescore)
+  const tags = (article.tags ?? []).filter((t): t is Tag => typeof t === 'object' && t !== null)
 
   // visuals placed inside the text with the "Data visual" block: load them in one query
   const inlineIds = collectBlockVisualIds(article.content)
@@ -51,6 +55,28 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       depth: 1,
     })
     res.docs.forEach((v) => inlineVisuals.set(v.id, v))
+  }
+
+  // related stories: published articles that share tags, most shared tags first
+  let related: Article[] = []
+  if (tags.length) {
+    const tagIds = tags.map((t) => t.id)
+    const r = await payload.find({
+      collection: 'articles',
+      where: publishedWhere([{ tags: { in: tagIds } }, { id: { not_equals: article.id } }]),
+      sort: '-publishedAt',
+      limit: 20,
+      depth: 1,
+    })
+    const overlap = (a: Article) =>
+      (a.tags ?? []).filter((t) =>
+        tagIds.includes(typeof t === 'object' && t ? t.id : (t as number)),
+      ).length
+    related = r.docs
+      .map((a, i) => ({ a, i, n: overlap(a) }))
+      .sort((x, y) => y.n - x.n || x.i - y.i)
+      .slice(0, 4)
+      .map((x) => x.a)
   }
 
   // visuals attached to the article: data stories show them above the text, others after
@@ -182,6 +208,41 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 <strong>{new Date(c.date).toLocaleDateString('en-KE')}:</strong> {c.note}
               </p>
             ))}
+          </section>
+        )}
+
+        {/* tags, then the author box */}
+        {tags.length > 0 && (
+          <section className="mt-10" aria-label="Tags">
+            <h3 className="kicker mb-2 text-neutral-500">Tags</h3>
+            <ul className="flex flex-wrap gap-2">
+              {tags.map((t) => (
+                <li key={t.id}>
+                  <Link
+                    href={`/tag/${t.slug}`}
+                    className="kicker block border border-ink px-3 py-2 hover:bg-ink hover:text-white"
+                  >
+                    {t.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {author && <AuthorBox author={author} />}
+
+        {/* similar stories */}
+        {related.length > 0 && (
+          <section className="mt-10 border-t-4 border-ink pt-4" aria-label="Related stories">
+            <h3 className="kicker mb-3 inline-block bg-ink px-2 py-1 text-white">
+              You might also like
+            </h3>
+            <div className="grid gap-x-8 sm:grid-cols-2">
+              {related.map((a) => (
+                <ArticleCard key={a.id} article={a} />
+              ))}
+            </div>
           </section>
         )}
 

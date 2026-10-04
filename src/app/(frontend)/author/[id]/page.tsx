@@ -1,7 +1,12 @@
-
-
+/**
+ * author/[id]/page.tsx
+ * An author's public page: photo, name, bio, social badges and every story they have
+ * published. Shows only public profile details (never the email address). Readers
+ * (non-staff accounts) have no author page.
+ */
 import { notFound } from 'next/navigation'
 import { ArticleCard } from '@/components/ArticleCard'
+import { SocialLinks } from '@/components/SocialLinks'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
 
 export const dynamic = 'force-dynamic'
@@ -12,7 +17,9 @@ export default async function AuthorPage({ params }: { params: Promise<{ id: str
   if (Number.isNaN(numId)) notFound()
 
   const payload = await getPayloadClient()
-  const author = await payload.findByID({ collection: 'users', id: numId, depth: 1 }).catch(() => null)
+  const author = await payload
+    .findByID({ collection: 'users', id: numId, depth: 1 })
+    .catch(() => null)
   if (!author || author.role === 'reader') notFound()
 
   const articles = await payload.find({
@@ -27,17 +34,17 @@ export default async function AuthorPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="py-10">
-      <div className="flex items-center gap-6 border-b border-ink pb-6">
-        {avatar && <img src={avatar} alt={author.name} className="h-24 w-24 rounded-full object-cover" />}
+      <div className="flex flex-col gap-6 border-b border-ink pb-6 sm:flex-row sm:items-center">
+        {avatar && (
+          <img src={avatar} alt={author.name} className="h-24 w-24 rounded-full object-cover" />
+        )}
         <div>
           <p className="kicker">Author</p>
           <h1 className="headline text-5xl">{author.name}</h1>
           {author.bio && <p className="mt-2 max-w-2xl text-neutral-700">{author.bio}</p>}
-          {author.twitter && (
-            <a href={`https://x.com/${author.twitter.replace('@', '')}`} className="kicker mt-2 inline-block underline">
-              @{author.twitter.replace('@', '')}
-            </a>
-          )}
+          <div className="mt-3">
+            <SocialLinks user={author} />
+          </div>
         </div>
       </div>
 

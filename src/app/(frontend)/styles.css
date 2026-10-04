@@ -1,8 +1,10 @@
 /*
  * styles.css
- * Global styles: Tailwind, the MtaaKaskazini theme (fonts and colours), the headline and
- * kicker text styles, and ".prose-article", the typography for article bodies
- * (headings, paragraphs, lists, links, quotes, images).
+ * Global styles: Tailwind, the MtaaKaskazini theme (fonts and colours), LIGHT and DARK
+ * colour sets (dark is the default; the .dark class is on the <html> element), the
+ * headline and kicker text styles, ".prose-article" (article body typography) and the
+ * ticker-tape animation. Brand green #002D04 is --color-brand (footer, ticker). In dark
+ * mode the label tabs use a lighter green so they stay visible on the dark page.
  */
 @import 'tailwindcss';
 
@@ -10,15 +12,41 @@
   --font-display: var(--font-anton), 'Impact', sans-serif;
   --font-body: var(--font-serif), Georgia, serif;
   --font-mono: var(--font-spacemono), ui-monospace, monospace;
-  --color-ink: #111111;
+  --color-brand: #002d04;
+  --color-ink: #002d04;
+  --color-text: #111111;
   --color-paper: #ffffff;
   --color-rule: #d9d9d9;
   --color-accent: #0a7cff;
 }
 
+/* Dark mode: re-point the colour variables. Components keep using the same class names. */
+.dark {
+  color-scheme: dark;
+  --color-ink: #0c4a14;
+  --color-text: #e9efe9;
+  --color-paper: #0b100c;
+  --color-rule: #26302a;
+  --color-neutral-50: #121a14;
+  --color-neutral-100: #1a221b;
+  --color-neutral-200: #243026;
+  --color-neutral-300: #3a4a3c;
+  --color-neutral-400: #8a9a8c;
+  --color-neutral-500: #9fada1;
+  --color-neutral-600: #b4c0b6;
+  --color-neutral-700: #c8d2ca;
+  --color-neutral-800: #dbe3dc;
+  --color-neutral-900: #eef2ee;
+  --color-red-50: #3b1414;
+  --color-red-700: #ff9a9a;
+}
+.dark .bg-white { background-color: var(--color-paper); }
+.dark select,
+.dark option { background-color: var(--color-paper); color: var(--color-text); }
+
 body {
   font-family: var(--font-body);
-  color: var(--color-ink);
+  color: var(--color-text);
   background: var(--color-paper);
 }
 
@@ -68,6 +96,27 @@ body {
 .prose-article code {
   font-family: var(--font-mono);
   font-size: 0.9em;
-  background: #f4f4f4;
+  background: var(--color-neutral-100, #f4f4f4);
   padding: 0.1em 0.3em;
+}
+
+/* Ticker tape: two identical groups side by side, sliding left by half the track */
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll var(--ticker-duration, 40s) linear infinite;
+}
+.ticker-track:hover,
+.ticker-track:focus-within,
+.ticker-track:active {
+  animation-play-state: paused;
+}
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-viewport { overflow-x: auto; }
+  .ticker-track { animation: none; }
+  .ticker-dup { display: none; }
 }

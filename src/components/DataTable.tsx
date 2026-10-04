@@ -1,0 +1,138 @@
+/**
+ * DataTable.tsx (client component)
+ * The table readers see for the article "Table" block. Options set by the editor: header
+ * row, bold first column, striped rows, totals (footer) row and caption. Readers can click
+ * a column heading to sort it (numbers sort as numbers). Wide tables scroll sideways on
+ * phones. Numbers are right aligned.
+ */
+'use client'
+import { useMemo, useState } from 'react'
+
+type Props = {
+  rows: string[][]
+  headerRow: boolean
+  firstColumnHeader: boolean
+  striped: boolean
+  sortable: boolean
+  footerRow: boolean
+  caption?: string | null
+}
+
+const num = (s: string) => {
+  const t = s.replace(/[,\s%$]|KES|Ksh/gi, '')
+  return t !== '' && !Number.isNaN(Number(t)) ? Number(t) : NaN
+}
+
+export function DataTable({
+  rows,
+  headerRow,
+  firstColumnHeader,
+  striped,
+  sortable,
+  footerRow,
+  caption,
+}: Props) {
+  const [sort, setSort] = useState<{ c: number; dir: 1 | -1 } | null>(null)
+
+  const { head, body, foot } = useMemo(() => {
+    const head = headerRow ? rows[0] : null
+    const start = headerRow ? 1 : 0
+    const hasFoot = footerRow && rows.length > start + 1
+    return {
+      head,
+      body: rows.slice(start, hasFoot ? -1 : undefined),
+      foot: hasFoot ? rows[rows.length - 1] : null,
+    }
+  }, [rows, headerRow, footerRow])
+
+  const sorted = useMemo(() => {
+    if (!sort) return body
+    return [...body].sort((a, b) => {
+      const x = a[sort.c] ?? ''
+      const y = b[sort.c] ?? ''
+      const nx = num(x)
+      const ny = num(y)
+      const r =
+        !Number.isNaN(nx) && !Number.isNaN(ny)
+          ? nx - ny
+          : x.localeCompare(y, 'en', { numeric: true })
+      return r * sort.dir
+    })
+  }, [body, sort])
+
+  const cellCls = (v: string) =>
+    `px-3 py-2 ${!Number.isNaN(num(v)) ? 'text-right tabular-nums' : 'text-left'}`
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-base">
+        {caption && <caption className="kicker mb-2 text-left text-neutral-500">{caption}</caption>}
+        {head && (
+          <thead>
+            <tr className="border-b-2 border-ink">
+              {head.map((h, c) => (
+                <th
+                  key={c}
+                  scope="col"
+                  aria-sort={
+                    sort?.c === c ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined
+                  }
+                  className="px-3 py-2 text-left"
+                >
+                  {sortable ? (
+                    <button
+                      className="kicker flex items-center gap-1 hover:underline"
+                      onClick={() =>
+                        setSort(
+                          sort?.c === c ? (sort.dir === 1 ? { c, dir: -1 } : null) : { c, dir: 1 },
+                        )
+                      }
+                    >
+                      {h}
+                      <span aria-hidden="true">
+                        {sort?.c === c ? (sort.dir === 1 ? '▲' : '▼') : '↕'}
+                      </span>
+                    </button>
+                  ) : (
+                    <span className="kicker">{h}</span>
+                  )}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
+        <tbody>
+          {sorted.map((r, i) => (
+            <tr
+              key={i}
+              className={`border-b border-rule ${striped && i % 2 === 1 ? 'bg-neutral-50' : ''}`}
+            >
+              {r.map((v, c) =>
+                firstColumnHeader && c === 0 ? (
+                  <th key={c} scope="row" className="px-3 py-2 text-left font-bold">
+                    {v}
+                  </th>
+                ) : (
+                  <td key={c} className={cellCls(v)}>
+                    {v}
+                  </td>
+                ),
+              )}
+            </tr>
+          ))}
+        </tbody>
+        {foot && (
+          <tfoot>
+            <tr className="border-t-2 border-ink font-bold">
+              {foot.map((v, c) => (
+                <td key={c} className={cellCls(v)}>
+                  {v}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        )}
+      </table>
+    </div>
+  )
+}

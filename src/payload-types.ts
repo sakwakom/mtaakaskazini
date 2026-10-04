@@ -84,6 +84,7 @@ export interface Config {
     'gate-reports': GateReport;
     visuals: Visual;
     'page-views': PageView;
+    tags: Tag;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -108,6 +109,7 @@ export interface Config {
     'gate-reports': GateReportsSelect<false> | GateReportsSelect<true>;
     visuals: VisualsSelect<false> | VisualsSelect<true>;
     'page-views': PageViewsSelect<false> | PageViewsSelect<true>;
+    tags: TagsSelect<false> | TagsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -120,10 +122,12 @@ export interface Config {
   globals: {
     'livescore-settings': LivescoreSetting;
     'analytics-settings': AnalyticsSetting;
+    'ticker-settings': TickerSetting;
   };
   globalsSelect: {
     'livescore-settings': LivescoreSettingsSelect<false> | LivescoreSettingsSelect<true>;
     'analytics-settings': AnalyticsSettingsSelect<false> | AnalyticsSettingsSelect<true>;
+    'ticker-settings': TickerSettingsSelect<false> | TickerSettingsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -161,9 +165,27 @@ export interface User {
   id: number;
   name: string;
   role: 'reader' | 'author' | 'editor' | 'admin';
+  /**
+   * Shown under the author's articles.
+   */
   bio?: string | null;
   avatar?: (number | null) | Media;
+  /**
+   * e.g. mtaakaskazini (no @ needed)
+   */
   twitter?: string | null;
+  /**
+   * Full link, e.g. https://www.linkedin.com/in/your-name
+   */
+  linkedin?: string | null;
+  /**
+   * Full link to your profile or page, e.g. https://www.facebook.com/yourname
+   */
+  facebook?: string | null;
+  /**
+   * e.g. yourname.bsky.social
+   */
+  bluesky?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -256,9 +278,13 @@ export interface Article {
    */
   category: number | Category;
   /**
-   * Optional extra tags.
+   * Optional extra categories.
    */
   extraCategories?: (number | Category)[] | null;
+  /**
+   * Shown at the bottom of the story. Stories with the same tags are suggested underneath. Type a new tag to create it.
+   */
+  tags?: (number | Tag)[] | null;
   heroImage?: (number | null) | Media;
   imageCredit?: string | null;
   /**
@@ -266,7 +292,7 @@ export interface Article {
    */
   excerpt?: string | null;
   /**
-   * Type "/" to insert a media embed, a data visual or a pull quote.
+   * Type "/" to insert a media embed, a data visual, a table or a pull quote.
    */
   content: {
     root: {
@@ -314,6 +340,20 @@ export interface Article {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags".
+ */
+export interface Tag {
+  id: number;
+  title: string;
+  /**
+   * Filled in from the title.
+   */
+  slug?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -394,7 +434,7 @@ export interface Ad {
    * Internal name, e.g. "Safaricom Oct campaign"
    */
   name: string;
-  slot: 'home-top' | 'home-middle' | 'sidebar' | 'article-inline' | 'category-top';
+  slot: 'home-top' | 'home-middle' | 'sidebar' | 'article-inline' | 'category-top' | 'above-footer';
   image: number | Media;
   url: string;
   alt?: string | null;
@@ -803,6 +843,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'page-views';
         value: number | PageView;
+      } | null)
+    | ({
+        relationTo: 'tags';
+        value: number | Tag;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -856,6 +900,9 @@ export interface UsersSelect<T extends boolean = true> {
   bio?: T;
   avatar?: T;
   twitter?: T;
+  linkedin?: T;
+  facebook?: T;
+  bluesky?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -922,6 +969,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   author?: T;
   category?: T;
   extraCategories?: T;
+  tags?: T;
   heroImage?: T;
   imageCredit?: T;
   excerpt?: T;
@@ -1227,6 +1275,16 @@ export interface PageViewsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags_select".
+ */
+export interface TagsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1324,6 +1382,45 @@ export interface AnalyticsSetting {
   createdAt?: string | null;
 }
 /**
+ * The scrolling bar under the header. It is hidden automatically when it is off or has no live items.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticker-settings".
+ */
+export interface TickerSetting {
+  id: number;
+  enabled?: boolean | null;
+  style?: ('brand' | 'red' | 'orange' | 'black' | 'blue') | null;
+  speed?: ('slow' | 'normal' | 'fast') | null;
+  dismissible?: boolean | null;
+  /**
+   * Shown in this order, scrolling right to left. Drag to reorder.
+   */
+  items?:
+    | {
+        active?: boolean | null;
+        kind: 'breaking' | 'offer' | 'story' | 'notice';
+        /**
+         * Fills in the headline and link for you. Only published articles are shown.
+         */
+        article?: (number | null) | Article;
+        /**
+         * Leave empty to use the article headline.
+         */
+        text?: string | null;
+        /**
+         * A full https:// address, or a page on this site such as /data. Ignored if an article is picked.
+         */
+        url?: string | null;
+        startsAt?: string | null;
+        endsAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "livescore-settings_select".
  */
@@ -1351,6 +1448,31 @@ export interface AnalyticsSettingsSelect<T extends boolean = true> {
   plausibleDomain?: T;
   clarityId?: T;
   metaPixelId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticker-settings_select".
+ */
+export interface TickerSettingsSelect<T extends boolean = true> {
+  enabled?: T;
+  style?: T;
+  speed?: T;
+  dismissible?: T;
+  items?:
+    | T
+    | {
+        active?: T;
+        kind?: T;
+        article?: T;
+        text?: T;
+        url?: T;
+        startsAt?: T;
+        endsAt?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

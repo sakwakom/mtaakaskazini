@@ -2,12 +2,15 @@
  * articleBlocks.ts
  * The blocks writers can insert inside the article text (type "/" in the editor):
  *  - Media embed: paste a link (YouTube, X, Instagram, TikTok, Spotify, SoundCloud,
- *    Datawrapper, Flourish, Google Maps...). Bad or unsupported links are refused.
+ *    Datawrapper, Flourish, Google Maps...). Unsupported links are refused.
  *  - Data visual: place a chart, map or timeline from Data > Visuals.
+ *  - Table: paste cells from Excel or Sheets (or CSV). Options: header row, totals row,
+ *    striped rows, bold first column, sortable columns, caption and source.
  *  - Pull quote.
  */
 import type { Block } from 'payload'
 import { resolveEmbed } from '../lib/socialEmbed'
+import { parseTable } from '../lib/tableData'
 
 export const EmbedBlock: Block = {
   slug: 'embed',
@@ -53,6 +56,45 @@ export const VisualBlockDef: Block = {
   ],
 }
 
+export const TableBlock: Block = {
+  slug: 'dataTable',
+  labels: { singular: 'Table', plural: 'Tables' },
+  fields: [
+    {
+      name: 'data',
+      type: 'textarea',
+      required: true,
+      label: 'Table data',
+      admin: {
+        rows: 10,
+        description:
+          'Copy the cells in Excel or Google Sheets and paste them here, or paste CSV. The first row is the header if "Header row" is ticked. Up to 200 rows and 12 columns.',
+      },
+      validate: (v: unknown) => {
+        const r = parseTable(String(v ?? ''))
+        return r.ok ? true : r.error
+      },
+    },
+    { name: 'caption', type: 'text' },
+    { name: 'headerRow', type: 'checkbox', defaultValue: true, label: 'Header row (first row)' },
+    {
+      name: 'firstColumnHeader',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Bold first column',
+    },
+    { name: 'footerRow', type: 'checkbox', defaultValue: false, label: 'Totals row (last row)' },
+    { name: 'striped', type: 'checkbox', defaultValue: true, label: 'Striped rows' },
+    {
+      name: 'sortable',
+      type: 'checkbox',
+      defaultValue: true,
+      label: 'Readers can sort by clicking a heading',
+    },
+    { name: 'source', type: 'text', label: 'Source (optional)' },
+  ],
+}
+
 export const PullQuoteBlock: Block = {
   slug: 'pullQuote',
   labels: { singular: 'Pull quote', plural: 'Pull quotes' },
@@ -62,4 +104,4 @@ export const PullQuoteBlock: Block = {
   ],
 }
 
-export const articleBlocks: Block[] = [EmbedBlock, VisualBlockDef, PullQuoteBlock]
+export const articleBlocks: Block[] = [EmbedBlock, VisualBlockDef, TableBlock, PullQuoteBlock]
