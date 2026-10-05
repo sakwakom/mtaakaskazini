@@ -33,6 +33,9 @@ import { AnalyticsSettings } from './globals/AnalyticsSettings'
 import { Tags } from './collections/Tags'
 import { TickerSettings } from './globals/TickerSettings'
 
+import { StartupNiches } from './collections/StartupNiches'
+import { StartupRaises } from './collections/StartupRaises'
+
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
@@ -70,6 +73,8 @@ export default buildConfig({
     Visuals,
     PageViews,
     Tags,
+    StartupNiches,
+    StartupRaises,
   ],
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 

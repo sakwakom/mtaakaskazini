@@ -85,6 +85,8 @@ export interface Config {
     visuals: Visual;
     'page-views': PageView;
     tags: Tag;
+    'startup-niches': StartupNich;
+    'startup-raises': StartupRaise;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -110,6 +112,8 @@ export interface Config {
     visuals: VisualsSelect<false> | VisualsSelect<true>;
     'page-views': PageViewsSelect<false> | PageViewsSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
+    'startup-niches': StartupNichesSelect<false> | StartupNichesSelect<true>;
+    'startup-raises': StartupRaisesSelect<false> | StartupRaisesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -754,6 +758,90 @@ export interface PageView {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "startup-niches".
+ */
+export interface StartupNich {
+  id: number;
+  /**
+   * e.g. Fintech, Agritech, Sportech
+   */
+  title: string;
+  /**
+   * Filled in from the title.
+   */
+  slug?: string | null;
+  /**
+   * Lower numbers show first on the page.
+   */
+  order?: number | null;
+  active?: boolean | null;
+  /**
+   * Optional, for your own notes.
+   */
+  description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Amounts are in US dollars. Every raise needs a source. Public page: /startups
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "startup-raises".
+ */
+export interface StartupRaise {
+  id: number;
+  /**
+   * Spell it the same way every time.
+   */
+  startup: string;
+  niche: number | StartupNich;
+  /**
+   * Date the raise was announced.
+   */
+  date: string;
+  amount: number;
+  round:
+    | 'pre-seed'
+    | 'seed'
+    | 'series-a'
+    | 'series-b'
+    | 'series-c'
+    | 'series-d-plus'
+    | 'bridge'
+    | 'debt'
+    | 'grant'
+    | 'other';
+  /**
+   * Who put money in, and how much. Leave the amount empty if it was not disclosed.
+   */
+  investors?:
+    | {
+        name: string;
+        amount?: number | null;
+        lead?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * e.g. "TechCabal" or "Company announcement"
+   */
+  sourceLabel: string;
+  sourceUrl?: string | null;
+  country?: string | null;
+  website?: string | null;
+  /**
+   * Short context shown in the details box, e.g. original currency or what the money is for.
+   */
+  notes?: string | null;
+  /**
+   * Hide from the public page (for unverified entries).
+   */
+  hidden?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -847,6 +935,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'tags';
         value: number | Tag;
+      } | null)
+    | ({
+        relationTo: 'startup-niches';
+        value: number | StartupNich;
+      } | null)
+    | ({
+        relationTo: 'startup-raises';
+        value: number | StartupRaise;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1280,6 +1376,46 @@ export interface PageViewsSelect<T extends boolean = true> {
 export interface TagsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "startup-niches_select".
+ */
+export interface StartupNichesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  order?: T;
+  active?: T;
+  description?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "startup-raises_select".
+ */
+export interface StartupRaisesSelect<T extends boolean = true> {
+  startup?: T;
+  niche?: T;
+  date?: T;
+  amount?: T;
+  round?: T;
+  investors?:
+    | T
+    | {
+        name?: T;
+        amount?: T;
+        lead?: T;
+        id?: T;
+      };
+  sourceLabel?: T;
+  sourceUrl?: T;
+  country?: T;
+  website?: T;
+  notes?: T;
+  hidden?: T;
   updatedAt?: T;
   createdAt?: T;
 }
