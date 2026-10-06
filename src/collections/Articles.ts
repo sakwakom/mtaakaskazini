@@ -13,10 +13,16 @@ import { articleBlocks } from '../blocks/articleBlocks'
 
 const slugify = (s: string) =>
   s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '')
+    .slice(0, 80)
+    .replace(/-$/, '')
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 export const Articles: CollectionConfig = {
   slug: 'articles',
@@ -50,13 +56,58 @@ export const Articles: CollectionConfig = {
   },
   hooks: {
     beforeChange: [
-      ({ data, req, operation }) => {
+      async ({ data, req, operation, originalDoc }) => {
         // auto-set author on create
         if (operation === 'create' && req.user && !data.author) {
           data.author = req.user.id
         }
-        // auto-slug from title
-        if (!data.slug && data.title) data.slug = slugify(data.title)
+
+        // ── slug: custom slug wins, otherwise the title ──
+        const title = String(data.title ?? originalDoc?.title ?? '')
+        const customRaw = data.customSlug !== undefined ? data.customSlug : originalDoc?.customSlug
+        const custom = slugify(String(customRaw ?? ''))
+        const base = custom || slugify(title) || 'article'
+        data.customSlug = custom || null // show the cleaned version back to the editor
+
+        const current: string | undefined = originalDoc?.slug
+        let slug = base
+        if (current && (current === base || new RegExp(`^${escapeRe(base)}-\\d+$`).test(current))) {
+          slug = current // unchanged: do not flip between base and base-2
+        } else {
+          // find a free slug (not used by another article, nor in another article's old links)
+          for (let n = 1; n < 100; n++) {
+            const candidate = n === 1 ? base : `${base}-${n}`
+            const clash = await req.payload.count({
+              collection: 'articles',
+              where: {
+                and: [
+                  {
+                    or: [
+                      { slug: { equals: candidate } },
+                      { 'slugHistory.slug': { equals: candidate } },
+                    ],
+                  },
+                  ...(originalDoc?.id ? [{ id: { not_equals: originalDoc.id } }] : []),
+                ],
+              },
+              overrideAccess: true,
+            })
+            if (clash.totalDocs === 0) {
+              slug = candidate
+              break
+            }
+          }
+        }
+        data.slug = slug
+
+        // ── remember old links (always rebuilt from the saved record, never from the browser) ──
+        const history: { slug: string }[] = (originalDoc?.slugHistory ?? []).map(
+          (h: { slug: string }) => ({ slug: h.slug }),
+        )
+        if (current && current !== slug && !history.some((h) => h.slug === current))
+          history.push({ slug: current })
+        data.slugHistory = history.filter((h) => h.slug !== slug).slice(-20)
+
         // authors cannot publish: downgrade to pending
         if (!isEditorOrAdmin(req.user) && data.status === 'published') {
           data.status = 'pending'
@@ -69,14 +120,39 @@ export const Articles: CollectionConfig = {
       },
     ],
   },
+
   fields: [
     { name: 'title', type: 'text', required: true },
+    {
+      name: 'customSlug',
+      type: 'text',
+      label: 'Custom link (optional)',
+      admin: {
+        position: 'sidebar',
+        description:
+          'Leave empty to build the link from the title (it then follows title edits). Fill it in to keep the link fixed, e.g. gor-mahia-win. Old links always redirect.',
+      },
+      validate: (v: unknown) => {
+        const s = String(v ?? '').trim()
+        return !s || /[a-zA-Z0-9]/.test(s) ? true : 'Use letters or numbers.'
+      },
+    },
     {
       name: 'slug',
       type: 'text',
       unique: true,
       index: true,
-      admin: { position: 'sidebar', description: 'Auto-filled from the title if left empty.' },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'The live link, worked out when you save.',
+      },
+    },
+    {
+      name: 'slugHistory',
+      type: 'array',
+      admin: { hidden: true },
+      fields: [{ name: 'slug', type: 'text', index: true }],
     },
     {
       name: 'subtitle',

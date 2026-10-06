@@ -285,9 +285,19 @@ export interface Article {
   id: number;
   title: string;
   /**
-   * Auto-filled from the title if left empty.
+   * Leave empty to build the link from the title (it then follows title edits). Fill it in to keep the link fixed, e.g. gor-mahia-win. Old links always redirect.
+   */
+  customSlug?: string | null;
+  /**
+   * The live link, worked out when you save.
    */
   slug?: string | null;
+  slugHistory?:
+    | {
+        slug?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * The standfirst under the headline.
    */
@@ -1488,7 +1498,14 @@ export interface CategoriesSelect<T extends boolean = true> {
  */
 export interface ArticlesSelect<T extends boolean = true> {
   title?: T;
+  customSlug?: T;
   slug?: T;
+  slugHistory?:
+    | T
+    | {
+        slug?: T;
+        id?: T;
+      };
   subtitle?: T;
   type?: T;
   status?: T;

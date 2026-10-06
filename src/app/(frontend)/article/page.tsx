@@ -23,6 +23,8 @@ import { RichBody } from '@/components/RichBody'
 import { AuthorBox } from '@/components/AuthorBox'
 import { ArticleCard } from '@/components/ArticleCard'
 
+import { notFound, permanentRedirect } from 'next/navigation'
+
 export const dynamic = 'force-dynamic'
 
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -34,8 +36,19 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     depth: 2,
     limit: 1,
   })
+
   const article = docs[0]
-  if (!article) notFound()
+  if (!article) {
+    // an old link? send the reader to the article's current address
+    const moved = await payload.find({
+      collection: 'articles',
+      where: publishedWhere([{ 'slugHistory.slug': { equals: slug } }]),
+      limit: 1,
+      depth: 0,
+    })
+    if (moved.docs[0]) permanentRedirect(`/article/${moved.docs[0].slug}`)
+    notFound()
+  }
 
   const cat = typeof article.category === 'object' ? article.category : null
   const parent = cat && typeof cat.parent === 'object' ? cat.parent : null
