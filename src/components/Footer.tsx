@@ -2,9 +2,9 @@
  * Footer.tsx
  * Wired-style footer. A newsletter band, then a brand-green (#002D04) footer with a short
  * description and link columns: Sports (Livescore, Gate collection tracker, Quiz), Tech
- * (Startup raises, Data stories), People (Our People, Features) and More. Below that: the
- * copyright line, a "Cookie settings" button and social icons.
- * To show your own social accounts, fill in the addresses in SOCIALS below.
+ * (Startup raises, Data stories), People (Our People, Features), Opportunities (Jobs, Post a
+ * job, Events, Add an event) and More. Below that: the copyright line, a "Cookie settings"
+ * button and social icons. To show your own social accounts, fill in SOCIALS below.
  */
 import Link from 'next/link'
 import { NewsletterForm } from './NewsletterForm'
@@ -44,6 +44,15 @@ const COLUMNS = [
     ],
   },
   {
+    title: 'Opportunities',
+    links: [
+      { href: '/jobs', label: 'Jobs in tech and sports' },
+      { href: '/jobs/post', label: 'Post a job' },
+      { href: '/events', label: 'Events' },
+      { href: '/events/submit', label: 'Add your event' },
+    ],
+  },
+  {
     title: 'More from MtaaKaskazini',
     links: [
       { href: '/newsletter', label: 'Newsletter and archive' },
@@ -80,7 +89,7 @@ export function Footer() {
             collections, startup funding and the data that explains them, reported close to home.
           </p>
 
-          <div className="mt-8 grid gap-8 border-t border-white/20 pt-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid gap-8 border-t border-white/20 pt-8 sm:grid-cols-2 lg:grid-cols-5">
             {COLUMNS.map((col) => (
               <nav key={col.title} aria-label={col.title}>
                 <h4 className="kicker mb-3 text-white">{col.title}</h4>

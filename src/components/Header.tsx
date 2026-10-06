@@ -1,9 +1,9 @@
 /**
  * Header.tsx
- * The site header: top strip, wordmark, category menu (from the database), links to
- * Features, Our People, Data, Scores, Quiz, Startups and Press, the theme toggle (dark or
- * light), an account icon drop-down (log in or sign up; or name, admin links and log out),
- * the newsletter and subscribe links, and a mobile menu.
+ * The site header: top strip, wordmark, category menu (from the database), links to Features,
+ * Our People, Data, Scores, Quiz, Startups, Jobs and Events (Press is in the mobile menu and
+ * footer), the theme toggle (dark or light), an account icon drop-down (log in or sign up; or
+ * name, admin links and log out), the newsletter and subscribe links, and a mobile menu.
  */
 import Link from 'next/link'
 import { getPayloadClient } from '@/lib/articles'
@@ -13,13 +13,15 @@ import { LogoutButton } from './LogoutButton'
 import { ThemeToggle } from './ThemeToggle'
 
 const EXTRA = [
-  { href: '/section/features', label: 'Features' },
-  { href: '/section/our-people', label: 'Our People' },
-  { href: '/data', label: 'Data' },
-  { href: '/livescores', label: 'Scores' },
-  { href: '/quiz', label: 'Quiz' },
-  { href: '/startups', label: 'Startups' },
-  { href: '/section/press-releases', label: 'Press' },
+  { href: '/section/features', label: 'Features', desktop: true },
+  { href: '/section/our-people', label: 'Our People', desktop: true },
+  { href: '/data', label: 'Data', desktop: true },
+  { href: '/livescores', label: 'Scores', desktop: true },
+  { href: '/quiz', label: 'Quiz', desktop: true },
+  { href: '/startups', label: 'Startups', desktop: true },
+  { href: '/jobs', label: 'Jobs', desktop: true },
+  { href: '/events', label: 'Events', desktop: true },
+  { href: '/section/press-releases', label: 'Press', desktop: false },
 ]
 
 const menuLink = 'kicker block px-2 py-2 hover:bg-neutral-100'
@@ -54,7 +56,7 @@ export async function Header() {
             </Link>
           ))}
           <span className="text-neutral-300">|</span>
-          {EXTRA.map((l) => (
+          {EXTRA.filter((l) => l.desktop).map((l) => (
             <Link key={l.href} href={l.href} className="kicker hover:underline">
               {l.label}
             </Link>
@@ -107,6 +109,9 @@ export async function Header() {
                       Site statistics
                     </Link>
                   )}
+                  <Link href="/quiz/profile" className={menuLink}>
+                    Quiz profile and payouts
+                  </Link>
                   <div className="px-2 py-2">
                     <LogoutButton />
                   </div>

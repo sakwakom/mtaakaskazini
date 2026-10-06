@@ -76,8 +76,7 @@ export default async function StartupsPage({
         figure comes from.
       </p>
       <p className="kicker mb-4 text-neutral-500">
-        Amounts are in US dollars and come from company announcements and press reports, with the
-        source shown on each raise. The list is not complete.
+        Amounts are in US dollars. The list is not complete.
       </p>
 
       {isEditorOrAdmin(user) && (

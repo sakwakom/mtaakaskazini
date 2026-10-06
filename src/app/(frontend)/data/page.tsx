@@ -25,9 +25,7 @@ export default async function DataPage() {
     <div className="py-10">
       <p className="kicker">Data</p>
       <h1 className="headline mb-3 border-b border-ink pb-3 text-5xl md:text-6xl">Data stories</h1>
-      <p className="mb-4 max-w-2xl text-neutral-700">
-        Charts, maps and timelines you can explore. Click the data, open the table, and download it.
-      </p>
+      <p className="mb-4 max-w-2xl text-neutral-700">Data lead storytelling .</p>
       <AdSlot slot="category-top" />
 
       {lead ? (

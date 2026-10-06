@@ -1,0 +1,173 @@
+/**
+ * quiz/page.tsx
+ * The Quiz hub at /quiz: continuous series, then the pool of open public quizzes with filters
+ * by topic and source and a name search.
+ */
+import Link from 'next/link'
+import { getPayloadClient } from '@/lib/articles'
+import { QuizNav, QuizNotice } from '@/components/QuizNav'
+
+export const dynamic = 'force-dynamic'
+const SOURCE: Record<string, string> = {
+  manual: 'Hand-written',
+  api: 'Quiz database',
+  'ai-articles': 'From our stories',
+  'ai-data': 'From our data',
+}
+const PAGE = 24
+
+export default async function QuizHub({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    topic?: string
+    source?: string
+    q?: string
+    page?: string
+    msg?: string
+  }>
+}) {
+  const sp = await searchParams
+  const payload = await getPayloadClient()
+  const [res, ser] = await Promise.all([
+    payload.find({
+      collection: 'quizzes',
+      where: { and: [{ status: { equals: 'live' } }, { visibility: { equals: 'public' } }] },
+      sort: '-createdAt',
+      limit: 300,
+      depth: 1,
+      overrideAccess: true,
+    }),
+    payload.find({
+      collection: 'quiz-series',
+      where: { ended: { not_equals: true } },
+      sort: '-createdAt',
+      limit: 12,
+      depth: 0,
+    }),
+  ])
+  const all = res.docs as any[]
+  const topics = [...new Set(all.map((q) => q.topic).filter(Boolean))].sort() as string[]
+  const q = (sp.q ?? '').trim().toLowerCase()
+  const list = all.filter(
+    (x) =>
+      (!sp.topic || x.topic === sp.topic) &&
+      (!sp.source || x.source === sp.source) &&
+      (!q || x.title.toLowerCase().includes(q)),
+  )
+  const page = Math.max(1, Number(sp.page) || 1)
+  const shown = list.slice((page - 1) * PAGE, page * PAGE)
+  const href = (p: Record<string, string | undefined>) => {
+    const u = new URLSearchParams()
+    Object.entries({ topic: sp.topic, source: sp.source, q: sp.q, ...p }).forEach(
+      ([k, v]) => v && u.set(k, v),
+    )
+    return `/quiz?${u}`
+  }
+  const chip = (on: boolean) =>
+    `kicker whitespace-nowrap border border-ink px-3 py-2 ${on ? 'bg-ink text-white' : 'hover:bg-neutral-100'}`
+
+  return (
+    <div className="py-10">
+      <p className="kicker">Play</p>
+      <h1 className="headline mb-3 border-b border-ink pb-3 text-5xl md:text-6xl">Quizzes</h1>
+      <QuizNav />
+      <QuizNotice msg={sp.msg} />
+
+      {ser.docs.length > 0 && (
+        <section className="mb-8">
+          <h2 className="kicker mb-3 inline-block bg-ink px-2 py-1 text-white">
+            Continuous quizzes
+          </h2>
+          <div className="grid gap-3 md:grid-cols-3">
+            {(ser.docs as any[]).map((s) => (
+              <Link
+                key={s.id}
+                href={`/quiz/series/${s.slug}`}
+                className="border border-ink p-4 hover:bg-neutral-100"
+              >
+                <p className="headline text-2xl">{s.title}</p>
+                <p className="kicker text-neutral-500">
+                  Daily, weekly, monthly and overall rankings
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <form className="mb-3 flex gap-2">
+        <input
+          name="q"
+          defaultValue={sp.q}
+          placeholder="Search quizzes"
+          className="min-w-0 flex-1 border border-ink p-2"
+        />
+        <button className="kicker bg-ink px-4 text-white">Search</button>
+      </form>
+      <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+        <Link href={href({ topic: undefined, page: undefined })} className={chip(!sp.topic)}>
+          All topics
+        </Link>
+        {topics.map((t) => (
+          <Link key={t} href={href({ topic: t, page: undefined })} className={chip(sp.topic === t)}>
+            {t}
+          </Link>
+        ))}
+      </div>
+      <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
+        <Link href={href({ source: undefined, page: undefined })} className={chip(!sp.source)}>
+          Any source
+        </Link>
+        {Object.entries(SOURCE).map(([k, l]) => (
+          <Link
+            key={k}
+            href={href({ source: k, page: undefined })}
+            className={chip(sp.source === k)}
+          >
+            {l}
+          </Link>
+        ))}
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="kicker">No quizzes match. Be the first to create one.</p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {shown.map((x) => (
+            <Link
+              key={x.id}
+              href={`/quiz/${x.slug}`}
+              className="border border-rule p-4 hover:border-ink"
+            >
+              <p className="kicker text-neutral-500">
+                {x.topic} · {SOURCE[x.source]}
+              </p>
+              <p className="headline text-2xl">{x.title}</p>
+              <p className="kicker mt-2 text-neutral-500">
+                {(x.questions ?? []).length} questions
+                {x.timerEnabled ? ` · ${x.secondsPerQuestion}s each` : ''}
+                {typeof x.organisation === 'object' && x.organisation
+                  ? ` · ${x.organisation.name}`
+                  : ''}
+                {(x.prizes ?? []).length ? ' · Prizes' : ''}
+              </p>
+            </Link>
+          ))}
+        </div>
+      )}
+      <div className="mt-6 flex gap-2">
+        {page > 1 && (
+          <Link href={href({ page: String(page - 1) })} className={chip(false)}>
+            Previous
+          </Link>
+        )}
+        {list.length > page * PAGE && (
+          <Link href={href({ page: String(page + 1) })} className={chip(false)}>
+            Next
+          </Link>
+        )}
+      </div>
+    </div>
+  )
+}

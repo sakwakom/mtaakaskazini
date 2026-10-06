@@ -87,6 +87,17 @@ export interface Config {
     tags: Tag;
     'startup-niches': StartupNich;
     'startup-raises': StartupRaise;
+    'quiz-orgs': QuizOrg;
+    'quiz-series': QuizSery;
+    quizzes: Quiz;
+    'quiz-players': QuizPlayer;
+    'quiz-attempts': QuizAttempt;
+    'quiz-groups': QuizGroup;
+    'quiz-challenges': QuizChallenge;
+    'quiz-payouts': QuizPayout;
+    'job-niches': JobNich;
+    jobs: Job;
+    events: Event;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -114,6 +125,17 @@ export interface Config {
     tags: TagsSelect<false> | TagsSelect<true>;
     'startup-niches': StartupNichesSelect<false> | StartupNichesSelect<true>;
     'startup-raises': StartupRaisesSelect<false> | StartupRaisesSelect<true>;
+    'quiz-orgs': QuizOrgsSelect<false> | QuizOrgsSelect<true>;
+    'quiz-series': QuizSeriesSelect<false> | QuizSeriesSelect<true>;
+    quizzes: QuizzesSelect<false> | QuizzesSelect<true>;
+    'quiz-players': QuizPlayersSelect<false> | QuizPlayersSelect<true>;
+    'quiz-attempts': QuizAttemptsSelect<false> | QuizAttemptsSelect<true>;
+    'quiz-groups': QuizGroupsSelect<false> | QuizGroupsSelect<true>;
+    'quiz-challenges': QuizChallengesSelect<false> | QuizChallengesSelect<true>;
+    'quiz-payouts': QuizPayoutsSelect<false> | QuizPayoutsSelect<true>;
+    'job-niches': JobNichesSelect<false> | JobNichesSelect<true>;
+    jobs: JobsSelect<false> | JobsSelect<true>;
+    events: EventsSelect<false> | EventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -841,6 +863,371 @@ export interface StartupRaise {
   createdAt: string;
 }
 /**
+ * Add the people who may run quizzes for this organisation under Managers.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-orgs".
+ */
+export interface QuizOrg {
+  id: number;
+  name: string;
+  slug?: string | null;
+  logo?: (number | null) | Media;
+  about?: string | null;
+  website?: string | null;
+  /**
+   * Accounts that can create quizzes for this organisation and mark prizes as paid.
+   */
+  managers?: (number | User)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-series".
+ */
+export interface QuizSery {
+  id: number;
+  title: string;
+  slug?: string | null;
+  description?: string | null;
+  organisation?: (number | null) | QuizOrg;
+  owner?: (number | null) | User;
+  /**
+   * Tick when the series is over so the overall prizes can be created.
+   */
+  ended?: boolean | null;
+  /**
+   * One row per period and place, e.g. Weekly, place 1, KES 5,000. Payment is manual and recorded under Quiz payouts.
+   */
+  prizes?:
+    | {
+        period: 'daily' | 'weekly' | 'monthly' | 'overall';
+        place: number;
+        amountKes?: number | null;
+        gift?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quizzes".
+ */
+export interface Quiz {
+  id: number;
+  title: string;
+  slug?: string | null;
+  description?: string | null;
+  /**
+   * e.g. Football, Fintech, General
+   */
+  topic?: string | null;
+  source: 'manual' | 'api' | 'ai-articles' | 'ai-data';
+  status: 'draft' | 'pending' | 'live' | 'closed';
+  visibility: 'public' | 'private';
+  owner?: (number | null) | User;
+  organisation?: (number | null) | QuizOrg;
+  series?: (number | null) | QuizSery;
+  playLimit?: ('once' | 'daily' | 'weekly' | 'monthly') | null;
+  timerEnabled?: boolean | null;
+  /**
+   * Seconds allowed for every question.
+   */
+  secondsPerQuestion?: number | null;
+  /**
+   * For auto quizzes: what they were built from.
+   */
+  generatedFrom?: string | null;
+  attribution?: string | null;
+  questions?:
+    | {
+        prompt: string;
+        type?: ('choice' | 'text') | null;
+        options?:
+          | {
+              text: string;
+              id?: string | null;
+            }[]
+          | null;
+        correctOption?: number | null;
+        /**
+         * Capitals, accents and "the" are ignored. One small typo is forgiven.
+         */
+        acceptedAnswers?: string | null;
+        explanation?: string | null;
+        sourceLabel?: string | null;
+        sourceUrl?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * One row per period and place, e.g. Weekly, place 1, KES 5,000. Payment is manual and recorded under Quiz payouts.
+   */
+  prizes?:
+    | {
+        period: 'daily' | 'weekly' | 'monthly' | 'overall';
+        place: number;
+        amountKes?: number | null;
+        gift?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-players".
+ */
+export interface QuizPlayer {
+  id: number;
+  user: number | User;
+  firstName: string;
+  lastName: string;
+  username: string;
+  usernameLower?: string | null;
+  /**
+   * Private. Used only to contact prize winners (or their parent or guardian).
+   */
+  phone: string;
+  phoneVerified?: boolean | null;
+  phoneCodeHash?: string | null;
+  phoneCodeExpires?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-attempts".
+ */
+export interface QuizAttempt {
+  id: number;
+  quiz: number | Quiz;
+  series?: (number | null) | QuizSery;
+  player: number | QuizPlayer;
+  challenge?: (number | null) | QuizChallenge;
+  status?: ('in_progress' | 'finished') | null;
+  currentIndex?: number | null;
+  questionSentAt?: string | null;
+  answers?:
+    | {
+        index?: number | null;
+        answer?: string | null;
+        correct?: boolean | null;
+        ms?: number | null;
+        points?: number | null;
+        timedOut?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  score?: number | null;
+  totalMs?: number | null;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  day?: string | null;
+  week?: string | null;
+  month?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-challenges".
+ */
+export interface QuizChallenge {
+  id: number;
+  quiz: number | Quiz;
+  groups?: (number | QuizGroup)[] | null;
+  createdBy: number | QuizPlayer;
+  joinCode: string;
+  status?: ('open' | 'closed') | null;
+  stakeKes?: number | null;
+  stakeNote?: string | null;
+  winnerGroup?: (number | null) | QuizGroup;
+  settled?: boolean | null;
+  settledNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-groups".
+ */
+export interface QuizGroup {
+  id: number;
+  name: string;
+  owner: number | QuizPlayer;
+  members?: (number | QuizPlayer)[] | null;
+  inviteCode: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-payouts".
+ */
+export interface QuizPayout {
+  id: number;
+  quiz?: (number | null) | Quiz;
+  series?: (number | null) | QuizSery;
+  scopeTitle?: string | null;
+  period: 'daily' | 'weekly' | 'monthly' | 'overall';
+  periodKey: string;
+  place: number;
+  player: number | QuizPlayer;
+  amountKes?: number | null;
+  gift?: string | null;
+  status?: ('pending' | 'paid') | null;
+  paidAt?: string | null;
+  paidBy?: (number | null) | User;
+  method?: ('mpesa' | 'bank' | 'cash' | 'gift' | 'other') | null;
+  reference?: string | null;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "job-niches".
+ */
+export interface JobNich {
+  id: number;
+  title: string;
+  slug?: string | null;
+  sector: 'tech' | 'sports' | 'other';
+  order?: number | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "jobs".
+ */
+export interface Job {
+  id: number;
+  title: string;
+  slug?: string | null;
+  companyName: string;
+  companyLogo?: (number | null) | Media;
+  companyUrl?: string | null;
+  niche: number | JobNich;
+  workMode: 'remote' | 'hybrid' | 'onsite';
+  city?: string | null;
+  country?: string | null;
+  /**
+   * e.g. "Global", "Kenya only", "East Africa", "UK only"
+   */
+  remoteRegion?: string | null;
+  /**
+   * e.g. "Must overlap with EAT (UTC+3)"
+   */
+  timezoneNote?: string | null;
+  level: 'internship' | 'entry' | 'mid' | 'senior' | 'lead' | 'executive';
+  employment: 'full-time' | 'part-time' | 'contract' | 'temporary' | 'volunteer';
+  payMin?: number | null;
+  payMax?: number | null;
+  payCurrency?: ('KES' | 'USD' | 'EUR' | 'GBP' | 'UGX' | 'TZS' | 'RWF' | 'NGN' | 'ZAR') | null;
+  payPeriod?: ('month' | 'year' | 'week' | 'hour') | null;
+  /**
+   * Worked out automatically for the pay filter.
+   */
+  payBand?: ('undisclosed' | 'unpaid' | 'under-50k' | '50-100k' | '100-200k' | '200-400k' | '400k-plus') | null;
+  /**
+   * Two or three sentences about the role.
+   */
+  overview: string;
+  /**
+   * Aim for 4 or 5 short bullets.
+   */
+  responsibilities?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Aim for 4 or 5 short bullets.
+   */
+  requirements?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  applyUrl?: string | null;
+  applyEmail?: string | null;
+  /**
+   * The job disappears from the board after this.
+   */
+  closesAt?: string | null;
+  /**
+   * Filled in when it goes live.
+   */
+  postedAt?: string | null;
+  status: 'draft' | 'pending' | 'live' | 'closed';
+  featured?: boolean | null;
+  owner?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events".
+ */
+export interface Event {
+  id: number;
+  title: string;
+  slug?: string | null;
+  type:
+    | 'conference'
+    | 'meetup'
+    | 'workshop'
+    | 'hackathon'
+    | 'match'
+    | 'race'
+    | 'education'
+    | 'music'
+    | 'networking'
+    | 'expo'
+    | 'community'
+    | 'other';
+  focus: 'tech' | 'sports' | 'other';
+  format: 'in-person' | 'online' | 'hybrid';
+  description: string;
+  image?: (number | null) | Media;
+  /**
+   * Nairobi time (EAT).
+   */
+  startsAt: string;
+  endsAt?: string | null;
+  venue?: string | null;
+  city?: string | null;
+  country?: string | null;
+  onlineUrl?: string | null;
+  isFree?: boolean | null;
+  priceFrom?: number | null;
+  priceCurrency?: ('KES' | 'USD' | 'EUR' | 'GBP' | 'UGX' | 'TZS' | 'RWF' | 'NGN' | 'ZAR') | null;
+  ticketUrl?: string | null;
+  organiser: string;
+  organiserUrl?: string | null;
+  status: 'draft' | 'pending' | 'live' | 'cancelled';
+  owner?: (number | null) | User;
+  pinnedUntil?: string | null;
+  bannerUntil?: string | null;
+  tickerUntil?: string | null;
+  tickerText?: string | null;
+  /**
+   * e.g. M-Pesa code and amount. Never shown publicly.
+   */
+  paymentNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -943,6 +1330,50 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'startup-raises';
         value: number | StartupRaise;
+      } | null)
+    | ({
+        relationTo: 'quiz-orgs';
+        value: number | QuizOrg;
+      } | null)
+    | ({
+        relationTo: 'quiz-series';
+        value: number | QuizSery;
+      } | null)
+    | ({
+        relationTo: 'quizzes';
+        value: number | Quiz;
+      } | null)
+    | ({
+        relationTo: 'quiz-players';
+        value: number | QuizPlayer;
+      } | null)
+    | ({
+        relationTo: 'quiz-attempts';
+        value: number | QuizAttempt;
+      } | null)
+    | ({
+        relationTo: 'quiz-groups';
+        value: number | QuizGroup;
+      } | null)
+    | ({
+        relationTo: 'quiz-challenges';
+        value: number | QuizChallenge;
+      } | null)
+    | ({
+        relationTo: 'quiz-payouts';
+        value: number | QuizPayout;
+      } | null)
+    | ({
+        relationTo: 'job-niches';
+        value: number | JobNich;
+      } | null)
+    | ({
+        relationTo: 'jobs';
+        value: number | Job;
+      } | null)
+    | ({
+        relationTo: 'events';
+        value: number | Event;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1416,6 +1847,289 @@ export interface StartupRaisesSelect<T extends boolean = true> {
   website?: T;
   notes?: T;
   hidden?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-orgs_select".
+ */
+export interface QuizOrgsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  logo?: T;
+  about?: T;
+  website?: T;
+  managers?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-series_select".
+ */
+export interface QuizSeriesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  organisation?: T;
+  owner?: T;
+  ended?: T;
+  prizes?:
+    | T
+    | {
+        period?: T;
+        place?: T;
+        amountKes?: T;
+        gift?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quizzes_select".
+ */
+export interface QuizzesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  topic?: T;
+  source?: T;
+  status?: T;
+  visibility?: T;
+  owner?: T;
+  organisation?: T;
+  series?: T;
+  playLimit?: T;
+  timerEnabled?: T;
+  secondsPerQuestion?: T;
+  generatedFrom?: T;
+  attribution?: T;
+  questions?:
+    | T
+    | {
+        prompt?: T;
+        type?: T;
+        options?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        correctOption?: T;
+        acceptedAnswers?: T;
+        explanation?: T;
+        sourceLabel?: T;
+        sourceUrl?: T;
+        id?: T;
+      };
+  prizes?:
+    | T
+    | {
+        period?: T;
+        place?: T;
+        amountKes?: T;
+        gift?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-players_select".
+ */
+export interface QuizPlayersSelect<T extends boolean = true> {
+  user?: T;
+  firstName?: T;
+  lastName?: T;
+  username?: T;
+  usernameLower?: T;
+  phone?: T;
+  phoneVerified?: T;
+  phoneCodeHash?: T;
+  phoneCodeExpires?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-attempts_select".
+ */
+export interface QuizAttemptsSelect<T extends boolean = true> {
+  quiz?: T;
+  series?: T;
+  player?: T;
+  challenge?: T;
+  status?: T;
+  currentIndex?: T;
+  questionSentAt?: T;
+  answers?:
+    | T
+    | {
+        index?: T;
+        answer?: T;
+        correct?: T;
+        ms?: T;
+        points?: T;
+        timedOut?: T;
+        id?: T;
+      };
+  score?: T;
+  totalMs?: T;
+  startedAt?: T;
+  finishedAt?: T;
+  day?: T;
+  week?: T;
+  month?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-groups_select".
+ */
+export interface QuizGroupsSelect<T extends boolean = true> {
+  name?: T;
+  owner?: T;
+  members?: T;
+  inviteCode?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-challenges_select".
+ */
+export interface QuizChallengesSelect<T extends boolean = true> {
+  quiz?: T;
+  groups?: T;
+  createdBy?: T;
+  joinCode?: T;
+  status?: T;
+  stakeKes?: T;
+  stakeNote?: T;
+  winnerGroup?: T;
+  settled?: T;
+  settledNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-payouts_select".
+ */
+export interface QuizPayoutsSelect<T extends boolean = true> {
+  quiz?: T;
+  series?: T;
+  scopeTitle?: T;
+  period?: T;
+  periodKey?: T;
+  place?: T;
+  player?: T;
+  amountKes?: T;
+  gift?: T;
+  status?: T;
+  paidAt?: T;
+  paidBy?: T;
+  method?: T;
+  reference?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "job-niches_select".
+ */
+export interface JobNichesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  sector?: T;
+  order?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "jobs_select".
+ */
+export interface JobsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  companyName?: T;
+  companyLogo?: T;
+  companyUrl?: T;
+  niche?: T;
+  workMode?: T;
+  city?: T;
+  country?: T;
+  remoteRegion?: T;
+  timezoneNote?: T;
+  level?: T;
+  employment?: T;
+  payMin?: T;
+  payMax?: T;
+  payCurrency?: T;
+  payPeriod?: T;
+  payBand?: T;
+  overview?: T;
+  responsibilities?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  requirements?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  applyUrl?: T;
+  applyEmail?: T;
+  closesAt?: T;
+  postedAt?: T;
+  status?: T;
+  featured?: T;
+  owner?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events_select".
+ */
+export interface EventsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  type?: T;
+  focus?: T;
+  format?: T;
+  description?: T;
+  image?: T;
+  startsAt?: T;
+  endsAt?: T;
+  venue?: T;
+  city?: T;
+  country?: T;
+  onlineUrl?: T;
+  isFree?: T;
+  priceFrom?: T;
+  priceCurrency?: T;
+  ticketUrl?: T;
+  organiser?: T;
+  organiserUrl?: T;
+  status?: T;
+  owner?: T;
+  pinnedUntil?: T;
+  bannerUntil?: T;
+  tickerUntil?: T;
+  tickerText?: T;
+  paymentNote?: T;
   updatedAt?: T;
   createdAt?: T;
 }

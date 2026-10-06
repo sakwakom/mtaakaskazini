@@ -1,10 +1,10 @@
 /**
  * layout.tsx
- * The root layout of the public site: fonts, dark mode by default (a small script applies
- * the reader's saved choice before the page paints), header, scrolling ticker (when live),
- * offer drop-down, page content, a banner slot just above the footer, the footer, the
- * built-in page tracker, and Google Analytics, Plausible, Clarity and Meta Pixel (after
- * consent) using the IDs from Admin > Data > Analytics settings.
+ * The root layout of the public site: fonts, dark mode by default (a small script applies the
+ * reader's saved choice before the page paints), header, scrolling ticker (when live), offer
+ * drop-down, page content, the paid event banner and the ad banner just above the footer, the
+ * footer, the built-in page tracker, and Google Analytics, Plausible, Clarity and Meta Pixel
+ * (after consent) using the IDs from Admin > Data > Analytics settings.
  */
 import React from 'react'
 import type { Metadata } from 'next'
@@ -14,6 +14,7 @@ import { Header } from '@/components/Header'
 import { TickerTape } from '@/components/TickerTape'
 import { OfferTicker } from '@/components/OfferTicker'
 import { AdSlot } from '@/components/AdSlot'
+import { EventBanner } from '@/components/EventBanner'
 import { Footer } from '@/components/Footer'
 import { PageTracker } from '@/components/PageTracker'
 import { ThirdPartyAnalytics } from '@/components/ThirdPartyAnalytics'
@@ -58,6 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <OfferTicker />
         <main className="mx-auto max-w-[1400px] px-4 md:px-8">{children}</main>
         <div className="mx-auto max-w-[1400px] px-4 md:px-8">
+          <EventBanner />
           <AdSlot slot="above-footer" />
         </div>
         <Footer />

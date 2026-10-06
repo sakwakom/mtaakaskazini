@@ -1,0 +1,124 @@
+/**
+ * quiz/[slug]/page.tsx
+ * One quiz: description, number of questions, timer, play limit, organisation, series and
+ * prizes, a Play button, and the rankings (daily, weekly, monthly, overall with prizes won).
+ * Private and unapproved quizzes are visible only to the people who manage them.
+ */
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { getPayloadClient } from '@/lib/articles'
+import { getCurrentUser } from '@/lib/auth'
+import { canManageDoc } from '@/lib/quizAccess'
+import { prizeLines, resolveView } from '@/lib/quizCore'
+import { rankings } from '@/lib/quizRank'
+import { LeaderTable, RankTabs } from '@/components/LeaderTable'
+import { QuizNav, QuizNotice } from '@/components/QuizNav'
+
+export const dynamic = 'force-dynamic'
+const LIMIT: Record<string, string> = {
+  once: 'once',
+  daily: 'once a day',
+  weekly: 'once a week',
+  monthly: 'once a month',
+}
+
+export default async function QuizPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<{ r?: string; msg?: string }>
+}) {
+  const { slug } = await params
+  const sp = await searchParams
+  const payload = await getPayloadClient()
+  const quiz: any = (
+    await payload.find({
+      collection: 'quizzes',
+      where: { slug: { equals: slug } },
+      limit: 1,
+      depth: 1,
+      overrideAccess: true,
+    })
+  ).docs[0]
+  if (!quiz) notFound()
+  const user = await getCurrentUser()
+  const manager = await canManageDoc(user, { owner: quiz.owner, organisation: quiz.organisation })
+  const visible = ['live', 'closed'].includes(quiz.status) && quiz.visibility === 'public'
+  if (!visible && !manager) notFound()
+
+  const v = resolveView(sp.r)
+  const rows = visible
+    ? await rankings({ kind: 'quiz', id: quiz.id }, v.period, v.key, v.period === 'overall')
+    : []
+  const org = typeof quiz.organisation === 'object' ? quiz.organisation : null
+  const series = typeof quiz.series === 'object' ? quiz.series : null
+  const prizes = prizeLines(quiz.prizes)
+
+  return (
+    <div className="mx-auto max-w-3xl py-10">
+      <QuizNav />
+      <QuizNotice msg={sp.msg} />
+      <p className="kicker text-neutral-500">
+        {quiz.topic}
+        {org ? ` · ${org.name}` : ''}
+        {series ? ` · ` : ''}
+        {series && (
+          <Link href={`/quiz/series/${series.slug}`} className="underline">
+            {series.title}
+          </Link>
+        )}
+      </p>
+      <h1 className="headline mb-3 text-5xl md:text-6xl">{quiz.title}</h1>
+      {quiz.description && <p className="mb-3 text-lg text-neutral-700">{quiz.description}</p>}
+      <p className="kicker mb-4 text-neutral-500">
+        {(quiz.questions ?? []).length} questions ·{' '}
+        {quiz.timerEnabled ? `${quiz.secondsPerQuestion} seconds per question` : 'no timer'} · play{' '}
+        {LIMIT[quiz.playLimit ?? 'once']} · {quiz.status}
+        {quiz.visibility === 'private' ? ' · private' : ''}
+      </p>
+      {prizes.length > 0 && (
+        <div className="mb-4 border-l-4 border-accent bg-neutral-50 p-3">
+          <p className="kicker mb-1">Prizes</p>
+          {prizes.map((p) => (
+            <p key={p} className="text-sm">
+              {p}
+            </p>
+          ))}
+        </div>
+      )}
+      {quiz.status === 'live' && quiz.visibility === 'public' && (
+        <Link
+          href={`/quiz/${slug}/play`}
+          className="kicker inline-block bg-ink px-5 py-3 text-white hover:bg-accent"
+        >
+          Play now
+        </Link>
+      )}
+      {quiz.status === 'live' && (
+        <Link
+          href="/quiz/groups"
+          className="kicker ml-2 inline-block border border-ink px-5 py-3 hover:bg-neutral-100"
+        >
+          Play with friends
+        </Link>
+      )}
+      {quiz.attribution && <p className="kicker mt-4 text-neutral-500">{quiz.attribution}</p>}
+      {manager && (
+        <p className="kicker mt-4">
+          <Link href={`/quiz/manage/quiz/${quiz.id}`} className="underline">
+            Manage this quiz and prizes
+          </Link>
+        </p>
+      )}
+
+      {visible && (
+        <section className="mt-10">
+          <h2 className="kicker mb-3 inline-block bg-ink px-2 py-1 text-white">Rankings</h2>
+          <RankTabs base={`/quiz/${slug}`} current={v.id} />
+          <LeaderTable rows={rows} showWon={v.period === 'overall'} />
+        </section>
+      )}
+    </div>
+  )
+}

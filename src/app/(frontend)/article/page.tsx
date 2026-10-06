@@ -247,7 +247,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         )}
 
         <section className="mt-10 bg-neutral-50 p-6">
-          <h3 className="headline mb-2 text-2xl">Enjoyed this? Get the digest.</h3>
+          <h3 className="headline mb-2 text-2xl">
+            Enjoyed this? <strong>Subscribe to Our Newsletter</strong>.
+          </h3>
           <NewsletterForm />
         </section>
 

@@ -36,6 +36,19 @@ import { TickerSettings } from './globals/TickerSettings'
 import { StartupNiches } from './collections/StartupNiches'
 import { StartupRaises } from './collections/StartupRaises'
 
+import { QuizOrganisations } from './collections/QuizOrganisations'
+import { QuizSeries } from './collections/QuizSeries'
+import { Quizzes } from './collections/Quizzes'
+import { QuizPlayers } from './collections/QuizPlayers'
+import { QuizAttempts } from './collections/QuizAttempts'
+import { QuizGroups } from './collections/QuizGroups'
+import { QuizChallenges } from './collections/QuizChallenges'
+import { QuizPayouts } from './collections/QuizPayouts'
+
+import { JobNiches } from './collections/JobNiches'
+import { Jobs } from './collections/Jobs'
+import { Events } from './collections/Events'
+
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
@@ -75,6 +88,17 @@ export default buildConfig({
     Tags,
     StartupNiches,
     StartupRaises,
+    QuizOrganisations,
+    QuizSeries,
+    Quizzes,
+    QuizPlayers,
+    QuizAttempts,
+    QuizGroups,
+    QuizChallenges,
+    QuizPayouts,
+    JobNiches,
+    Jobs,
+    Events,
   ],
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 
