@@ -37,19 +37,18 @@ const COLUMNS = [
     ],
   },
   {
-    title: 'People',
+    title: 'Kaskazini Stories',
     links: [
-      { href: '/section/our-people', label: 'Our People' },
-      { href: '/section/features', label: 'Features' },
+      { href: '/features', label: 'Features' },
+      { href: '/our-stories', label: 'Our Stories' },
     ],
   },
   {
-    title: 'Opportunities',
+    title: 'Jobs & Events',
     links: [
       { href: '/jobs', label: 'Jobs in tech and sports' },
-      { href: '/jobs/post', label: 'Post a job' },
+
       { href: '/events', label: 'Events' },
-      { href: '/events/submit', label: 'Add your event' },
     ],
   },
   {

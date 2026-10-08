@@ -197,6 +197,16 @@ export const Quizzes: CollectionConfig = {
             description: 'Capitals, accents and "the" are ignored. One small typo is forgiven.',
           },
         },
+        {
+          name: 'category',
+          type: 'relationship',
+          relationTo: 'categories',
+          admin: {
+            position: 'sidebar',
+            description:
+              'Used for section filters, e.g. the Sports and Tech quiz lists. Quizzes without one can still match by Topic.',
+          },
+        },
         { name: 'explanation', type: 'text' },
         { name: 'sourceLabel', type: 'text' },
         { name: 'sourceUrl', type: 'text' },

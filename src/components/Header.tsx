@@ -1,20 +1,21 @@
 /**
  * Header.tsx
- * The site header: top strip, wordmark, category menu (from the database), links to Features,
- * Our People, Data, Scores, Quiz, Startups, Jobs and Events (Press is in the mobile menu and
- * footer), the theme toggle (dark or light), an account icon drop-down (log in or sign up; or
- * name, admin links and log out), the newsletter and subscribe links, and a mobile menu.
+ * Layer 1 of the site menu. The green strip above the logo links to the three sections
+ * (Sports, Tech, Our Stories). The main bar has the wordmark and Features, Our People, Data,
+ * Scores, Quiz, Startups, Jobs and Events (Press is in the mobile menu and footer), the theme
+ * toggle, an account icon drop-down, newsletter and subscribe links, and a mobile menu.
+ * Layer 2 is the SectionSubNav bar, which shows itself only inside a section.
  */
 import Link from 'next/link'
-import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
 import { isEditorOrAdmin, isStaff } from '@/access/roles'
+import { SECTIONS, SECTION_KEYS } from '@/lib/sections'
 import { LogoutButton } from './LogoutButton'
 import { ThemeToggle } from './ThemeToggle'
+import { SectionSubNav } from './SectionSubNav'
 
 const EXTRA = [
-  { href: '/section/features', label: 'Features', desktop: true },
-  { href: '/section/our-people', label: 'Our People', desktop: true },
+  { href: '/features', label: 'Features', desktop: true },
   { href: '/data', label: 'Data', desktop: true },
   { href: '/livescores', label: 'Scores', desktop: true },
   { href: '/quiz', label: 'Quiz', desktop: true },
@@ -27,21 +28,25 @@ const EXTRA = [
 const menuLink = 'kicker block px-2 py-2 hover:bg-neutral-100'
 
 export async function Header() {
-  const payload = await getPayloadClient()
   const user = await getCurrentUser()
-  const { docs } = await payload.find({
-    collection: 'categories',
-    where: { and: [{ showInMenu: { equals: true } }, { parent: { exists: false } }] },
-    sort: 'menuOrder',
-    limit: 12,
-  })
-
-  const links = [...docs.map((c) => ({ href: `/category/${c.slug}`, label: c.title })), ...EXTRA]
+  const mobile = [
+    ...SECTION_KEYS.map((k) => ({ href: SECTIONS[k].base, label: SECTIONS[k].title })),
+    ...EXTRA,
+  ]
 
   return (
     <header className="border-b border-ink">
       <div className="bg-ink py-2 text-center">
-        <span className="kicker text-white">Sports · Tech · People</span>
+        <ul className="kicker flex justify-center gap-4 text-white">
+          {SECTION_KEYS.map((k, i) => (
+            <li key={k} className="flex gap-4">
+              {i > 0 && <span aria-hidden="true">·</span>}
+              <Link href={SECTIONS[k].base} className="hover:underline">
+                {SECTIONS[k].title}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <div className="mx-auto flex max-w-[1400px] items-center gap-4 px-4 py-4 md:gap-6 md:px-8">
@@ -50,12 +55,6 @@ export async function Header() {
         </Link>
 
         <nav className="hidden items-center gap-4 xl:flex">
-          {docs.map((c) => (
-            <Link key={c.id} href={`/category/${c.slug}`} className="kicker hover:underline">
-              {c.title}
-            </Link>
-          ))}
-          <span className="text-neutral-300">|</span>
           {EXTRA.filter((l) => l.desktop).map((l) => (
             <Link key={l.href} href={l.href} className="kicker hover:underline">
               {l.label}
@@ -135,7 +134,7 @@ export async function Header() {
               Menu
             </summary>
             <ul className="absolute right-0 z-20 mt-2 max-h-[70vh] w-52 overflow-y-auto border border-ink bg-white p-2 shadow-lg">
-              {links.map((l) => (
+              {mobile.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className={menuLink}>
                     {l.label}
@@ -156,6 +155,9 @@ export async function Header() {
           </details>
         </div>
       </div>
+
+      {/* layer 2: shows only inside Sports, Tech or Our Stories */}
+      <SectionSubNav />
     </header>
   )
 }

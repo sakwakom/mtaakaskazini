@@ -1,11 +1,15 @@
 /**
  * quiz/page.tsx
  * The Quiz hub at /quiz: continuous series, then the pool of open public quizzes with filters
- * by topic and source and a name search.
+ * by topic and source and a name search. ?category=sports | tech | our-stories shows only the
+ * quizzes in that section, matched by their category or by a topic that names it.
  */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
 import { getPayloadClient } from '@/lib/articles'
 import { QuizNav, QuizNotice } from '@/components/QuizNav'
+import { SECTIONS, isSectionKey } from '@/lib/sections'
+import { scope as sectionScope } from '@/lib/sectionData'
 
 export const dynamic = 'force-dynamic'
 const SOURCE: Record<string, string> = {
@@ -25,6 +29,7 @@ export default async function QuizHub({
     q?: string
     page?: string
     msg?: string
+    category?: string
   }>
 }) {
   const sp = await searchParams
@@ -47,9 +52,24 @@ export default async function QuizHub({
     }),
   ])
   const all = res.docs as any[]
-  const topics = [...new Set(all.map((q) => q.topic).filter(Boolean))].sort() as string[]
+
+  // optional section filter: ?category=sports | tech | our-stories
+  const sec = isSectionKey(sp.category) ? SECTIONS[sp.category] : null
+  const scope = sec ? await sectionScope(sec.root) : null
+  const scopeTitles = scope ? [...scope.titles, ...sec!.aliases].map((t) => t.toLowerCase()) : []
+  const inScope = (x: any) => {
+    if (!scope) return true
+    const cid = typeof x.category === 'object' && x.category ? x.category.id : x.category
+    return (
+      (cid != null && scope.ids.includes(cid)) ||
+      scopeTitles.includes(String(x.topic ?? '').toLowerCase())
+    )
+  }
+  const pool = all.filter(inScope)
+
+  const topics = [...new Set(pool.map((q) => q.topic).filter(Boolean))].sort() as string[]
   const q = (sp.q ?? '').trim().toLowerCase()
-  const list = all.filter(
+  const list = pool.filter(
     (x) =>
       (!sp.topic || x.topic === sp.topic) &&
       (!sp.source || x.source === sp.source) &&
@@ -59,9 +79,13 @@ export default async function QuizHub({
   const shown = list.slice((page - 1) * PAGE, page * PAGE)
   const href = (p: Record<string, string | undefined>) => {
     const u = new URLSearchParams()
-    Object.entries({ topic: sp.topic, source: sp.source, q: sp.q, ...p }).forEach(
-      ([k, v]) => v && u.set(k, v),
-    )
+    Object.entries({
+      category: sp.category,
+      topic: sp.topic,
+      source: sp.source,
+      q: sp.q,
+      ...p,
+    }).forEach(([k, v]) => v && u.set(k, v))
     return `/quiz?${u}`
   }
   const chip = (on: boolean) =>
@@ -69,12 +93,25 @@ export default async function QuizHub({
 
   return (
     <div className="py-10">
-      <p className="kicker">Play</p>
-      <h1 className="headline mb-3 border-b border-ink pb-3 text-5xl md:text-6xl">Quizzes</h1>
+      <p className="kicker">{sec ? sec.title : 'Play'}</p>
+      <h1 className="headline mb-3 border-b border-ink pb-3 text-5xl md:text-6xl">
+        {sec ? `${sec.title} quizzes` : 'Quizzes'}
+      </h1>
       <QuizNav />
       <QuizNotice msg={sp.msg} />
+      {sec && (
+        <p className="kicker mb-4">
+          <Link href="/quiz" className="underline">
+            Show all quizzes
+          </Link>{' '}
+          ·{' '}
+          <Link href={sec.base} className="underline">
+            Back to {sec.title.toLowerCase()}
+          </Link>
+        </p>
+      )}
 
-      {ser.docs.length > 0 && (
+      {!sec && ser.docs.length > 0 && (
         <section className="mb-8">
           <h2 className="kicker mb-3 inline-block bg-ink px-2 py-1 text-white">
             Continuous quizzes
@@ -97,6 +134,7 @@ export default async function QuizHub({
       )}
 
       <form className="mb-3 flex gap-2">
+        {sp.category && <input type="hidden" name="category" value={sp.category} />}
         <input
           name="q"
           defaultValue={sp.q}

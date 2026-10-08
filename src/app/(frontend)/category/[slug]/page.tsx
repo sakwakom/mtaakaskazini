@@ -3,6 +3,8 @@ import { ArticleCard } from '@/components/ArticleCard'
 import { AdSlot } from '@/components/AdSlot'
 import { Livescore } from '@/components/Livescore'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
+import { permanentRedirect } from 'next/navigation'
+import { sectionHrefFor, sectionOf } from '@/lib/sections'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +20,9 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   })
   const category = cats[0]
   if (!category) notFound()
-
+  const catParent = typeof category.parent === 'object' ? category.parent : null
+  const rootKey = sectionOf([category.slug, catParent?.slug])
+  if (rootKey) permanentRedirect(sectionHrefFor(rootKey, category.slug))
   const children = await payload.find({
     collection: 'categories',
     where: { parent: { equals: category.id } },

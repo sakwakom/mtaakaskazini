@@ -103,6 +103,7 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
   let topic = String(form.get('topic') ?? '')
     .trim()
     .slice(0, 40)
+  let categoryRef: number | undefined
 
   // limits per user per day
   if (!staff) {
@@ -178,6 +179,7 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
     const tagId = num(form.get('tagId')) || undefined
     const days = [0, 7, 30, 90].includes(num(form.get('days'))) ? num(form.get('days')) : 30
     const cat = categoryId
+    categoryRef = categoryId
       ? ((await payload
           .findByID({ collection: 'categories', id: categoryId, depth: 0 })
           .catch(() => null)) as any)
@@ -194,9 +196,14 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
     if (!res.ok) return { message: res.error }
     questions = res.questions
     source = 'ai-articles'
-    topic = topic || cat?.title || 'General'
+    const cat = categoryId
+      ? ((await payload.findByID({ collection: 'categories', id: categoryId })) as any)
+      : null
+    const catTitle = typeof cat === 'object' && cat !== null ? cat.title : undefined
+
+    topic = topic || catTitle || 'General'
     title = title || `${topic} quiz from our stories${days ? `: last ${days} days` : ''}`
-    generatedFrom = `Our stories: ${cat?.title ?? 'all categories'}, ${days ? `last ${days} days` : 'all time'}`
+    generatedFrom = `Our stories: ${catTitle ?? 'all categories'}, ${days ? `last ${days} days` : 'all time'}`
   } else if (mode === 'data') {
     const dt = ['sports', 'startups', 'mixed'].includes(String(form.get('dataTopic')))
       ? (String(form.get('dataTopic')) as 'sports' | 'startups' | 'mixed')
@@ -221,6 +228,7 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
       collection: 'quiz-series',
       data: { title: newSeries, owner: user.id, organisation: orgId ?? undefined } as any,
       overrideAccess: true,
+      category: categoryRef,
     })
     seriesId = s.id
   }

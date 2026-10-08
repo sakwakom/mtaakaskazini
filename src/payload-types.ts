@@ -967,6 +967,10 @@ export interface Quiz {
          * Capitals, accents and "the" are ignored. One small typo is forgiven.
          */
         acceptedAnswers?: string | null;
+        /**
+         * Used for section filters, e.g. the Sports and Tech quiz lists. Quizzes without one can still match by Topic.
+         */
+        category?: (number | null) | Category;
         explanation?: string | null;
         sourceLabel?: string | null;
         sourceUrl?: string | null;
@@ -1937,6 +1941,7 @@ export interface QuizzesSelect<T extends boolean = true> {
             };
         correctOption?: T;
         acceptedAnswers?: T;
+        category?: T;
         explanation?: T;
         sourceLabel?: T;
         sourceUrl?: T;

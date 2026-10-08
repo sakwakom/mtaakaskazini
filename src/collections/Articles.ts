@@ -154,6 +154,7 @@ export const Articles: CollectionConfig = {
       admin: { hidden: true },
       fields: [{ name: 'slug', type: 'text', index: true }],
     },
+
     {
       name: 'subtitle',
       type: 'text',
