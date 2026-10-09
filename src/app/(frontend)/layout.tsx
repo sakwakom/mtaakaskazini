@@ -20,6 +20,7 @@ import { PageTracker } from '@/components/PageTracker'
 import { ThirdPartyAnalytics } from '@/components/ThirdPartyAnalytics'
 import { getPayloadClient } from '@/lib/articles'
 import { CLARITY_RE, DOMAIN_RE, GA4_RE, META_RE, cleanId } from '@/lib/analytics'
+import Script from 'next/script'
 
 const anton = Anton({ weight: '400', subsets: ['latin'], variable: '--font-anton' })
 const serif = Source_Serif_4({ subsets: ['latin'], variable: '--font-serif' })
@@ -50,10 +51,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`dark ${anton.variable} ${serif.variable} ${mono.variable}`}
       suppressHydrationWarning
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
       <body>
+        <Script id="theme-init" strategy="beforeInteractive">
+          {THEME_SCRIPT}
+        </Script>
         <Header />
         <TickerTape />
         <OfferTicker />

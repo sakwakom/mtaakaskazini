@@ -11,6 +11,7 @@
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { EVENT_CURRENCIES, EVENT_TYPES, FOCUS, FORMATS, newSlug, safeHttp } from '../lib/events'
+import { isMapUrl } from '../lib/events'
 
 type S = { siblingData: Record<string, unknown> }
 const httpLink = (v: unknown) =>
@@ -115,6 +116,31 @@ export const Events: CollectionConfig = {
           ? true
           : 'City is required for in-person and hybrid events.',
     },
+    {
+      name: 'address',
+      type: 'text',
+      label: 'Address',
+      admin: { condition: (d) => d?.format !== 'online' },
+      validate: (v: unknown, { siblingData }: S) =>
+        siblingData?.format === 'online' || String(v ?? '').trim()
+          ? true
+          : 'Address is required for in-person and hybrid events.',
+    },
+    {
+      name: 'mapUrl',
+      type: 'text',
+      label: 'Google Maps link (optional)',
+      admin: {
+        condition: (d) => d?.format !== 'online',
+        description:
+          'Paste a share link from Google Maps. Without one, we link to a Maps search for the address.',
+      },
+      validate: (v: unknown) =>
+        !String(v ?? '').trim() || isMapUrl(v)
+          ? true
+          : 'Use a Google Maps link (https://maps.app.goo.gl/... or https://www.google.com/maps/...).',
+    },
+
     {
       name: 'country',
       type: 'text',

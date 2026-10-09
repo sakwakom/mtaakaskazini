@@ -13,6 +13,7 @@ import { EVENT_TYPES, FOCUS, FORMATS, labelOf, locationLine, toEvent, whenText }
 import { AddToCalendar } from '@/components/AddToCalendar'
 import { ShareButtons } from '@/components/ShareButtons'
 import { JsonLd } from '@/components/JsonLd'
+import { mapsLink } from '@/lib/events'
 
 export const dynamic = 'force-dynamic'
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
@@ -63,6 +64,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               '@type': 'PostalAddress',
               addressLocality: e.city ?? undefined,
               addressCountry: e.country ?? undefined,
+              streetAdress: e.address ?? undefined,
             },
           },
     organizer: { '@type': 'Organization', name: e.organiser, url: e.organiserUrl ?? undefined },
@@ -111,7 +113,20 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         </div>
         <div>
           <dt className="kicker text-neutral-500">Where</dt>
-          <dd>{locationLine(e)}</dd>
+          <dd>
+            {locationLine(e)}
+            {e.address && <span className="block text-base text-neutral-700">{e.address}</span>}
+            {e.format !== 'online' && (
+              <a
+                href={mapsLink(e)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="kicker mt-1 inline-block underline"
+              >
+                Open in Google Maps
+              </a>
+            )}
+          </dd>
         </div>
         {e.onlineUrl && (
           <div>

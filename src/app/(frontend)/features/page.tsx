@@ -53,7 +53,7 @@ export default async function FeaturesPage({
       <h1 className="headline mb-4 border-b border-ink pb-4 text-5xl md:text-6xl">Features</h1>
       <AdSlot slot="category-top" />
 
-      {docs.length === 0 && <p className="kicker">No features yet.</p>}
+      {docs.length === 0 && <p className="kicker">Nobody is Juu Ya Mawe yet.</p>}
 
       {lead && (
         <div className="mb-8 grid gap-8 lg:grid-cols-[2fr_1fr]">

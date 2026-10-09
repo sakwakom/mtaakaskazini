@@ -133,11 +133,14 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="py-10">
-      <p className="kicker">What&apos;s on</p>
+      <p className="kicker">What&apos;s on Mtaani?</p>
       <h1 className="headline mb-3 border-b border-ink pb-3 text-5xl md:text-6xl">Events</h1>
       <p className="mb-4 max-w-2xl text-neutral-700">
-        Tech and sports events, with some education, music and community events too. Listing an
-        event is free.
+        Tech, sports events,and community events too.
+        <b>
+          <strong></strong> Listing an event is free.
+          <strong />
+        </b>
       </p>
       <FlashNotice msg={sp.msg} />
       <p className="kicker mb-4">
@@ -188,7 +191,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           ))}
         </select>
         <select name="price" defaultValue={price} className={sel} aria-label="Charges">
-          <option value="">Free and paid</option>
+          <option value="">Free and with paid tiers</option>
           <option value="free">Free</option>
           <option value="paid">Paid</option>
         </select>

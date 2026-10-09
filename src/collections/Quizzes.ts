@@ -11,6 +11,7 @@ import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { prizesField } from '../lib/quizFields'
 import { randomCode, slugify } from '../lib/quizCore'
+import { syncBank } from '../lib/quizBank'
 
 export const Quizzes: CollectionConfig = {
   slug: 'quizzes',
@@ -37,6 +38,16 @@ export const Quizzes: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [
+      async ({ doc, req }) => {
+        try {
+          await syncBank(req.payload, doc)
+        } catch (e) {
+          req.payload.logger.error(`Question bank sync failed: ${String(e)}`)
+        }
+        return doc
+      },
+    ],
     beforeChange: [
       ({ data, req, operation }) => {
         if (operation === 'create' && req.user && !data.owner) data.owner = req.user.id
@@ -50,12 +61,39 @@ export const Quizzes: CollectionConfig = {
     { name: 'title', type: 'text', required: true },
     { name: 'slug', type: 'text', unique: true, index: true },
     { name: 'description', type: 'textarea' },
+
     {
       name: 'topic',
       type: 'text',
       index: true,
-      admin: { description: 'e.g. Football, Fintech, General' },
+      admin: { description: 'e.g. Football, Fintech, Geopolitics, History, Music,General' },
     },
+    {
+      name: 'category',
+      type: 'relationship',
+      relationTo: 'categories',
+      admin: {
+        position: 'sidebar',
+        description: 'Main category. Used for section filters and the question bank.',
+      },
+    },
+    {
+      name: 'subCategories',
+      type: 'relationship',
+      relationTo: 'categories',
+      hasMany: true,
+      admin: {
+        position: 'sidebar',
+        description: 'At least one sub category, e.g. Kenyan football.',
+      },
+    },
+    {
+      name: 'theme',
+      type: 'relationship',
+      relationTo: 'quiz-themes',
+      admin: { position: 'sidebar' },
+    },
+
     {
       name: 'source',
       type: 'select',
@@ -66,6 +104,7 @@ export const Quizzes: CollectionConfig = {
         { label: 'Quiz database (Open Trivia DB)', value: 'api' },
         { label: 'From our stories (AI)', value: 'ai-articles' },
         { label: 'From our data', value: 'ai-data' },
+        { label: 'From the question bank', value: 'bank' },
       ],
     },
     {

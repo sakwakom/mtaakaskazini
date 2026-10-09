@@ -13,6 +13,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { verifyTurnstile } from '@/lib/turnstile'
 import { isEditorOrAdmin } from '@/access/roles'
 import { EVENT_CURRENCIES, EVENT_TYPES, FOCUS, FORMATS, safeHttp } from '@/lib/events'
+import { isMapUrl } from '@/lib/events'
 
 function back(msg: string): never {
   redirect(`/events/submit?msg=${encodeURIComponent(msg.slice(0, 250))}`)
@@ -67,6 +68,10 @@ export async function submitEvent(form: FormData) {
   const format = pick(form.get('format'), FORMATS, 'in-person')
   const city = text(form.get('city'), 60)
   if (format !== 'online' && !city) back('Enter the city for in-person and hybrid events.')
+  const address = text(form.get('address'), 200)
+  if (format !== 'online' && !address) back('Enter the address for in-person and hybrid events.')
+  const mapRaw = text(form.get('mapUrl'), 300)
+  if (mapRaw && !isMapUrl(mapRaw)) back('The map link must be a Google Maps link.')
   const onlineRaw = text(form.get('onlineUrl'), 300)
   if (onlineRaw && !safeHttp(onlineRaw)) back('The online link must start with https://')
   if (format !== 'in-person' && !onlineRaw)
@@ -99,6 +104,8 @@ export async function submitEvent(form: FormData) {
         endsAt: end ? end.toISOString() : undefined,
         venue: format === 'online' ? undefined : text(form.get('venue'), 100) || undefined,
         city: format === 'online' ? undefined : city,
+        address: format === 'online' ? undefined : address,
+        mapUrl: mapRaw || undefined,
         country: format === 'online' ? undefined : text(form.get('country'), 60) || 'Kenya',
         onlineUrl: onlineRaw ? safeHttp(onlineRaw) : undefined,
         isFree,

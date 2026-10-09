@@ -54,7 +54,6 @@ export type SupportedTimezones =
   | 'Asia/Singapore'
   | 'Asia/Tokyo'
   | 'Asia/Seoul'
-  | 'Australia/Brisbane'
   | 'Australia/Sydney'
   | 'Pacific/Guam'
   | 'Pacific/Noumea'
@@ -65,7 +64,6 @@ export interface Config {
   auth: {
     users: UserAuthOperations;
   };
-  blocks: {};
   collections: {
     users: User;
     media: Media;
@@ -95,10 +93,12 @@ export interface Config {
     'quiz-groups': QuizGroup;
     'quiz-challenges': QuizChallenge;
     'quiz-payouts': QuizPayout;
+    'quiz-themes': QuizTheme;
     'job-niches': JobNich;
     jobs: Job;
     events: Event;
-    'payload-kv': PayloadKv;
+    polls: Poll;
+    'poll-votes': PollVote;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -133,10 +133,12 @@ export interface Config {
     'quiz-groups': QuizGroupsSelect<false> | QuizGroupsSelect<true>;
     'quiz-challenges': QuizChallengesSelect<false> | QuizChallengesSelect<true>;
     'quiz-payouts': QuizPayoutsSelect<false> | QuizPayoutsSelect<true>;
+    'quiz-themes': QuizThemesSelect<false> | QuizThemesSelect<true>;
     'job-niches': JobNichesSelect<false> | JobNichesSelect<true>;
     jobs: JobsSelect<false> | JobsSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
-    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    polls: PollsSelect<false> | PollsSelect<true>;
+    'poll-votes': PollVotesSelect<false> | PollVotesSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -144,7 +146,6 @@ export interface Config {
   db: {
     defaultIDType: number;
   };
-  fallbackLocale: null;
   globals: {
     'livescore-settings': LivescoreSetting;
     'analytics-settings': AnalyticsSetting;
@@ -156,10 +157,9 @@ export interface Config {
     'ticker-settings': TickerSettingsSelect<false> | TickerSettingsSelect<true>;
   };
   locale: null;
-  widgets: {
-    collections: CollectionsWidget;
+  user: User & {
+    collection: 'users';
   };
-  user: User;
   jobs: {
     tasks: unknown;
     workflows: unknown;
@@ -219,20 +219,11 @@ export interface User {
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
   _verified?: boolean | null;
   _verificationToken?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
   password?: string | null;
-  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -274,6 +265,12 @@ export interface Category {
    * Show the livescore sidebar on this category page and its articles (use for Sports).
    */
   showLivescore?: boolean | null;
+  kind?: ('topic' | 'brand') | null;
+  quizOnly?: boolean | null;
+  /**
+   * Quiz questions here also count for these categories, e.g. Sauti Sol: Kenya.
+   */
+  alsoRelevantTo?: (number | Category)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -334,7 +331,7 @@ export interface Article {
     root: {
       type: string;
       children: {
-        type: any;
+        type: string;
         version: number;
         [k: string]: unknown;
       }[];
@@ -932,10 +929,19 @@ export interface Quiz {
   slug?: string | null;
   description?: string | null;
   /**
-   * e.g. Football, Fintech, General
+   * e.g. Football, Fintech, Geopolitics, History, Music,General
    */
   topic?: string | null;
-  source: 'manual' | 'api' | 'ai-articles' | 'ai-data';
+  /**
+   * Main category. Used for section filters and the question bank.
+   */
+  category?: (number | null) | Category;
+  /**
+   * At least one sub category, e.g. Kenyan football.
+   */
+  subCategories?: (number | Category)[] | null;
+  theme?: (number | null) | QuizTheme;
+  source: 'manual' | 'api' | 'ai-articles' | 'ai-data' | 'bank';
   status: 'draft' | 'pending' | 'live' | 'closed';
   visibility: 'public' | 'private';
   owner?: (number | null) | User;
@@ -989,6 +995,20 @@ export interface Quiz {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-themes".
+ */
+export interface QuizTheme {
+  id: number;
+  title: string;
+  slug?: string | null;
+  description?: string | null;
+  order?: number | null;
+  active?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1220,6 +1240,11 @@ export interface Event {
   endsAt?: string | null;
   venue?: string | null;
   city?: string | null;
+  address?: string | null;
+  /**
+   * Paste a share link from Google Maps. Without one, we link to a Maps search for the address.
+   */
+  mapUrl?: string | null;
   country?: string | null;
   onlineUrl?: string | null;
   isFree?: boolean | null;
@@ -1243,20 +1268,83 @@ export interface Event {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-kv".
+ * via the `definition` "polls".
  */
-export interface PayloadKv {
+export interface Poll {
   id: number;
-  key: string;
-  data:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
+  title: string;
+  slug?: string | null;
+  description?: string | null;
+  /**
+   * e.g. Football, Phones, Community
+   */
+  topic?: string | null;
+  questions: {
+    key?: string | null;
+    prompt: string;
+    type: 'choice' | 'open';
+    multi?: boolean | null;
+    maxChoices?: number | null;
+    options?:
+      | {
+          key?: string | null;
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Spam, rude or off-topic answers. Capitals and punctuation are ignored.
+     */
+    hiddenAnswers?: string | null;
+    /**
+     * e.g. "Kagere = Meddie Kagere" counts both as Meddie Kagere.
+     */
+    merges?: string | null;
+    id?: string | null;
+  }[];
+  /**
+   * Untick to let anyone vote (easier to game: it relies on a browser cookie).
+   */
+  loginRequired?: boolean | null;
+  resultsVisibility?: ('after-vote' | 'always' | 'after-close') | null;
+  /**
+   * Optional. Leave empty to open at once.
+   */
+  opensAt?: string | null;
+  /**
+   * Optional. The poll closes by itself at this time.
+   */
+  closesAt?: string | null;
+  organisation?: (number | null) | QuizOrg;
+  owner?: (number | null) | User;
+  status: 'draft' | 'pending' | 'live' | 'closed';
+  /**
+   * Number of voters.
+   */
+  ballots?: number | null;
+  pinnedUntil?: string | null;
+  /**
+   * e.g. M-Pesa code and amount. Never shown publicly.
+   */
+  paymentNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "poll-votes".
+ */
+export interface PollVote {
+  id: number;
+  poll: number | Poll;
+  questionKey: string;
+  optionKey?: string | null;
+  answer?: string | null;
+  answerNorm?: string | null;
+  voter: string;
+  voteKey: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1378,6 +1466,10 @@ export interface PayloadLockedDocument {
         value: number | QuizPayout;
       } | null)
     | ({
+        relationTo: 'quiz-themes';
+        value: number | QuizTheme;
+      } | null)
+    | ({
         relationTo: 'job-niches';
         value: number | JobNich;
       } | null)
@@ -1388,6 +1480,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'events';
         value: number | Event;
+      } | null)
+    | ({
+        relationTo: 'polls';
+        value: number | Poll;
+      } | null)
+    | ({
+        relationTo: 'poll-votes';
+        value: number | PollVote;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1451,18 +1551,10 @@ export interface UsersSelect<T extends boolean = true> {
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
-  resetPasswordRequestedAt?: T;
   _verified?: T;
   _verificationToken?: T;
   loginAttempts?: T;
   lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1493,6 +1585,9 @@ export interface CategoriesSelect<T extends boolean = true> {
   showInMenu?: T;
   menuOrder?: T;
   showLivescore?: T;
+  kind?: T;
+  quizOnly?: T;
+  alsoRelevantTo?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1917,6 +2012,9 @@ export interface QuizzesSelect<T extends boolean = true> {
   slug?: T;
   description?: T;
   topic?: T;
+  category?: T;
+  subCategories?: T;
+  theme?: T;
   source?: T;
   status?: T;
   visibility?: T;
@@ -2064,6 +2162,19 @@ export interface QuizPayoutsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-themes_select".
+ */
+export interface QuizThemesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  order?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "job-niches_select".
  */
 export interface JobNichesSelect<T extends boolean = true> {
@@ -2137,6 +2248,8 @@ export interface EventsSelect<T extends boolean = true> {
   endsAt?: T;
   venue?: T;
   city?: T;
+  address?: T;
+  mapUrl?: T;
   country?: T;
   onlineUrl?: T;
   isFree?: T;
@@ -2157,11 +2270,59 @@ export interface EventsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-kv_select".
+ * via the `definition` "polls_select".
  */
-export interface PayloadKvSelect<T extends boolean = true> {
-  key?: T;
-  data?: T;
+export interface PollsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  topic?: T;
+  questions?:
+    | T
+    | {
+        key?: T;
+        prompt?: T;
+        type?: T;
+        multi?: T;
+        maxChoices?: T;
+        options?:
+          | T
+          | {
+              key?: T;
+              text?: T;
+              id?: T;
+            };
+        hiddenAnswers?: T;
+        merges?: T;
+        id?: T;
+      };
+  loginRequired?: T;
+  resultsVisibility?: T;
+  opensAt?: T;
+  closesAt?: T;
+  organisation?: T;
+  owner?: T;
+  status?: T;
+  ballots?: T;
+  pinnedUntil?: T;
+  paymentNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "poll-votes_select".
+ */
+export interface PollVotesSelect<T extends boolean = true> {
+  poll?: T;
+  questionKey?: T;
+  optionKey?: T;
+  answer?: T;
+  answerNorm?: T;
+  voter?: T;
+  voteKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2348,16 +2509,6 @@ export interface TickerSettingsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "collections_widget".
- */
-export interface CollectionsWidget {
-  data?: {
-    [k: string]: unknown;
-  };
-  width: 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

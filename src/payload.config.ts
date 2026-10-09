@@ -44,10 +44,16 @@ import { QuizAttempts } from './collections/QuizAttempts'
 import { QuizGroups } from './collections/QuizGroups'
 import { QuizChallenges } from './collections/QuizChallenges'
 import { QuizPayouts } from './collections/QuizPayouts'
+import { QuizThemes } from './collections/QuizThemes'
+import { QuizQuestions } from './collections/QuizQuestions'
+import { QuizFeedback } from './collections/QuizFeedback'
 
 import { JobNiches } from './collections/JobNiches'
 import { Jobs } from './collections/Jobs'
 import { Events } from './collections/Events'
+
+import { Polls } from './collections/Polls'
+import { PollVotes } from './collections/PollVotes'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -96,9 +102,12 @@ export default buildConfig({
     QuizGroups,
     QuizChallenges,
     QuizPayouts,
+    QuizThemes,
     JobNiches,
     Jobs,
     Events,
+    Polls,
+    PollVotes,
   ],
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 

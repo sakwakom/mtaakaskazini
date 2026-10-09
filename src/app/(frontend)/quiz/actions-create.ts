@@ -1,21 +1,24 @@
 /**
  * actions-create.ts
- * createQuiz(): one action behind the quiz builder, with four modes:
- *   manual   - questions written by hand (multiple choice or written answer)
- *   topic    - questions pulled from Open Trivia DB by topic
- *   articles - questions the AI writes from site stories (category, tag, period)
- *   data     - questions built from site data (no AI)
- * Checks the player, organisation and series permissions, daily limits, prizes, and decides
- * whether the quiz goes live or waits for review. Redirects to the new quiz on success.
+ * createQuiz(): the action behind the quiz builder, with six modes: manual (hand-written),
+ * topic (Open Trivia DB), articles (AI from stories by category, tag, period), article (AI from
+ * one article address on this site), data (no AI) and bank (random questions from the question
+ * bank). Every quiz needs a main category and at least one sub category. Existing categories are
+ * reused; only editors and organisation managers may add a new main category. Missing sub
+ * categories are created after the questions are ready. Checks permissions and daily limits, and
+ * decides whether the quiz goes live or waits for review.
  */
 'use server'
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { getPayloadClient } from '@/lib/articles'
-import { canManageDoc, idOf, requirePlayer, sameId } from '@/lib/quizAccess'
-import { GenQuestion, parsePrizes, toQuizQuestions } from '@/lib/quizCore'
+import { canManageDoc, requirePlayer, sameId } from '@/lib/quizAccess'
+import { parsePrizes, toQuizQuestions, type GenQuestion } from '@/lib/quizCore'
 import { TOPICS, OPENTDB_ATTRIBUTION, fetchOpenTrivia } from '@/lib/quizApi'
-import { generateFromArticles } from '@/lib/quizAi'
+import { articleSlugFromUrl, findArticle, generateFromArticles } from '@/lib/quizAi'
 import { generateFromData } from '@/lib/quizData'
+import { ensureCategory, findCategory, generateFromBank } from '@/lib/quizTopics'
+import { parseManual } from '@/lib/quizBuild'
 import { go } from '@/lib/quizNav'
 import { isEditorOrAdmin } from '@/access/roles'
 
@@ -24,61 +27,19 @@ export type CreateState = { message?: string }
 const num = (v: FormDataEntryValue | null, d = 0) =>
   Number.isFinite(Number(v)) && String(v ?? '') !== '' ? Number(v) : d
 const clamp = (n: number, a: number, b: number) => Math.min(Math.max(n, a), b)
-
-function parseManual(
-  raw: string,
-): { ok: true; list: GenQuestion[] } | { ok: false; error: string } {
-  let arr: any[]
-  try {
-    arr = JSON.parse(raw)
-  } catch {
-    return { ok: false, error: 'The questions could not be read.' }
-  }
-  if (!Array.isArray(arr) || arr.length < 1)
-    return { ok: false, error: 'Add at least one question.' }
-  if (arr.length > 50) return { ok: false, error: 'Up to 50 questions per quiz.' }
-  const list: GenQuestion[] = []
-  for (let i = 0; i < arr.length; i++) {
-    const q = arr[i]
-    const prompt = String(q?.prompt ?? '').trim()
-    if (prompt.length < 5 || prompt.length > 300)
-      return { ok: false, error: `Question ${i + 1}: write between 5 and 300 characters.` }
-    const explanation =
-      String(q?.explanation ?? '')
-        .trim()
-        .slice(0, 300) || undefined
-    if (q.type === 'text') {
-      const accepted = String(q.accepted ?? '')
-        .split(/\r?\n/)
-        .map((s: string) => s.trim())
-        .filter(Boolean)
-        .slice(0, 8)
-      if (!accepted.length || accepted.some((a: string) => a.length > 80))
-        return {
-          ok: false,
-          error: `Question ${i + 1}: add at least one accepted answer (max 80 characters each).`,
-        }
-      list.push({ prompt, type: 'text', options: [], correctIndex: 0, accepted, explanation })
-    } else {
-      const options = (Array.isArray(q.options) ? q.options : []).map((o: unknown) =>
-        String(o).trim(),
-      )
-      const c = Number(q.correct)
-      if (
-        options.length < 2 ||
-        options.length > 6 ||
-        options.some((o: string) => !o || o.length > 120)
-      )
-        return { ok: false, error: `Question ${i + 1}: give 2 to 6 options.` }
-      if (new Set(options.map((o: string) => o.toLowerCase())).size !== options.length)
-        return { ok: false, error: `Question ${i + 1}: options must be different.` }
-      if (!Number.isInteger(c) || c < 0 || c >= options.length)
-        return { ok: false, error: `Question ${i + 1}: pick the correct option.` }
-      list.push({ prompt, type: 'choice', options, correctIndex: c, accepted: [], explanation })
-    }
-  }
-  return { ok: true, list }
-}
+const words = (v: FormDataEntryValue | null) =>
+  String(v ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+const names = (raw: string) => [
+  ...new Map(
+    raw
+      .split(/[,\n]/)
+      .map((s) => s.trim().replace(/\s+/g, ' '))
+      .filter(Boolean)
+      .map((s) => [s.toLowerCase(), s]),
+  ).values(),
+]
 
 export async function createQuiz(_p: CreateState, form: FormData): Promise<CreateState> {
   const r = await requirePlayer()
@@ -94,33 +55,32 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
     : 'once'
   const timerEnabled = form.get('timerEnabled') === 'on'
   const seconds = clamp(num(form.get('seconds'), 10), 5, 120)
+  const days = [0, 7, 30, 90].includes(num(form.get('days'))) ? num(form.get('days')) : 30
+  const count = clamp(num(form.get('count'), 10), 3, 20)
   const description = String(form.get('description') ?? '')
     .trim()
     .slice(0, 500)
-  let title = String(form.get('title') ?? '')
-    .trim()
-    .slice(0, 120)
-  let topic = String(form.get('topic') ?? '')
-    .trim()
-    .slice(0, 40)
-  let categoryRef: number | undefined
+  let title = words(form.get('title')).slice(0, 120)
 
-  // limits per user per day
+  // per-user daily limits
   if (!staff) {
     const since = new Date(Date.now() - 86400000).toISOString()
-    const count = (src: any) =>
+    const made = (source: any) =>
       payload.count({
         collection: 'quizzes',
         where: {
-          and: [{ owner: { equals: user.id } }, { createdAt: { greater_than: since } }, src],
+          and: [{ owner: { equals: user.id } }, { createdAt: { greater_than: since } }, source],
         },
         overrideAccess: true,
       })
-    if (mode === 'manual' && (await count({ source: { equals: 'manual' } })).totalDocs >= 20)
+    if (mode === 'manual' && (await made({ source: { equals: 'manual' } })).totalDocs >= 20)
       return { message: 'Daily limit reached: 20 hand-written quizzes.' }
-    if (mode !== 'manual' && (await count({ source: { not_equals: 'manual' } })).totalDocs >= 10)
+    if (mode !== 'manual' && (await made({ source: { not_equals: 'manual' } })).totalDocs >= 10)
       return { message: 'Daily limit reached: 10 automatic quizzes.' }
-    if (mode === 'articles' && (await count({ source: { equals: 'ai-articles' } })).totalDocs >= 5)
+    if (
+      ['articles', 'article'].includes(mode) &&
+      (await made({ source: { equals: 'ai-articles' } })).totalDocs >= 5
+    )
       return { message: 'Daily limit reached: 5 AI quizzes.' }
   }
 
@@ -134,9 +94,7 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
       return { message: 'You are not a manager of that organisation.' }
   }
   let seriesId = num(form.get('seriesId')) || null
-  const newSeries = String(form.get('newSeries') ?? '')
-    .trim()
-    .slice(0, 80)
+  const newSeries = words(form.get('newSeries')).slice(0, 80)
   if (seriesId) {
     const s: any = await payload
       .findByID({ collection: 'quiz-series', id: seriesId, depth: 0, overrideAccess: true })
@@ -144,7 +102,42 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
     if (!s || !(await canManageDoc(user, s))) return { message: 'You cannot add to that series.' }
   }
 
-  // prizes
+  // theme, main category and sub categories
+  const themeId = num(form.get('themeId')) || null
+  if (
+    themeId &&
+    !(await payload
+      .findByID({ collection: 'quiz-themes', id: themeId, depth: 0 })
+      .catch(() => null))
+  )
+    return { message: 'That theme does not exist.' }
+
+  const mainId = num(form.get('mainId')) || null
+  const newMain = words(form.get('newMain'))
+  let mainDoc: any = null
+  if (mainId) {
+    mainDoc = await payload
+      .findByID({ collection: 'categories', id: mainId, depth: 0, overrideAccess: true })
+      .catch(() => null)
+    if (!mainDoc || mainDoc.parent) return { message: 'Choose a main category from the list.' }
+  } else if (newMain) {
+    if (!(staff || orgId))
+      return {
+        message:
+          'Only editors and organisations can add a new main category. Choose one from the list.',
+      }
+    if (newMain.length < 2 || newMain.length > 40)
+      return { message: 'A main category needs 2 to 40 characters.' }
+  } else {
+    return { message: 'Choose a main category.' }
+  }
+  const mainTitle: string = mainDoc?.title ?? newMain
+  const subs = names(String(form.get('subs') ?? ''))
+  if (subs.length < 1)
+    return { message: 'Add at least one sub category, for example Kenyan football.' }
+  if (subs.length > 5 || subs.some((s) => s.length < 2 || s.length > 40))
+    return { message: 'Use up to 5 sub categories, 2 to 40 characters each.' }
+
   const pz = parsePrizes(String(form.get('prizes') ?? ''))
   if (!pz.ok) return { message: pz.error }
 
@@ -153,6 +146,11 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
   let source = 'manual'
   let generatedFrom = ''
   let attribution = ''
+  const answerMode = (
+    ['choice', 'text', 'mixed'].includes(String(form.get('answerMode')))
+      ? String(form.get('answerMode'))
+      : 'choice'
+  ) as 'choice' | 'text' | 'mixed'
 
   if (mode === 'manual') {
     if (title.length < 3) return { message: 'Give the quiz a title.' }
@@ -162,73 +160,87 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
   } else if (mode === 'topic') {
     const t = TOPICS.find((x) => x.id === num(form.get('topicId')))
     if (!t) return { message: 'Choose a topic.' }
-    const res = await fetchOpenTrivia(
-      t.id,
-      clamp(num(form.get('count'), 10), 3, 20),
-      String(form.get('difficulty') ?? ''),
-    )
+    const res = await fetchOpenTrivia(t.id, count, String(form.get('difficulty') ?? ''))
     if (!res.ok) return { message: res.error }
     questions = res.questions
     source = 'api'
-    topic = topic || t.label
     title = title || `${t.label} quiz`
     generatedFrom = `Open Trivia DB: ${t.label}`
     attribution = OPENTDB_ATTRIBUTION
   } else if (mode === 'articles') {
-    const categoryId = num(form.get('categoryId')) || undefined
+    if (!mainDoc)
+      return {
+        message:
+          'A brand new main category has no stories yet. Choose an existing one to build from stories.',
+      }
     const tagId = num(form.get('tagId')) || undefined
-    const days = [0, 7, 30, 90].includes(num(form.get('days'))) ? num(form.get('days')) : 30
-    const cat = categoryId
-    categoryRef = categoryId
-      ? ((await payload
-          .findByID({ collection: 'categories', id: categoryId, depth: 0 })
-          .catch(() => null)) as any)
-      : null
     const res = await generateFromArticles({
-      categoryId,
+      categoryId: mainDoc.id,
       tagId,
       days,
-      count: clamp(num(form.get('count'), 10), 3, 15),
-      mode: ['choice', 'text', 'mixed'].includes(String(form.get('answerMode')))
-        ? (String(form.get('answerMode')) as any)
-        : 'choice',
+      count: clamp(count, 3, 15),
+      mode: answerMode,
     })
     if (!res.ok) return { message: res.error }
     questions = res.questions
     source = 'ai-articles'
-    const cat = categoryId
-      ? ((await payload.findByID({ collection: 'categories', id: categoryId })) as any)
-      : null
-    const catTitle = typeof cat === 'object' && cat !== null ? cat.title : undefined
-
-    topic = topic || catTitle || 'General'
-    title = title || `${topic} quiz from our stories${days ? `: last ${days} days` : ''}`
-    generatedFrom = `Our stories: ${catTitle ?? 'all categories'}, ${days ? `last ${days} days` : 'all time'}`
+    title = title || `${mainTitle} quiz from our stories${days ? `: last ${days} days` : ''}`
+    generatedFrom = `Our stories: ${mainTitle}, ${days ? `last ${days} days` : 'all time'}`
+  } else if (mode === 'article') {
+    const slug = articleSlugFromUrl(String(form.get('articleUrl') ?? ''))
+    if (!slug)
+      return {
+        message:
+          'Paste the address of an article on this site, for example https://yoursite/article/my-story.',
+      }
+    const art = await findArticle(slug)
+    if (!art) return { message: 'That article was not found, or it is not published.' }
+    const res = await generateFromArticles({
+      articleId: art.id,
+      days: 0,
+      count: clamp(count, 3, 10),
+      mode: answerMode,
+    })
+    if (!res.ok) return { message: res.error }
+    questions = res.questions
+    source = 'ai-articles'
+    title = title || `Quiz: ${art.title}`.slice(0, 120)
+    generatedFrom = `Article: ${art.title}`
   } else if (mode === 'data') {
     const dt = ['sports', 'startups', 'mixed'].includes(String(form.get('dataTopic')))
       ? (String(form.get('dataTopic')) as 'sports' | 'startups' | 'mixed')
       : 'mixed'
-    const days = [0, 7, 30, 90].includes(num(form.get('days'))) ? num(form.get('days')) : 30
-    const res = await generateFromData({
-      topic: dt,
-      days,
-      count: clamp(num(form.get('count'), 10), 3, 20),
-    })
+    const res = await generateFromData({ topic: dt, days, count })
     if (!res.ok) return { message: res.error }
     questions = res.questions
     source = 'ai-data'
-    topic =
-      topic || (dt === 'mixed' ? 'Sports and startups' : dt === 'sports' ? 'Sports' : 'Startups')
-    title = title || `${topic} data quiz${days ? `: last ${days} days` : ''}`
+    title = title || `${mainTitle} data quiz${days ? `: last ${days} days` : ''}`
     generatedFrom = `Our data: ${dt}, ${days ? `last ${days} days` : 'all time'}`
-  } else return { message: 'Unknown quiz type.' }
+  } else if (mode === 'bank') {
+    const subIds = mainDoc
+      ? (await Promise.all(subs.map((s) => findCategory(s, mainDoc.id)))).filter(
+          (x): x is number => !!x,
+        )
+      : []
+    const res = await generateFromBank({ main: mainDoc?.id ?? null, subs: subIds, count })
+    if (!res.ok) return { message: res.error }
+    questions = res.questions
+    source = 'bank'
+    title = title || `${subs[0]} quiz`
+    generatedFrom = `Question bank: ${mainTitle}, ${subs.join(', ')}`
+  } else {
+    return { message: 'Unknown quiz type.' }
+  }
 
+  // questions are ready: now create any missing categories and the series
+  const main = mainDoc?.id ?? (await ensureCategory(newMain, null, orgId ? 'brand' : 'topic'))
+  const subIds: number[] = []
+  for (const s of subs) subIds.push(await ensureCategory(s, main))
   if (!seriesId && newSeries) {
     const s: any = await payload.create({
       collection: 'quiz-series',
       data: { title: newSeries, owner: user.id, organisation: orgId ?? undefined } as any,
       overrideAccess: true,
-      category: categoryRef,
     })
     seriesId = s.id
   }
@@ -241,7 +253,10 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
       data: {
         title,
         description,
-        topic: topic || 'General',
+        topic: mainTitle,
+        category: main,
+        subCategories: subIds,
+        theme: themeId ?? undefined,
         source,
         visibility,
         playLimit,

@@ -108,6 +108,10 @@ export default async function QuizPage({
         <p className="kicker mt-4">
           <Link href={`/quiz/manage/quiz/${quiz.id}`} className="underline">
             Manage this quiz and prizes
+          </Link>{' '}
+          ·{' '}
+          <Link href={`/quiz/${slug}/add`} className="underline">
+            Add questions
           </Link>
         </p>
       )}

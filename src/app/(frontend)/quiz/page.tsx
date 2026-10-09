@@ -1,8 +1,8 @@
 /**
  * quiz/page.tsx
- * The Quiz hub at /quiz: continuous series, then the pool of open public quizzes with filters
- * by topic and source and a name search. ?category=sports | tech | our-stories shows only the
- * quizzes in that section, matched by their category or by a topic that names it.
+ * The Quiz hub at /quiz: a notice that quizzes can be generated on any topic, continuous series,
+ * then the pool of open public quizzes with filters by theme, topic and source and a name search.
+ * ?category=sports | tech | our-stories shows only that section's quizzes.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
@@ -13,28 +13,28 @@ import { scope as sectionScope } from '@/lib/sectionData'
 
 export const dynamic = 'force-dynamic'
 const SOURCE: Record<string, string> = {
-  manual: 'Hand-written',
-  api: 'Quiz database',
+  manual: 'Quizzes created by users',
+  api: 'Try past quizzes',
   'ai-articles': 'From our stories',
   'ai-data': 'From our data',
+  bank: 'From the question bank',
 }
 const PAGE = 24
 
-export default async function QuizHub({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    topic?: string
-    source?: string
-    q?: string
-    page?: string
-    msg?: string
-    category?: string
-  }>
-}) {
+type SP = {
+  topic?: string
+  source?: string
+  theme?: string
+  q?: string
+  page?: string
+  msg?: string
+  category?: string
+}
+
+export default async function QuizHub({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams
   const payload = await getPayloadClient()
-  const [res, ser] = await Promise.all([
+  const [res, ser, themes] = await Promise.all([
     payload.find({
       collection: 'quizzes',
       where: { and: [{ status: { equals: 'live' } }, { visibility: { equals: 'public' } }] },
@@ -48,6 +48,13 @@ export default async function QuizHub({
       where: { ended: { not_equals: true } },
       sort: '-createdAt',
       limit: 12,
+      depth: 0,
+    }),
+    payload.find({
+      collection: 'quiz-themes',
+      where: { active: { not_equals: false } },
+      sort: 'order',
+      limit: 50,
       depth: 0,
     }),
   ])
@@ -67,22 +74,25 @@ export default async function QuizHub({
   }
   const pool = all.filter(inScope)
 
-  const topics = [...new Set(pool.map((q) => q.topic).filter(Boolean))].sort() as string[]
+  const topics = [...new Set(pool.map((x) => x.topic).filter(Boolean))].sort() as string[]
   const q = (sp.q ?? '').trim().toLowerCase()
   const list = pool.filter(
     (x) =>
       (!sp.topic || x.topic === sp.topic) &&
       (!sp.source || x.source === sp.source) &&
+      (!sp.theme || x.theme?.slug === sp.theme) &&
       (!q || x.title.toLowerCase().includes(q)),
   )
   const page = Math.max(1, Number(sp.page) || 1)
   const shown = list.slice((page - 1) * PAGE, page * PAGE)
+
   const href = (p: Record<string, string | undefined>) => {
     const u = new URLSearchParams()
     Object.entries({
       category: sp.category,
       topic: sp.topic,
       source: sp.source,
+      theme: sp.theme,
       q: sp.q,
       ...p,
     }).forEach(([k, v]) => v && u.set(k, v))
@@ -110,6 +120,14 @@ export default async function QuizHub({
           </Link>
         </p>
       )}
+      <p className="mb-6 border-l-4 border-accent bg-neutral-50 p-3 text-sm">
+        Want a quiz on a topic?{' '}
+        <Link href="/quiz/create" className="underline">
+          Generate one
+        </Link>{' '}
+        from any category using our stories, our data, past quizzes or the question bank built from
+        everyone&apos;s quizzes.
+      </p>
 
       {!sec && ser.docs.length > 0 && (
         <section className="mb-8">
@@ -134,7 +152,12 @@ export default async function QuizHub({
       )}
 
       <form className="mb-3 flex gap-2">
-        {sp.category && <input type="hidden" name="category" value={sp.category} />}
+        {Object.entries({
+          category: sp.category,
+          theme: sp.theme,
+          topic: sp.topic,
+          source: sp.source,
+        }).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
         <input
           name="q"
           defaultValue={sp.q}
@@ -143,6 +166,23 @@ export default async function QuizHub({
         />
         <button className="kicker bg-ink px-4 text-white">Search</button>
       </form>
+
+      {themes.docs.length > 0 && (
+        <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+          <Link href={href({ theme: undefined, page: undefined })} className={chip(!sp.theme)}>
+            All themes
+          </Link>
+          {(themes.docs as any[]).map((t) => (
+            <Link
+              key={t.id}
+              href={href({ theme: t.slug, page: undefined })}
+              className={chip(sp.theme === t.slug)}
+            >
+              {t.title}
+            </Link>
+          ))}
+        </div>
+      )}
       <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
         <Link href={href({ topic: undefined, page: undefined })} className={chip(!sp.topic)}>
           All topics
@@ -155,7 +195,7 @@ export default async function QuizHub({
       </div>
       <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
         <Link href={href({ source: undefined, page: undefined })} className={chip(!sp.source)}>
-          Any source
+          All our quizzes
         </Link>
         {Object.entries(SOURCE).map(([k, l]) => (
           <Link
@@ -180,6 +220,7 @@ export default async function QuizHub({
             >
               <p className="kicker text-neutral-500">
                 {x.topic} · {SOURCE[x.source]}
+                {x.theme?.title ? ` · ${x.theme.title}` : ''}
               </p>
               <p className="headline text-2xl">{x.title}</p>
               <p className="kicker mt-2 text-neutral-500">

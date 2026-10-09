@@ -22,22 +22,23 @@ const SOCIALS = [
 
 const COLUMNS = [
   {
-    title: 'Sports',
+    title: 'Mtaa Data Trove',
     links: [
-      { href: '/livescores', label: 'Livescore' },
-      { href: '/gate-tracker', label: 'Club gate collection tracker' },
-      { href: '/quiz', label: 'Quiz' },
-    ],
-  },
-  {
-    title: 'Tech',
-    links: [
+      { href: '/gate-tracker', label: 'Football Clubs Gate Collection Tracker' },
       { href: '/startups', label: 'Startup raises' },
       { href: '/data', label: 'Data stories' },
     ],
   },
   {
-    title: 'Kaskazini Stories',
+    title: 'Livescores, Quizzes & Polls',
+    links: [
+      { href: '/livescores', label: 'Livescore' },
+      { href: '/quiz', label: 'Quiz' },
+      { href: '/polls', label: 'Polls', desktop: true },
+    ],
+  },
+  {
+    title: 'Kaskazini Long Reads',
     links: [
       { href: '/features', label: 'Features' },
       { href: '/our-stories', label: 'Our Stories' },
@@ -47,7 +48,6 @@ const COLUMNS = [
     title: 'Jobs & Events',
     links: [
       { href: '/jobs', label: 'Jobs in tech and sports' },
-
       { href: '/events', label: 'Events' },
     ],
   },
@@ -84,8 +84,9 @@ export function Footer() {
             MTAA<span className="text-accent">KASKAZINI</span>
           </p>
           <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-white/80">
-            MtaaKaskazini follows sports, tech and the people behind the stories: live scores, gate
-            collections, startup funding and the data that explains them, reported close to home.
+            Mtaa Kaskazini covers sports, technology and the people shaping the stories. Data troves
+            from Sports, Startups, History, and data-driven insights that are for tailored for
+            everyone. <strong> We are the truth North.</strong>
           </p>
 
           <div className="mt-8 grid gap-8 border-t border-white/20 pt-8 sm:grid-cols-2 lg:grid-cols-5">

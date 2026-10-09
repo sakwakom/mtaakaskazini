@@ -76,7 +76,7 @@ export default async function StartupsPage({
         figure comes from.
       </p>
       <p className="kicker mb-4 text-neutral-500">
-        Amounts are in US dollars. The list is not complete.
+        Amounts are in US dollars. This list live and new data keeps coming in.
       </p>
 
       {isEditorOrAdmin(user) && (

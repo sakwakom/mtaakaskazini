@@ -91,6 +91,8 @@ export type EventRow = {
   ticker: boolean
   tickerText: string | null
   status: string
+  address: string | null
+  mapUrl: string | null
 }
 
 const active = (v?: string | null) => !!v && new Date(v).getTime() > Date.now()
@@ -128,6 +130,8 @@ export function toEvent(d: any): EventRow {
     ticker: active(d.tickerUntil),
     tickerText: d.tickerText ?? null,
     status: d.status,
+    address: d.address ?? null,
+    mapUrl: isMapUrl(d.mapUrl) ? String(d.mapUrl).trim() : null,
   }
 }
 
@@ -138,6 +142,32 @@ export function locationLine(e: Pick<EventRow, 'format' | 'venue' | 'city' | 'co
     ? `${place || 'Venue to be confirmed'} and online`
     : place || 'Venue to be confirmed'
 }
+
+/** Only Google Maps links (full or short) are accepted. */
+export function isMapUrl(v: unknown): boolean {
+  try {
+    const u = new URL(String(v ?? '').trim())
+    if (u.protocol !== 'https:') return false
+    if (u.hostname === 'maps.app.goo.gl' || u.hostname === 'maps.google.com') return true
+    if (u.hostname === 'goo.gl') return u.pathname.startsWith('/maps')
+    return /^(www\.)?google\.com$/.test(u.hostname) && u.pathname.startsWith('/maps')
+  } catch {
+    return false
+  }
+}
+
+export const fullPlace = (
+  e: Pick<EventRow, 'format' | 'venue' | 'address' | 'city' | 'country'>,
+) =>
+  e.format === 'online'
+    ? 'Online'
+    : [e.venue, e.address, e.city, e.country].filter(Boolean).join(', ')
+
+/** The organiser's link if given, otherwise a Google Maps search for the address. */
+export const mapsLink = (
+  e: Pick<EventRow, 'mapUrl' | 'format' | 'venue' | 'address' | 'city' | 'country'>,
+) =>
+  e.mapUrl ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullPlace(e))}`
 
 export function whenText(e: Pick<EventRow, 'start' | 'end'>): string {
   const s = new Date(e.start)
@@ -212,7 +242,7 @@ export function buildIcs(e: EventRow, site: string): string {
     `DTEND:${z(endOf(e))}`,
     `SUMMARY:${icsText(e.title)}`,
     `DESCRIPTION:${icsText(detailsText(e, site))}`,
-    `LOCATION:${icsText(locationLine(e))}`,
+    `LOCATION:${icsText(fullPlace(e))}`,
     `URL:${site}/events/${e.slug}`,
     'END:VEVENT',
     'END:VCALENDAR',
@@ -224,7 +254,7 @@ export function calendarLinks(e: EventRow, site: string) {
   const s = new Date(e.start)
   const en = endOf(e)
   const details = detailsText(e, site)
-  const loc = locationLine(e)
+  const loc = fullPlace(e)
   const google = new URLSearchParams({
     action: 'TEMPLATE',
     text: e.title,

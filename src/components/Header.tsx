@@ -16,10 +16,11 @@ import { SectionSubNav } from './SectionSubNav'
 
 const EXTRA = [
   { href: '/features', label: 'Features', desktop: true },
-  { href: '/data', label: 'Data', desktop: true },
-  { href: '/livescores', label: 'Scores', desktop: true },
+  { href: '/data', label: 'Data Trove', desktop: true },
+  { href: '/livescores', label: 'Livescores', desktop: true },
   { href: '/quiz', label: 'Quiz', desktop: true },
-  { href: '/startups', label: 'Startups', desktop: true },
+  { href: '/polls', label: 'Polls', desktop: true },
+
   { href: '/jobs', label: 'Jobs', desktop: true },
   { href: '/events', label: 'Events', desktop: true },
   { href: '/section/press-releases', label: 'Press', desktop: false },

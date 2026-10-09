@@ -209,6 +209,7 @@ export const Articles: CollectionConfig = {
       relationTo: 'categories',
       required: true,
       admin: { position: 'sidebar', description: 'Main category. Drives the breadcrumb.' },
+      filterOptions: { quizOnly: { not_equals: true } },
     },
     {
       name: 'extraCategories',
@@ -216,6 +217,7 @@ export const Articles: CollectionConfig = {
       relationTo: 'categories',
       hasMany: true,
       admin: { position: 'sidebar', description: 'Optional extra categories.' },
+      filterOptions: { quizOnly: { not_equals: true } },
     },
     {
       name: 'tags',

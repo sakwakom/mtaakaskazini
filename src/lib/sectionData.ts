@@ -100,23 +100,27 @@ export async function latestIn(ids: number[], limit = 4) {
 
 export async function quizzesIn(ids: number[], titles: string[], limit = 20) {
   const payload = await getPayloadClient()
-  return payload.find({
-    collection: 'quizzes',
-    where: {
-      and: [
-        { status: { equals: 'live' } },
-        { visibility: { equals: 'public' } },
-        {
-          or: [
-            { category: { in: ids.length ? ids : [-1] } },
-            { topic: { in: titles.length ? titles : ['-'] } },
-          ],
-        },
-      ],
-    },
-    sort: '-createdAt',
-    limit,
-    depth: 0,
-    overrideAccess: true,
-  })
+  try {
+    return await payload.find({
+      collection: 'quizzes',
+      where: {
+        and: [
+          { status: { equals: 'live' } },
+          { visibility: { equals: 'public' } },
+          {
+            or: [
+              { category: { in: ids.length ? ids : [-1] } },
+              { topic: { in: titles.length ? titles : ['-'] } },
+            ],
+          },
+        ],
+      },
+      sort: '-createdAt',
+      limit,
+      depth: 0,
+      overrideAccess: true,
+    })
+  } catch {
+    return { docs: [] as any[] }
+  }
 }

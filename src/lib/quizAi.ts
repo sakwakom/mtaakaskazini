@@ -1,9 +1,10 @@
 /**
  * quizAi.ts
  * Writes quiz questions from the site's own published stories using the Anthropic API.
- * Filters: category (including sub-categories), tag and period (last N days, or all time).
- * The model may only use facts in the supplied stories, must return strict JSON, and every
- * question is validated and linked to its source story. Needs ANTHROPIC_API_KEY.
+ * Either from many stories (filters: category including sub-categories, tag, period) or from ONE
+ * story picked by its address on this site (sponsored stories allowed, so a brand can quiz on its
+ * product story). The model may only use facts in the supplied text, must return strict JSON, and
+ * every question is validated and linked to its source story. Needs ANTHROPIC_API_KEY.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getPayloadClient, publishedWhere } from './articles'
@@ -13,6 +14,7 @@ export type AiFilter = {
   categoryId?: number
   tagId?: number
   days: number
+  articleId?: number
   count: number
   mode: 'choice' | 'text' | 'mixed'
 }
@@ -29,35 +31,75 @@ export const plainText = (content: any) =>
     .replace(/\n{2,}/g, '\n')
     .trim()
 
-export async function pickArticles(f: Pick<AiFilter, 'categoryId' | 'tagId' | 'days'>) {
-  const payload = await getPayloadClient()
-  const extra: any[] = [{ type: { not_in: ['sponsored', 'press-release'] } }]
-  if (f.categoryId) {
-    const kids = await payload.find({
-      collection: 'categories',
-      where: { parent: { equals: f.categoryId } },
-      limit: 50,
-      depth: 0,
-    })
-    const ids = [f.categoryId, ...kids.docs.map((k) => k.id)]
-    extra.push({ or: [{ category: { in: ids } }, { extraCategories: { in: ids } }] })
+/** The article slug from an address on this site, e.g. https://site/article/my-story. Else null. */
+export function articleSlugFromUrl(raw: string): string | null {
+  try {
+    const u = new URL(raw.trim())
+    const host = (h: string) => h.replace(/^www\./, '')
+    if (
+      host(u.hostname) !==
+      host(new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').hostname)
+    )
+      return null
+    const m = u.pathname.match(/^\/article\/([^/]+)\/?$/)
+    return m ? decodeURIComponent(m[1]) : null
+  } catch {
+    return null
   }
-  if (f.tagId) extra.push({ tags: { in: [f.tagId] } })
-  if (f.days > 0)
-    extra.push({
-      publishedAt: { greater_than: new Date(Date.now() - f.days * 86400000).toISOString() },
-    })
+}
+
+/** A published article by its current or an old slug. */
+export async function findArticle(slug: string) {
+  const payload = await getPayloadClient()
+  const res = await payload.find({
+    collection: 'articles',
+    where: publishedWhere([
+      { or: [{ slug: { equals: slug } }, { 'slugHistory.slug': { equals: slug } }] },
+    ]),
+    limit: 1,
+    depth: 0,
+  })
+  const a: any = res.docs[0]
+  return a ? { id: a.id as number, title: a.title as string, slug: a.slug as string } : null
+}
+
+export async function pickArticles(
+  f: Pick<AiFilter, 'categoryId' | 'tagId' | 'days' | 'articleId'>,
+) {
+  const payload = await getPayloadClient()
+  const extra: any[] = []
+  if (f.articleId) {
+    extra.push({ id: { equals: f.articleId } })
+  } else {
+    extra.push({ type: { not_in: ['sponsored', 'press-release'] } })
+    if (f.categoryId) {
+      const kids = await payload.find({
+        collection: 'categories',
+        where: { parent: { equals: f.categoryId } },
+        limit: 50,
+        depth: 0,
+      })
+      const ids = [f.categoryId, ...kids.docs.map((k) => k.id)]
+      extra.push({ or: [{ category: { in: ids } }, { extraCategories: { in: ids } }] })
+    }
+    if (f.tagId) extra.push({ tags: { in: [f.tagId] } })
+    if (f.days > 0)
+      extra.push({
+        publishedAt: { greater_than: new Date(Date.now() - f.days * 86400000).toISOString() },
+      })
+  }
   const res = await payload.find({
     collection: 'articles',
     where: publishedWhere(extra),
     sort: '-publishedAt',
-    limit: 8,
+    limit: f.articleId ? 1 : 8,
     depth: 0,
   })
+  const cap = f.articleId ? 6000 : 1800
   return (res.docs as any[]).map((a) => ({
     title: a.title as string,
     slug: a.slug as string,
-    text: `${a.excerpt ?? ''}\n${plainText(a.content)}`.slice(0, 1800),
+    text: `${a.excerpt ?? ''}\n${plainText(a.content)}`.slice(0, cap),
   }))
 }
 
@@ -73,7 +115,7 @@ export async function generateFromArticles(f: AiFilter): Promise<Result> {
       ok: false,
       error: 'No published stories match that category, tag and period. Try a longer period.',
     }
-  const n = Math.min(f.count, arts.length * 4)
+  const n = Math.min(f.count, arts.length * (f.articleId ? 10 : 4))
   const modeText =
     f.mode === 'choice'
       ? 'All questions type "choice".'
@@ -121,9 +163,7 @@ export async function generateFromArticles(f: AiFilter): Promise<Result> {
 
   let list: any[]
   try {
-    const start = raw.indexOf('[')
-    const end = raw.lastIndexOf(']')
-    list = JSON.parse(raw.slice(start, end + 1))
+    list = JSON.parse(raw.slice(raw.indexOf('['), raw.lastIndexOf(']') + 1))
     if (!Array.isArray(list)) throw new Error('not a list')
   } catch {
     return { ok: false, error: 'The AI sent an unreadable answer. Try again.' }
@@ -176,7 +216,7 @@ export async function generateFromArticles(f: AiFilter): Promise<Result> {
     return {
       ok: false,
       error:
-        'The AI could not write enough good questions from those stories. Try a longer period or a wider category.',
+        'The AI could not write enough good questions from that material. Try a longer period or a wider category.',
     }
   return { ok: true, questions: out }
 }

@@ -36,5 +36,30 @@ export const Categories: CollectionConfig = {
           'Show the livescore sidebar on this category page and its articles (use for Sports).',
       },
     },
+    {
+      name: 'kind',
+      type: 'select',
+      defaultValue: 'topic',
+      options: [
+        { label: 'Topic', value: 'topic' },
+        { label: 'Brand or organisation', value: 'brand' },
+      ],
+    },
+    {
+      name: 'quizOnly',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Quiz category only (hide from the article category list)',
+    },
+    {
+      name: 'alsoRelevantTo',
+      type: 'relationship',
+      relationTo: 'categories',
+      hasMany: true,
+      label: 'Also relevant to',
+      admin: {
+        description: 'Quiz questions here also count for these categories, e.g. Sauti Sol: Kenya.',
+      },
+    },
   ],
 }

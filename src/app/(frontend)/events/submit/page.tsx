@@ -61,13 +61,13 @@ export default async function SubmitEvent({
     <div className="mx-auto max-w-2xl py-10">
       {head}
       <p className="mb-3 text-neutral-700">
-        Listing an event is free. An editor checks each event before it goes live. Times are Nairobi
+        Listing an event is free. Wait for Admin countercheck before it goes live. Times are Nairobi
         time (EAT).
       </p>
       <p className="mb-6 border-l-4 border-accent bg-neutral-50 p-3 text-sm">
-        <strong>Want more attention?</strong> Paid options: pin your event to the top of the events
-        page, show it on the banner above the footer, or add it to the scrolling ticker. These are
-        arranged with the editors and switched on after payment
+        <strong>Get More People to Your Event!</strong> Paid options: pin your event to the top of
+        the events page, show it on the banner above the footer, or add it to the scrolling ticker.
+        Get In Touch For Premium Option.
         {CONTACT ? (
           <>
             . Contact{' '}
@@ -141,6 +141,12 @@ export default async function SubmitEvent({
         </div>
         <L t="Online link (https)">
           <input name="onlineUrl" type="url" placeholder="https://" className={f} />
+        </L>
+        <L t="Address (required for in-person and hybrid)">
+          <input name="address" maxLength={200} className={f} />
+        </L>
+        <L t="Google Maps link (optional)">
+          <input name="mapUrl" type="url" placeholder="https://maps.app.goo.gl/..." className={f} />
         </L>
 
         <h2 className="kicker mb-2 mt-4 border-b border-ink pb-1">Tickets</h2>

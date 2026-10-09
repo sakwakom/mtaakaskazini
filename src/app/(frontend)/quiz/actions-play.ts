@@ -5,9 +5,11 @@
  * question WITHOUT its answer, works out time left, and marks questions that ran out of time
  * as wrong. submitAnswer() grades the answer on the server, scores it with the speed bonus,
  * and advances. The clock for a question starts the first time it is sent, so reloading the
- * page never gives extra time.
+ * page never gives extra time. The finished review includes each question's position (index)
+ * so players can report a question after the quiz.
  */
 'use server'
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { getPayloadClient } from '@/lib/articles'
 import { idOf, requirePlayer, sameId } from '@/lib/quizAccess'
@@ -42,6 +44,7 @@ export type PlayState =
       correct: number
       total: number
       review: {
+        index: number
         prompt: string
         yours: string
         right: string
@@ -103,6 +106,7 @@ function finished(qs: QDoc[], answers: any[]): PlayState {
     review: qs.map((q, i) => {
       const a = answers.find((x) => x.index === i)
       return {
+        index: i,
         prompt: q.prompt,
         yours: a?.answer ?? '',
         right: rightAnswerText(q),
@@ -225,7 +229,7 @@ export async function getAttemptState(attemptId: number): Promise<PlayState> {
   const { payload, attempt, quiz } = L
   const qs: QDoc[] = quiz.questions ?? []
   const total = qs.length
-  let answers: any[] = [...(attempt.answers ?? [])]
+  const answers: any[] = [...(attempt.answers ?? [])]
   if (attempt.status === 'finished') return finished(qs, answers)
 
   const timer = !!quiz.timerEnabled
