@@ -81,7 +81,7 @@ export async function requestPhoneCode() {
   })
   const ok = await sendSms(
     player.phone,
-    `Your MtaaKaskazini code is ${code}. It expires in 10 minutes.`,
+    `Your Kaskazini code is ${code}. It expires in 10 minutes.`,
   )
   go(P, ok ? 'Code sent. Enter it below.' : 'Could not send the SMS. Try again later.')
 }

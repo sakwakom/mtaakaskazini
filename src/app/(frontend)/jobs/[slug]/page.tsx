@@ -187,8 +187,8 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
       <div className="my-8">{apply}</div>
       <ShareButtons url={url} title={`${job.title} at ${job.company}`} />
       <p className="kicker mt-6 text-neutral-500">
-        MtaaKaskazini does not charge applicants and is not the employer. Never pay to apply, and
-        report anything suspicious to the editors.
+        Kaskazini does not charge applicants and is not the employer. Never pay to apply, and report
+        anything suspicious to the editors.
       </p>
     </article>
   )

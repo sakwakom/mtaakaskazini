@@ -226,13 +226,13 @@ export function buildIcs(e: EventRow, site: string): string {
     try {
       return new URL(site).hostname
     } catch {
-      return 'mtaakaskazini'
+      return 'kaskazini'
     }
   })()
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//MtaaKaskazini//Events//EN',
+    'PRODID:-//Kaskazini//Events//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',

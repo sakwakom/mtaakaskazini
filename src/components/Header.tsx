@@ -13,6 +13,8 @@ import { SECTIONS, SECTION_KEYS } from '@/lib/sections'
 import { LogoutButton } from './LogoutButton'
 import { ThemeToggle } from './ThemeToggle'
 import { SectionSubNav } from './SectionSubNav'
+import { SITE_NAME } from '@/lib/site'
+import { Wordmark } from './Wordmark'
 
 const EXTRA = [
   { href: '/features', label: 'Features', desktop: true },
@@ -51,8 +53,8 @@ export async function Header() {
       </div>
 
       <div className="mx-auto flex max-w-[1400px] items-center gap-4 px-4 py-4 md:gap-6 md:px-8">
-        <Link href="/" className="headline text-3xl md:text-4xl">
-          MTAA<span className="text-accent">KASKAZINI</span>
+        <Link href="/" aria-label={`${SITE_NAME} home`}>
+          <Wordmark className="text-3xl md:text-4xl" />
         </Link>
 
         <nav className="hidden items-center gap-4 xl:flex">

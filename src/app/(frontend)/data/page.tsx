@@ -23,7 +23,7 @@ export default async function DataPage() {
 
   return (
     <div className="py-10">
-      <p className="kicker">MtaaKaskaskazini Data lead storytelling</p>
+      <p className="kicker">Mtaa Kaskaskazini Data lead storytelling</p>
       <h1 className="headline mb-3 border-b border-ink pb-3 text-5xl md:text-6xl">Data stories</h1>
       <p className="mb-4 max-w-2xl text-neutral-700">Real Life Insights</p>
       <AdSlot slot="category-top" />

@@ -79,7 +79,7 @@ export const AnalyticsSettings: GlobalConfig = {
           name: 'plausibleDomain',
           type: 'text',
           label: 'Plausible site domain',
-          admin: { description: 'e.g. mtaakaskazini.com (the domain you added in Plausible).' },
+          admin: { description: 'e.g. kaskazini.com (the domain you added in Plausible).' },
           validate: (v: unknown) =>
             !v || DOMAIN_RE.test(String(v).trim()) ? true : 'Enter a domain such as example.com.',
         },

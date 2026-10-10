@@ -30,6 +30,7 @@ export const Visuals: CollectionConfig = {
   },
   fields: [
     { name: 'title', type: 'text', required: true },
+
     {
       name: 'pastCategory',
       type: 'relationship',

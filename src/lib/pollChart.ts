@@ -2,7 +2,7 @@
  * pollChart.ts
  * Builds a poll result chart as a standalone SVG string: a brand-green header with the poll
  * title, the question, the winner line, one horizontal bar per answer (winner in blue, the
- * rest brand green) with votes and percentages, and a footer with the MtaaKaskazini wordmark
+ * rest brand green) with votes and percentages, and a footer with the Kaskazini wordmark
  * and site address. All colours are fixed (not theme variables) so the same image works on the
  * page, in dark mode, and when downloaded or shared. Every piece of text is escaped.
  */
@@ -83,7 +83,7 @@ ${qLines.map((l, i) => `<text x="${PAD}" y="${64 + 38 + i * 28}" font-family="Im
 ${bars}
 ${o.more ? `<text x="${PAD}" y="${rowsY + o.rows.length * rowH + 4}" font-family="Arial, sans-serif" font-size="12" fill="${MUTED}">+ ${o.more} more answers</text>` : ''}
 <line x1="${PAD}" x2="${W - PAD}" y1="${footY - 20}" y2="${footY - 20}" stroke="#d9d9d9"/>
-<text x="${PAD}" y="${footY + 8}" font-family="Impact, 'Arial Narrow', Arial, sans-serif" font-size="24"><tspan fill="${GREEN}">MTAA</tspan><tspan fill="${BLUE}">KASKAZINI</tspan></text>
+<text x="${PAD}" y="${footY + 8}" font-family="Impact, 'Arial Narrow', Arial, sans-serif" font-size="24">tspan fill="${BLUE}">KASKAZINI</tspan></text>
 <text x="${W - PAD}" y="${footY + 6}" text-anchor="end" font-family="Arial, sans-serif" font-size="12" fill="${MUTED}">${o.respondents} voter${o.respondents === 1 ? '' : 's'} · ${esc(o.host)}</text>
 </svg>`
 }

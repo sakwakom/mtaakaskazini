@@ -68,7 +68,7 @@ export default async function StartupsPage({
 
   return (
     <div className="py-10">
-      <p className="kicker">Tech</p>
+      <p className="kicker">Data on Investors</p>
       <h1 className="headline mb-3 border-b border-ink pb-3 text-5xl md:text-6xl">
         Startup raises
       </h1>
@@ -77,7 +77,7 @@ export default async function StartupsPage({
         figure comes from.
       </p>
       <p className="kicker mb-4 text-neutral-500">
-        Amounts are in US dollars. This list live and new data keeps coming in.
+        Amounts are in US dollars. This feed is continiously updated.
       </p>
 
       {isEditorOrAdmin(user) && (

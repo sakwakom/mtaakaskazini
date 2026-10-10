@@ -51,7 +51,7 @@ export default async function OurStoriesPage() {
           )}
           <p className="kicker mt-4">
             <Link href="/our-stories/story-za-mtaa" className="underline">
-              Voice of the community →
+              Voices from our community →
             </Link>
           </p>
         </section>

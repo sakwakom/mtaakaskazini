@@ -225,13 +225,13 @@ export default async function DataTrovePage() {
       <Stories
         title="Data stories"
         href="/data"
-        blurb="MtaaKaskazini stories that use data to paint an accurate picture."
+        blurb="Mtaa Kaskazini stories that use data to paint an accurate picture."
         items={dataStories.docs}
       />
       <Stories
         title="The Analyst"
         href="/sports/the-analyst"
-        blurb="Analysis from our sports desk."
+        blurb="Analysis from our Sports Desk."
         items={analyst}
       />
     </div>

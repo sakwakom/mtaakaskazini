@@ -8,6 +8,7 @@
 import type { CollectionConfig } from 'payload'
 import { isStaff } from '../access/roles'
 import { BSKY_RE, TWITTER_RE, blueskyHandle, httpsOn, twitterHandle } from '../lib/social'
+import { SITE_NAME } from '@/lib/site'
 
 const clean = (s: string) => s.replace(/[<>&"']/g, '')
 
@@ -33,11 +34,11 @@ export const Users: CollectionConfig = {
   auth: {
     tokenExpiration: 60 * 60 * 24 * 14, // stay signed in for 14 days
     verify: {
-      generateEmailSubject: () => 'Verify your MtaaKaskazini account',
+      generateEmailSubject: () => `Verify your ${SITE_NAME} account`,
       generateEmailHTML: ({ token, user }) => {
         const url = `${process.env.NEXT_PUBLIC_SITE_URL}/verify-email?token=${token}`
         return `<p>Hi ${clean(String(user?.name ?? ''))},</p>
-<p>Confirm your email so you can comment on MtaaKaskazini:</p>
+<p>`Confirm your email so you can comment on ${SITE_NAME}:`</p>
 <p><a href="${url}">Verify my email</a></p>
 <p>If you didn't sign up, ignore this message.</p>`
       },
@@ -69,11 +70,11 @@ export const Users: CollectionConfig = {
       name: 'twitter',
       type: 'text',
       label: 'X (Twitter) handle',
-      admin: { description: 'e.g. mtaakaskazini (no @ needed)' },
+      admin: { description: 'e.g. Kaskazini (no @ needed)' },
       validate: (v: unknown) =>
         !String(v ?? '').trim() || TWITTER_RE.test(twitterHandle(v))
           ? true
-          : 'Enter just the handle, e.g. mtaakaskazini.',
+          : 'Enter just the handle, e.g. kaskazini.',
     },
     {
       name: 'linkedin',

@@ -36,7 +36,7 @@ function choice(
     correctIndex: s.correctIndex,
     accepted: [],
     explanation,
-    sourceLabel: 'MtaaKaskazini data',
+    sourceLabel: 'Kaskazini data',
   }
 }
 

@@ -12,7 +12,7 @@ const SECTIONS: Record<string, { type: string; title: string; note?: string }> =
   'press-releases': {
     type: 'press-release',
     title: 'Press Releases',
-    note: 'Statements issued by organisations. Published as received and not written by the MtaaKaskazini newsroom.',
+    note: 'Statements issued by organisations. Published as received and not written by the Kaskazini newsroom.',
   },
   sponsored: {
     type: 'sponsored',

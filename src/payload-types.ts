@@ -58,343 +58,344 @@ export type SupportedTimezones =
   | 'Pacific/Guam'
   | 'Pacific/Noumea'
   | 'Pacific/Auckland'
-  | 'Pacific/Fiji';
+  | 'Pacific/Fiji'
 
 export interface Config {
   auth: {
-    users: UserAuthOperations;
-  };
+    users: UserAuthOperations
+  }
   collections: {
-    users: User;
-    media: Media;
-    categories: Category;
-    articles: Article;
-    ads: Ad;
-    offers: Offer;
-    subscribers: Subscriber;
-    comments: Comment;
-    newsletters: Newsletter;
-    sports: Sport;
-    competitions: Competition;
-    matches: Match;
-    'fetch-windows': FetchWindow;
-    'live-entries': LiveEntry;
-    'gate-reports': GateReport;
-    visuals: Visual;
-    'page-views': PageView;
-    tags: Tag;
-    'startup-niches': StartupNich;
-    'startup-raises': StartupRaise;
-    'quiz-orgs': QuizOrg;
-    'quiz-series': QuizSery;
-    quizzes: Quiz;
-    'quiz-players': QuizPlayer;
-    'quiz-attempts': QuizAttempt;
-    'quiz-groups': QuizGroup;
-    'quiz-challenges': QuizChallenge;
-    'quiz-payouts': QuizPayout;
-    'quiz-themes': QuizTheme;
-    'quiz-questions': QuizQuestion;
-    'quiz-feedback': QuizFeedback;
-    'job-niches': JobNich;
-    jobs: Job;
-    events: Event;
-    polls: Poll;
-    'poll-votes': PollVote;
-    'past-categories': PastCategory;
-    'payload-locked-documents': PayloadLockedDocument;
-    'payload-preferences': PayloadPreference;
-    'payload-migrations': PayloadMigration;
-  };
-  collectionsJoins: {};
+    users: User
+    media: Media
+    categories: Category
+    articles: Article
+    ads: Ad
+    offers: Offer
+    subscribers: Subscriber
+    comments: Comment
+    newsletters: Newsletter
+    sports: Sport
+    competitions: Competition
+    matches: Match
+    'fetch-windows': FetchWindow
+    'live-entries': LiveEntry
+    'gate-reports': GateReport
+    visuals: Visual
+    'page-views': PageView
+    tags: Tag
+    'startup-niches': StartupNich
+    'startup-raises': StartupRaise
+    'quiz-orgs': QuizOrg
+    'quiz-series': QuizSery
+    quizzes: Quiz
+    'quiz-players': QuizPlayer
+    'quiz-attempts': QuizAttempt
+    'quiz-groups': QuizGroup
+    'quiz-challenges': QuizChallenge
+    'quiz-payouts': QuizPayout
+    'quiz-themes': QuizTheme
+    'quiz-questions': QuizQuestion
+    'quiz-feedback': QuizFeedback
+    'job-niches': JobNich
+    jobs: Job
+    events: Event
+    polls: Poll
+    'poll-votes': PollVote
+    'past-categories': PastCategory
+    'payload-locked-documents': PayloadLockedDocument
+    'payload-preferences': PayloadPreference
+    'payload-migrations': PayloadMigration
+  }
+  collectionsJoins: {}
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
-    categories: CategoriesSelect<false> | CategoriesSelect<true>;
-    articles: ArticlesSelect<false> | ArticlesSelect<true>;
-    ads: AdsSelect<false> | AdsSelect<true>;
-    offers: OffersSelect<false> | OffersSelect<true>;
-    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
-    comments: CommentsSelect<false> | CommentsSelect<true>;
-    newsletters: NewslettersSelect<false> | NewslettersSelect<true>;
-    sports: SportsSelect<false> | SportsSelect<true>;
-    competitions: CompetitionsSelect<false> | CompetitionsSelect<true>;
-    matches: MatchesSelect<false> | MatchesSelect<true>;
-    'fetch-windows': FetchWindowsSelect<false> | FetchWindowsSelect<true>;
-    'live-entries': LiveEntriesSelect<false> | LiveEntriesSelect<true>;
-    'gate-reports': GateReportsSelect<false> | GateReportsSelect<true>;
-    visuals: VisualsSelect<false> | VisualsSelect<true>;
-    'page-views': PageViewsSelect<false> | PageViewsSelect<true>;
-    tags: TagsSelect<false> | TagsSelect<true>;
-    'startup-niches': StartupNichesSelect<false> | StartupNichesSelect<true>;
-    'startup-raises': StartupRaisesSelect<false> | StartupRaisesSelect<true>;
-    'quiz-orgs': QuizOrgsSelect<false> | QuizOrgsSelect<true>;
-    'quiz-series': QuizSeriesSelect<false> | QuizSeriesSelect<true>;
-    quizzes: QuizzesSelect<false> | QuizzesSelect<true>;
-    'quiz-players': QuizPlayersSelect<false> | QuizPlayersSelect<true>;
-    'quiz-attempts': QuizAttemptsSelect<false> | QuizAttemptsSelect<true>;
-    'quiz-groups': QuizGroupsSelect<false> | QuizGroupsSelect<true>;
-    'quiz-challenges': QuizChallengesSelect<false> | QuizChallengesSelect<true>;
-    'quiz-payouts': QuizPayoutsSelect<false> | QuizPayoutsSelect<true>;
-    'quiz-themes': QuizThemesSelect<false> | QuizThemesSelect<true>;
-    'quiz-questions': QuizQuestionsSelect<false> | QuizQuestionsSelect<true>;
-    'quiz-feedback': QuizFeedbackSelect<false> | QuizFeedbackSelect<true>;
-    'job-niches': JobNichesSelect<false> | JobNichesSelect<true>;
-    jobs: JobsSelect<false> | JobsSelect<true>;
-    events: EventsSelect<false> | EventsSelect<true>;
-    polls: PollsSelect<false> | PollsSelect<true>;
-    'poll-votes': PollVotesSelect<false> | PollVotesSelect<true>;
-    'past-categories': PastCategoriesSelect<false> | PastCategoriesSelect<true>;
-    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
-    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
-    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
-  };
+    users: UsersSelect<false> | UsersSelect<true>
+    media: MediaSelect<false> | MediaSelect<true>
+    categories: CategoriesSelect<false> | CategoriesSelect<true>
+    articles: ArticlesSelect<false> | ArticlesSelect<true>
+    ads: AdsSelect<false> | AdsSelect<true>
+    offers: OffersSelect<false> | OffersSelect<true>
+    subscribers: SubscribersSelect<false> | SubscribersSelect<true>
+    comments: CommentsSelect<false> | CommentsSelect<true>
+    newsletters: NewslettersSelect<false> | NewslettersSelect<true>
+    sports: SportsSelect<false> | SportsSelect<true>
+    competitions: CompetitionsSelect<false> | CompetitionsSelect<true>
+    matches: MatchesSelect<false> | MatchesSelect<true>
+    'fetch-windows': FetchWindowsSelect<false> | FetchWindowsSelect<true>
+    'live-entries': LiveEntriesSelect<false> | LiveEntriesSelect<true>
+    'gate-reports': GateReportsSelect<false> | GateReportsSelect<true>
+    visuals: VisualsSelect<false> | VisualsSelect<true>
+    'page-views': PageViewsSelect<false> | PageViewsSelect<true>
+    tags: TagsSelect<false> | TagsSelect<true>
+    'startup-niches': StartupNichesSelect<false> | StartupNichesSelect<true>
+    'startup-raises': StartupRaisesSelect<false> | StartupRaisesSelect<true>
+    'quiz-orgs': QuizOrgsSelect<false> | QuizOrgsSelect<true>
+    'quiz-series': QuizSeriesSelect<false> | QuizSeriesSelect<true>
+    quizzes: QuizzesSelect<false> | QuizzesSelect<true>
+    'quiz-players': QuizPlayersSelect<false> | QuizPlayersSelect<true>
+    'quiz-attempts': QuizAttemptsSelect<false> | QuizAttemptsSelect<true>
+    'quiz-groups': QuizGroupsSelect<false> | QuizGroupsSelect<true>
+    'quiz-challenges': QuizChallengesSelect<false> | QuizChallengesSelect<true>
+    'quiz-payouts': QuizPayoutsSelect<false> | QuizPayoutsSelect<true>
+    'quiz-themes': QuizThemesSelect<false> | QuizThemesSelect<true>
+    'quiz-questions': QuizQuestionsSelect<false> | QuizQuestionsSelect<true>
+    'quiz-feedback': QuizFeedbackSelect<false> | QuizFeedbackSelect<true>
+    'job-niches': JobNichesSelect<false> | JobNichesSelect<true>
+    jobs: JobsSelect<false> | JobsSelect<true>
+    events: EventsSelect<false> | EventsSelect<true>
+    polls: PollsSelect<false> | PollsSelect<true>
+    'poll-votes': PollVotesSelect<false> | PollVotesSelect<true>
+    'past-categories': PastCategoriesSelect<false> | PastCategoriesSelect<true>
+    'payload-locked-documents':
+      PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>
+    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>
+    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>
+  }
   db: {
-    defaultIDType: number;
-  };
+    defaultIDType: number
+  }
   globals: {
-    'livescore-settings': LivescoreSetting;
-    'analytics-settings': AnalyticsSetting;
-    'ticker-settings': TickerSetting;
-  };
+    'livescore-settings': LivescoreSetting
+    'analytics-settings': AnalyticsSetting
+    'ticker-settings': TickerSetting
+  }
   globalsSelect: {
-    'livescore-settings': LivescoreSettingsSelect<false> | LivescoreSettingsSelect<true>;
-    'analytics-settings': AnalyticsSettingsSelect<false> | AnalyticsSettingsSelect<true>;
-    'ticker-settings': TickerSettingsSelect<false> | TickerSettingsSelect<true>;
-  };
-  locale: null;
+    'livescore-settings': LivescoreSettingsSelect<false> | LivescoreSettingsSelect<true>
+    'analytics-settings': AnalyticsSettingsSelect<false> | AnalyticsSettingsSelect<true>
+    'ticker-settings': TickerSettingsSelect<false> | TickerSettingsSelect<true>
+  }
+  locale: null
   user: User & {
-    collection: 'users';
-  };
+    collection: 'users'
+  }
   jobs: {
-    tasks: unknown;
-    workflows: unknown;
-  };
+    tasks: unknown
+    workflows: unknown
+  }
 }
 export interface UserAuthOperations {
   forgotPassword: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
   login: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
   registerFirstUser: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
   unlock: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
-  id: number;
-  name: string;
-  role: 'reader' | 'author' | 'editor' | 'admin';
+  id: number
+  name: string
+  role: 'reader' | 'author' | 'editor' | 'admin'
   /**
    * Shown under the author's articles.
    */
-  bio?: string | null;
-  avatar?: (number | null) | Media;
+  bio?: string | null
+  avatar?: (number | null) | Media
   /**
-   * e.g. mtaakaskazini (no @ needed)
+   * e.g. kaskazini (no @ needed)
    */
-  twitter?: string | null;
+  twitter?: string | null
   /**
    * Full link, e.g. https://www.linkedin.com/in/your-name
    */
-  linkedin?: string | null;
+  linkedin?: string | null
   /**
    * Full link to your profile or page, e.g. https://www.facebook.com/yourname
    */
-  facebook?: string | null;
+  facebook?: string | null
   /**
    * e.g. yourname.bsky.social
    */
-  bluesky?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  _verified?: boolean | null;
-  _verificationToken?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  password?: string | null;
+  bluesky?: string | null
+  updatedAt: string
+  createdAt: string
+  email: string
+  resetPasswordToken?: string | null
+  resetPasswordExpiration?: string | null
+  salt?: string | null
+  hash?: string | null
+  _verified?: boolean | null
+  _verificationToken?: string | null
+  loginAttempts?: number | null
+  lockUntil?: string | null
+  password?: string | null
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
-  id: number;
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
+  id: number
+  alt: string
+  updatedAt: string
+  createdAt: string
+  url?: string | null
+  thumbnailURL?: string | null
+  filename?: string | null
+  mimeType?: string | null
+  filesize?: number | null
+  width?: number | null
+  height?: number | null
+  focalX?: number | null
+  focalY?: number | null
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories".
  */
 export interface Category {
-  id: number;
-  title: string;
+  id: number
+  title: string
   /**
    * URL-friendly, e.g. "football"
    */
-  slug: string;
+  slug: string
   /**
    * Optional. Makes this a sub-category (Sports > Football).
    */
-  parent?: (number | null) | Category;
-  showInMenu?: boolean | null;
-  menuOrder?: number | null;
+  parent?: (number | null) | Category
+  showInMenu?: boolean | null
+  menuOrder?: number | null
   /**
    * Show the livescore sidebar on this category page and its articles (use for Sports).
    */
-  showLivescore?: boolean | null;
-  kind?: ('topic' | 'brand') | null;
-  quizOnly?: boolean | null;
+  showLivescore?: boolean | null
+  kind?: ('topic' | 'brand') | null
+  quizOnly?: boolean | null
   /**
    * Quiz questions here also count for these categories, e.g. Sauti Sol: Kenya.
    */
-  alsoRelevantTo?: (number | Category)[] | null;
-  updatedAt: string;
-  createdAt: string;
+  alsoRelevantTo?: (number | Category)[] | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "articles".
  */
 export interface Article {
-  id: number;
-  title: string;
+  id: number
+  title: string
   /**
    * Leave empty to build the link from the title (it then follows title edits). Fill it in to keep the link fixed, e.g. gor-mahia-win. Old links always redirect.
    */
-  customSlug?: string | null;
+  customSlug?: string | null
   /**
    * The live link, worked out when you save.
    */
-  slug?: string | null;
+  slug?: string | null
   slugHistory?:
     | {
-        slug?: string | null;
-        id?: string | null;
+        slug?: string | null
+        id?: string | null
       }[]
-    | null;
+    | null
   /**
    * The standfirst under the headline.
    */
-  subtitle?: string | null;
-  type: 'news' | 'feature' | 'our-people' | 'data-story' | 'press-release' | 'sponsored';
-  status: 'draft' | 'pending' | 'published';
+  subtitle?: string | null
+  type: 'news' | 'feature' | 'our-people' | 'data-story' | 'press-release' | 'sponsored'
+  status: 'draft' | 'pending' | 'published'
   /**
    * Set a future date to schedule publishing.
    */
-  publishedAt?: string | null;
-  author: number | User;
+  publishedAt?: string | null
+  author: number | User
   /**
    * Main category. Drives the breadcrumb.
    */
-  category: number | Category;
+  category: number | Category
   /**
    * Optional extra categories.
    */
-  extraCategories?: (number | Category)[] | null;
+  extraCategories?: (number | Category)[] | null
   /**
    * Shown at the bottom of the story. Stories with the same tags are suggested underneath. Type a new tag to create it.
    */
-  tags?: (number | Tag)[] | null;
-  heroImage?: (number | null) | Media;
-  imageCredit?: string | null;
+  tags?: (number | Tag)[] | null
+  heroImage?: (number | null) | Media
+  imageCredit?: string | null
   /**
    * Short summary for the homepage grid, data story block and social shares.
    */
-  excerpt?: string | null;
+  excerpt?: string | null
   /**
    * Type "/" to insert a media embed, a data visual, a table or a pull quote.
    */
   content: {
     root: {
-      type: string;
+      type: string
       children: {
-        type: string;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  };
+        type: string
+        version: number
+        [k: string]: unknown
+      }[]
+      direction: ('ltr' | 'rtl') | null
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | ''
+      indent: number
+      version: number
+    }
+    [k: string]: unknown
+  }
   /**
    * Shown with the article. On data stories they appear above the text. The first one is used on the homepage and in the newsletter. To place a visual inside the text instead, use the "Data visual" block.
    */
-  visuals?: (number | Visual)[] | null;
-  isEditorsPick?: boolean | null;
-  isDataStoryOfWeek?: boolean | null;
-  isPremium?: boolean | null;
-  isLive?: boolean | null;
-  views?: number | null;
+  visuals?: (number | Visual)[] | null
+  isEditorsPick?: boolean | null
+  isDataStoryOfWeek?: boolean | null
+  isPremium?: boolean | null
+  isLive?: boolean | null
+  views?: number | null
   sponsor?: {
-    name?: string | null;
-    logo?: (number | null) | Media;
-    url?: string | null;
-  };
+    name?: string | null
+    logo?: (number | null) | Media
+    url?: string | null
+  }
   sources?:
     | {
-        label: string;
-        url?: string | null;
-        id?: string | null;
+        label: string
+        url?: string | null
+        id?: string | null
       }[]
-    | null;
+    | null
   /**
    * Shown publicly at the end of the article.
    */
   corrections?:
     | {
-        date: string;
-        note: string;
-        id?: string | null;
+        date: string
+        note: string
+        id?: string | null
       }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
+    | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "tags".
  */
 export interface Tag {
-  id: number;
-  title: string;
+  id: number
+  title: string
   /**
    * Filled in from the title.
    */
-  slug?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  slug?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * Charts, maps, timelines and embeds. Attach them to articles from the article editor.
@@ -403,37 +404,37 @@ export interface Tag {
  * via the `definition` "visuals".
  */
 export interface Visual {
-  id: number;
-  title: string;
+  id: number
+  title: string
   /**
    * Leave empty for a normal visual. Pick a category to list this chart on the From Our Past page.
    */
-  pastCategory?: (number | null) | PastCategory;
-  kind: 'chart' | 'map' | 'timeline' | 'embed';
-  chartType?: ('line' | 'bar' | 'pie' | 'doughnut' | 'scatter') | null;
+  pastCategory?: (number | null) | PastCategory
+  kind: 'chart' | 'map' | 'timeline' | 'embed'
+  chartType?: ('line' | 'bar' | 'pie' | 'doughnut' | 'scatter') | null
   /**
    * First row = headings. Line/bar/pie: first column is the label, other columns are series (e.g. "Month,Goals,Assists"). Pie uses the first series only. Scatter: "x,y,label". Paste straight from Excel or Sheets saved as CSV.
    */
-  chartData?: string | null;
-  xLabel?: string | null;
-  yLabel?: string | null;
+  chartData?: string | null
+  xLabel?: string | null
+  yLabel?: string | null
   /**
    * e.g. "Fans" or "Matches". Circle size follows the value.
    */
-  valueLabel?: string | null;
+  valueLabel?: string | null
   /**
    * Right-click a spot in Google Maps to copy its latitude and longitude.
    */
   points?:
     | {
-        label: string;
-        lat: number;
-        lng: number;
-        value?: number | null;
-        description?: string | null;
-        id?: string | null;
+        label: string
+        lat: number
+        lng: number
+        value?: number | null
+        description?: string | null
+        id?: string | null
       }[]
-    | null;
+    | null
   /**
    * Shown in the order entered. Drag to reorder.
    */
@@ -442,279 +443,279 @@ export interface Visual {
         /**
          * Free text, e.g. "12 Oct 2026" or "1963"
          */
-        date: string;
-        title: string;
-        body?: string | null;
-        image?: (number | null) | Media;
-        id?: string | null;
+        date: string
+        title: string
+        body?: string | null
+        image?: (number | null) | Media
+        id?: string | null
       }[]
-    | null;
+    | null
   /**
    * Paste only the address inside src="..." of the embed code. Allowed sites: datawrapper.dwcdn.net, www.datawrapper.de, flo.uri.sh, public.flourish.studio, public.tableau.com, e.infogram.com, lookerstudio.google.com, docs.google.com, www.google.com, www.openstreetmap.org, www.youtube-nocookie.com, www.youtube.com, player.vimeo.com, open.spotify.com, w.soundcloud.com, platform.twitter.com, www.instagram.com, www.tiktok.com
    */
-  embedUrl?: string | null;
-  embedHeight?: number | null;
+  embedUrl?: string | null
+  embedHeight?: number | null
   /**
    * One or two sentences describing what the visual shows.
    */
-  altText?: string | null;
-  caption?: string | null;
+  altText?: string | null
+  caption?: string | null
   /**
    * e.g. "Club reports, FKF". Shown under the visual.
    */
-  source?: string | null;
-  sourceUrl?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  source?: string | null
+  sourceUrl?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "past-categories".
  */
 export interface PastCategory {
-  id: number;
-  title: string;
-  slug?: string | null;
+  id: number
+  title: string
+  slug?: string | null
   /**
    * Lower numbers show first.
    */
-  order?: number | null;
-  active?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
+  order?: number | null
+  active?: boolean | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ads".
  */
 export interface Ad {
-  id: number;
+  id: number
   /**
    * Internal name, e.g. "Safaricom Oct campaign"
    */
-  name: string;
-  slot: 'home-top' | 'home-middle' | 'sidebar' | 'article-inline' | 'category-top' | 'above-footer';
-  image: number | Media;
-  url: string;
-  alt?: string | null;
-  active?: boolean | null;
-  startDate?: string | null;
-  endDate?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  name: string
+  slot: 'home-top' | 'home-middle' | 'sidebar' | 'article-inline' | 'category-top' | 'above-footer'
+  image: number | Media
+  url: string
+  alt?: string | null
+  active?: boolean | null
+  startDate?: string | null
+  endDate?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "offers".
  */
 export interface Offer {
-  id: number;
-  text: string;
-  url?: string | null;
-  active?: boolean | null;
-  expiresAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  id: number
+  text: string
+  url?: string | null
+  active?: boolean | null
+  expiresAt?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "subscribers".
  */
 export interface Subscriber {
-  id: number;
-  email: string;
-  frequency?: ('daily' | 'weekly') | null;
-  status?: ('active' | 'unsubscribed') | null;
-  source?: ('form' | 'signup' | 'manual') | null;
-  token?: string | null;
-  unsubscribedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  id: number
+  email: string
+  frequency?: ('daily' | 'weekly') | null
+  status?: ('active' | 'unsubscribed') | null
+  source?: ('form' | 'signup' | 'manual') | null
+  token?: string | null
+  unsubscribedAt?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "comments".
  */
 export interface Comment {
-  id: number;
-  article: number | Article;
-  user: number | User;
-  body: string;
-  status?: ('approved' | 'pending' | 'spam') | null;
-  updatedAt: string;
-  createdAt: string;
+  id: number
+  article: number | Article
+  user: number | User
+  body: string
+  status?: ('approved' | 'pending' | 'spam') | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "newsletters".
  */
 export interface Newsletter {
-  id: number;
-  subject: string;
+  id: number
+  subject: string
   /**
    * The grey preview text next to the subject in inboxes.
    */
-  preheader?: string | null;
+  preheader?: string | null
   /**
    * A short note from the editor above the stories.
    */
-  intro?: string | null;
+  intro?: string | null
   /**
    * Other stories, shown as links under the big story. Drag to reorder.
    */
-  articles?: (number | Article)[] | null;
+  articles?: (number | Article)[] | null
   /**
    * Wide banner (about 1120x400). Leave empty to use the text wordmark.
    */
-  headerImage?: (number | null) | Media;
-  sponsorName?: string | null;
-  sponsorLogo?: (number | null) | Media;
-  sponsorUrl?: string | null;
+  headerImage?: (number | null) | Media
+  sponsorName?: string | null
+  sponsorLogo?: (number | null) | Media
+  sponsorUrl?: string | null
   /**
    * The lead story.
    */
-  bigStory?: (number | null) | Article;
-  midBannerImage?: (number | null) | Media;
-  midBannerUrl?: string | null;
-  sponsoredStory?: (number | null) | Article;
-  dataStory?: (number | null) | Article;
+  bigStory?: (number | null) | Article
+  midBannerImage?: (number | null) | Media
+  midBannerUrl?: string | null
+  sponsoredStory?: (number | null) | Article
+  dataStory?: (number | null) | Article
   /**
    * Image of the chart for the email. Falls back to the story hero image.
    */
-  dataChartImage?: (number | null) | Media;
+  dataChartImage?: (number | null) | Media
   events?:
     | {
-        title: string;
+        title: string
         /**
          * e.g. "12 Oct, Nairobi"
          */
-        date?: string | null;
-        url?: string | null;
-        id?: string | null;
+        date?: string | null
+        url?: string | null
+        id?: string | null
       }[]
-    | null;
+    | null
   jobs?:
     | {
-        title: string;
-        company?: string | null;
-        url?: string | null;
-        id?: string | null;
+        title: string
+        company?: string | null
+        url?: string | null
+        id?: string | null
       }[]
-    | null;
+    | null
   bottomBanners?:
     | {
-        image: number | Media;
-        url: string;
-        alt?: string | null;
-        id?: string | null;
+        image: number | Media
+        url: string
+        alt?: string | null
+        id?: string | null
       }[]
-    | null;
-  audience: 'all' | 'daily' | 'weekly';
+    | null
+  audience: 'all' | 'daily' | 'weekly'
   /**
    * Set to Scheduled and pick a time to queue it.
    */
-  status: 'draft' | 'scheduled' | 'sending' | 'sent' | 'failed';
-  scheduledFor?: string | null;
-  testEmail?: string | null;
-  sendTest?: boolean | null;
-  sentAt?: string | null;
-  sentCount?: number | null;
-  failedCount?: number | null;
-  updatedAt: string;
-  createdAt: string;
+  status: 'draft' | 'scheduled' | 'sending' | 'sent' | 'failed'
+  scheduledFor?: string | null
+  testEmail?: string | null
+  sendTest?: boolean | null
+  sentAt?: string | null
+  sentCount?: number | null
+  failedCount?: number | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sports".
  */
 export interface Sport {
-  id: number;
-  name: string;
+  id: number
+  name: string
   /**
    * e.g. football, basketball, rugby
    */
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
+  slug: string
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "competitions".
  */
 export interface Competition {
-  id: number;
+  id: number
   /**
    * e.g. Premier League, Nairobi County Cup
    */
-  name: string;
-  sport: number | Sport;
-  country?: string | null;
-  source?: ('manual' | 'api') | null;
+  name: string
+  sport: number | Sport
+  country?: string | null
+  source?: ('manual' | 'api') | null
   /**
    * Premier League = 39, Champions League = 2. Confirm IDs in your API-Football dashboard.
    */
-  apiLeagueId?: number | null;
-  active?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
+  apiLeagueId?: number | null
+  active?: boolean | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "matches".
  */
 export interface Match {
-  id: number;
-  label?: string | null;
-  competition: number | Competition;
-  home: string;
-  away: string;
-  kickoff: string;
-  status: 'scheduled' | 'live' | 'halftime' | 'finished' | 'postponed';
-  homeScore?: number | null;
-  awayScore?: number | null;
+  id: number
+  label?: string | null
+  competition: number | Competition
+  home: string
+  away: string
+  kickoff: string
+  status: 'scheduled' | 'live' | 'halftime' | 'finished' | 'postponed'
+  homeScore?: number | null
+  awayScore?: number | null
   /**
    * Shown while live, e.g. 67' or Q3 or Set 2
    */
-  minute?: string | null;
+  minute?: string | null
   /**
    * Optional, e.g. "Pens 4-3" or "Sets 6-4, 3-6, 7-5"
    */
-  note?: string | null;
-  venue?: string | null;
+  note?: string | null
+  venue?: string | null
   /**
    * Tick if there is no gate charge. Clears the ticket tiers.
    */
-  freeEntry?: boolean | null;
+  freeEntry?: boolean | null
   /**
    * One row per ticket type, e.g. Normal 200, VIP 500, VVIP 1000.
    */
   tickets?:
     | {
-        tier: 'Normal' | 'VIP' | 'VVIP' | 'Other';
-        customName?: string | null;
-        price: number;
-        id?: string | null;
+        tier: 'Normal' | 'VIP' | 'VVIP' | 'Other'
+        customName?: string | null
+        price: number
+        id?: string | null
       }[]
-    | null;
+    | null
   /**
    * Enter when the team reports. Never shown publicly.
    */
-  gateCollection?: number | null;
+  gateCollection?: number | null
   /**
    * e.g. "Reported by club treasurer, 25 Oct".
    */
-  gateNote?: string | null;
+  gateNote?: string | null
   /**
    * Tick to stop the API overwriting your manual edits to this match.
    */
-  lockScore?: boolean | null;
+  lockScore?: boolean | null
   /**
    * Hide from the public livescore.
    */
-  hidden?: boolean | null;
-  apiFixtureId?: number | null;
-  updatedAt: string;
-  createdAt: string;
+  hidden?: boolean | null
+  apiFixtureId?: number | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * Times are Nairobi time (EAT). The API is only called inside these windows.
@@ -723,48 +724,48 @@ export interface Match {
  * via the `definition` "fetch-windows".
  */
 export interface FetchWindow {
-  id: number;
+  id: number
   /**
    * e.g. "Champions League night" or "Weekend afternoons"
    */
-  label: string;
-  repeat: 'once' | 'weekly';
-  date?: string | null;
-  days?: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[] | null;
-  startTime: string;
-  endTime: string;
+  label: string
+  repeat: 'once' | 'weekly'
+  date?: string | null
+  days?: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[] | null
+  startTime: string
+  endTime: string
   /**
    * If windows overlap, the shortest interval wins.
    */
-  intervalMinutes: number;
+  intervalMinutes: number
   /**
    * Calls this window uses per day. Compare with your daily cap.
    */
-  estimatedCalls?: number | null;
-  active?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
+  estimatedCalls?: number | null
+  active?: boolean | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "live-entries".
  */
 export interface LiveEntry {
-  id: number;
+  id: number
   /**
    * Only articles with "Live blog" ticked appear here.
    */
-  article: number | Article;
-  kind?: ('update' | 'key' | 'breaking' | 'result') | null;
-  body: string;
-  image?: (number | null) | Media;
-  youtubeUrl?: string | null;
+  article: number | Article
+  kind?: ('update' | 'key' | 'breaking' | 'result') | null
+  body: string
+  image?: (number | null) | Media
+  youtubeUrl?: string | null
   /**
    * Pinned updates stay at the top.
    */
-  pinned?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
+  pinned?: boolean | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * Reported voluntarily by clubs. Shown publicly on the Gate tracker page.
@@ -773,18 +774,18 @@ export interface LiveEntry {
  * via the `definition` "gate-reports".
  */
 export interface GateReport {
-  id: number;
+  id: number
   /**
    * Spell it the same way every time, e.g. "Gor Mahia".
    */
-  club: string;
-  level: 'kpl' | 'nsl' | 'div1' | 'div2' | 'regional';
-  season: string;
-  date: string;
-  opponent: string;
-  amount: number;
-  updatedAt: string;
-  createdAt: string;
+  club: string
+  level: 'kpl' | 'nsl' | 'div1' | 'div2' | 'regional'
+  season: string
+  date: string
+  opponent: string
+  amount: number
+  updatedAt: string
+  createdAt: string
 }
 /**
  * Written automatically. Use the dashboard at /stats to read it.
@@ -793,49 +794,49 @@ export interface GateReport {
  * via the `definition` "page-views".
  */
 export interface PageView {
-  id: number;
-  pvid: string;
-  session: string;
-  path: string;
-  title?: string | null;
-  articleId?: number | null;
-  category?: string | null;
-  type?: string | null;
+  id: number
+  pvid: string
+  session: string
+  path: string
+  title?: string | null
+  articleId?: number | null
+  category?: string | null
+  type?: string | null
   /**
    * utm_source or referring site. Empty means direct.
    */
-  source?: string | null;
-  device?: ('mobile' | 'tablet' | 'desktop') | null;
-  maxScroll?: number | null;
-  seconds?: number | null;
-  updatedAt: string;
-  createdAt: string;
+  source?: string | null
+  device?: ('mobile' | 'tablet' | 'desktop') | null
+  maxScroll?: number | null
+  seconds?: number | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "startup-niches".
  */
 export interface StartupNich {
-  id: number;
+  id: number
   /**
    * e.g. Fintech, Agritech, Sportech
    */
-  title: string;
+  title: string
   /**
    * Filled in from the title.
    */
-  slug?: string | null;
+  slug?: string | null
   /**
    * Lower numbers show first on the page.
    */
-  order?: number | null;
-  active?: boolean | null;
+  order?: number | null
+  active?: boolean | null
   /**
    * Optional, for your own notes.
    */
-  description?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  description?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * Amounts are in US dollars. Every raise needs a source. Public page: /startups
@@ -844,17 +845,17 @@ export interface StartupNich {
  * via the `definition` "startup-raises".
  */
 export interface StartupRaise {
-  id: number;
+  id: number
   /**
    * Spell it the same way every time.
    */
-  startup: string;
-  niche: number | StartupNich;
+  startup: string
+  niche: number | StartupNich
   /**
    * Date the raise was announced.
    */
-  date: string;
-  amount: number;
+  date: string
+  amount: number
   round:
     | 'pre-seed'
     | 'seed'
@@ -865,35 +866,35 @@ export interface StartupRaise {
     | 'bridge'
     | 'debt'
     | 'grant'
-    | 'other';
+    | 'other'
   /**
    * Who put money in, and how much. Leave the amount empty if it was not disclosed.
    */
   investors?:
     | {
-        name: string;
-        amount?: number | null;
-        lead?: boolean | null;
-        id?: string | null;
+        name: string
+        amount?: number | null
+        lead?: boolean | null
+        id?: string | null
       }[]
-    | null;
+    | null
   /**
    * e.g. "TechCabal" or "Company announcement"
    */
-  sourceLabel: string;
-  sourceUrl?: string | null;
-  country?: string | null;
-  website?: string | null;
+  sourceLabel: string
+  sourceUrl?: string | null
+  country?: string | null
+  website?: string | null
   /**
    * Short context shown in the details box, e.g. original currency or what the money is for.
    */
-  notes?: string | null;
+  notes?: string | null
   /**
    * Hide from the public page (for unverified entries).
    */
-  hidden?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
+  hidden?: boolean | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * Add the people who may run quizzes for this organisation under Managers.
@@ -902,282 +903,282 @@ export interface StartupRaise {
  * via the `definition` "quiz-orgs".
  */
 export interface QuizOrg {
-  id: number;
-  name: string;
-  slug?: string | null;
-  logo?: (number | null) | Media;
-  about?: string | null;
-  website?: string | null;
+  id: number
+  name: string
+  slug?: string | null
+  logo?: (number | null) | Media
+  about?: string | null
+  website?: string | null
   /**
    * Accounts that can create quizzes for this organisation and mark prizes as paid.
    */
-  managers?: (number | User)[] | null;
-  updatedAt: string;
-  createdAt: string;
+  managers?: (number | User)[] | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-series".
  */
 export interface QuizSery {
-  id: number;
-  title: string;
-  slug?: string | null;
-  description?: string | null;
-  organisation?: (number | null) | QuizOrg;
-  owner?: (number | null) | User;
+  id: number
+  title: string
+  slug?: string | null
+  description?: string | null
+  organisation?: (number | null) | QuizOrg
+  owner?: (number | null) | User
   /**
    * Tick when the series is over so the overall prizes can be created.
    */
-  ended?: boolean | null;
+  ended?: boolean | null
   /**
    * One row per period and place, e.g. Weekly, place 1, KES 5,000. Payment is manual and recorded under Quiz payouts.
    */
   prizes?:
     | {
-        period: 'daily' | 'weekly' | 'monthly' | 'overall';
-        place: number;
-        amountKes?: number | null;
-        gift?: string | null;
-        id?: string | null;
+        period: 'daily' | 'weekly' | 'monthly' | 'overall'
+        place: number
+        amountKes?: number | null
+        gift?: string | null
+        id?: string | null
       }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
+    | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quizzes".
  */
 export interface Quiz {
-  id: number;
-  title: string;
-  slug?: string | null;
-  description?: string | null;
+  id: number
+  title: string
+  slug?: string | null
+  description?: string | null
   /**
    * e.g. Football, Fintech, Geopolitics, History, Music,General
    */
-  topic?: string | null;
+  topic?: string | null
   /**
    * Main category. Used for section filters and the question bank.
    */
-  category?: (number | null) | Category;
+  category?: (number | null) | Category
   /**
    * At least one sub category, e.g. Kenyan football.
    */
-  subCategories?: (number | Category)[] | null;
-  theme?: (number | null) | QuizTheme;
-  source: 'manual' | 'api' | 'ai-articles' | 'ai-data' | 'bank';
-  status: 'draft' | 'pending' | 'live' | 'closed';
-  visibility: 'public' | 'private';
-  owner?: (number | null) | User;
-  organisation?: (number | null) | QuizOrg;
-  series?: (number | null) | QuizSery;
-  playLimit?: ('once' | 'daily' | 'weekly' | 'monthly') | null;
-  timerEnabled?: boolean | null;
+  subCategories?: (number | Category)[] | null
+  theme?: (number | null) | QuizTheme
+  source: 'manual' | 'api' | 'ai-articles' | 'ai-data' | 'bank'
+  status: 'draft' | 'pending' | 'live' | 'closed'
+  visibility: 'public' | 'private'
+  owner?: (number | null) | User
+  organisation?: (number | null) | QuizOrg
+  series?: (number | null) | QuizSery
+  playLimit?: ('once' | 'daily' | 'weekly' | 'monthly') | null
+  timerEnabled?: boolean | null
   /**
    * Seconds allowed for every question.
    */
-  secondsPerQuestion?: number | null;
+  secondsPerQuestion?: number | null
   /**
    * For auto quizzes: what they were built from.
    */
-  generatedFrom?: string | null;
-  attribution?: string | null;
+  generatedFrom?: string | null
+  attribution?: string | null
   questions?:
     | {
-        prompt: string;
-        type?: ('choice' | 'text') | null;
+        prompt: string
+        type?: ('choice' | 'text') | null
         options?:
           | {
-              text: string;
-              id?: string | null;
+              text: string
+              id?: string | null
             }[]
-          | null;
-        correctOption?: number | null;
+          | null
+        correctOption?: number | null
         /**
          * Capitals, accents and "the" are ignored. One small typo is forgiven.
          */
-        acceptedAnswers?: string | null;
+        acceptedAnswers?: string | null
         /**
          * Used for section filters, e.g. the Sports and Tech quiz lists. Quizzes without one can still match by Topic.
          */
-        category?: (number | null) | Category;
-        explanation?: string | null;
-        sourceLabel?: string | null;
-        sourceUrl?: string | null;
-        id?: string | null;
+        category?: (number | null) | Category
+        explanation?: string | null
+        sourceLabel?: string | null
+        sourceUrl?: string | null
+        id?: string | null
       }[]
-    | null;
+    | null
   /**
    * One row per period and place, e.g. Weekly, place 1, KES 5,000. Payment is manual and recorded under Quiz payouts.
    */
   prizes?:
     | {
-        period: 'daily' | 'weekly' | 'monthly' | 'overall';
-        place: number;
-        amountKes?: number | null;
-        gift?: string | null;
-        id?: string | null;
+        period: 'daily' | 'weekly' | 'monthly' | 'overall'
+        place: number
+        amountKes?: number | null
+        gift?: string | null
+        id?: string | null
       }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
+    | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-themes".
  */
 export interface QuizTheme {
-  id: number;
-  title: string;
-  slug?: string | null;
-  description?: string | null;
-  order?: number | null;
-  active?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
+  id: number
+  title: string
+  slug?: string | null
+  description?: string | null
+  order?: number | null
+  active?: boolean | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-players".
  */
 export interface QuizPlayer {
-  id: number;
-  user: number | User;
-  firstName: string;
-  lastName: string;
-  username: string;
-  usernameLower?: string | null;
+  id: number
+  user: number | User
+  firstName: string
+  lastName: string
+  username: string
+  usernameLower?: string | null
   /**
    * Private. Used only to contact prize winners (or their parent or guardian).
    */
-  phone: string;
-  phoneVerified?: boolean | null;
-  phoneCodeHash?: string | null;
-  phoneCodeExpires?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  phone: string
+  phoneVerified?: boolean | null
+  phoneCodeHash?: string | null
+  phoneCodeExpires?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-attempts".
  */
 export interface QuizAttempt {
-  id: number;
-  quiz: number | Quiz;
-  series?: (number | null) | QuizSery;
-  player: number | QuizPlayer;
-  challenge?: (number | null) | QuizChallenge;
-  status?: ('in_progress' | 'finished') | null;
-  currentIndex?: number | null;
-  questionSentAt?: string | null;
+  id: number
+  quiz: number | Quiz
+  series?: (number | null) | QuizSery
+  player: number | QuizPlayer
+  challenge?: (number | null) | QuizChallenge
+  status?: ('in_progress' | 'finished') | null
+  currentIndex?: number | null
+  questionSentAt?: string | null
   answers?:
     | {
-        index?: number | null;
-        answer?: string | null;
-        correct?: boolean | null;
-        ms?: number | null;
-        points?: number | null;
-        timedOut?: boolean | null;
-        id?: string | null;
+        index?: number | null
+        answer?: string | null
+        correct?: boolean | null
+        ms?: number | null
+        points?: number | null
+        timedOut?: boolean | null
+        id?: string | null
       }[]
-    | null;
-  score?: number | null;
-  totalMs?: number | null;
-  startedAt?: string | null;
-  finishedAt?: string | null;
-  day?: string | null;
-  week?: string | null;
-  month?: string | null;
-  updatedAt: string;
-  createdAt: string;
+    | null
+  score?: number | null
+  totalMs?: number | null
+  startedAt?: string | null
+  finishedAt?: string | null
+  day?: string | null
+  week?: string | null
+  month?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-challenges".
  */
 export interface QuizChallenge {
-  id: number;
-  quiz: number | Quiz;
-  groups?: (number | QuizGroup)[] | null;
-  createdBy: number | QuizPlayer;
-  joinCode: string;
-  status?: ('open' | 'closed') | null;
-  stakeKes?: number | null;
-  stakeNote?: string | null;
-  winnerGroup?: (number | null) | QuizGroup;
-  settled?: boolean | null;
-  settledNote?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  id: number
+  quiz: number | Quiz
+  groups?: (number | QuizGroup)[] | null
+  createdBy: number | QuizPlayer
+  joinCode: string
+  status?: ('open' | 'closed') | null
+  stakeKes?: number | null
+  stakeNote?: string | null
+  winnerGroup?: (number | null) | QuizGroup
+  settled?: boolean | null
+  settledNote?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-groups".
  */
 export interface QuizGroup {
-  id: number;
-  name: string;
-  owner: number | QuizPlayer;
-  members?: (number | QuizPlayer)[] | null;
-  inviteCode: string;
-  updatedAt: string;
-  createdAt: string;
+  id: number
+  name: string
+  owner: number | QuizPlayer
+  members?: (number | QuizPlayer)[] | null
+  inviteCode: string
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-payouts".
  */
 export interface QuizPayout {
-  id: number;
-  quiz?: (number | null) | Quiz;
-  series?: (number | null) | QuizSery;
-  scopeTitle?: string | null;
-  period: 'daily' | 'weekly' | 'monthly' | 'overall';
-  periodKey: string;
-  place: number;
-  player: number | QuizPlayer;
-  amountKes?: number | null;
-  gift?: string | null;
-  status?: ('pending' | 'paid') | null;
-  paidAt?: string | null;
-  paidBy?: (number | null) | User;
-  method?: ('mpesa' | 'bank' | 'cash' | 'gift' | 'other') | null;
-  reference?: string | null;
-  note?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  id: number
+  quiz?: (number | null) | Quiz
+  series?: (number | null) | QuizSery
+  scopeTitle?: string | null
+  period: 'daily' | 'weekly' | 'monthly' | 'overall'
+  periodKey: string
+  place: number
+  player: number | QuizPlayer
+  amountKes?: number | null
+  gift?: string | null
+  status?: ('pending' | 'paid') | null
+  paidAt?: string | null
+  paidBy?: (number | null) | User
+  method?: ('mpesa' | 'bank' | 'cash' | 'gift' | 'other') | null
+  reference?: string | null
+  note?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-questions".
  */
 export interface QuizQuestion {
-  id: number;
-  hash: string;
-  prompt: string;
-  type?: ('choice' | 'text') | null;
+  id: number
+  hash: string
+  prompt: string
+  type?: ('choice' | 'text') | null
   options?:
     | {
-        text: string;
-        id?: string | null;
+        text: string
+        id?: string | null
       }[]
-    | null;
-  correctOption?: number | null;
-  acceptedAnswers?: string | null;
-  explanation?: string | null;
-  sourceLabel?: string | null;
-  sourceUrl?: string | null;
-  categories?: (number | Category)[] | null;
+    | null
+  correctOption?: number | null
+  acceptedAnswers?: string | null
+  explanation?: string | null
+  sourceLabel?: string | null
+  sourceUrl?: string | null
+  categories?: (number | Category)[] | null
   /**
    * The quiz it first came from.
    */
-  quiz?: (number | null) | Quiz;
-  status?: ('active' | 'flagged' | 'removed') | null;
-  flagCount?: number | null;
-  updatedAt: string;
-  createdAt: string;
+  quiz?: (number | null) | Quiz
+  status?: ('active' | 'flagged' | 'removed') | null
+  flagCount?: number | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * Open items first: filter Status = Open.
@@ -1186,117 +1187,119 @@ export interface QuizQuestion {
  * via the `definition` "quiz-feedback".
  */
 export interface QuizFeedback {
-  id: number;
-  quiz: number | Quiz;
+  id: number
+  quiz: number | Quiz
   /**
    * Position in the quiz, starting at 0.
    */
-  questionIndex: number;
+  questionIndex: number
   /**
    * The question as the player saw it.
    */
-  prompt?: string | null;
-  reason?: ('wrong-answer' | 'unclear' | 'other') | null;
-  note?: string | null;
-  player: number | QuizPlayer;
-  status?: ('open' | 'changed' | 'kept') | null;
-  response?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  prompt?: string | null
+  reason?: ('wrong-answer' | 'unclear' | 'other') | null
+  note?: string | null
+  player: number | QuizPlayer
+  status?: ('open' | 'changed' | 'kept') | null
+  response?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "job-niches".
  */
 export interface JobNich {
-  id: number;
-  title: string;
-  slug?: string | null;
-  sector: 'tech' | 'sports' | 'other';
-  order?: number | null;
-  active?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
+  id: number
+  title: string
+  slug?: string | null
+  sector: 'tech' | 'sports' | 'other'
+  order?: number | null
+  active?: boolean | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "jobs".
  */
 export interface Job {
-  id: number;
-  title: string;
-  slug?: string | null;
-  companyName: string;
-  companyLogo?: (number | null) | Media;
-  companyUrl?: string | null;
-  niche: number | JobNich;
-  workMode: 'remote' | 'hybrid' | 'onsite';
-  city?: string | null;
-  country?: string | null;
+  id: number
+  title: string
+  slug?: string | null
+  companyName: string
+  companyLogo?: (number | null) | Media
+  companyUrl?: string | null
+  niche: number | JobNich
+  workMode: 'remote' | 'hybrid' | 'onsite'
+  city?: string | null
+  country?: string | null
   /**
    * e.g. "Global", "Kenya only", "East Africa", "UK only"
    */
-  remoteRegion?: string | null;
+  remoteRegion?: string | null
   /**
    * e.g. "Must overlap with EAT (UTC+3)"
    */
-  timezoneNote?: string | null;
-  level: 'internship' | 'entry' | 'mid' | 'senior' | 'lead' | 'executive';
-  employment: 'full-time' | 'part-time' | 'contract' | 'temporary' | 'volunteer';
-  payMin?: number | null;
-  payMax?: number | null;
-  payCurrency?: ('KES' | 'USD' | 'EUR' | 'GBP' | 'UGX' | 'TZS' | 'RWF' | 'NGN' | 'ZAR') | null;
-  payPeriod?: ('month' | 'year' | 'week' | 'hour') | null;
+  timezoneNote?: string | null
+  level: 'internship' | 'entry' | 'mid' | 'senior' | 'lead' | 'executive'
+  employment: 'full-time' | 'part-time' | 'contract' | 'temporary' | 'volunteer'
+  payMin?: number | null
+  payMax?: number | null
+  payCurrency?: ('KES' | 'USD' | 'EUR' | 'GBP' | 'UGX' | 'TZS' | 'RWF' | 'NGN' | 'ZAR') | null
+  payPeriod?: ('month' | 'year' | 'week' | 'hour') | null
   /**
    * Worked out automatically for the pay filter.
    */
-  payBand?: ('undisclosed' | 'unpaid' | 'under-50k' | '50-100k' | '100-200k' | '200-400k' | '400k-plus') | null;
+  payBand?:
+    | ('undisclosed' | 'unpaid' | 'under-50k' | '50-100k' | '100-200k' | '200-400k' | '400k-plus')
+    | null
   /**
    * Two or three sentences about the role.
    */
-  overview: string;
+  overview: string
   /**
    * Aim for 4 or 5 short bullets.
    */
   responsibilities?:
     | {
-        text: string;
-        id?: string | null;
+        text: string
+        id?: string | null
       }[]
-    | null;
+    | null
   /**
    * Aim for 4 or 5 short bullets.
    */
   requirements?:
     | {
-        text: string;
-        id?: string | null;
+        text: string
+        id?: string | null
       }[]
-    | null;
-  applyUrl?: string | null;
-  applyEmail?: string | null;
+    | null
+  applyUrl?: string | null
+  applyEmail?: string | null
   /**
    * The job disappears from the board after this.
    */
-  closesAt?: string | null;
+  closesAt?: string | null
   /**
    * Filled in when it goes live.
    */
-  postedAt?: string | null;
-  status: 'draft' | 'pending' | 'live' | 'closed';
-  featured?: boolean | null;
-  owner?: (number | null) | User;
-  updatedAt: string;
-  createdAt: string;
+  postedAt?: string | null
+  status: 'draft' | 'pending' | 'live' | 'closed'
+  featured?: boolean | null
+  owner?: (number | null) | User
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events".
  */
 export interface Event {
-  id: number;
-  title: string;
-  slug?: string | null;
+  id: number
+  title: string
+  slug?: string | null
   type:
     | 'conference'
     | 'meetup'
@@ -1309,1221 +1312,1221 @@ export interface Event {
     | 'networking'
     | 'expo'
     | 'community'
-    | 'other';
-  focus: 'tech' | 'sports' | 'other';
-  format: 'in-person' | 'online' | 'hybrid';
-  description: string;
-  image?: (number | null) | Media;
+    | 'other'
+  focus: 'tech' | 'sports' | 'other'
+  format: 'in-person' | 'online' | 'hybrid'
+  description: string
+  image?: (number | null) | Media
   /**
    * Nairobi time (EAT).
    */
-  startsAt: string;
-  endsAt?: string | null;
-  venue?: string | null;
-  city?: string | null;
-  address?: string | null;
+  startsAt: string
+  endsAt?: string | null
+  venue?: string | null
+  city?: string | null
+  address?: string | null
   /**
    * Paste a share link from Google Maps. Without one, we link to a Maps search for the address.
    */
-  mapUrl?: string | null;
-  country?: string | null;
-  onlineUrl?: string | null;
-  isFree?: boolean | null;
-  priceFrom?: number | null;
-  priceCurrency?: ('KES' | 'USD' | 'EUR' | 'GBP' | 'UGX' | 'TZS' | 'RWF' | 'NGN' | 'ZAR') | null;
-  ticketUrl?: string | null;
-  organiser: string;
-  organiserUrl?: string | null;
-  status: 'draft' | 'pending' | 'live' | 'cancelled';
-  owner?: (number | null) | User;
-  pinnedUntil?: string | null;
-  bannerUntil?: string | null;
-  tickerUntil?: string | null;
-  tickerText?: string | null;
+  mapUrl?: string | null
+  country?: string | null
+  onlineUrl?: string | null
+  isFree?: boolean | null
+  priceFrom?: number | null
+  priceCurrency?: ('KES' | 'USD' | 'EUR' | 'GBP' | 'UGX' | 'TZS' | 'RWF' | 'NGN' | 'ZAR') | null
+  ticketUrl?: string | null
+  organiser: string
+  organiserUrl?: string | null
+  status: 'draft' | 'pending' | 'live' | 'cancelled'
+  owner?: (number | null) | User
+  pinnedUntil?: string | null
+  bannerUntil?: string | null
+  tickerUntil?: string | null
+  tickerText?: string | null
   /**
    * e.g. M-Pesa code and amount. Never shown publicly.
    */
-  paymentNote?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  paymentNote?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "polls".
  */
 export interface Poll {
-  id: number;
-  title: string;
-  slug?: string | null;
-  description?: string | null;
+  id: number
+  title: string
+  slug?: string | null
+  description?: string | null
   /**
    * e.g. Football, Phones, Community
    */
-  topic?: string | null;
+  topic?: string | null
   questions: {
-    key?: string | null;
-    prompt: string;
-    type: 'choice' | 'open';
-    multi?: boolean | null;
-    maxChoices?: number | null;
+    key?: string | null
+    prompt: string
+    type: 'choice' | 'open'
+    multi?: boolean | null
+    maxChoices?: number | null
     options?:
       | {
-          key?: string | null;
-          text: string;
-          id?: string | null;
+          key?: string | null
+          text: string
+          id?: string | null
         }[]
-      | null;
+      | null
     /**
      * Spam, rude or off-topic answers. Capitals and punctuation are ignored.
      */
-    hiddenAnswers?: string | null;
+    hiddenAnswers?: string | null
     /**
      * e.g. "Kagere = Meddie Kagere" counts both as Meddie Kagere.
      */
-    merges?: string | null;
-    id?: string | null;
-  }[];
+    merges?: string | null
+    id?: string | null
+  }[]
   /**
    * Untick to let anyone vote (easier to game: it relies on a browser cookie).
    */
-  loginRequired?: boolean | null;
-  resultsVisibility?: ('after-vote' | 'always' | 'after-close') | null;
+  loginRequired?: boolean | null
+  resultsVisibility?: ('after-vote' | 'always' | 'after-close') | null
   /**
    * Optional. Leave empty to open at once.
    */
-  opensAt?: string | null;
+  opensAt?: string | null
   /**
    * Optional. The poll closes by itself at this time.
    */
-  closesAt?: string | null;
-  organisation?: (number | null) | QuizOrg;
-  owner?: (number | null) | User;
-  status: 'draft' | 'pending' | 'live' | 'closed';
+  closesAt?: string | null
+  organisation?: (number | null) | QuizOrg
+  owner?: (number | null) | User
+  status: 'draft' | 'pending' | 'live' | 'closed'
   /**
    * Number of voters.
    */
-  ballots?: number | null;
-  pinnedUntil?: string | null;
+  ballots?: number | null
+  pinnedUntil?: string | null
   /**
    * e.g. M-Pesa code and amount. Never shown publicly.
    */
-  paymentNote?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  paymentNote?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "poll-votes".
  */
 export interface PollVote {
-  id: number;
-  poll: number | Poll;
-  questionKey: string;
-  optionKey?: string | null;
-  answer?: string | null;
-  answerNorm?: string | null;
-  voter: string;
-  voteKey: string;
-  updatedAt: string;
-  createdAt: string;
+  id: number
+  poll: number | Poll
+  questionKey: string
+  optionKey?: string | null
+  answer?: string | null
+  answerNorm?: string | null
+  voter: string
+  voteKey: string
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: number;
+  id: number
   document?:
     | ({
-        relationTo: 'users';
-        value: number | User;
+        relationTo: 'users'
+        value: number | User
       } | null)
     | ({
-        relationTo: 'media';
-        value: number | Media;
+        relationTo: 'media'
+        value: number | Media
       } | null)
     | ({
-        relationTo: 'categories';
-        value: number | Category;
+        relationTo: 'categories'
+        value: number | Category
       } | null)
     | ({
-        relationTo: 'articles';
-        value: number | Article;
+        relationTo: 'articles'
+        value: number | Article
       } | null)
     | ({
-        relationTo: 'ads';
-        value: number | Ad;
+        relationTo: 'ads'
+        value: number | Ad
       } | null)
     | ({
-        relationTo: 'offers';
-        value: number | Offer;
+        relationTo: 'offers'
+        value: number | Offer
       } | null)
     | ({
-        relationTo: 'subscribers';
-        value: number | Subscriber;
+        relationTo: 'subscribers'
+        value: number | Subscriber
       } | null)
     | ({
-        relationTo: 'comments';
-        value: number | Comment;
+        relationTo: 'comments'
+        value: number | Comment
       } | null)
     | ({
-        relationTo: 'newsletters';
-        value: number | Newsletter;
+        relationTo: 'newsletters'
+        value: number | Newsletter
       } | null)
     | ({
-        relationTo: 'sports';
-        value: number | Sport;
+        relationTo: 'sports'
+        value: number | Sport
       } | null)
     | ({
-        relationTo: 'competitions';
-        value: number | Competition;
+        relationTo: 'competitions'
+        value: number | Competition
       } | null)
     | ({
-        relationTo: 'matches';
-        value: number | Match;
+        relationTo: 'matches'
+        value: number | Match
       } | null)
     | ({
-        relationTo: 'fetch-windows';
-        value: number | FetchWindow;
+        relationTo: 'fetch-windows'
+        value: number | FetchWindow
       } | null)
     | ({
-        relationTo: 'live-entries';
-        value: number | LiveEntry;
+        relationTo: 'live-entries'
+        value: number | LiveEntry
       } | null)
     | ({
-        relationTo: 'gate-reports';
-        value: number | GateReport;
+        relationTo: 'gate-reports'
+        value: number | GateReport
       } | null)
     | ({
-        relationTo: 'visuals';
-        value: number | Visual;
+        relationTo: 'visuals'
+        value: number | Visual
       } | null)
     | ({
-        relationTo: 'page-views';
-        value: number | PageView;
+        relationTo: 'page-views'
+        value: number | PageView
       } | null)
     | ({
-        relationTo: 'tags';
-        value: number | Tag;
+        relationTo: 'tags'
+        value: number | Tag
       } | null)
     | ({
-        relationTo: 'startup-niches';
-        value: number | StartupNich;
+        relationTo: 'startup-niches'
+        value: number | StartupNich
       } | null)
     | ({
-        relationTo: 'startup-raises';
-        value: number | StartupRaise;
+        relationTo: 'startup-raises'
+        value: number | StartupRaise
       } | null)
     | ({
-        relationTo: 'quiz-orgs';
-        value: number | QuizOrg;
+        relationTo: 'quiz-orgs'
+        value: number | QuizOrg
       } | null)
     | ({
-        relationTo: 'quiz-series';
-        value: number | QuizSery;
+        relationTo: 'quiz-series'
+        value: number | QuizSery
       } | null)
     | ({
-        relationTo: 'quizzes';
-        value: number | Quiz;
+        relationTo: 'quizzes'
+        value: number | Quiz
       } | null)
     | ({
-        relationTo: 'quiz-players';
-        value: number | QuizPlayer;
+        relationTo: 'quiz-players'
+        value: number | QuizPlayer
       } | null)
     | ({
-        relationTo: 'quiz-attempts';
-        value: number | QuizAttempt;
+        relationTo: 'quiz-attempts'
+        value: number | QuizAttempt
       } | null)
     | ({
-        relationTo: 'quiz-groups';
-        value: number | QuizGroup;
+        relationTo: 'quiz-groups'
+        value: number | QuizGroup
       } | null)
     | ({
-        relationTo: 'quiz-challenges';
-        value: number | QuizChallenge;
+        relationTo: 'quiz-challenges'
+        value: number | QuizChallenge
       } | null)
     | ({
-        relationTo: 'quiz-payouts';
-        value: number | QuizPayout;
+        relationTo: 'quiz-payouts'
+        value: number | QuizPayout
       } | null)
     | ({
-        relationTo: 'quiz-themes';
-        value: number | QuizTheme;
+        relationTo: 'quiz-themes'
+        value: number | QuizTheme
       } | null)
     | ({
-        relationTo: 'quiz-questions';
-        value: number | QuizQuestion;
+        relationTo: 'quiz-questions'
+        value: number | QuizQuestion
       } | null)
     | ({
-        relationTo: 'quiz-feedback';
-        value: number | QuizFeedback;
+        relationTo: 'quiz-feedback'
+        value: number | QuizFeedback
       } | null)
     | ({
-        relationTo: 'job-niches';
-        value: number | JobNich;
+        relationTo: 'job-niches'
+        value: number | JobNich
       } | null)
     | ({
-        relationTo: 'jobs';
-        value: number | Job;
+        relationTo: 'jobs'
+        value: number | Job
       } | null)
     | ({
-        relationTo: 'events';
-        value: number | Event;
+        relationTo: 'events'
+        value: number | Event
       } | null)
     | ({
-        relationTo: 'polls';
-        value: number | Poll;
+        relationTo: 'polls'
+        value: number | Poll
       } | null)
     | ({
-        relationTo: 'poll-votes';
-        value: number | PollVote;
+        relationTo: 'poll-votes'
+        value: number | PollVote
       } | null)
     | ({
-        relationTo: 'past-categories';
-        value: number | PastCategory;
-      } | null);
-  globalSlug?: string | null;
+        relationTo: 'past-categories'
+        value: number | PastCategory
+      } | null)
+  globalSlug?: string | null
   user: {
-    relationTo: 'users';
-    value: number | User;
-  };
-  updatedAt: string;
-  createdAt: string;
+    relationTo: 'users'
+    value: number | User
+  }
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: number;
+  id: number
   user: {
-    relationTo: 'users';
-    value: number | User;
-  };
-  key?: string | null;
+    relationTo: 'users'
+    value: number | User
+  }
+  key?: string | null
   value?:
     | {
-        [k: string]: unknown;
+        [k: string]: unknown
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
+    | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: number;
-  name?: string | null;
-  batch?: number | null;
-  updatedAt: string;
-  createdAt: string;
+  id: number
+  name?: string | null
+  batch?: number | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
-  name?: T;
-  role?: T;
-  bio?: T;
-  avatar?: T;
-  twitter?: T;
-  linkedin?: T;
-  facebook?: T;
-  bluesky?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  _verified?: T;
-  _verificationToken?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
+  name?: T
+  role?: T
+  bio?: T
+  avatar?: T
+  twitter?: T
+  linkedin?: T
+  facebook?: T
+  bluesky?: T
+  updatedAt?: T
+  createdAt?: T
+  email?: T
+  resetPasswordToken?: T
+  resetPasswordExpiration?: T
+  salt?: T
+  hash?: T
+  _verified?: T
+  _verificationToken?: T
+  loginAttempts?: T
+  lockUntil?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
+  alt?: T
+  updatedAt?: T
+  createdAt?: T
+  url?: T
+  thumbnailURL?: T
+  filename?: T
+  mimeType?: T
+  filesize?: T
+  width?: T
+  height?: T
+  focalX?: T
+  focalY?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories_select".
  */
 export interface CategoriesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  parent?: T;
-  showInMenu?: T;
-  menuOrder?: T;
-  showLivescore?: T;
-  kind?: T;
-  quizOnly?: T;
-  alsoRelevantTo?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  title?: T
+  slug?: T
+  parent?: T
+  showInMenu?: T
+  menuOrder?: T
+  showLivescore?: T
+  kind?: T
+  quizOnly?: T
+  alsoRelevantTo?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "articles_select".
  */
 export interface ArticlesSelect<T extends boolean = true> {
-  title?: T;
-  customSlug?: T;
-  slug?: T;
+  title?: T
+  customSlug?: T
+  slug?: T
   slugHistory?:
     | T
     | {
-        slug?: T;
-        id?: T;
-      };
-  subtitle?: T;
-  type?: T;
-  status?: T;
-  publishedAt?: T;
-  author?: T;
-  category?: T;
-  extraCategories?: T;
-  tags?: T;
-  heroImage?: T;
-  imageCredit?: T;
-  excerpt?: T;
-  content?: T;
-  visuals?: T;
-  isEditorsPick?: T;
-  isDataStoryOfWeek?: T;
-  isPremium?: T;
-  isLive?: T;
-  views?: T;
+        slug?: T
+        id?: T
+      }
+  subtitle?: T
+  type?: T
+  status?: T
+  publishedAt?: T
+  author?: T
+  category?: T
+  extraCategories?: T
+  tags?: T
+  heroImage?: T
+  imageCredit?: T
+  excerpt?: T
+  content?: T
+  visuals?: T
+  isEditorsPick?: T
+  isDataStoryOfWeek?: T
+  isPremium?: T
+  isLive?: T
+  views?: T
   sponsor?:
     | T
     | {
-        name?: T;
-        logo?: T;
-        url?: T;
-      };
+        name?: T
+        logo?: T
+        url?: T
+      }
   sources?:
     | T
     | {
-        label?: T;
-        url?: T;
-        id?: T;
-      };
+        label?: T
+        url?: T
+        id?: T
+      }
   corrections?:
     | T
     | {
-        date?: T;
-        note?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
+        date?: T
+        note?: T
+        id?: T
+      }
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ads_select".
  */
 export interface AdsSelect<T extends boolean = true> {
-  name?: T;
-  slot?: T;
-  image?: T;
-  url?: T;
-  alt?: T;
-  active?: T;
-  startDate?: T;
-  endDate?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  name?: T
+  slot?: T
+  image?: T
+  url?: T
+  alt?: T
+  active?: T
+  startDate?: T
+  endDate?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "offers_select".
  */
 export interface OffersSelect<T extends boolean = true> {
-  text?: T;
-  url?: T;
-  active?: T;
-  expiresAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  text?: T
+  url?: T
+  active?: T
+  expiresAt?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "subscribers_select".
  */
 export interface SubscribersSelect<T extends boolean = true> {
-  email?: T;
-  frequency?: T;
-  status?: T;
-  source?: T;
-  token?: T;
-  unsubscribedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  email?: T
+  frequency?: T
+  status?: T
+  source?: T
+  token?: T
+  unsubscribedAt?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "comments_select".
  */
 export interface CommentsSelect<T extends boolean = true> {
-  article?: T;
-  user?: T;
-  body?: T;
-  status?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  article?: T
+  user?: T
+  body?: T
+  status?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "newsletters_select".
  */
 export interface NewslettersSelect<T extends boolean = true> {
-  subject?: T;
-  preheader?: T;
-  intro?: T;
-  articles?: T;
-  headerImage?: T;
-  sponsorName?: T;
-  sponsorLogo?: T;
-  sponsorUrl?: T;
-  bigStory?: T;
-  midBannerImage?: T;
-  midBannerUrl?: T;
-  sponsoredStory?: T;
-  dataStory?: T;
-  dataChartImage?: T;
+  subject?: T
+  preheader?: T
+  intro?: T
+  articles?: T
+  headerImage?: T
+  sponsorName?: T
+  sponsorLogo?: T
+  sponsorUrl?: T
+  bigStory?: T
+  midBannerImage?: T
+  midBannerUrl?: T
+  sponsoredStory?: T
+  dataStory?: T
+  dataChartImage?: T
   events?:
     | T
     | {
-        title?: T;
-        date?: T;
-        url?: T;
-        id?: T;
-      };
+        title?: T
+        date?: T
+        url?: T
+        id?: T
+      }
   jobs?:
     | T
     | {
-        title?: T;
-        company?: T;
-        url?: T;
-        id?: T;
-      };
+        title?: T
+        company?: T
+        url?: T
+        id?: T
+      }
   bottomBanners?:
     | T
     | {
-        image?: T;
-        url?: T;
-        alt?: T;
-        id?: T;
-      };
-  audience?: T;
-  status?: T;
-  scheduledFor?: T;
-  testEmail?: T;
-  sendTest?: T;
-  sentAt?: T;
-  sentCount?: T;
-  failedCount?: T;
-  updatedAt?: T;
-  createdAt?: T;
+        image?: T
+        url?: T
+        alt?: T
+        id?: T
+      }
+  audience?: T
+  status?: T
+  scheduledFor?: T
+  testEmail?: T
+  sendTest?: T
+  sentAt?: T
+  sentCount?: T
+  failedCount?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sports_select".
  */
 export interface SportsSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  name?: T
+  slug?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "competitions_select".
  */
 export interface CompetitionsSelect<T extends boolean = true> {
-  name?: T;
-  sport?: T;
-  country?: T;
-  source?: T;
-  apiLeagueId?: T;
-  active?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  name?: T
+  sport?: T
+  country?: T
+  source?: T
+  apiLeagueId?: T
+  active?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "matches_select".
  */
 export interface MatchesSelect<T extends boolean = true> {
-  label?: T;
-  competition?: T;
-  home?: T;
-  away?: T;
-  kickoff?: T;
-  status?: T;
-  homeScore?: T;
-  awayScore?: T;
-  minute?: T;
-  note?: T;
-  venue?: T;
-  freeEntry?: T;
+  label?: T
+  competition?: T
+  home?: T
+  away?: T
+  kickoff?: T
+  status?: T
+  homeScore?: T
+  awayScore?: T
+  minute?: T
+  note?: T
+  venue?: T
+  freeEntry?: T
   tickets?:
     | T
     | {
-        tier?: T;
-        customName?: T;
-        price?: T;
-        id?: T;
-      };
-  gateCollection?: T;
-  gateNote?: T;
-  lockScore?: T;
-  hidden?: T;
-  apiFixtureId?: T;
-  updatedAt?: T;
-  createdAt?: T;
+        tier?: T
+        customName?: T
+        price?: T
+        id?: T
+      }
+  gateCollection?: T
+  gateNote?: T
+  lockScore?: T
+  hidden?: T
+  apiFixtureId?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "fetch-windows_select".
  */
 export interface FetchWindowsSelect<T extends boolean = true> {
-  label?: T;
-  repeat?: T;
-  date?: T;
-  days?: T;
-  startTime?: T;
-  endTime?: T;
-  intervalMinutes?: T;
-  estimatedCalls?: T;
-  active?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  label?: T
+  repeat?: T
+  date?: T
+  days?: T
+  startTime?: T
+  endTime?: T
+  intervalMinutes?: T
+  estimatedCalls?: T
+  active?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "live-entries_select".
  */
 export interface LiveEntriesSelect<T extends boolean = true> {
-  article?: T;
-  kind?: T;
-  body?: T;
-  image?: T;
-  youtubeUrl?: T;
-  pinned?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  article?: T
+  kind?: T
+  body?: T
+  image?: T
+  youtubeUrl?: T
+  pinned?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "gate-reports_select".
  */
 export interface GateReportsSelect<T extends boolean = true> {
-  club?: T;
-  level?: T;
-  season?: T;
-  date?: T;
-  opponent?: T;
-  amount?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  club?: T
+  level?: T
+  season?: T
+  date?: T
+  opponent?: T
+  amount?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "visuals_select".
  */
 export interface VisualsSelect<T extends boolean = true> {
-  title?: T;
-  pastCategory?: T;
-  kind?: T;
-  chartType?: T;
-  chartData?: T;
-  xLabel?: T;
-  yLabel?: T;
-  valueLabel?: T;
+  title?: T
+  pastCategory?: T
+  kind?: T
+  chartType?: T
+  chartData?: T
+  xLabel?: T
+  yLabel?: T
+  valueLabel?: T
   points?:
     | T
     | {
-        label?: T;
-        lat?: T;
-        lng?: T;
-        value?: T;
-        description?: T;
-        id?: T;
-      };
+        label?: T
+        lat?: T
+        lng?: T
+        value?: T
+        description?: T
+        id?: T
+      }
   timeline?:
     | T
     | {
-        date?: T;
-        title?: T;
-        body?: T;
-        image?: T;
-        id?: T;
-      };
-  embedUrl?: T;
-  embedHeight?: T;
-  altText?: T;
-  caption?: T;
-  source?: T;
-  sourceUrl?: T;
-  updatedAt?: T;
-  createdAt?: T;
+        date?: T
+        title?: T
+        body?: T
+        image?: T
+        id?: T
+      }
+  embedUrl?: T
+  embedHeight?: T
+  altText?: T
+  caption?: T
+  source?: T
+  sourceUrl?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "page-views_select".
  */
 export interface PageViewsSelect<T extends boolean = true> {
-  pvid?: T;
-  session?: T;
-  path?: T;
-  title?: T;
-  articleId?: T;
-  category?: T;
-  type?: T;
-  source?: T;
-  device?: T;
-  maxScroll?: T;
-  seconds?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  pvid?: T
+  session?: T
+  path?: T
+  title?: T
+  articleId?: T
+  category?: T
+  type?: T
+  source?: T
+  device?: T
+  maxScroll?: T
+  seconds?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "tags_select".
  */
 export interface TagsSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  title?: T
+  slug?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "startup-niches_select".
  */
 export interface StartupNichesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  order?: T;
-  active?: T;
-  description?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  title?: T
+  slug?: T
+  order?: T
+  active?: T
+  description?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "startup-raises_select".
  */
 export interface StartupRaisesSelect<T extends boolean = true> {
-  startup?: T;
-  niche?: T;
-  date?: T;
-  amount?: T;
-  round?: T;
+  startup?: T
+  niche?: T
+  date?: T
+  amount?: T
+  round?: T
   investors?:
     | T
     | {
-        name?: T;
-        amount?: T;
-        lead?: T;
-        id?: T;
-      };
-  sourceLabel?: T;
-  sourceUrl?: T;
-  country?: T;
-  website?: T;
-  notes?: T;
-  hidden?: T;
-  updatedAt?: T;
-  createdAt?: T;
+        name?: T
+        amount?: T
+        lead?: T
+        id?: T
+      }
+  sourceLabel?: T
+  sourceUrl?: T
+  country?: T
+  website?: T
+  notes?: T
+  hidden?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-orgs_select".
  */
 export interface QuizOrgsSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  logo?: T;
-  about?: T;
-  website?: T;
-  managers?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  name?: T
+  slug?: T
+  logo?: T
+  about?: T
+  website?: T
+  managers?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-series_select".
  */
 export interface QuizSeriesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  description?: T;
-  organisation?: T;
-  owner?: T;
-  ended?: T;
+  title?: T
+  slug?: T
+  description?: T
+  organisation?: T
+  owner?: T
+  ended?: T
   prizes?:
     | T
     | {
-        period?: T;
-        place?: T;
-        amountKes?: T;
-        gift?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
+        period?: T
+        place?: T
+        amountKes?: T
+        gift?: T
+        id?: T
+      }
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quizzes_select".
  */
 export interface QuizzesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  description?: T;
-  topic?: T;
-  category?: T;
-  subCategories?: T;
-  theme?: T;
-  source?: T;
-  status?: T;
-  visibility?: T;
-  owner?: T;
-  organisation?: T;
-  series?: T;
-  playLimit?: T;
-  timerEnabled?: T;
-  secondsPerQuestion?: T;
-  generatedFrom?: T;
-  attribution?: T;
+  title?: T
+  slug?: T
+  description?: T
+  topic?: T
+  category?: T
+  subCategories?: T
+  theme?: T
+  source?: T
+  status?: T
+  visibility?: T
+  owner?: T
+  organisation?: T
+  series?: T
+  playLimit?: T
+  timerEnabled?: T
+  secondsPerQuestion?: T
+  generatedFrom?: T
+  attribution?: T
   questions?:
     | T
     | {
-        prompt?: T;
-        type?: T;
+        prompt?: T
+        type?: T
         options?:
           | T
           | {
-              text?: T;
-              id?: T;
-            };
-        correctOption?: T;
-        acceptedAnswers?: T;
-        category?: T;
-        explanation?: T;
-        sourceLabel?: T;
-        sourceUrl?: T;
-        id?: T;
-      };
+              text?: T
+              id?: T
+            }
+        correctOption?: T
+        acceptedAnswers?: T
+        category?: T
+        explanation?: T
+        sourceLabel?: T
+        sourceUrl?: T
+        id?: T
+      }
   prizes?:
     | T
     | {
-        period?: T;
-        place?: T;
-        amountKes?: T;
-        gift?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
+        period?: T
+        place?: T
+        amountKes?: T
+        gift?: T
+        id?: T
+      }
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-players_select".
  */
 export interface QuizPlayersSelect<T extends boolean = true> {
-  user?: T;
-  firstName?: T;
-  lastName?: T;
-  username?: T;
-  usernameLower?: T;
-  phone?: T;
-  phoneVerified?: T;
-  phoneCodeHash?: T;
-  phoneCodeExpires?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  user?: T
+  firstName?: T
+  lastName?: T
+  username?: T
+  usernameLower?: T
+  phone?: T
+  phoneVerified?: T
+  phoneCodeHash?: T
+  phoneCodeExpires?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-attempts_select".
  */
 export interface QuizAttemptsSelect<T extends boolean = true> {
-  quiz?: T;
-  series?: T;
-  player?: T;
-  challenge?: T;
-  status?: T;
-  currentIndex?: T;
-  questionSentAt?: T;
+  quiz?: T
+  series?: T
+  player?: T
+  challenge?: T
+  status?: T
+  currentIndex?: T
+  questionSentAt?: T
   answers?:
     | T
     | {
-        index?: T;
-        answer?: T;
-        correct?: T;
-        ms?: T;
-        points?: T;
-        timedOut?: T;
-        id?: T;
-      };
-  score?: T;
-  totalMs?: T;
-  startedAt?: T;
-  finishedAt?: T;
-  day?: T;
-  week?: T;
-  month?: T;
-  updatedAt?: T;
-  createdAt?: T;
+        index?: T
+        answer?: T
+        correct?: T
+        ms?: T
+        points?: T
+        timedOut?: T
+        id?: T
+      }
+  score?: T
+  totalMs?: T
+  startedAt?: T
+  finishedAt?: T
+  day?: T
+  week?: T
+  month?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-groups_select".
  */
 export interface QuizGroupsSelect<T extends boolean = true> {
-  name?: T;
-  owner?: T;
-  members?: T;
-  inviteCode?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  name?: T
+  owner?: T
+  members?: T
+  inviteCode?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-challenges_select".
  */
 export interface QuizChallengesSelect<T extends boolean = true> {
-  quiz?: T;
-  groups?: T;
-  createdBy?: T;
-  joinCode?: T;
-  status?: T;
-  stakeKes?: T;
-  stakeNote?: T;
-  winnerGroup?: T;
-  settled?: T;
-  settledNote?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  quiz?: T
+  groups?: T
+  createdBy?: T
+  joinCode?: T
+  status?: T
+  stakeKes?: T
+  stakeNote?: T
+  winnerGroup?: T
+  settled?: T
+  settledNote?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-payouts_select".
  */
 export interface QuizPayoutsSelect<T extends boolean = true> {
-  quiz?: T;
-  series?: T;
-  scopeTitle?: T;
-  period?: T;
-  periodKey?: T;
-  place?: T;
-  player?: T;
-  amountKes?: T;
-  gift?: T;
-  status?: T;
-  paidAt?: T;
-  paidBy?: T;
-  method?: T;
-  reference?: T;
-  note?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  quiz?: T
+  series?: T
+  scopeTitle?: T
+  period?: T
+  periodKey?: T
+  place?: T
+  player?: T
+  amountKes?: T
+  gift?: T
+  status?: T
+  paidAt?: T
+  paidBy?: T
+  method?: T
+  reference?: T
+  note?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-themes_select".
  */
 export interface QuizThemesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  description?: T;
-  order?: T;
-  active?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  title?: T
+  slug?: T
+  description?: T
+  order?: T
+  active?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-questions_select".
  */
 export interface QuizQuestionsSelect<T extends boolean = true> {
-  hash?: T;
-  prompt?: T;
-  type?: T;
+  hash?: T
+  prompt?: T
+  type?: T
   options?:
     | T
     | {
-        text?: T;
-        id?: T;
-      };
-  correctOption?: T;
-  acceptedAnswers?: T;
-  explanation?: T;
-  sourceLabel?: T;
-  sourceUrl?: T;
-  categories?: T;
-  quiz?: T;
-  status?: T;
-  flagCount?: T;
-  updatedAt?: T;
-  createdAt?: T;
+        text?: T
+        id?: T
+      }
+  correctOption?: T
+  acceptedAnswers?: T
+  explanation?: T
+  sourceLabel?: T
+  sourceUrl?: T
+  categories?: T
+  quiz?: T
+  status?: T
+  flagCount?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-feedback_select".
  */
 export interface QuizFeedbackSelect<T extends boolean = true> {
-  quiz?: T;
-  questionIndex?: T;
-  prompt?: T;
-  reason?: T;
-  note?: T;
-  player?: T;
-  status?: T;
-  response?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  quiz?: T
+  questionIndex?: T
+  prompt?: T
+  reason?: T
+  note?: T
+  player?: T
+  status?: T
+  response?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "job-niches_select".
  */
 export interface JobNichesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  sector?: T;
-  order?: T;
-  active?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  title?: T
+  slug?: T
+  sector?: T
+  order?: T
+  active?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "jobs_select".
  */
 export interface JobsSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  companyName?: T;
-  companyLogo?: T;
-  companyUrl?: T;
-  niche?: T;
-  workMode?: T;
-  city?: T;
-  country?: T;
-  remoteRegion?: T;
-  timezoneNote?: T;
-  level?: T;
-  employment?: T;
-  payMin?: T;
-  payMax?: T;
-  payCurrency?: T;
-  payPeriod?: T;
-  payBand?: T;
-  overview?: T;
+  title?: T
+  slug?: T
+  companyName?: T
+  companyLogo?: T
+  companyUrl?: T
+  niche?: T
+  workMode?: T
+  city?: T
+  country?: T
+  remoteRegion?: T
+  timezoneNote?: T
+  level?: T
+  employment?: T
+  payMin?: T
+  payMax?: T
+  payCurrency?: T
+  payPeriod?: T
+  payBand?: T
+  overview?: T
   responsibilities?:
     | T
     | {
-        text?: T;
-        id?: T;
-      };
+        text?: T
+        id?: T
+      }
   requirements?:
     | T
     | {
-        text?: T;
-        id?: T;
-      };
-  applyUrl?: T;
-  applyEmail?: T;
-  closesAt?: T;
-  postedAt?: T;
-  status?: T;
-  featured?: T;
-  owner?: T;
-  updatedAt?: T;
-  createdAt?: T;
+        text?: T
+        id?: T
+      }
+  applyUrl?: T
+  applyEmail?: T
+  closesAt?: T
+  postedAt?: T
+  status?: T
+  featured?: T
+  owner?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events_select".
  */
 export interface EventsSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  type?: T;
-  focus?: T;
-  format?: T;
-  description?: T;
-  image?: T;
-  startsAt?: T;
-  endsAt?: T;
-  venue?: T;
-  city?: T;
-  address?: T;
-  mapUrl?: T;
-  country?: T;
-  onlineUrl?: T;
-  isFree?: T;
-  priceFrom?: T;
-  priceCurrency?: T;
-  ticketUrl?: T;
-  organiser?: T;
-  organiserUrl?: T;
-  status?: T;
-  owner?: T;
-  pinnedUntil?: T;
-  bannerUntil?: T;
-  tickerUntil?: T;
-  tickerText?: T;
-  paymentNote?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  title?: T
+  slug?: T
+  type?: T
+  focus?: T
+  format?: T
+  description?: T
+  image?: T
+  startsAt?: T
+  endsAt?: T
+  venue?: T
+  city?: T
+  address?: T
+  mapUrl?: T
+  country?: T
+  onlineUrl?: T
+  isFree?: T
+  priceFrom?: T
+  priceCurrency?: T
+  ticketUrl?: T
+  organiser?: T
+  organiserUrl?: T
+  status?: T
+  owner?: T
+  pinnedUntil?: T
+  bannerUntil?: T
+  tickerUntil?: T
+  tickerText?: T
+  paymentNote?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "polls_select".
  */
 export interface PollsSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  description?: T;
-  topic?: T;
+  title?: T
+  slug?: T
+  description?: T
+  topic?: T
   questions?:
     | T
     | {
-        key?: T;
-        prompt?: T;
-        type?: T;
-        multi?: T;
-        maxChoices?: T;
+        key?: T
+        prompt?: T
+        type?: T
+        multi?: T
+        maxChoices?: T
         options?:
           | T
           | {
-              key?: T;
-              text?: T;
-              id?: T;
-            };
-        hiddenAnswers?: T;
-        merges?: T;
-        id?: T;
-      };
-  loginRequired?: T;
-  resultsVisibility?: T;
-  opensAt?: T;
-  closesAt?: T;
-  organisation?: T;
-  owner?: T;
-  status?: T;
-  ballots?: T;
-  pinnedUntil?: T;
-  paymentNote?: T;
-  updatedAt?: T;
-  createdAt?: T;
+              key?: T
+              text?: T
+              id?: T
+            }
+        hiddenAnswers?: T
+        merges?: T
+        id?: T
+      }
+  loginRequired?: T
+  resultsVisibility?: T
+  opensAt?: T
+  closesAt?: T
+  organisation?: T
+  owner?: T
+  status?: T
+  ballots?: T
+  pinnedUntil?: T
+  paymentNote?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "poll-votes_select".
  */
 export interface PollVotesSelect<T extends boolean = true> {
-  poll?: T;
-  questionKey?: T;
-  optionKey?: T;
-  answer?: T;
-  answerNorm?: T;
-  voter?: T;
-  voteKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  poll?: T
+  questionKey?: T
+  optionKey?: T
+  answer?: T
+  answerNorm?: T
+  voter?: T
+  voteKey?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "past-categories_select".
  */
 export interface PastCategoriesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  order?: T;
-  active?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  title?: T
+  slug?: T
+  order?: T
+  active?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents_select".
  */
 export interface PayloadLockedDocumentsSelect<T extends boolean = true> {
-  document?: T;
-  globalSlug?: T;
-  user?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  document?: T
+  globalSlug?: T
+  user?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences_select".
  */
 export interface PayloadPreferencesSelect<T extends boolean = true> {
-  user?: T;
-  key?: T;
-  value?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  user?: T
+  key?: T
+  value?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-migrations_select".
  */
 export interface PayloadMigrationsSelect<T extends boolean = true> {
-  name?: T;
-  batch?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  name?: T
+  batch?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "livescore-settings".
  */
 export interface LivescoreSetting {
-  id: number;
-  enabled?: boolean | null;
+  id: number
+  enabled?: boolean | null
   /**
    * Hard cap per day. Keep it below your plan limit (100 on free) to leave a safety margin.
    */
-  dailyLimit?: number | null;
-  usageDate?: string | null;
+  dailyLimit?: number | null
+  usageDate?: string | null
   /**
    * API calls used today
    */
-  usageCount?: number | null;
-  lastFetchAt?: string | null;
-  lastResult?: string | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
+  usageCount?: number | null
+  lastFetchAt?: string | null
+  lastResult?: string | null
+  updatedAt?: string | null
+  createdAt?: string | null
 }
 /**
  * The dashboard is on the website at /stats (log in on the site as an editor or admin).
@@ -2532,35 +2535,35 @@ export interface LivescoreSetting {
  * via the `definition` "analytics-settings".
  */
 export interface AnalyticsSetting {
-  id: number;
-  firstPartyEnabled?: boolean | null;
-  excludeStaff?: boolean | null;
+  id: number
+  firstPartyEnabled?: boolean | null
+  excludeStaff?: boolean | null
   /**
    * Older records are deleted by the cleanup job (/cron/analytics-cleanup).
    */
-  retentionDays?: number | null;
+  retentionDays?: number | null
   /**
    * Recommended. Switching this off loads every tool below for every visitor without asking, including Meta Pixel, which shares visitor data with Meta.
    */
-  requireConsent?: boolean | null;
+  requireConsent?: boolean | null
   /**
    * Looks like G-XXXXXXXXXX. Found in Google Analytics: Admin, Data streams.
    */
-  ga4Id?: string | null;
+  ga4Id?: string | null
   /**
-   * e.g. mtaakaskazini.com (the domain you added in Plausible).
+   * e.g. kaskazini.com (the domain you added in Plausible).
    */
-  plausibleDomain?: string | null;
+  plausibleDomain?: string | null
   /**
    * Heatmaps and session recordings. Found in your Clarity project settings.
    */
-  clarityId?: string | null;
+  clarityId?: string | null
   /**
    * Numbers only (15 to 16 digits). Found in Meta Events Manager, under Data sources. Used for Facebook and Instagram ad measurement and audiences.
    */
-  metaPixelId?: string | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
+  metaPixelId?: string | null
+  updatedAt?: string | null
+  createdAt?: string | null
 }
 /**
  * The scrolling bar under the header. It is hidden automatically when it is off or has no live items.
@@ -2569,103 +2572,102 @@ export interface AnalyticsSetting {
  * via the `definition` "ticker-settings".
  */
 export interface TickerSetting {
-  id: number;
-  enabled?: boolean | null;
-  style?: ('brand' | 'red' | 'orange' | 'black' | 'blue') | null;
-  speed?: ('slow' | 'normal' | 'fast') | null;
-  dismissible?: boolean | null;
+  id: number
+  enabled?: boolean | null
+  style?: ('brand' | 'red' | 'orange' | 'black' | 'blue') | null
+  speed?: ('slow' | 'normal' | 'fast') | null
+  dismissible?: boolean | null
   /**
    * Shown in this order, scrolling right to left. Drag to reorder.
    */
   items?:
     | {
-        active?: boolean | null;
-        kind: 'breaking' | 'offer' | 'story' | 'notice';
+        active?: boolean | null
+        kind: 'breaking' | 'offer' | 'story' | 'notice'
         /**
          * Fills in the headline and link for you. Only published articles are shown.
          */
-        article?: (number | null) | Article;
+        article?: (number | null) | Article
         /**
          * Leave empty to use the article headline.
          */
-        text?: string | null;
+        text?: string | null
         /**
          * A full https:// address, or a page on this site such as /data. Ignored if an article is picked.
          */
-        url?: string | null;
-        startsAt?: string | null;
-        endsAt?: string | null;
-        id?: string | null;
+        url?: string | null
+        startsAt?: string | null
+        endsAt?: string | null
+        id?: string | null
       }[]
-    | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
+    | null
+  updatedAt?: string | null
+  createdAt?: string | null
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "livescore-settings_select".
  */
 export interface LivescoreSettingsSelect<T extends boolean = true> {
-  enabled?: T;
-  dailyLimit?: T;
-  usageDate?: T;
-  usageCount?: T;
-  lastFetchAt?: T;
-  lastResult?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
+  enabled?: T
+  dailyLimit?: T
+  usageDate?: T
+  usageCount?: T
+  lastFetchAt?: T
+  lastResult?: T
+  updatedAt?: T
+  createdAt?: T
+  globalType?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "analytics-settings_select".
  */
 export interface AnalyticsSettingsSelect<T extends boolean = true> {
-  firstPartyEnabled?: T;
-  excludeStaff?: T;
-  retentionDays?: T;
-  requireConsent?: T;
-  ga4Id?: T;
-  plausibleDomain?: T;
-  clarityId?: T;
-  metaPixelId?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
+  firstPartyEnabled?: T
+  excludeStaff?: T
+  retentionDays?: T
+  requireConsent?: T
+  ga4Id?: T
+  plausibleDomain?: T
+  clarityId?: T
+  metaPixelId?: T
+  updatedAt?: T
+  createdAt?: T
+  globalType?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ticker-settings_select".
  */
 export interface TickerSettingsSelect<T extends boolean = true> {
-  enabled?: T;
-  style?: T;
-  speed?: T;
-  dismissible?: T;
+  enabled?: T
+  style?: T
+  speed?: T
+  dismissible?: T
   items?:
     | T
     | {
-        active?: T;
-        kind?: T;
-        article?: T;
-        text?: T;
-        url?: T;
-        startsAt?: T;
-        endsAt?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
+        active?: T
+        kind?: T
+        article?: T
+        text?: T
+        url?: T
+        startsAt?: T
+        endsAt?: T
+        id?: T
+      }
+  updatedAt?: T
+  createdAt?: T
+  globalType?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "auth".
  */
 export interface Auth {
-  [k: string]: unknown;
+  [k: string]: unknown
 }
-
 
 declare module 'payload' {
   export interface GeneratedTypes extends Config {}

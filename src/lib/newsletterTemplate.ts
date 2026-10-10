@@ -59,8 +59,8 @@ export function renderBody(n: Newsletter, unsubscribeUrl: string | null) {
   parts.push(`<tr><td style="padding:24px 24px 8px;text-align:center;background:#fff">
 ${
   headerImg
-    ? `<a href="${SITE}"><img src="${headerImg}" alt="MtaaKaskazini" width="552" style="width:100%;max-width:552px;height:auto;display:block;margin:0 auto" border="0"></a>`
-    : `<a href="${SITE}" style="font-family:${DISPLAY};font-size:38px;color:${INK};text-decoration:none">MTAA<span style="color:${ACCENT}">KASKAZINI</span></a>`
+    ? `<a href="${SITE}"><img src="${headerImg}" alt="Kaskazini" width="552" style="width:100%;max-width:552px;height:auto;display:block;margin:0 auto" border="0"></a>`
+    : `<a href="${SITE}" style="font-family:${DISPLAY};font-size:38px;color:${INK};text-decoration:none"><span style="color:${ACCENT}">KASKAZINI</span></a>`
 }
 ${
   sponsorLogo
@@ -201,7 +201,7 @@ ${banners.join('<div style="height:12px"></div>')}</td></tr>`)
 
   // ── Footer ──
   parts.push(`<tr><td style="padding:20px 24px;background:${INK};font-family:${MONO};font-size:11px;letter-spacing:1px;color:#aaa;text-align:center;line-height:1.8">
-<a href="${SITE}" style="color:#fff;text-decoration:none">MTAAKASKAZINI</a> · Sports, tech and people<br>
+<a href="${SITE}" style="color:#fff;text-decoration:none">KASKAZINI</a> · Sports, tech and people<br>
 ${
   unsubscribeUrl
     ? `You are receiving this because you subscribed.<br><a href="${esc(unsubscribeUrl)}" style="color:#aaa">Unsubscribe</a>`

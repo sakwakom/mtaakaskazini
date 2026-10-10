@@ -21,6 +21,7 @@ import { ThirdPartyAnalytics } from '@/components/ThirdPartyAnalytics'
 import { getPayloadClient } from '@/lib/articles'
 import { CLARITY_RE, DOMAIN_RE, GA4_RE, META_RE, cleanId } from '@/lib/analytics'
 import Script from 'next/script'
+import { SITE_NAME } from '@/lib/site'
 
 const anton = Anton({ weight: '400', subsets: ['latin'], variable: '--font-anton' })
 const serif = Source_Serif_4({ subsets: ['latin'], variable: '--font-serif' })
@@ -31,7 +32,7 @@ const mono = Space_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'MtaaKaskazini',
+  title: { default: `${SITE_NAME}: ${TAGLINE}`, template: `%s | ${SITE_NAME}` },
   description: 'Sports, tech and the people behind the stories.',
 }
 

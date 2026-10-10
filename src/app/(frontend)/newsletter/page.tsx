@@ -17,7 +17,7 @@ export default async function NewsletterPage() {
   return (
     <div className="mx-auto max-w-2xl py-12">
       <p className="kicker">Newsletter</p>
-      <h1 className="headline mb-4 text-6xl">The MtaaKaskazini digest</h1>
+      <h1 className="headline mb-4 text-6xl">The Kaskazini Newsletter</h1>
       <p className="mb-6 text-lg text-neutral-700">
         Sports, tech and people stories, daily or weekly.
       </p>

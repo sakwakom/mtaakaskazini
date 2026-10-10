@@ -63,7 +63,7 @@ export default buildConfig({
   email: process.env.RESEND_API_KEY
     ? resendAdapter({
         defaultFromAddress: process.env.EMAIL_FROM || 'onboarding@resend.dev',
-        defaultFromName: 'MtaaKaskazini',
+        defaultFromName: 'Kaskazini',
         apiKey: process.env.RESEND_API_KEY,
       })
     : undefined,

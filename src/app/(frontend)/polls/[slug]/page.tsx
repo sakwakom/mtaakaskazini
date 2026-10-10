@@ -68,7 +68,7 @@ export default async function PollPage({
     try {
       return new URL(SITE).host
     } catch {
-      return 'mtaakaskazini'
+      return 'kaskazini'
     }
   })()
 

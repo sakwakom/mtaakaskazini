@@ -1,14 +1,15 @@
 /**
  * Footer.tsx
- * Wired-style footer. A newsletter band, then a brand-green (#002D04) footer with a short
- * description and link columns: Sports (Livescore, Gate collection tracker, Quiz), Tech
- * (Startup raises, Data stories), People (Our People, Features), Opportunities (Jobs, Post a
- * job, Events, Add an event) and More. Below that: the copyright line, a "Cookie settings"
- * button and social icons. To show your own social accounts, fill in SOCIALS below.
+ * Wired-style footer. A newsletter band, then a brand-green (#002D04) footer with the wordmark,
+ * the tagline, a short description and link columns: Sports, Tech, People, Opportunities and
+ * More. Below that: the copyright line, a "Cookie settings" button and social icons. To show
+ * your own social accounts, fill in SOCIALS below.
  */
 import Link from 'next/link'
+import { SITE_NAME, TAGLINE } from '@/lib/site'
 import { NewsletterForm } from './NewsletterForm'
 import { CookieSettingsButton } from './ThirdPartyAnalytics'
+import { Wordmark } from './Wordmark'
 
 // Fill in your accounts. Entries with an empty address are hidden.
 const SOCIALS = [
@@ -22,38 +23,40 @@ const SOCIALS = [
 
 const COLUMNS = [
   {
-    title: 'Mtaa Data Trove',
-    links: [
-      { href: '/gate-tracker', label: 'Football Clubs Gate Collection Tracker' },
-      { href: '/startups', label: 'Startup Raises' },
-      { href: '/data', label: 'Data Stories' },
-      { href: '/data-trove', label: 'Data Trove' },
-    ],
-  },
-  {
-    title: 'Livescores, Quizzes & Polls',
+    title: 'Sports',
     links: [
       { href: '/livescores', label: 'Livescore' },
+      { href: '/gate-tracker', label: 'Club gate collection tracker' },
       { href: '/quiz', label: 'Quiz' },
-      { href: '/polls', label: 'Polls', desktop: true },
     ],
   },
   {
-    title: 'Kaskazini Long Reads',
+    title: 'Tech',
     links: [
-      { href: '/features', label: 'Features' },
-      { href: '/our-stories', label: 'Our Stories' },
+      { href: '/startups', label: 'Startup raises' },
+      { href: '/data-trove', label: 'Data Trove' },
+      { href: '/data', label: 'Data stories' },
     ],
   },
   {
-    title: 'Jobs & Events',
+    title: 'People',
+    links: [
+      { href: '/our-stories', label: 'Our Stories' },
+      { href: '/features', label: 'Features' },
+      { href: '/polls', label: 'Polls' },
+    ],
+  },
+  {
+    title: 'Opportunities',
     links: [
       { href: '/jobs', label: 'Jobs in tech and sports' },
+      { href: '/jobs/post', label: 'Post a job' },
       { href: '/events', label: 'Events' },
+      { href: '/events/submit', label: 'Add your event' },
     ],
   },
   {
-    title: 'More from MtaaKaskazini',
+    title: `More from ${SITE_NAME}`,
     links: [
       { href: '/newsletter', label: 'Newsletter and archive' },
       { href: '/section/press-releases', label: 'Press releases' },
@@ -71,7 +74,7 @@ export function Footer() {
     <>
       <section id="newsletter" className="mt-10 border-t-4 border-ink bg-neutral-50">
         <div className="mx-auto max-w-[1400px] px-4 py-8 md:px-8">
-          <h3 className="headline text-3xl">Get the MtaaKaskazini digest</h3>
+          <h3 className="headline text-3xl">Get the {SITE_NAME} digest</h3>
           <p className="mb-4 text-neutral-700">
             Sports, tech and people stories, straight to your inbox.
           </p>
@@ -81,13 +84,13 @@ export function Footer() {
 
       <footer className="bg-brand text-white">
         <div className="mx-auto max-w-[1400px] px-4 py-10 md:px-8">
-          <p className="headline mb-4 text-center text-3xl">
-            MTAA<span className="text-accent">KASKAZINI</span>
+          <p className="text-center">
+            <Wordmark className="text-3xl" />
           </p>
+          <p className="kicker mb-4 mt-1 text-center text-white/80">{TAGLINE}</p>
           <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-white/80">
-            Mtaa Kaskazini covers sports, technology and the people shaping the stories. Data troves
-            from Sports, Startups, History, and data-driven insights that are for tailored for
-            everyone. <strong> We are the truth North.</strong>
+            {SITE_NAME} follows sports, tech and the people behind the stories: live scores, gate
+            collections, startup funding and the data that explains them, reported close to home.
           </p>
 
           <div className="mt-8 grid gap-8 border-t border-white/20 pt-8 sm:grid-cols-2 lg:grid-cols-5">
@@ -112,7 +115,9 @@ export function Footer() {
 
           <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-white/20 pt-6 sm:flex-row">
             <p className="kicker flex flex-wrap items-center gap-4 text-white/60">
-              <span>© {new Date().getFullYear()} MtaaKaskazini</span>
+              <span>
+                © {new Date().getFullYear()} {SITE_NAME}
+              </span>
               <CookieSettingsButton />
             </p>
             {socials.length > 0 && (
