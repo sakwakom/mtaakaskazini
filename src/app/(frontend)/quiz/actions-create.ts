@@ -54,7 +54,7 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
     ? String(form.get('playLimit'))
     : 'once'
   const timerEnabled = form.get('timerEnabled') === 'on'
-  const seconds = clamp(num(form.get('seconds'), 10), 5, 120)
+  const seconds = clamp(num(form.get('seconds'), 40), 5, 120)
   const days = [0, 7, 30, 90].includes(num(form.get('days'))) ? num(form.get('days')) : 30
   const count = clamp(num(form.get('count'), 10), 3, 20)
   const description = String(form.get('description') ?? '')

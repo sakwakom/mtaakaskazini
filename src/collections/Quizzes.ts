@@ -161,13 +161,13 @@ export const Quizzes: CollectionConfig = {
       name: 'timerEnabled',
       type: 'checkbox',
       defaultValue: false,
-      label: 'Timer on every question',
+      label: 'Set a time limit to answer each question (secs)',
     },
     {
       name: 'secondsPerQuestion',
       type: 'number',
-      defaultValue: 10,
-      min: 5,
+      defaultValue: 40,
+      min: 20,
       max: 120,
       admin: {
         condition: (d) => !!d?.timerEnabled,

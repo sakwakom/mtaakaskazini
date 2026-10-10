@@ -1,11 +1,13 @@
 /**
  * sections.ts
- * The one place that defines the three site sections (Sports, Tech, Our Stories): their root
- * category slug, base address, the items of their second-layer menu (category sub-pages and
- * links to other pages such as /startups or the quiz filter), and which pages belong to the
- * section. Pure data and helpers (no imports), so both server and client code can use it.
+ * The one place that defines the four site sections (Sports, Tech, Our Stories, Data Trove):
+ * their base address, the items of their second-layer menu (category sub-pages and links to
+ * other pages such as /startups or the quiz filter), and which pages belong to the section.
+ * Sports, Tech and Our Stories are backed by a root category; Data Trove is not. Pure data and
+ * helpers (no imports), so both server and client code can use it.
  */
-export type SectionKey = 'sports' | 'tech' | 'our-stories'
+export type SectionKey = 'sports' | 'tech' | 'our-stories' | 'data-trove'
+export type CategorySectionKey = Exclude<SectionKey, 'data-trove'>
 export type SubItem = {
   label: string
   href: string
@@ -17,7 +19,7 @@ export type Section = {
   key: SectionKey
   title: string
   base: string
-  root: string // slug of the root category
+  root: string // slug of the root category (unused by Data Trove)
   aliases: string[] // quiz topics that count as this section (e.g. API topic names)
   extraPaths: string[] // other pages that show this section's menu
   items: SubItem[]
@@ -30,13 +32,14 @@ export const SECTIONS: Record<SectionKey, Section> = {
     base: '/sports',
     root: 'sports',
     aliases: ['Sports'],
-    extraPaths: ['/livescores'],
+    extraPaths: ['/livescores', '/gate-tracker'],
     items: [
       { label: 'All sports', href: '/sports', exact: true },
       { label: 'Football', href: '/sports/football', slug: 'football' },
       { label: 'Rugby', href: '/sports/rugby', slug: 'rugby' },
       { label: 'Basketball', href: '/sports/basketball', slug: 'basketball' },
       { label: 'The Analyst', href: '/sports/the-analyst', slug: 'the-analyst' },
+      { label: 'Football Gate Collection', href: '/gate-tracker' },
       { label: 'Quizzes', href: '/quiz?category=sports', quiz: true },
       {
         label: 'The Sports Feature',
@@ -55,7 +58,7 @@ export const SECTIONS: Record<SectionKey, Section> = {
     items: [
       { label: 'Latest', href: '/tech', exact: true },
       { label: 'Startup News', href: '/tech/startup-news', slug: 'startup-news' },
-      { label: 'Data', href: '/startups' },
+      { label: 'Startup Raises', href: '/startups' },
       { label: 'Tech Policy', href: '/tech/tech-policy', slug: 'tech-policy' },
       { label: 'The Tech Story', href: '/tech/the-tech-story', slug: 'the-tech-story' },
       { label: 'Tech Analyst', href: '/tech/tech-analyst', slug: 'tech-analyst' },
@@ -78,11 +81,26 @@ export const SECTIONS: Record<SectionKey, Section> = {
       { label: 'Juu ya Mawe', href: '/our-stories/juu-ya-mawe', slug: 'juu-ya-mawe' },
     ],
   },
+  'data-trove': {
+    key: 'data-trove',
+    title: 'Data Trove',
+    base: '/data-trove',
+    root: 'data-trove',
+    aliases: [],
+    extraPaths: ['/data'],
+    items: [
+      { label: 'Latest', href: '/data-trove', exact: true },
+      { label: 'Startup Raises', href: '/startups' },
+      { label: 'Data Stories', href: '/data' },
+      { label: 'From Our Past', href: '/data-trove/from-our-past' },
+    ],
+  },
 }
 
 export const SECTION_KEYS = Object.keys(SECTIONS) as SectionKey[]
-export const isSectionKey = (v: unknown): v is SectionKey =>
-  typeof v === 'string' && (SECTION_KEYS as string[]).includes(v)
+/** Sections that have a root category and a quiz filter (?category=...). */
+export const isSectionKey = (v: unknown): v is CategorySectionKey =>
+  typeof v === 'string' && v !== 'data-trove' && (SECTION_KEYS as string[]).includes(v)
 
 /** Which section does an article belong to, from its category slug and its parent's slug? */
 export const sectionOf = (slugs: (string | null | undefined)[]): SectionKey | null =>

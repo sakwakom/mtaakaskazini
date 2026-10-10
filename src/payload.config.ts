@@ -54,6 +54,7 @@ import { Events } from './collections/Events'
 
 import { Polls } from './collections/Polls'
 import { PollVotes } from './collections/PollVotes'
+import { PastCategories } from './collections/PastCategories'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -103,11 +104,14 @@ export default buildConfig({
     QuizChallenges,
     QuizPayouts,
     QuizThemes,
+    QuizQuestions,
+    QuizFeedback,
     JobNiches,
     Jobs,
     Events,
     Polls,
     PollVotes,
+    PastCategories,
   ],
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 

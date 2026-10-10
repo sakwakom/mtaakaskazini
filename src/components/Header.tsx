@@ -16,7 +16,7 @@ import { SectionSubNav } from './SectionSubNav'
 
 const EXTRA = [
   { href: '/features', label: 'Features', desktop: true },
-  { href: '/data', label: 'Data Trove', desktop: true },
+
   { href: '/livescores', label: 'Livescores', desktop: true },
   { href: '/quiz', label: 'Quiz', desktop: true },
   { href: '/polls', label: 'Polls', desktop: true },

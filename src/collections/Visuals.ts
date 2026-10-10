@@ -31,6 +31,17 @@ export const Visuals: CollectionConfig = {
   fields: [
     { name: 'title', type: 'text', required: true },
     {
+      name: 'pastCategory',
+      type: 'relationship',
+      relationTo: 'past-categories',
+      label: 'Show in "From Our Past" under',
+      admin: {
+        position: 'sidebar',
+        description:
+          'Leave empty for a normal visual. Pick a category to list this chart on the From Our Past page.',
+      },
+    },
+    {
       name: 'kind',
       type: 'select',
       required: true,

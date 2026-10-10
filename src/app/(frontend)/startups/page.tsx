@@ -35,6 +35,7 @@ export default async function StartupsPage({
     }),
     payload.find({
       collection: 'startup-raises',
+      where: { hidden: { not_equals: true } },
       sort: 'date',
       limit: 5000,
       pagination: false,

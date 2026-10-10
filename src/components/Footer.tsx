@@ -25,8 +25,9 @@ const COLUMNS = [
     title: 'Mtaa Data Trove',
     links: [
       { href: '/gate-tracker', label: 'Football Clubs Gate Collection Tracker' },
-      { href: '/startups', label: 'Startup raises' },
-      { href: '/data', label: 'Data stories' },
+      { href: '/startups', label: 'Startup Raises' },
+      { href: '/data', label: 'Data Stories' },
+      { href: '/data-trove', label: 'Data Trove' },
     ],
   },
   {

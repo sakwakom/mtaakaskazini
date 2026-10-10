@@ -94,11 +94,14 @@ export interface Config {
     'quiz-challenges': QuizChallenge;
     'quiz-payouts': QuizPayout;
     'quiz-themes': QuizTheme;
+    'quiz-questions': QuizQuestion;
+    'quiz-feedback': QuizFeedback;
     'job-niches': JobNich;
     jobs: Job;
     events: Event;
     polls: Poll;
     'poll-votes': PollVote;
+    'past-categories': PastCategory;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -134,11 +137,14 @@ export interface Config {
     'quiz-challenges': QuizChallengesSelect<false> | QuizChallengesSelect<true>;
     'quiz-payouts': QuizPayoutsSelect<false> | QuizPayoutsSelect<true>;
     'quiz-themes': QuizThemesSelect<false> | QuizThemesSelect<true>;
+    'quiz-questions': QuizQuestionsSelect<false> | QuizQuestionsSelect<true>;
+    'quiz-feedback': QuizFeedbackSelect<false> | QuizFeedbackSelect<true>;
     'job-niches': JobNichesSelect<false> | JobNichesSelect<true>;
     jobs: JobsSelect<false> | JobsSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
     polls: PollsSelect<false> | PollsSelect<true>;
     'poll-votes': PollVotesSelect<false> | PollVotesSelect<true>;
+    'past-categories': PastCategoriesSelect<false> | PastCategoriesSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -399,6 +405,10 @@ export interface Tag {
 export interface Visual {
   id: number;
   title: string;
+  /**
+   * Leave empty for a normal visual. Pick a category to list this chart on the From Our Past page.
+   */
+  pastCategory?: (number | null) | PastCategory;
   kind: 'chart' | 'map' | 'timeline' | 'embed';
   chartType?: ('line' | 'bar' | 'pie' | 'doughnut' | 'scatter') | null;
   /**
@@ -454,6 +464,22 @@ export interface Visual {
    */
   source?: string | null;
   sourceUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "past-categories".
+ */
+export interface PastCategory {
+  id: number;
+  title: string;
+  slug?: string | null;
+  /**
+   * Lower numbers show first.
+   */
+  order?: number | null;
+  active?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1125,6 +1151,61 @@ export interface QuizPayout {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-questions".
+ */
+export interface QuizQuestion {
+  id: number;
+  hash: string;
+  prompt: string;
+  type?: ('choice' | 'text') | null;
+  options?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  correctOption?: number | null;
+  acceptedAnswers?: string | null;
+  explanation?: string | null;
+  sourceLabel?: string | null;
+  sourceUrl?: string | null;
+  categories?: (number | Category)[] | null;
+  /**
+   * The quiz it first came from.
+   */
+  quiz?: (number | null) | Quiz;
+  status?: ('active' | 'flagged' | 'removed') | null;
+  flagCount?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Open items first: filter Status = Open.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-feedback".
+ */
+export interface QuizFeedback {
+  id: number;
+  quiz: number | Quiz;
+  /**
+   * Position in the quiz, starting at 0.
+   */
+  questionIndex: number;
+  /**
+   * The question as the player saw it.
+   */
+  prompt?: string | null;
+  reason?: ('wrong-answer' | 'unclear' | 'other') | null;
+  note?: string | null;
+  player: number | QuizPlayer;
+  status?: ('open' | 'changed' | 'kept') | null;
+  response?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "job-niches".
  */
 export interface JobNich {
@@ -1470,6 +1551,14 @@ export interface PayloadLockedDocument {
         value: number | QuizTheme;
       } | null)
     | ({
+        relationTo: 'quiz-questions';
+        value: number | QuizQuestion;
+      } | null)
+    | ({
+        relationTo: 'quiz-feedback';
+        value: number | QuizFeedback;
+      } | null)
+    | ({
         relationTo: 'job-niches';
         value: number | JobNich;
       } | null)
@@ -1488,6 +1577,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'poll-votes';
         value: number | PollVote;
+      } | null)
+    | ({
+        relationTo: 'past-categories';
+        value: number | PastCategory;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1863,6 +1956,7 @@ export interface GateReportsSelect<T extends boolean = true> {
  */
 export interface VisualsSelect<T extends boolean = true> {
   title?: T;
+  pastCategory?: T;
   kind?: T;
   chartType?: T;
   chartData?: T;
@@ -2175,6 +2269,48 @@ export interface QuizThemesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-questions_select".
+ */
+export interface QuizQuestionsSelect<T extends boolean = true> {
+  hash?: T;
+  prompt?: T;
+  type?: T;
+  options?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  correctOption?: T;
+  acceptedAnswers?: T;
+  explanation?: T;
+  sourceLabel?: T;
+  sourceUrl?: T;
+  categories?: T;
+  quiz?: T;
+  status?: T;
+  flagCount?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-feedback_select".
+ */
+export interface QuizFeedbackSelect<T extends boolean = true> {
+  quiz?: T;
+  questionIndex?: T;
+  prompt?: T;
+  reason?: T;
+  note?: T;
+  player?: T;
+  status?: T;
+  response?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "job-niches_select".
  */
 export interface JobNichesSelect<T extends boolean = true> {
@@ -2321,6 +2457,18 @@ export interface PollVotesSelect<T extends boolean = true> {
   answerNorm?: T;
   voter?: T;
   voteKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "past-categories_select".
+ */
+export interface PastCategoriesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  order?: T;
+  active?: T;
   updatedAt?: T;
   createdAt?: T;
 }

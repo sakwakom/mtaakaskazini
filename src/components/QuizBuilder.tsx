@@ -238,19 +238,18 @@ export function QuizBuilder({ orgs, series, tags, topics, mains, themes, canNewM
               checked={timer}
               onChange={(e) => setTimer(e.target.checked)}
             />{' '}
-            Timer on every question
+            Set a time limit to answer each question (secs)
           </label>
-          {timer && (
-            <input
-              name="seconds"
-              type="number"
-              min={5}
-              max={120}
-              defaultValue={10}
-              className={f}
-              aria-label="Seconds per question"
-            />
-          )}
+          <input
+            name="seconds"
+            type="number"
+            min={5}
+            max={120}
+            defaultValue={40}
+            disabled={!timer}
+            className={f}
+            aria-label="Seconds per question"
+          />
         </div>
         {orgs.length > 0 && (
           <Field t="Run as organisation">
