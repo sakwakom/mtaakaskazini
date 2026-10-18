@@ -120,3 +120,14 @@ body {
   .ticker-track { animation: none; }
   .ticker-dup { display: none; }
 }
+
+/* Keyboard focus: a clear outline on everything interactive */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}

@@ -17,7 +17,34 @@ import { PollVoteForm } from '@/components/PollVoteForm'
 import { PollResults } from '@/components/PollResults'
 import { ShareButtons } from '@/components/ShareButtons'
 import { FlashNotice } from '@/components/FlashNotice'
+import type { Metadata } from 'next'
+import { pageMeta } from '@/lib/seo'
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const p: any = (
+    await (
+      await getPayloadClient()
+    ).find({
+      collection: 'polls',
+      where: { and: [{ slug: { equals: slug } }, { status: { in: ['live', 'closed'] } }] },
+      limit: 1,
+      depth: 1,
+    })
+  ).docs[0]
+  return p
+    ? pageMeta({
+        title: p.title,
+        description: p.description || 'Vote and see the results.',
+        path: `/polls/${p.slug}`,
+        image: typeof p.heroImage === 'object' && p.heroImage ? p.heroImage.url : null,
+      })
+    : {}
+}
 export const dynamic = 'force-dynamic'
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
 const when = (iso: string) =>
@@ -97,6 +124,9 @@ export default async function PollPage({
             : 'Closed'}{' '}
         · {poll.ballots ?? 0} voter{(poll.ballots ?? 0) === 1 ? '' : 's'}
       </p>
+      {typeof quiz.heroImage === 'object' && quiz.heroImage?.url && (
+        <img src={quiz.heroImage.url} alt="" className="mb-5 w-full" />
+      )}
       <h1 className="headline mb-3 text-5xl md:text-6xl">{poll.title}</h1>
       {poll.description && <p className="mb-6 text-lg text-neutral-700">{poll.description}</p>}
 

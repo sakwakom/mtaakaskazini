@@ -11,6 +11,12 @@ import { QuizNav, QuizNotice } from '@/components/QuizNav'
 import { SECTIONS, isSectionKey } from '@/lib/sections'
 import { scope as sectionScope } from '@/lib/sectionData'
 
+export const metadata = pageMeta({
+  title: 'Quizzes',
+  description: 'Play quizzes on sports, tech and more, or generate your own.',
+  path: '/quiz',
+})
+
 export const dynamic = 'force-dynamic'
 const SOURCE: Record<string, string> = {
   manual: 'Quizzes created by users',

@@ -38,7 +38,7 @@ export const Users: CollectionConfig = {
       generateEmailHTML: ({ token, user }) => {
         const url = `${process.env.NEXT_PUBLIC_SITE_URL}/verify-email?token=${token}`
         return `<p>Hi ${clean(String(user?.name ?? ''))},</p>
-<p>`Confirm your email so you can comment on ${SITE_NAME}:`</p>
+<p>Confirm your email so you can comment on ${SITE_NAME}:</p>
 <p><a href="${url}">Verify my email</a></p>
 <p>If you didn't sign up, ignore this message.</p>`
       },

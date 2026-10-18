@@ -49,7 +49,13 @@ export const Polls: CollectionConfig = {
     { name: 'slug', type: 'text', unique: true, index: true, admin: { position: 'sidebar' } },
     { name: 'description', type: 'textarea', maxLength: 600 },
     { name: 'topic', type: 'text', admin: { description: 'e.g. Football, Phones, Community' } },
-
+    {
+      name: 'heroImage',
+      type: 'upload',
+      relationTo: 'media',
+      label: 'Hero image (link preview)',
+      admin: { position: 'sidebar' },
+    },
     {
       name: 'questions',
       type: 'array',

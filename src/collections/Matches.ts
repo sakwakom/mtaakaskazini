@@ -1,5 +1,18 @@
+/**
+ * Matches.ts
+ * Fixtures and results: competition, teams, kickoff, status, score, minute, venue, optional group
+ * (for tournament tables), gate charges (free entry or ticket tiers, public) and the staff-only
+ * gate collection. "Lock score" stops the API overwriting manual edits. "Goals saved" is set by the
+ * API job once a finished API match's goal events have been fetched.
+ */
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
+
+const staffOnly = {
+  read: ({ req }: any) => isStaff(req.user),
+  create: ({ req }: any) => isStaff(req.user),
+  update: ({ req }: any) => isStaff(req.user),
+}
 
 export const Matches: CollectionConfig = {
   slug: 'matches',
@@ -27,6 +40,23 @@ export const Matches: CollectionConfig = {
   fields: [
     { name: 'label', type: 'text', admin: { hidden: true } },
     { name: 'competition', type: 'relationship', relationTo: 'competitions', required: true },
+    {
+      name: 'group',
+      type: 'text',
+      admin: {
+        description:
+          'Optional, for tournaments with groups, e.g. "Group A". Each group gets its own table.',
+      },
+    },
+    {
+      name: 'round',
+      type: 'text',
+      label: 'Round or gameweek',
+      admin: {
+        description:
+          'e.g. "Gameweek 7", "Round of 16", "Quarter-final". Shown on league and knockout games.',
+      },
+    },
     { name: 'home', type: 'text', required: true, label: 'Home team / player' },
     { name: 'away', type: 'text', required: true, label: 'Away team / player' },
     {
@@ -63,7 +93,7 @@ export const Matches: CollectionConfig = {
     },
     { name: 'venue', type: 'text' },
 
-    // ── Gate charges (public) ──
+    // Gate charges (public)
     {
       name: 'freeEntry',
       type: 'checkbox',
@@ -101,17 +131,13 @@ export const Matches: CollectionConfig = {
       ],
     },
 
-    // ── Gate collection (staff only, never public) ──
+    // Gate collection (staff only, never public)
     {
       name: 'gateCollection',
       type: 'number',
       min: 0,
       label: 'Total gate collection (KES), staff only',
-      access: {
-        read: ({ req }) => isStaff(req.user),
-        create: ({ req }) => isStaff(req.user),
-        update: ({ req }) => isStaff(req.user),
-      },
+      access: staffOnly,
       admin: {
         position: 'sidebar',
         description: 'Enter when the team reports. Never shown publicly.',
@@ -121,11 +147,7 @@ export const Matches: CollectionConfig = {
       name: 'gateNote',
       type: 'text',
       label: 'Gate report note, staff only',
-      access: {
-        read: ({ req }) => isStaff(req.user),
-        create: ({ req }) => isStaff(req.user),
-        update: ({ req }) => isStaff(req.user),
-      },
+      access: staffOnly,
       admin: { position: 'sidebar', description: 'e.g. "Reported by club treasurer, 25 Oct".' },
     },
 
@@ -136,6 +158,17 @@ export const Matches: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'Tick to stop the API overwriting your manual edits to this match.',
+      },
+    },
+    {
+      name: 'eventsSynced',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Goals saved',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Set by the API job once the goal events were fetched.',
       },
     },
     {

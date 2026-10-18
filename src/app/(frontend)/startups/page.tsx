@@ -15,7 +15,11 @@ import { RaiseExplorer } from '@/components/RaiseExplorer'
 import { AdSlot } from '@/components/AdSlot'
 
 export const dynamic = 'force-dynamic'
-
+export const metadata = pageMeta({
+  title: 'Startup raises',
+  description: 'Funding rounds by niche, with investors and sources.',
+  path: '/startups',
+})
 export default async function StartupsPage({
   searchParams,
 }: {

@@ -76,6 +76,14 @@ export function PollBuilder({ orgs }: { orgs: { id: number; name: string }[] }) 
       <L t="Description (optional)">
         <textarea name="description" rows={2} maxLength={600} className={f} />
       </L>
+      <L t="Hero image for link previews (optional, JPG, PNG or WebP, up to 3 MB)">
+        <input
+          name="heroImage"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className={f}
+        />
+      </L>
 
       {qs.map((q, i) => (
         <fieldset key={i} className="mb-4 border border-ink p-4">

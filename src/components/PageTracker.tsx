@@ -18,6 +18,7 @@ const SKIP = [
   '/signup',
   '/verify-email',
   '/unsubscribe',
+  'gate-analysis',
 ]
 
 const uid = () =>

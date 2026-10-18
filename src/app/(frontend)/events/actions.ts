@@ -14,6 +14,7 @@ import { verifyTurnstile } from '@/lib/turnstile'
 import { isEditorOrAdmin } from '@/access/roles'
 import { EVENT_CURRENCIES, EVENT_TYPES, FOCUS, FORMATS, safeHttp } from '@/lib/events'
 import { isMapUrl } from '@/lib/events'
+import { readImage } from '@/lib/upload'
 
 function back(msg: string): never {
   redirect(`/events/submit?msg=${encodeURIComponent(msg.slice(0, 250))}`)
@@ -81,6 +82,8 @@ export async function submitEvent(form: FormData) {
   if (ticketRaw && !safeHttp(ticketRaw)) back('The tickets link must start with https://')
   const orgRaw = text(form.get('organiserUrl'), 300)
   if (orgRaw && !safeHttp(orgRaw)) back('The organiser website must start with https://')
+  const hero = await readImage(form.get('image'))
+  if (!hero.ok) back(hero.error)
 
   const isFree = form.get('isFree') === 'on'
   const priceRaw = text(form.get('priceFrom'), 12)
@@ -95,6 +98,7 @@ export async function submitEvent(form: FormData) {
       data: {
         title,
         description,
+        image: hero.image ? await storeImage(hero.image, title) : undefined,
         organiser,
         organiserUrl: orgRaw ? safeHttp(orgRaw) : undefined,
         type: pick(form.get('type'), EVENT_TYPES, 'other'),

@@ -1,0 +1,237 @@
+/**
+ * CompetitionView.tsx
+ * One competition: header (name, country) and tabs for Standings, Top scorers, Clean sheets (teams),
+ * Goalkeeper clean sheets, Fixtures and Results. Standings split by group when matches have groups.
+ * The scorers and clean sheet tabs show for football only. All tables are worked out from the
+ * matches, goal events and lineups passed in (see lib/standings.ts).
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import Link from 'next/link'
+import {
+  cleanSheets,
+  goalkeeperCleanSheets,
+  standings,
+  topScorers,
+  type CountRow,
+} from '@/lib/standings'
+import { Bracket } from '@/components/Bracket'
+import { buildBracket } from '@/lib/bracket'
+
+const TABS = [
+  ['standings', 'Standings'],
+  ['scorers', 'Top scorers'],
+  ['cleansheets', 'Clean sheets'],
+  ['gkcleansheets', 'Goalkeeper clean sheets'],
+  ['fixtures', 'Fixtures'],
+  ['results', 'Results'],
+  ['bracket', 'Bracket'],
+] as const
+export type Tab = (typeof TABS)[number][0]
+export const isTab = (v: unknown): v is Tab => TABS.some(([k]) => k === v)
+const FOOTBALL_ONLY: Tab[] = ['scorers', 'cleansheets', 'gkcleansheets']
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Africa/Nairobi',
+  })
+const th = 'py-2 pr-3 text-right'
+
+function Counts({
+  rows,
+  label,
+  showTeam,
+  empty,
+}: {
+  rows: CountRow[]
+  label: string
+  showTeam: boolean
+  empty: string
+}) {
+  if (!rows.length) return <p className="kicker text-neutral-500">{empty}</p>
+  return (
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="border-b border-ink text-left">
+          <th className="py-2 pr-3">#</th>
+          <th className="py-2 pr-3">{showTeam ? 'Player' : 'Team'}</th>
+          <th className={th}>{label}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.slice(0, 50).map((r, i) => (
+          <tr key={`${r.name}${r.team}${i}`} className="border-b border-rule">
+            <td className="py-2 pr-3">{i + 1}</td>
+            <td className="py-2 pr-3 font-bold">
+              {r.name}
+              {showTeam && r.team && (
+                <span className="kicker block font-normal text-neutral-500">{r.team}</span>
+              )}
+            </td>
+            <td className="py-2 pr-3 text-right text-lg font-bold">{r.count}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+function Games({ list }: { list: any[] }) {
+  if (!list.length) return <p className="kicker text-neutral-500">None.</p>
+  return (
+    <ul>
+      {list.map((m) => (
+        <li key={m.id} className="border-b border-rule py-3 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <span className="kicker w-36 shrink-0 text-neutral-500">{when(m.kickoff)}</span>
+            <span className="kicker text-neutral-500">{m.round ?? ''}</span>
+          </div>
+          <div className="mt-1 flex items-center justify-center gap-3 font-bold">
+            <span className="min-w-0 flex-1 truncate text-right">{m.home}</span>
+            <strong className="w-8 text-center">{m.homeScore ?? ''}</strong>
+            <span aria-hidden="true">–</span>
+            <strong className="w-8 text-center">{m.awayScore ?? ''}</strong>
+            <span className="min-w-0 flex-1 truncate text-left">{m.away}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function CompetitionView({
+  data,
+  tab,
+}: {
+  data: { comp: any; matches: any[]; events: any[]; lineups: any[] }
+  tab: Tab
+}) {
+  const { comp, matches, events, lineups } = data
+  const football =
+    (typeof comp.sport === 'object' && comp.sport ? comp.sport.slug : '') === 'football'
+   const hasBracket = buildBracket(matches).hasKnockout
+  const tabs = TABS.filter(
+    ([k]) => (football || !FOOTBALL_ONLY.includes(k)) && (k !== 'bracket' || hasBracket),
+  ) const current = tabs.some(([k]) => k === tab) ? tab : 'standings'
+  const href = (k: string) => `/livescores?c=${comp.id}&tab=${k}`
+
+  const finished = matches.filter((m) => m.status === 'finished')
+  const withLineup = new Set(
+    lineups.map((l) => (typeof l.match === 'object' ? l.match.id : l.match)),
+  )
+  const missingLineups = finished.filter((m) => !withLineup.has(m.id)).length
+
+  return (
+    <div>
+      <div className="mb-4 border-b border-ink pb-3">
+        <h1 className="headline text-4xl md:text-5xl">{comp.name}</h1>
+        {comp.country && <p className="kicker text-neutral-500">{comp.country}</p>}
+      </div>
+
+      <div className="mb-5 flex gap-1 overflow-x-auto">
+        {tabs.map(([k, l]) => (
+          <Link
+            key={k}
+            href={href(k)}
+            aria-current={current === k ? 'page' : undefined}
+            className={`kicker whitespace-nowrap border-b-4 px-3 py-3 ${current === k ? 'border-accent font-bold' : 'border-transparent hover:border-rule'}`}
+          >
+            {l}
+          </Link>
+        ))}
+      </div>
+
+      {current === 'standings' &&
+        (() => {
+          const groups = standings(matches, comp.pointsWin ?? 3, comp.pointsDraw ?? 1)
+          if (!groups.length)
+            return (
+              <p className="kicker text-neutral-500">
+                The table appears when matches have finished.
+              </p>
+            )
+          return groups.map((g) => (
+            <div key={g.group} className="mb-8 overflow-x-auto">
+              {g.group && (
+                <h2 className="kicker mb-2 inline-block bg-ink px-2 py-1 text-white">{g.group}</h2>
+              )}
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-ink text-left">
+                    <th className="py-2 pr-3">#</th>
+                    <th className="py-2 pr-3">Team</th>
+                    {['P', 'W', 'D', 'L', 'GF', 'GA', 'GD', 'Pts'].map((h) => (
+                      <th key={h} className={th}>
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {g.rows.map((r, i) => (
+                    <tr key={r.team} className="border-b border-rule">
+                      <td className="py-2 pr-3">{i + 1}</td>
+                      <td className="py-2 pr-3 font-bold">{r.team}</td>
+                      {[
+                        r.played,
+                        r.won,
+                        r.drawn,
+                        r.lost,
+                        r.gf,
+                        r.ga,
+                        r.gd > 0 ? `+${r.gd}` : r.gd,
+                      ].map((v, n) => (
+                        <td key={n} className={th}>
+                          {v}
+                        </td>
+                      ))}
+                      <td className={`${th} font-bold`}>{r.points}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))
+        })()}
+
+      {current === 'scorers' && (
+        <Counts rows={topScorers(events)} label="Goals" showTeam empty="No goals recorded yet." />
+      )}
+      {current === 'cleansheets' && (
+        <Counts
+          rows={cleanSheets(matches)}
+          label="Clean sheets"
+          showTeam={false}
+          empty="No clean sheets yet."
+        />
+      )}
+      {current === 'gkcleansheets' && (
+        <>
+          <Counts
+            rows={goalkeeperCleanSheets(matches, lineups)}
+            label="Clean sheets"
+            showTeam
+            empty="No goalkeeper clean sheets yet."
+          />
+          {missingLineups > 0 && (
+            <p className="kicker mt-4 text-neutral-500">
+              {missingLineups} finished match{missingLineups === 1 ? '' : 'es'} have no lineup, so
+              not counted.
+            </p>
+          )}
+        </>
+      )}
+      {current === 'fixtures' && (
+        <Games list={matches.filter((m) => ['scheduled', 'live', 'halftime'].includes(m.status))} />
+      )}
+      {current === 'results' && (
+        <Games list={matches.filter((m) => m.status === 'finished').reverse()} />
+      )}
+            {current === 'bracket' && <Bracket matches={matches} />}
+    </div>
+  )
+}

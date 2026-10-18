@@ -13,6 +13,8 @@ import { prizeLines, resolveView } from '@/lib/quizCore'
 import { rankings } from '@/lib/quizRank'
 import { LeaderTable, RankTabs } from '@/components/LeaderTable'
 import { QuizNav, QuizNotice } from '@/components/QuizNav'
+import { Metadata } from 'next'
+import { pageMeta } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
 const LIMIT: Record<string, string> = {
@@ -20,6 +22,38 @@ const LIMIT: Record<string, string> = {
   daily: 'once a day',
   weekly: 'once a week',
   monthly: 'once a month',
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const q: any = (
+    await (
+      await getPayloadClient()
+    ).find({
+      collection: 'quizzes',
+      where: {
+        and: [
+          { slug: { equals: slug } },
+          { status: { in: ['live', 'closed'] } },
+          { visibility: { equals: 'public' } },
+        ],
+      },
+      limit: 1,
+      depth: 1,
+      overrideAccess: true,
+    })
+  ).docs[0]
+  if (!q) return {}
+  return pageMeta({
+    title: q.title,
+    description: q.description || 'Play this quiz and see the rankings.',
+    path: `/quiz/${q.slug}`,
+    image: typeof q.heroImage === 'object' && q.heroImage ? q.heroImage.url : null,
+  })
 }
 
 export default async function QuizPage({
@@ -69,6 +103,10 @@ export default async function QuizPage({
           </Link>
         )}
       </p>
+      {typeof quiz.heroImage === 'object' && quiz.heroImage?.url && (
+        <img src={quiz.heroImage.url} alt="" className="mb-5 w-full" />
+      )}
+
       <h1 className="headline mb-3 text-5xl md:text-6xl">{quiz.title}</h1>
       {quiz.description && <p className="mb-3 text-lg text-neutral-700">{quiz.description}</p>}
       <p className="kicker mb-4 text-neutral-500">

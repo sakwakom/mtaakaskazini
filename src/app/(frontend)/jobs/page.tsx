@@ -13,7 +13,38 @@ import { EMPLOYMENT, LEVELS, PAY_BANDS, SECTORS, WORK_MODES, toJob } from '@/lib
 import { JobCard } from '@/components/JobCard'
 import { AdSlot } from '@/components/AdSlot'
 import { FlashNotice } from '@/components/FlashNotice'
+import type { Metadata } from 'next'
+import { pageMeta } from '@/lib/seo'
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const j: any = (
+    await (
+      await getPayloadClient()
+    ).find({
+      collection: 'jobs',
+      where: { and: [{ slug: { equals: slug } }, { status: { in: ['live', 'closed'] } }] },
+      limit: 1,
+      depth: 0,
+    })
+  ).docs[0]
+  return j
+    ? pageMeta({
+        title: `${j.title} at ${j.companyName}`,
+        description: j.overview,
+        path: `/jobs/${j.slug}`,
+      })
+    : {}
+}
+export const metadata = pageMeta({
+  title: 'Jobs in tech and sports',
+  description: 'Roles from the tech and sports ecosystems.',
+  path: '/jobs',
+})
 export const dynamic = 'force-dynamic'
 const PAGE = 20
 const sel = 'w-full border border-ink p-2 text-sm'

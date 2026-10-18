@@ -21,6 +21,7 @@ const SKIP = [
   '/signup',
   '/verify-email',
   '/unsubscribe',
+  'gate-analysis',
 ]
 
 type Choice = 'yes' | 'no' | 'unset' | null // null = not read yet

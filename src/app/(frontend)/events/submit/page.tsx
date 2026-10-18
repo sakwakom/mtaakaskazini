@@ -123,7 +123,9 @@ export default async function SubmitEvent({
         <L t="Description">
           <textarea name="description" required rows={5} maxLength={2000} className={f} />
         </L>
-
+        <L t="Event image for link previews (optional, JPG, PNG or WebP, up to 3 MB)">
+          <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className={f} />
+        </L>
         <h2 className="kicker mb-2 mt-4 border-b border-ink pb-1">Where</h2>
         <p className="mb-2 text-sm text-neutral-600">
           In person or hybrid: venue and city. Online or hybrid: the join link.

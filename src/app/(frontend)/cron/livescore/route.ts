@@ -1,5 +1,17 @@
+/**
+ * cron/livescore/route.ts
+ * The scheduled API job. Inside the fetch windows, and within the daily call cap, it makes one
+ * fixtures call per tracked league and season, and saves them. If the plan refuses a request, the
+ * refusal is recorded and the rest of the day's API calls are skipped. When budget remains, ONE
+ * batched call fetches goals for finished API matches, so top scorers update only with the other
+ * API calls. Manual scores and Lock score are respected. Protected by CRON_SECRET. ?force=1 ignores
+ * the windows (testing); the daily cap still applies.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Payload } from 'payload'
 import { getPayloadClient } from '@/lib/articles'
 import { NAIROBI } from '@/lib/livescore'
+import { PlanError, budget, callApi, planBlocked } from '@/lib/apiFootball'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -26,28 +38,126 @@ const STATUS: Record<string, Status> = {
   ABD: 'postponed',
   SUSP: 'postponed',
 }
+const GOAL: Record<string, string> = {
+  'Normal Goal': 'goal',
+  Penalty: 'penalty',
+  'Own Goal': 'own-goal',
+}
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
+
+async function saveFixture(
+  payload: Payload,
+  r: any,
+  competitionId: number,
+  known: Map<number, any>,
+) {
+  const status = STATUS[r.fixture.status.short] ?? 'scheduled'
+  const data = {
+    competition: competitionId,
+    home: r.teams.home.name as string,
+    away: r.teams.away.name as string,
+    kickoff: r.fixture.date as string,
+    status,
+    minute: r.fixture.status.elapsed ? `${r.fixture.status.elapsed}'` : '',
+    homeScore: r.goals.home as number | null,
+    awayScore: r.goals.away as number | null,
+    venue: (r.fixture.venue?.name as string) ?? '',
+    apiFixtureId: r.fixture.id as number,
+  }
+  const m = known.get(r.fixture.id)
+  if (!m) {
+    await payload.create({ collection: 'matches', data: data as any, overrideAccess: true })
+    return 'created'
+  }
+  if (m.lockScore) return 'locked'
+  const changed =
+    m.homeScore !== data.homeScore ||
+    m.awayScore !== data.awayScore ||
+    m.status !== data.status ||
+    (m.minute ?? '') !== data.minute ||
+    new Date(m.kickoff).getTime() !== new Date(data.kickoff).getTime()
+  if (!changed) return 'same'
+  await payload.update({ collection: 'matches', id: m.id, data: data as any, overrideAccess: true })
+  return 'updated'
+}
+
+/** One batched call for the goals of up to 20 finished API matches still waiting for them. */
+async function syncGoals(
+  payload: Payload,
+  b: Awaited<ReturnType<typeof budget>>,
+  key: string,
+): Promise<number | null> {
+  const waiting = (
+    await payload.find({
+      collection: 'matches',
+      where: {
+        and: [
+          { apiFixtureId: { exists: true } },
+          { status: { equals: 'finished' } },
+          { eventsSynced: { not_equals: true } },
+          { lockScore: { not_equals: true } },
+        ],
+      },
+      sort: '-kickoff',
+      limit: 20,
+      depth: 0,
+      overrideAccess: true,
+    })
+  ).docs as any[]
+  if (!waiting.length) return null
+
+  const byFixture = new Map(waiting.map((m) => [m.apiFixtureId as number, m]))
+  let saved = 0
+  for (const r of await callApi(
+    b,
+    key,
+    `fixtures?ids=${waiting.map((m) => m.apiFixtureId).join('-')}`,
+  )) {
+    const match = byFixture.get(r.fixture.id)
+    if (!match) continue
+    for (const e of (r.events ?? []).filter(
+      (x: any) => x.type === 'Goal' && GOAL[x.detail] && x.player?.name,
+    )) {
+      await payload.create({
+        collection: 'match-events',
+        data: {
+          match: match.id,
+          type: GOAL[e.detail],
+          team: e.team?.id === r.teams.home.id ? 'home' : 'away',
+          player: e.player.name,
+          minute: e.time?.elapsed ?? undefined,
+        } as any,
+        overrideAccess: true,
+      })
+    }
+    await payload.update({
+      collection: 'matches',
+      id: match.id,
+      data: { eventsSynced: true } as any,
+      overrideAccess: true,
+    })
+    saved++
+  }
+  return saved
+}
 
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET
-  if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) {
+  if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`)
     return new Response('Unauthorized', { status: 401 })
-  }
-  const force = new URL(req.url).searchParams.get('force') === '1' // testing: ignore windows
+  const force = new URL(req.url).searchParams.get('force') === '1'
   const payload = await getPayloadClient()
 
   const s = (await payload.findGlobal({ slug: 'livescore-settings', overrideAccess: true })) as {
     enabled?: boolean | null
-    dailyLimit?: number | null
-    usageDate?: string | null
-    usageCount?: number | null
     lastFetchAt?: string | null
   }
   const apiKey = process.env.FOOTBALL_API_KEY
   if (s.enabled === false) return Response.json({ skipped: 'fetching is switched off' })
   if (!apiKey) return Response.json({ skipped: 'FOOTBALL_API_KEY missing' })
+  if (await planBlocked())
+    return Response.json({ skipped: 'the plan refused a request earlier today; no calls made' })
 
-  // current Nairobi date, time and weekday
   const now = new Date()
   const date = now.toLocaleDateString('en-CA', { timeZone: NAIROBI })
   const time = now.toLocaleTimeString('en-GB', {
@@ -58,7 +168,6 @@ export async function GET(req: Request) {
   })
   const day = DAYS[new Date(`${date}T12:00:00+03:00`).getUTCDay()]
 
-  // which windows cover right now?
   const wins = await payload.find({
     collection: 'fetch-windows',
     where: { active: { equals: true } },
@@ -75,16 +184,9 @@ export async function GET(req: Request) {
 
   const interval = covering.length ? Math.min(...covering.map((w) => w.intervalMinutes)) : 1
   const last = s.lastFetchAt ? new Date(s.lastFetchAt).getTime() : 0
-  if (!force && Date.now() - last < interval * 60000 - 20000) {
+  if (!force && Date.now() - last < interval * 60000 - 20000)
     return Response.json({ skipped: `waiting for ${interval} minute interval` })
-  }
 
-  // daily budget
-  const used = s.usageDate === date ? (s.usageCount ?? 0) : 0
-  const limit = s.dailyLimit ?? 90
-  if (used >= limit) return Response.json({ skipped: 'daily call limit reached', used, limit })
-
-  // which leagues do we track?
   const comps = await payload.find({
     collection: 'competitions',
     where: {
@@ -98,87 +200,67 @@ export async function GET(req: Request) {
     depth: 0,
     overrideAccess: true,
   })
-  const byLeague = new Map(comps.docs.map((c) => [c.apiLeagueId as number, c.id]))
-  if (byLeague.size === 0) return Response.json({ skipped: 'no active API competitions set up' })
+  if (comps.docs.length === 0)
+    return Response.json({ skipped: 'no active API competitions set up' })
 
-  // the one API call (counted before it is made)
-  await payload.updateGlobal({
-    slug: 'livescore-settings',
-    data: { usageDate: date, usageCount: used + 1, lastFetchAt: now.toISOString() },
-    overrideAccess: true,
-  })
-
-  let result = ''
+  const b = await budget()
+  const parts: string[] = []
   try {
-    const res = await fetch(
-      `https://v3.football.api-sports.io/fixtures?date=${date}&timezone=${NAIROBI}`,
-      {
-        headers: { 'x-apisports-key': apiKey },
-        cache: 'no-store',
-      },
-    )
-    if (!res.ok) throw new Error(`API returned ${res.status}`)
-    const json = await res.json()
-    const apiErrors =
-      json.errors &&
-      (Array.isArray(json.errors) ? json.errors.length : Object.keys(json.errors).length)
-    if (apiErrors) throw new Error(`API error: ${JSON.stringify(json.errors).slice(0, 200)}`)
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const rows = ((json.response ?? []) as any[]).filter((r) => byLeague.has(r.league?.id))
-    const ids = rows.map((r) => r.fixture.id as number)
-    const existing = ids.length
-      ? await payload.find({
-          collection: 'matches',
-          where: { apiFixtureId: { in: ids } },
-          limit: 500,
-          depth: 0,
-          overrideAccess: true,
-        })
-      : { docs: [] }
-    const known = new Map(existing.docs.map((m) => [m.apiFixtureId, m]))
-
-    let created = 0,
-      updated = 0
-    for (const r of rows) {
-      const data = {
-        competition: byLeague.get(r.league.id)!,
-        home: r.teams.home.name as string,
-        away: r.teams.away.name as string,
-        kickoff: r.fixture.date as string,
-        status: STATUS[r.fixture.status.short] ?? 'scheduled',
-        minute: r.fixture.status.elapsed ? `${r.fixture.status.elapsed}'` : '',
-        homeScore: r.goals.home as number | null,
-        awayScore: r.goals.away as number | null,
-        venue: (r.fixture.venue?.name as string) ?? '',
-        apiFixtureId: r.fixture.id as number,
+    for (const c of comps.docs as any[]) {
+      if (b.used >= b.limit) {
+        parts.push('daily cap reached part way')
+        break
       }
-      const m = known.get(r.fixture.id)
-      if (!m) {
-        await payload.create({ collection: 'matches', data, overrideAccess: true })
-        created++
-      } else if (!m.lockScore) {
-        const changed =
-          m.homeScore !== data.homeScore ||
-          m.awayScore !== data.awayScore ||
-          m.status !== data.status ||
-          (m.minute ?? '') !== data.minute ||
-          new Date(m.kickoff).getTime() !== new Date(data.kickoff).getTime()
-        if (changed) {
-          await payload.update({ collection: 'matches', id: m.id, data, overrideAccess: true })
-          updated++
-        }
+      if (!c.apiSeason) {
+        parts.push(`${c.name}: set its API season`)
+        continue
       }
+      const rows = await callApi(
+        b,
+        apiKey,
+        `fixtures?league=${c.apiLeagueId}&season=${c.apiSeason}&date=${date}&timezone=${NAIROBI}`,
+      )
+      const known = new Map(
+        (
+          (
+            await payload.find({
+              collection: 'matches',
+              where: { apiFixtureId: { in: rows.map((r) => r.fixture.id) } },
+              limit: 500,
+              depth: 0,
+              overrideAccess: true,
+            })
+          ).docs as any[]
+        ).map((m) => [m.apiFixtureId, m]),
+      )
+      const counts = { created: 0, updated: 0 }
+      for (const r of rows) {
+        const outcome = await saveFixture(payload, r, c.id, known)
+        if (outcome === 'created') counts.created++
+        if (outcome === 'updated') counts.updated++
+      }
+      parts.push(
+        `${c.name}: ${rows.length} fixtures, ${counts.created} new, ${counts.updated} updated`,
+      )
     }
-    result = `OK: ${rows.length} fixtures, ${created} new, ${updated} updated`
+
+    if (b.used < b.limit && !(await planBlocked())) {
+      const saved = await syncGoals(payload, b, apiKey)
+      if (saved !== null) parts.push(`goals saved for ${saved} match(es)`)
+    }
   } catch (err) {
-    result = `Failed: ${String(err).slice(0, 200)}`
+    parts.push(
+      err instanceof PlanError
+        ? `Plan refused: ${err.message}`
+        : `Failed: ${String(err).slice(0, 200)}`,
+    )
   }
 
+  const result = parts.join('; ')
   await payload.updateGlobal({
     slug: 'livescore-settings',
     data: { lastResult: `${time} ${result}` },
     overrideAccess: true,
   })
-  return Response.json({ result, used: used + 1, limit, interval })
+  return Response.json({ result, used: b.used, limit: b.limit, interval })
 }

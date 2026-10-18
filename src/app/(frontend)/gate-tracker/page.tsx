@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { getPayloadClient } from '@/lib/articles'
 import { GateChart, type ClubSeries } from '@/components/GateChart'
 
+export const metadata = pageMeta({ title: 'Football gate collection tracker', description: 'Gate collections reported by clubs through the season.', path: '/gate-tracker' }
+
 export const dynamic = 'force-dynamic'
 
 const LEVELS = [

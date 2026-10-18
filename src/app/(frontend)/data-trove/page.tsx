@@ -16,6 +16,12 @@ import { getPayloadClient, publishedWhere } from '@/lib/articles'
 import { latestIn, scopeBySlug } from '@/lib/sectionData'
 import { roundOf, usdShort } from '@/lib/raises'
 
+export const metadata = pageMeta({
+  title: 'Data Trove',
+  description: 'Funding, history and football numbers in one place.',
+  path: '/data-trove',
+})
+
 export const dynamic = 'force-dynamic'
 
 const PAST = '/data-trove/from-our-past'
@@ -225,13 +231,13 @@ export default async function DataTrovePage() {
       <Stories
         title="Data stories"
         href="/data"
-        blurb="Mtaa Kaskazini stories that use data to paint an accurate picture."
+        blurb="MtaaKaskazini stories that use data to paint an accurate picture."
         items={dataStories.docs}
       />
       <Stories
         title="The Analyst"
         href="/sports/the-analyst"
-        blurb="Analysis from our Sports Desk."
+        blurb="Analysis from our sports desk."
         items={analyst}
       />
     </div>

@@ -13,6 +13,11 @@ import { PollCard } from '@/components/PollCard'
 import { AdSlot } from '@/components/AdSlot'
 import { FlashNotice } from '@/components/FlashNotice'
 
+export const metadata = pageMeta({
+  title: 'Polls',
+  description: 'Vote on sports, tech and community questions.',
+  path: '/polls',
+})
 export const dynamic = 'force-dynamic'
 const PAGE = 20
 const CONTACT = process.env.NEXT_PUBLIC_ADS_EMAIL

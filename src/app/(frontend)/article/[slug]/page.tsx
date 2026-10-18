@@ -25,9 +25,41 @@ import { AuthorBox } from '@/components/AuthorBox'
 import { ArticleCard } from '@/components/ArticleCard'
 import { SectionSubNav } from '@/components/SectionSubNav'
 import { SECTIONS, sectionOf } from '@/lib/sections'
+import type { Metadata } from 'next'
+import { JsonLd } from '@/components/JsonLd'
+import { pageMeta } from '@/lib/seo'
+import { SITE_NAME, SITE_URL, absUrl } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
-
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const payload = await getPayloadClient()
+  const a: any = (
+    await payload.find({
+      collection: 'articles',
+      where: publishedWhere([{ slug: { equals: slug } }]),
+      limit: 1,
+      depth: 1,
+    })
+  ).docs[0]
+  if (!a) return {} // an old link: the page redirects, or shows the 404
+  const hero = typeof a.heroImage === 'object' && a.heroImage ? a.heroImage.url : null
+  const author = typeof a.author === 'object' && a.author ? a.author.name : null
+  return pageMeta({
+    title: a.title,
+    description: a.excerpt || a.subtitle,
+    path: `/article/${a.slug}`,
+    image: hero,
+    type: 'article',
+    publishedTime: a.publishedAt,
+    modifiedTime: a.updatedAt,
+    authors: author ? [author] : undefined,
+  })
+}
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayloadClient()
@@ -59,6 +91,20 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const secKey = sectionOf([cat?.slug, parent?.slug])
   const activeSub = secKey && cat && cat.slug !== SECTIONS[secKey].root ? cat.slug : undefined
   const tags = (article.tags ?? []).filter((t): t is Tag => typeof t === 'object' && t !== null)
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: article.title,
+    description: article.excerpt || article.subtitle || undefined,
+    image: img?.url ? [absUrl(img.url)] : undefined,
+    datePublished: article.publishedAt ?? undefined,
+    dateModified: article.updatedAt,
+    author: author
+      ? { '@type': 'Person', name: author.name, url: absUrl(`/author/${author.id}`) }
+      : undefined,
+    publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+    mainEntityOfPage: absUrl(`/article/${article.slug}`),
+  }
 
   // visuals placed inside the text with the "Data visual" block: load them in one query
   const inlineIds = collectBlockVisualIds(article.content)
@@ -130,7 +176,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       >
         <article className="mx-auto w-full max-w-3xl py-10">
           <ViewTracker id={article.id} />
-
+          <JsonLd data={ld} />
           <nav className="kicker mb-4 text-neutral-500">
             <Link href="/" className="hover:underline">
               Home

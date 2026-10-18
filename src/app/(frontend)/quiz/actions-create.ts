@@ -21,6 +21,7 @@ import { ensureCategory, findCategory, generateFromBank } from '@/lib/quizTopics
 import { parseManual } from '@/lib/quizBuild'
 import { go } from '@/lib/quizNav'
 import { isEditorOrAdmin } from '@/access/roles'
+import { readImage, storeImage } from '@/lib/upload'
 
 export type CreateState = { message?: string }
 
@@ -140,6 +141,8 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
 
   const pz = parsePrizes(String(form.get('prizes') ?? ''))
   if (!pz.ok) return { message: pz.error }
+  const hero = await readImage(form.get('heroImage'))
+  if (!hero.ok) return { message: hero.error }
 
   // questions
   let questions: GenQuestion[] = []
@@ -241,6 +244,7 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
       collection: 'quiz-series',
       data: { title: newSeries, owner: user.id, organisation: orgId ?? undefined } as any,
       overrideAccess: true,
+      heroImage: hero.image ? await storeImage(hero.image, title) : undefined,
     })
     seriesId = s.id
   }

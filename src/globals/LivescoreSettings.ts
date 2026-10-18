@@ -33,5 +33,14 @@ export const LivescoreSettings: GlobalConfig = {
       admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } },
     },
     { name: 'lastResult', type: 'text', admin: { readOnly: true } },
+    {
+      name: 'planBlockedDate',
+      type: 'text',
+      admin: {
+        readOnly: true,
+        description: 'The day the plan last refused a request. Calls stop for that day.',
+      },
+    },
+    { name: 'planBlockReason', type: 'text', admin: { readOnly: true } },
   ],
 }

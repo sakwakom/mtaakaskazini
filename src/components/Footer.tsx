@@ -62,7 +62,10 @@ const COLUMNS = [
       { href: '/section/press-releases', label: 'Press releases' },
       { href: '/section/sponsored', label: 'Sponsored' },
       { href: '/subscribe', label: 'Subscribe' },
+      { href: '/account/notifications', label: 'Notifications' },
       { href: '/login', label: 'Log in' },
+      { href: '/feed.xml', label: 'RSS feed' },
+      { href: '/contact', label: 'Contact us' },
     ],
   },
 ]
@@ -85,7 +88,13 @@ export function Footer() {
       <footer className="bg-brand text-white">
         <div className="mx-auto max-w-[1400px] px-4 py-10 md:px-8">
           <p className="text-center">
-            <Wordmark className="text-3xl" />
+            <Link
+              href="/"
+              aria-label={`${SITE_NAME} home`}
+              className="inline-block hover:opacity-80"
+            >
+              <Wordmark className="text-3xl" />
+            </Link>
           </p>
           <p className="kicker mb-4 mt-1 text-center text-white/80">{TAGLINE}</p>
           <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-white/80">

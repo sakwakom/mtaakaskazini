@@ -72,6 +72,24 @@ export async function Header() {
           <Link href="/subscribe" className="kicker hidden text-accent sm:inline">
             Subscribe
           </Link>
+          <Link
+            href="/search"
+            aria-label="Search"
+            className="flex h-9 w-9 items-center justify-center border border-ink hover:bg-neutral-100"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+          </Link>
 
           <ThemeToggle />
 
@@ -110,7 +128,9 @@ export async function Header() {
                     <Link href="/stats" className={menuLink}>
                       Site statistics
                     </Link>
+                                      {isEditorOrAdmin(user) && <Link href="/gate-analysis" className={menuLink}>Gate analysis</Link>}
                   )}
+                  {isEditorOrAdmin(user) && <Link href="/sports/teams-sync" className={menuLink}>Sync teams</Link>}
                   <Link href="/quiz/profile" className={menuLink}>
                     Quiz profile and payouts
                   </Link>

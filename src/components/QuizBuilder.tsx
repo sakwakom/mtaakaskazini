@@ -87,6 +87,14 @@ export function QuizBuilder({ orgs, series, tags, topics, mains, themes, canNewM
       <Field t="Description (optional)">
         <textarea name="description" className={f} rows={2} maxLength={500} />
       </Field>
+      <Field t="Hero image for link previews (optional, JPG, PNG or WebP, up to 3 MB)">
+        <input
+          name="heroImage"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className={f}
+        />
+      </Field>
 
       <h3 className="kicker mb-3 mt-2 border-b border-ink pb-1">Category</h3>
       <div className="grid gap-x-6 md:grid-cols-2">

@@ -9,6 +9,11 @@ import { DataStoryBlock } from '@/components/DataStoryBlock'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
 
 export const dynamic = 'force-dynamic'
+export const metadata = pageMeta({
+  title: 'Data stories',
+  description: 'Stories that use data to paint an accurate picture.',
+  path: '/data',
+})
 
 export default async function DataPage() {
   const payload = await getPayloadClient()

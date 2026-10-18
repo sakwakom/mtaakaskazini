@@ -13,7 +13,11 @@ import { articlesIn, latestIn, scope, scopeBySlug } from '@/lib/sectionData'
 
 export const dynamic = 'force-dynamic'
 const PAGE = 15
-
+export const metadata = pageMeta({
+  title: 'Features',
+  description: 'Long reads on sports, tech and the people behind them.',
+  path: '/features',
+})
 export default async function FeaturesPage({
   searchParams,
 }: {

@@ -20,9 +20,14 @@ import { Comments } from './collections/Comments'
 import { Sports } from './collections/Sports'
 import { Competitions } from './collections/Competitions'
 import { Matches } from './collections/Matches'
+import { MatchEvents } from './collections/MatchEvents'
 import { FetchWindows } from './collections/FetchWindows'
 import { LiveEntries } from './collections/LiveEntries'
 import { LivescoreSettings } from './globals/LivescoreSettings'
+import { Stadiums } from './collections/Stadiums'
+import { TicketPlatforms } from './collections/TicketPlatforms'
+import { JerseyBrands } from './collections/JerseyBrands'
+import { Jerseys } from './collections/Jerseys'
 
 import { GateReports } from './collections/GateReports'
 import { Visuals } from './collections/Visuals'
@@ -55,6 +60,13 @@ import { Events } from './collections/Events'
 import { Polls } from './collections/Polls'
 import { PollVotes } from './collections/PollVotes'
 import { PastCategories } from './collections/PastCategories'
+import { NotificationPrefs } from './collections/NotificationPrefs'
+import { ContactMessages } from './collections/ContactMessages'
+import { Stadiums } from './collections/Stadiums'
+import { Teams } from './collections/Teams'
+import { SquadPlayers } from './collections/SquadPlayers'
+import { Lineups } from './collections/Lineups'
+import { Lineups } from './collections/Lineups'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -80,6 +92,11 @@ export default buildConfig({
     Categories,
     Articles,
     Ads,
+    MatchEvents,
+    Stadiums,
+    TicketPlatforms,
+    JerseyBrands,
+    Jerseys,
     Offers,
     Subscribers,
     Comments,
@@ -112,6 +129,11 @@ export default buildConfig({
     Polls,
     PollVotes,
     PastCategories,
+    NotificationPrefs,
+    ContactMessages,
+    Teams,
+    SquadPlayers,
+    Lineups,
   ],
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 

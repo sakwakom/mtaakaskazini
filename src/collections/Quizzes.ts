@@ -61,7 +61,13 @@ export const Quizzes: CollectionConfig = {
     { name: 'title', type: 'text', required: true },
     { name: 'slug', type: 'text', unique: true, index: true },
     { name: 'description', type: 'textarea' },
-
+    {
+      name: 'heroImage',
+      type: 'upload',
+      relationTo: 'media',
+      label: 'Hero image (link preview)',
+      admin: { position: 'sidebar' },
+    },
     {
       name: 'topic',
       type: 'text',
