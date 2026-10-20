@@ -112,6 +112,7 @@ export interface Config {
     teams: Team;
     'squad-players': SquadPlayer;
     lineups: Lineup;
+    referees: Referee;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -165,6 +166,7 @@ export interface Config {
     teams: TeamsSelect<false> | TeamsSelect<true>;
     'squad-players': SquadPlayersSelect<false> | SquadPlayersSelect<true>;
     lineups: LineupsSelect<false> | LineupsSelect<true>;
+    referees: RefereesSelect<false> | RefereesSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -558,18 +560,6 @@ export interface MatchEvent {
 export interface Match {
   id: number;
   label?: string | null;
-  competition: number | Competition;
-  /**
-   * Optional, for tournaments with groups, e.g. "Group A". Each group gets its own table.
-   */
-  group?: string | null;
-  /**
-   * e.g. "Gameweek 7", "Round of 16", "Quarter-final". Shown on league and knockout games.
-   */
-  round?: string | null;
-  home: string;
-  away: string;
-  kickoff: string;
   status: 'scheduled' | 'live' | 'halftime' | 'finished' | 'postponed';
   homeScore?: number | null;
   awayScore?: number | null;
@@ -578,39 +568,11 @@ export interface Match {
    */
   minute?: string | null;
   /**
-   * Optional, e.g. "Pens 4-3" or "Sets 6-4, 3-6, 7-5"
-   */
-  note?: string | null;
-  venue?: string | null;
-  /**
-   * Tick if there is no gate charge. Clears the ticket tiers.
-   */
-  freeEntry?: boolean | null;
-  /**
-   * One row per ticket type, e.g. Normal 200, VIP 500, VVIP 1000.
-   */
-  tickets?:
-    | {
-        tier: 'Normal' | 'VIP' | 'VVIP' | 'Other';
-        customName?: string | null;
-        price: number;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Enter when the team reports. Never shown publicly.
-   */
-  gateCollection?: number | null;
-  /**
-   * e.g. "Reported by club treasurer, 25 Oct".
-   */
-  gateNote?: string | null;
-  /**
    * Tick to stop the API overwriting your manual edits to this match.
    */
   lockScore?: boolean | null;
   /**
-   * Set by the API job once the goal events were fetched.
+   * Set by the API job once the events were fetched.
    */
   eventsSynced?: boolean | null;
   /**
@@ -618,6 +580,100 @@ export interface Match {
    */
   hidden?: boolean | null;
   apiFixtureId?: number | null;
+  competition: number | Competition;
+  /**
+   * Optional, for tournaments with groups, e.g. "Group A". Each group gets its own table.
+   */
+  group?: string | null;
+  /**
+   * e.g. "Gameweek 7", "Round of 16", "Quarter-final".
+   */
+  round?: string | null;
+  home: string;
+  away: string;
+  kickoff: string;
+  /**
+   * Optional, e.g. "Pens 4-3" or "Sets 6-4, 3-6, 7-5"
+   */
+  note?: string | null;
+  /**
+   * Free text. The Stadium on the next tab is the one used for usage analysis.
+   */
+  venue?: string | null;
+  /**
+   * Tick if there is no gate charge.
+   */
+  freeEntry?: boolean | null;
+  tickets?:
+    | {
+        tier?: string | null;
+        customName?: string | null;
+        price?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Pick one, or use Create new to add a stadium.
+   */
+  stadium?: (number | null) | Stadium;
+  vvip?: {
+    price?: number | null;
+    sold?: number | null;
+    attended?: number | null;
+  };
+  vip?: {
+    price?: number | null;
+    sold?: number | null;
+    attended?: number | null;
+  };
+  regular?: {
+    price?: number | null;
+    sold?: number | null;
+    attended?: number | null;
+  };
+  totalTicketsSold?: number | null;
+  totalAttendance?: number | null;
+  saleChannel?: ('online' | 'gate' | 'both') | null;
+  /**
+   * The online platform used for this match.
+   */
+  ticketPlatform?: (number | null) | TicketPlatform;
+  ticketUrl?: string | null;
+  /**
+   * Type it with or without commas, e.g. 1,250,000. Never shown publicly. Saving a finished match with a collection creates its Gate report.
+   */
+  gateCollectionInput?: string | null;
+  gateCollection?: number | null;
+  /**
+   * e.g. "Reported by club treasurer, 25 Oct".
+   */
+  gateNote?: string | null;
+  /**
+   * Add a row per event. Pick the player from the squad, or type a name.
+   */
+  events?:
+    | {
+        type: 'goal' | 'penalty' | 'own-goal' | 'penalty-missed' | 'yellow' | 'second-yellow' | 'red';
+        /**
+         * The side the player plays for. For an own goal the point goes to the other side.
+         */
+        team: 'home' | 'away';
+        playerRef?: (number | null) | SquadPlayer;
+        player?: string | null;
+        minute?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * As on the match roster: commissioner, referee, assistants, reserve. Use Create new in the picker to add a referee.
+   */
+  officials?:
+    | {
+        role: 'mc' | 'cr' | 'ar1' | 'ar2' | 'rr' | 'fourth' | 'var' | 'avar';
+        person: number | Referee;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -663,6 +719,38 @@ export interface Sport {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stadiums".
+ */
+export interface Stadium {
+  id: number;
+  /**
+   * e.g. Dandora Stadium
+   */
+  name: string;
+  /**
+   * Area or town
+   */
+  location: string;
+  county: string;
+  mapUrl?: string | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticket-platforms".
+ */
+export interface TicketPlatform {
+  id: number;
+  name: string;
+  website?: string | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Each player belongs to one team. Goals are linked to these records.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -673,7 +761,7 @@ export interface SquadPlayer {
   name: string;
   team: number | Team;
   shirtNumber?: number | null;
-  position?: ('GK' | 'DEF' | 'MID' | 'FWD') | null;
+  position?: ('GK' | 'RB' | 'CB' | 'LB' | 'MID' | 'LW' | 'RW' | 'S') | null;
   apiPlayerId?: number | null;
   updatedAt: string;
   createdAt: string;
@@ -707,32 +795,15 @@ export interface Team {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "stadiums".
+ * via the `definition` "referees".
  */
-export interface Stadium {
+export interface Referee {
   id: number;
   /**
-   * e.g. Dandora Stadium
+   * Spell the name the same way every time.
    */
   name: string;
-  /**
-   * Area or town
-   */
-  location: string;
-  county: string;
-  mapUrl?: string | null;
-  active?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ticket-platforms".
- */
-export interface TicketPlatform {
-  id: number;
-  name: string;
-  website?: string | null;
+  county?: string | null;
   active?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -941,7 +1012,7 @@ export interface LiveEntry {
   createdAt: string;
 }
 /**
- * Reported voluntarily by clubs. Club, level, date, opponent and the collection show on the public Gate tracker; the rest is staff-only, for analysis (/gate-analysis).
+ * Reported voluntarily by clubs. Reports with a match link come from that match: edit them there.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "gate-reports".
@@ -952,7 +1023,11 @@ export interface GateReport {
    * Spell it the same way every time, e.g. "Gor Mahia".
    */
   club: string;
-  level: 'kpl' | 'nsl' | 'div1' | 'div2' | 'regional';
+  /**
+   * The same list as Matches.
+   */
+  competition?: (number | null) | Competition;
+  level?: ('kpl' | 'nsl' | 'div1' | 'div2' | 'regional') | null;
   season: string;
   date: string;
   opponent: string;
@@ -964,13 +1039,16 @@ export interface GateReport {
    * Worked out from the entry above.
    */
   amount: number;
+  /**
+   * Set when this report comes from a match. Edit it on the match.
+   */
+  match?: (number | null) | Match;
   homeAway?: ('home' | 'away') | null;
-  competition?: (number | null) | Competition;
+  kickoffTime?: string | null;
   /**
    * Pick one, or use Create new to add a stadium.
    */
   stadium?: (number | null) | Stadium;
-  kickoffTime?: string | null;
   vvip?: {
     price?: number | null;
     sold?: number | null;
@@ -1913,6 +1991,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'lineups';
         value: number | Lineup;
+      } | null)
+    | ({
+        relationTo: 'referees';
+        value: number | Referee;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2280,16 +2362,20 @@ export interface CompetitionsSelect<T extends boolean = true> {
  */
 export interface MatchesSelect<T extends boolean = true> {
   label?: T;
+  status?: T;
+  homeScore?: T;
+  awayScore?: T;
+  minute?: T;
+  lockScore?: T;
+  eventsSynced?: T;
+  hidden?: T;
+  apiFixtureId?: T;
   competition?: T;
   group?: T;
   round?: T;
   home?: T;
   away?: T;
   kickoff?: T;
-  status?: T;
-  homeScore?: T;
-  awayScore?: T;
-  minute?: T;
   note?: T;
   venue?: T;
   freeEntry?: T;
@@ -2301,12 +2387,53 @@ export interface MatchesSelect<T extends boolean = true> {
         price?: T;
         id?: T;
       };
+  stadium?: T;
+  vvip?:
+    | T
+    | {
+        price?: T;
+        sold?: T;
+        attended?: T;
+      };
+  vip?:
+    | T
+    | {
+        price?: T;
+        sold?: T;
+        attended?: T;
+      };
+  regular?:
+    | T
+    | {
+        price?: T;
+        sold?: T;
+        attended?: T;
+      };
+  totalTicketsSold?: T;
+  totalAttendance?: T;
+  saleChannel?: T;
+  ticketPlatform?: T;
+  ticketUrl?: T;
+  gateCollectionInput?: T;
   gateCollection?: T;
   gateNote?: T;
-  lockScore?: T;
-  eventsSynced?: T;
-  hidden?: T;
-  apiFixtureId?: T;
+  events?:
+    | T
+    | {
+        type?: T;
+        team?: T;
+        playerRef?: T;
+        player?: T;
+        minute?: T;
+        id?: T;
+      };
+  officials?:
+    | T
+    | {
+        role?: T;
+        person?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2347,16 +2474,17 @@ export interface LiveEntriesSelect<T extends boolean = true> {
  */
 export interface GateReportsSelect<T extends boolean = true> {
   club?: T;
+  competition?: T;
   level?: T;
   season?: T;
   date?: T;
   opponent?: T;
   amountInput?: T;
   amount?: T;
+  match?: T;
   homeAway?: T;
-  competition?: T;
-  stadium?: T;
   kickoffTime?: T;
+  stadium?: T;
   vvip?:
     | T
     | {
@@ -2996,6 +3124,17 @@ export interface LineupsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "referees_select".
+ */
+export interface RefereesSelect<T extends boolean = true> {
+  name?: T;
+  county?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents_select".
  */
 export interface PayloadLockedDocumentsSelect<T extends boolean = true> {
@@ -3044,6 +3183,11 @@ export interface LivescoreSetting {
   usageCount?: number | null;
   lastFetchAt?: string | null;
   lastResult?: string | null;
+  /**
+   * The day the plan last refused a request. Calls stop for that day.
+   */
+  planBlockedDate?: string | null;
+  planBlockReason?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -3134,6 +3278,8 @@ export interface LivescoreSettingsSelect<T extends boolean = true> {
   usageCount?: T;
   lastFetchAt?: T;
   lastResult?: T;
+  planBlockedDate?: T;
+  planBlockReason?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

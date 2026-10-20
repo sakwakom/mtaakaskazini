@@ -38,11 +38,17 @@ const STATUS: Record<string, Status> = {
   ABD: 'postponed',
   SUSP: 'postponed',
 }
-const GOAL: Record<string, string> = {
-  'Normal Goal': 'goal',
-  Penalty: 'penalty',
-  'Own Goal': 'own-goal',
+
+const EVENT: Record<string, Record<string, string>> = {
+  Goal: {
+    'Normal Goal': 'goal',
+    Penalty: 'penalty',
+    'Own Goal': 'own-goal',
+    'Missed Penalty': 'penalty-missed',
+  },
+  Card: { 'Yellow Card': 'yellow', 'Red Card': 'red', 'Second Yellow card': 'second-yellow' },
 }
+
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 
 async function saveFixture(
@@ -81,7 +87,7 @@ async function saveFixture(
   return 'updated'
 }
 
-/** One batched call for the goals of up to 20 finished API matches still waiting for them. */
+/** One batched call for the events of up to 20 finished API matches still waiting for them. */
 async function syncGoals(
   payload: Payload,
   b: Awaited<ReturnType<typeof budget>>,
@@ -115,25 +121,26 @@ async function syncGoals(
   )) {
     const match = byFixture.get(r.fixture.id)
     if (!match) continue
-    for (const e of (r.events ?? []).filter(
-      (x: any) => x.type === 'Goal' && GOAL[x.detail] && x.player?.name,
-    )) {
-      await payload.create({
-        collection: 'match-events',
-        data: {
-          match: match.id,
-          type: GOAL[e.detail],
-          team: e.team?.id === r.teams.home.id ? 'home' : 'away',
-          player: e.player.name,
-          minute: e.time?.elapsed ?? undefined,
-        } as any,
-        overrideAccess: true,
-      })
-    }
+    const entered = (match.events ?? []).length > 0 // events typed by hand are never overwritten
+    const events = entered
+      ? undefined
+      : (r.events ?? []).flatMap((e: any) => {
+          const type = EVENT[e.type]?.[e.detail]
+          return type && e.player?.name
+            ? [
+                {
+                  type,
+                  team: e.team?.id === r.teams.home.id ? 'home' : 'away',
+                  player: e.player.name,
+                  minute: e.time?.elapsed ?? undefined,
+                },
+              ]
+            : []
+        })
     await payload.update({
       collection: 'matches',
       id: match.id,
-      data: { eventsSynced: true } as any,
+      data: { ...(events ? { events } : {}), eventsSynced: true } as any,
       overrideAccess: true,
     })
     saved++
@@ -246,7 +253,7 @@ export async function GET(req: Request) {
 
     if (b.used < b.limit && !(await planBlocked())) {
       const saved = await syncGoals(payload, b, apiKey)
-      if (saved !== null) parts.push(`goals saved for ${saved} match(es)`)
+      if (saved !== null) parts.push(`events saved for ${saved} match(es)`)
     }
   } catch (err) {
     parts.push(

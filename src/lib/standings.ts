@@ -97,10 +97,24 @@ export function standings(
 }
 
 /** Goals per player. A linked squad player is credited by id; otherwise by the typed name. */
+/** Flattens the events stored on matches into one list (the match is attached for team names). */
+export function eventsOf(matches: any[]): Ev[] {
+  return matches.flatMap((m) =>
+    (m.events ?? []).map((e: any) => ({
+      type: e.type,
+      player: e.player ?? '',
+      team: e.team,
+      match: m,
+      playerRef: e.playerRef && typeof e.playerRef === 'object' ? e.playerRef : null,
+    })),
+  )
+}
+
+/** Goals per player (goals and scored penalties only). A linked squad player is credited by id. */
 export function topScorers(events: Ev[]): CountRow[] {
   const map = new Map<string, CountRow>()
   for (const e of events) {
-    if (e.type === 'own-goal') continue
+    if (e.type !== 'goal' && e.type !== 'penalty') continue
     const team =
       e.match && typeof e.match === 'object'
         ? ((e.team === 'home' ? e.match.home : e.match.away) ?? '')

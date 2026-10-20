@@ -1,10 +1,11 @@
 /**
  * gate-analysis/page.tsx
- * Staff-only analysis of gate reports at /gate-analysis (editors and admins; others get a 404).
- * Filters: date range, stadium, competition. Shows totals, stadium usage (games per stadium, or for
- * one stadium the games per competition and per month), attendance by kickoff hour, and ticket
- * platform usage with how tickets were sold. Only reports that have the data count toward the
- * averages.
+ * Staff-only analysis at /gate-analysis (editors and admins; others get a 404). It reads FINISHED
+ * MATCHES that have any gate data (stadium, attendance, collection, sales channel or platform) plus
+ * stand-alone gate reports with no match, so stadium usage and attendance work even when a club
+ * reports no money. Filters: date range, stadium, competition. Shows totals, stadium usage (games
+ * per stadium, or for one stadium per competition and per month), attendance by kickoff hour, and
+ * ticket platform usage with how tickets were sold.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
@@ -34,17 +35,39 @@ export default async function GateAnalysis({
   const stadiumId = Number(sp.stadium) || undefined
   const compId = Number(sp.competition) || undefined
 
-  const and: Where[] = []
-  if (from) and.push({ date: { greater_than_equal: `${from}T00:00:00+03:00` } })
-  if (to) and.push({ date: { less_than_equal: `${to}T23:59:59+03:00` } })
-  if (stadiumId) and.push({ stadium: { equals: stadiumId } })
-  if (compId) and.push({ competition: { equals: compId } })
+  const shared = (dateField: string): Where[] => [
+    ...(from ? [{ [dateField]: { greater_than_equal: `${from}T00:00:00+03:00` } }] : []),
+    ...(to ? [{ [dateField]: { less_than_equal: `${to}T23:59:59+03:00` } }] : []),
+    ...(stadiumId ? [{ stadium: { equals: stadiumId } }] : []),
+    ...(compId ? [{ competition: { equals: compId } }] : []),
+  ]
 
   const payload = await getPayloadClient()
-  const [res, stadiums, comps] = await Promise.all([
+  const [matches, reports, stadiums, comps] = await Promise.all([
+    payload.find({
+      collection: 'matches',
+      limit: 5000,
+      pagination: false,
+      depth: 1,
+      where: {
+        and: [
+          { status: { equals: 'finished' } },
+          {
+            or: [
+              { stadium: { exists: true } },
+              { totalAttendance: { exists: true } },
+              { gateCollection: { exists: true } },
+              { saleChannel: { exists: true } },
+              { ticketPlatform: { exists: true } },
+            ],
+          },
+          ...shared('kickoff'),
+        ],
+      },
+    }),
     payload.find({
       collection: 'gate-reports',
-      where: and.length ? { and } : {},
+      where: { and: [{ match: { exists: false } }, ...shared('date')] },
       limit: 5000,
       pagination: false,
       depth: 1,
@@ -52,15 +75,16 @@ export default async function GateAnalysis({
     payload.find({ collection: 'stadiums', sort: 'name', limit: 500, depth: 0 }),
     payload.find({ collection: 'competitions', sort: 'name', limit: 500, depth: 0 }),
   ])
-  const rows = (res.docs as any[]).map(toRow)
+  const rows = [...(matches.docs as any[]), ...(reports.docs as any[])].map(toRow)
   const stadiumName = stadiums.docs.find((s) => s.id === stadiumId)?.name
 
   const total = rollup(rows, () => 'all')[0]
-  const asBars = (
-    list: ReturnType<typeof rollup>,
-    note = (r: (typeof list)[number]) =>
-      r.avg != null ? `avg attendance ${formatMoney(r.avg)}` : '',
-  ) => list.map((r) => ({ label: r.key, value: r.games, note: note(r) }))
+  const asBars = (list: ReturnType<typeof rollup>) =>
+    list.map((r) => ({
+      label: r.key,
+      value: r.games,
+      note: r.avg != null ? `avg attendance ${formatMoney(r.avg)}` : '',
+    }))
   const hours = rollup(rows, hourOf).sort((a, b) => a.key.localeCompare(b.key))
   const platforms = rollup(rows, (r) => r.platform).sort(byGames)
   const channels = rollup(rows, (r) => CHANNEL[r.channel] ?? r.channel).sort(byGames)
@@ -108,12 +132,12 @@ export default async function GateAnalysis({
       </form>
 
       {!total ? (
-        <p className="kicker">No gate reports match these filters.</p>
+        <p className="kicker">No finished matches or gate reports match these filters.</p>
       ) : (
         <>
           <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4">
             {[
-              ['Reports', String(total.games)],
+              ['Matches', String(total.games)],
               ['Total attendance', formatMoney(total.attendance)],
               ['Average attendance', total.avg != null ? formatMoney(total.avg) : '-'],
               ['Total collection', kesText(total.collection)],
@@ -159,7 +183,7 @@ export default async function GateAnalysis({
                 <tr className="border-b border-ink text-left">
                   <th className="py-2 pr-3">Platform</th>
                   <th className="py-2 pr-3 text-right">Games</th>
-                  <th className="py-2 pr-3 text-right">Tickets sold</th>
+                  <th className="py-2 pr-3 text-right">Tickets Sale Point</th>
                   <th className="py-2 text-right">Collection</th>
                 </tr>
               </thead>
@@ -182,8 +206,9 @@ export default async function GateAnalysis({
         </>
       )}
       <p className="kicker text-neutral-500">
-        Clubs report voluntarily, so figures are incomplete. Averages count only reports that
-        include attendance. &ldquo;Not recorded&rdquo; means the field was left empty.
+        Clubs report voluntarily, so figures are incomplete. Averages count only rows that include
+        attendance. &ldquo;Not recorded&rdquo; means the field was left empty. Matches with no gate
+        data at all are not counted.
       </p>
     </div>
   )

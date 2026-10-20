@@ -125,12 +125,20 @@ export async function Header() {
                     </Link>
                   )}
                   {isEditorOrAdmin(user) && (
-                    <Link href="/stats" className={menuLink}>
-                      Site statistics
-                    </Link>
-                                      {isEditorOrAdmin(user) && <Link href="/gate-analysis" className={menuLink}>Gate analysis</Link>}
+                    <>
+                      <Link href="/stats" className={menuLink}>
+                        Site statistics
+                      </Link>
+                      <Link href="/gate-analysis" className={menuLink}>
+                        Gate analysis
+                      </Link>
+                    </>
                   )}
-                  {isEditorOrAdmin(user) && <Link href="/sports/teams-sync" className={menuLink}>Sync teams</Link>}
+                  {isEditorOrAdmin(user) && (
+                    <Link href="/sports/teams-sync" className={menuLink}>
+                      Sync teams
+                    </Link>
+                  )}
                   <Link href="/quiz/profile" className={menuLink}>
                     Quiz profile and payouts
                   </Link>

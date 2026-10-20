@@ -39,6 +39,28 @@ const LIVE = ['live', 'halftime']
 const logoIndex = (teams: any[]) =>
   new Map(teams.map((t) => [String(t.name).trim().toLowerCase(), t.logo?.url ?? null]))
 
+const TIER_LABEL = [
+  ['regular', 'Regular'],
+  ['vip', 'VIP'],
+  ['vvip', 'VVIP'],
+] as const
+
+function gateText(m: any): string | null {
+  if (m.freeEntry) return 'Free entry'
+
+  const tiers = TIER_LABEL.filter(([k]) => m[k]?.price != null).map(
+    ([k, l]) => `${l} ${m[k].price}`,
+  )
+
+  if (tiers.length) return tiers.join(' · ')
+
+  return m.tickets?.length
+    ? m.tickets
+        .map((t: any) => `${t.tier === 'Other' ? t.customName || 'Other' : t.tier} ${t.price}`)
+        .join(' · ')
+    : null
+}
+
 export async function getMatchesForDate(date: string, sportSlug?: string): Promise<MatchRow[]> {
   const payload = await getPayloadClient()
   const [res, teams] = await Promise.all([
@@ -89,15 +111,7 @@ export async function getMatchesForDate(date: string, sportSlug?: string): Promi
       kickoff: m.kickoff,
       note: m.note ?? null,
       round: m.round ?? null,
-      gate: m.freeEntry
-        ? 'Free entry'
-        : m.tickets && m.tickets.length
-          ? m.tickets
-              .map(
-                (t: any) => `${t.tier === 'Other' ? t.customName || 'Other' : t.tier} ${t.price}`,
-              )
-              .join(' · ')
-          : null,
+      gate: gateText(m),
     })
   }
 

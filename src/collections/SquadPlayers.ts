@@ -40,9 +40,13 @@ export const SquadPlayers: CollectionConfig = {
       type: 'select',
       options: [
         { label: 'Goalkeeper', value: 'GK' },
-        { label: 'Defender', value: 'DEF' },
+        { label: 'Right Back', value: 'RB' },
+        { label: 'Center Back', value: 'CB' },
+        { label: 'Left Back', value: 'LB' },
         { label: 'Midfielder', value: 'MID' },
-        { label: 'Forward', value: 'FWD' },
+        { label: 'Left Winger', value: 'LW' },
+        { label: 'Right Winger', value: 'RW' },
+        { label: 'Striker', value: 'S' },
       ],
     },
     {

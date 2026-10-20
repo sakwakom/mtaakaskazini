@@ -27,7 +27,11 @@ type Meta = {
 export function pageMeta(o: Meta): Metadata {
   const description = clip(o.description) || undefined
   const url = absUrl(o.path)
-    const image = absUrl(o.image || OG_IMAGES[o.path] || `/og?title=${encodeURIComponent(o.title.slice(0, 110))}`)  return {
+  const image = absUrl(
+    o.image || OG_IMAGES[o.path] || `/og?title=${encodeURIComponent(o.title.slice(0, 110))}`,
+  )
+
+  return {
     title: o.title,
     description,
     alternates: { canonical: url },

@@ -113,10 +113,11 @@ export function CompetitionView({
   const { comp, matches, events, lineups } = data
   const football =
     (typeof comp.sport === 'object' && comp.sport ? comp.sport.slug : '') === 'football'
-   const hasBracket = buildBracket(matches).hasKnockout
+  const hasBracket = buildBracket(matches).hasKnockout
   const tabs = TABS.filter(
     ([k]) => (football || !FOOTBALL_ONLY.includes(k)) && (k !== 'bracket' || hasBracket),
-  ) const current = tabs.some(([k]) => k === tab) ? tab : 'standings'
+  )
+  const current = tabs.some(([k]) => k === tab) ? tab : 'standings'
   const href = (k: string) => `/livescores?c=${comp.id}&tab=${k}`
 
   const finished = matches.filter((m) => m.status === 'finished')
@@ -231,7 +232,7 @@ export function CompetitionView({
       {current === 'results' && (
         <Games list={matches.filter((m) => m.status === 'finished').reverse()} />
       )}
-            {current === 'bracket' && <Bracket matches={matches} />}
+      {current === 'bracket' && <Bracket matches={matches} />}
     </div>
   )
 }

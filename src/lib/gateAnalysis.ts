@@ -1,8 +1,9 @@
 /**
  * gateAnalysis.ts
- * Pure maths for the staff gate analysis page. toRow() flattens a gate report; rollup() groups rows
- * by any key and totals games, attendance (average over reports that have it), tickets sold and
- * collection. monthOf(), hourOf() and CHANNEL give the keys and labels used by the page.
+ * Pure maths for the staff gate analysis page. toRow() flattens either a finished match or a
+ * stand-alone gate report into one row (stadium, competition, platform, channel, kickoff time,
+ * attendance, tickets sold, collection). rollup() groups rows by any key and totals games,
+ * attendance (averaged over rows that have it), tickets sold and collection.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type GateRow = {
@@ -28,17 +29,24 @@ export type Roll = {
 
 const NONE = 'Not recorded'
 const nameOf = (v: any) => (v && typeof v === 'object' ? v.name : null) ?? NONE
+const timeOf = (iso: string) =>
+  new Date(iso).toLocaleTimeString('en-GB', {
+    timeZone: 'Africa/Nairobi',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
 
 export const toRow = (d: any): GateRow => ({
-  date: d.date,
+  date: d.date ?? d.kickoff,
   stadium: nameOf(d.stadium),
   competition: nameOf(d.competition),
   platform: nameOf(d.ticketPlatform),
   channel: d.saleChannel ?? 'unknown',
-  kickoff: d.kickoffTime ?? null,
+  kickoff: d.kickoffTime ?? (d.kickoff ? timeOf(d.kickoff) : null),
   attendance: d.totalAttendance ?? null,
   sold: d.totalTicketsSold ?? null,
-  amount: d.amount ?? 0,
+  amount: d.gateCollection ?? d.amount ?? 0,
 })
 
 export function rollup(rows: GateRow[], keyOf: (r: GateRow) => string): Roll[] {

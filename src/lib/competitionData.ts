@@ -7,6 +7,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getPayloadClient } from './articles'
+import { eventsOf } from './standings'
 
 export type CompetitionLite = { id: number; name: string; country: string | null; sport: string }
 
@@ -42,7 +43,7 @@ export async function loadCompetition(id: number) {
       sort: 'kickoff',
       limit: 2000,
       pagination: false,
-      depth: 0,
+      depth: 1,
     })
   ).docs as any[]
 
@@ -53,24 +54,17 @@ export async function loadCompetition(id: number) {
   }))
   const matchIds = matches.map((m) => m.id)
 
-  const [events, lineups] = await Promise.all([
-    payload.find({
-      collection: 'match-events',
-      where: { competition: { equals: id } },
-      limit: 5000,
-      pagination: false,
-      depth: 2,
-    }),
-    matchIds.length
-      ? payload.find({
+  const lineups = matchIds.length
+    ? (
+        await payload.find({
           collection: 'lineups',
           where: { match: { in: matchIds } },
           limit: 5000,
           pagination: false,
           depth: 2,
         })
-      : Promise.resolve({ docs: [] as any[] }),
-  ])
+      ).docs
+    : []
 
-  return { comp, matches, events: events.docs as any[], lineups: lineups.docs as any[] }
+  return { comp, matches, events: eventsOf(matches), lineups: lineups as any[] }
 }

@@ -62,11 +62,11 @@ import { PollVotes } from './collections/PollVotes'
 import { PastCategories } from './collections/PastCategories'
 import { NotificationPrefs } from './collections/NotificationPrefs'
 import { ContactMessages } from './collections/ContactMessages'
-import { Stadiums } from './collections/Stadiums'
+
 import { Teams } from './collections/Teams'
 import { SquadPlayers } from './collections/SquadPlayers'
 import { Lineups } from './collections/Lineups'
-import { Lineups } from './collections/Lineups'
+import { Referees } from './collections/Referees'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -134,6 +134,7 @@ export default buildConfig({
     Teams,
     SquadPlayers,
     Lineups,
+    Referees,
   ],
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 
@@ -146,6 +147,24 @@ export default buildConfig({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
     },
+    push: false, // <-- ADDED HERE
+    // Converts every enum column to varchar before the schema is pushed/migrated.
+    // This avoids PostgreSQL enum migration issues.
+    beforeSchemaInit: [
+      ({ schema, adapter }) => {
+        for (const tableName in adapter.rawTables) {
+          const table = adapter.rawTables[tableName]
+          for (const fieldName in table.columns) {
+            const column = table.columns[fieldName]
+            if (column.type === 'enum') {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              ;(column as any).type = 'varchar'
+            }
+          }
+        }
+        return schema
+      },
+    ],
   }),
   sharp,
   plugins: [],

@@ -1,4 +1,3 @@
-
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin } from '../access/roles'
 
