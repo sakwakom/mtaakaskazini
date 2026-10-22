@@ -10,10 +10,13 @@ export type ImportState = { message?: string; errors?: string[] }
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const TIME = /^([01]?\d|2[0-3]):[0-5]\d$/
 const MAX_ROWS = 2000
+const clean = (s: string) => s.trim().replace(/\s+/g, ' ')
+const key = (s: string) => clean(s).toLowerCase()
+// ticket tiers: blank means that tier does not exist for this game ("normal" is the old name of "regular")
 const TIERS = [
-  { col: 'normal', tier: 'Normal' },
-  { col: 'vip', tier: 'VIP' },
-  { col: 'vvip', tier: 'VVIP' },
+  { field: 'regular', cols: ['regular', 'normal'] },
+  { field: 'vip', cols: ['vip'] },
+  { field: 'vvip', cols: ['vvip'] },
 ] as const
 
 export async function importFixtures(_prev: ImportState, form: FormData): Promise<ImportState> {
@@ -30,7 +33,7 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
 
   const header = table[0].map((h) => h.trim().toLowerCase())
   const col = (name: string) => header.indexOf(name)
-  const need = ['competition', 'date', 'time', 'home', 'away']
+  const need = ['competition', 'date', 'time', 'home', 'away', 'stadium']
   const missing = need.filter((n) => col(n) === -1)
   if (missing.length)
     return { message: `Missing column(s): ${missing.join(', ')}. First row must be the header.` }
@@ -40,18 +43,35 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
 
   const payload = await getPayloadClient()
 
-  // competitions by lower-case name
+  // competitions, stadiums and teams by lower-case name
   const comps = await payload.find({
     collection: 'competitions',
     limit: 500,
     depth: 0,
     overrideAccess: true,
   })
-  const byName = new Map(comps.docs.map((c) => [c.name.trim().toLowerCase(), c]))
+  const byName = new Map(comps.docs.map((c) => [key(c.name), c]))
+  const stadiums = await payload.find({
+    collection: 'stadiums',
+    limit: 5000,
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+  })
+  const stadiumByName = new Map(stadiums.docs.map((s) => [key(s.name), s]))
+  const teams = await payload.find({
+    collection: 'teams',
+    limit: 10000,
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+  })
+  const teamByName = new Map(teams.docs.map((t) => [key(t.name), t]))
 
   // existing matches, to skip duplicates
   const existing = await payload.find({
     collection: 'matches',
+    select: { competition: true, home: true, away: true, kickoff: true },
     limit: 10000,
     depth: 0,
     overrideAccess: true,
@@ -61,11 +81,12 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
     existing.docs.map((m) => {
       const compId =
         typeof m.competition === 'object' ? (m.competition as { id: number }).id : m.competition
-      return `${compId}|${m.home.toLowerCase()}|${m.away.toLowerCase()}|${new Date(m.kickoff).getTime()}`
+      return `${compId}|${key(String(m.home ?? ''))}|${key(String(m.away ?? ''))}|${new Date(m.kickoff).getTime()}`
     }),
   )
 
   const errors: string[] = []
+  const newTeams = new Set<string>()
   let created = 0
   let duplicates = 0
 
@@ -74,11 +95,11 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
     const line = i + 2 // matches the row number in Excel
     const get = (n: string) => (col(n) === -1 ? '' : (r[col(n)] ?? '').trim())
 
-    const comp = byName.get(get('competition').toLowerCase())
+    const comp = byName.get(key(get('competition')))
     const date = get('date')
     const time = get('time')
-    const home = get('home')
-    const away = get('away')
+    const home = clean(get('home'))
+    const away = clean(get('away'))
 
     if (!comp) {
       errors.push(`Row ${line}: competition "${get('competition')}" not found.`)
@@ -100,20 +121,49 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
       errors.push(`Row ${line}: home and away are both required.`)
       continue
     }
+    if (key(home) === key(away)) {
+      errors.push(`Row ${line}: home and away are the same team.`)
+      continue
+    }
+
+    // the stadium must already exist (it is needed to track stadium usage)
+    const stadium = stadiumByName.get(key(get('stadium')))
+    if (!get('stadium')) {
+      errors.push(`Row ${line}: stadium is required.`)
+      continue
+    }
+    if (!stadium) {
+      errors.push(`Row ${line}: stadium "${get('stadium')}" not found. Add it in Stadiums first.`)
+      continue
+    }
+
+    // a team that does not exist yet is created as a men's or women's team, like the competition
+    const gender = comp.gender === 'women' ? 'women' : comp.gender === 'men' ? 'men' : null
+    const unknown = [home, away].filter((n) => !teamByName.has(key(n)))
+    if (unknown.length && !gender) {
+      errors.push(
+        `Row ${line}: "${comp.name}" is a mixed competition, so new teams cannot be created. Add ${unknown.map((n) => `"${n}"`).join(' and ')} in Teams first.`,
+      )
+      continue
+    }
 
     // ticket prices: blank means that tier does not exist for this game
-    const badTier = TIERS.find((t) => get(t.col) !== '' && Number.isNaN(Number(get(t.col))))
+    const priceOf = (cols: readonly string[]) => cols.map((c) => get(c)).find((v) => v !== '') ?? ''
+    const badTier = TIERS.find((t) => {
+      const v = priceOf(t.cols)
+      return v !== '' && Number.isNaN(Number(v))
+    })
     if (badTier) {
-      errors.push(`Row ${line}: ${badTier.col} price "${get(badTier.col)}" is not a number.`)
+      errors.push(`Row ${line}: ${badTier.field} price "${priceOf(badTier.cols)}" is not a number.`)
       continue
     }
     const freeEntry = ['yes', 'true', '1', 'y'].includes(get('free').toLowerCase())
-    const tickets = freeEntry
-      ? []
-      : TIERS.filter((t) => get(t.col) !== '').map((t) => ({
-          tier: t.tier,
-          price: Number(get(t.col)),
-        }))
+    const prices: Partial<Record<'regular' | 'vip' | 'vvip', { price: number }>> = {}
+    if (!freeEntry)
+      for (const t of TIERS) {
+        const v = priceOf(t.cols)
+        if (v !== '') prices[t.field] = { price: Number(v) }
+      }
 
     const kickoff = new Date(`${date}T${time.padStart(5, '0')}:00+03:00`)
     if (Number.isNaN(kickoff.getTime())) {
@@ -121,26 +171,43 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
       continue
     }
 
-    const key = `${comp.id}|${home.toLowerCase()}|${away.toLowerCase()}|${kickoff.getTime()}`
-    if (seen.has(key)) {
+    const dupKey = `${comp.id}|${key(home)}|${key(away)}|${kickoff.getTime()}`
+    if (seen.has(dupKey)) {
       duplicates++
       continue
     }
-    seen.add(key)
+    seen.add(dupKey)
+
+    for (const n of unknown) newTeams.add(key(n))
 
     if (!dryRun) {
       try {
+        const teamId = async (name: string): Promise<number> => {
+          const found = teamByName.get(key(name))
+          if (found) return found.id
+          const made = await payload.create({
+            collection: 'teams',
+            data: { name, gender: gender as 'men' | 'women' },
+            overrideAccess: true,
+          })
+          teamByName.set(key(name), made)
+          return made.id
+        }
         await payload.create({
           collection: 'matches',
           data: {
             competition: comp.id,
+            homeTeam: await teamId(home),
+            awayTeam: await teamId(away),
             home,
             away,
             kickoff: kickoff.toISOString(),
             status: 'scheduled',
-            venue: get('venue'),
+            stadium: stadium.id,
+            ...(get('round') ? { round: get('round') } : {}),
+            ...(get('group') ? { group: get('group') } : {}),
             freeEntry,
-            tickets,
+            ...prices,
           },
           overrideAccess: true,
         })
@@ -153,7 +220,7 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
   }
 
   return {
-    message: `${dryRun ? 'Dry run: ' : ''}${created} ${dryRun ? 'would be imported' : 'imported'}, ${duplicates} duplicate(s) skipped, ${errors.length} problem row(s).`,
+    message: `${dryRun ? 'Dry run: ' : ''}${created} ${dryRun ? 'would be imported' : 'imported'}, ${duplicates} duplicate(s) skipped, ${errors.length} problem row(s). ${newTeams.size} new team(s) ${dryRun ? 'would be' : 'may have been'} created.`,
     errors: errors.slice(0, 30),
   }
 }

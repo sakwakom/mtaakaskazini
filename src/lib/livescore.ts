@@ -1,9 +1,13 @@
 /**
  * livescore.ts
- * Reads the matches shown on the livescore for one day. Team logos come from the Teams collection
- * when a team record exists (matched by name), otherwise the row has no logo. A match that is still
- * "scheduled" after its kickoff time is reported as "live" until staff mark it finished, so manual
- * matches go live on their own. Round or gameweek labels are included for league and series games.
+ * Reads the matches shown on the livescore for one day. Team logos come from the picked team
+ * (homeTeam / awayTeam) when present, otherwise from the Teams collection by name, otherwise the
+ * row has no logo. A match that is still "scheduled" after its kickoff time is reported as "live"
+ * until staff mark it finished, so manual matches go live on their own. Round or gameweek labels
+ * are included for league and series games. Gate prices are hidden once a match is finished.
+ * matchDays() lists the days of a month that had matches (for the calendar highlights) and
+ * adjacentMatchDay() finds the previous or next day that has matches (for scrolling through
+ * past and upcoming match days without landing on empty days).
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getPayloadClient } from './articles'
@@ -15,6 +19,7 @@ export const shiftDate = (date: string, days: number) =>
     'en-CA',
     { timeZone: NAIROBI },
   )
+const nairobiDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: NAIROBI })
 
 export type MatchRow = {
   id: number
@@ -30,9 +35,10 @@ export type MatchRow = {
   status: string
   minute: string | null
   kickoff: string
+  date: string // Nairobi calendar day of the kickoff, YYYY-MM-DD
   note: string | null
   round: string | null
-  gate: string | null
+  gate: string | null // null once the match is finished
 }
 
 const LIVE = ['live', 'halftime']
@@ -95,6 +101,10 @@ export async function getMatchesForDate(date: string, sportSlug?: string): Promi
     const status =
       m.status === 'scheduled' && new Date(m.kickoff).getTime() <= now ? 'live' : m.status
 
+    // the picked team's own logo first, then a match by name
+    const homeObj = typeof m.homeTeam === 'object' && m.homeTeam ? m.homeTeam : null
+    const awayObj = typeof m.awayTeam === 'object' && m.awayTeam ? m.awayTeam : null
+
     rows.push({
       id: m.id,
       competition: comp.name,
@@ -102,16 +112,18 @@ export async function getMatchesForDate(date: string, sportSlug?: string): Promi
       sportSlug: sport?.slug ?? '',
       home: m.home,
       away: m.away,
-      homeLogo: logos.get(String(m.home).trim().toLowerCase()) ?? null,
-      awayLogo: logos.get(String(m.away).trim().toLowerCase()) ?? null,
+      homeLogo: homeObj?.logo?.url ?? logos.get(String(m.home).trim().toLowerCase()) ?? null,
+      awayLogo: awayObj?.logo?.url ?? logos.get(String(m.away).trim().toLowerCase()) ?? null,
       homeScore: m.homeScore ?? null,
       awayScore: m.awayScore ?? null,
       status,
       minute: m.minute ?? null,
       kickoff: m.kickoff,
+      date: nairobiDay(m.kickoff),
       note: m.note ?? null,
       round: m.round ?? null,
-      gate: gateText(m),
+      // ticket prices only matter before the game; hide them once it is finished
+      gate: status === 'finished' ? null : gateText(m),
     })
   }
 
@@ -121,4 +133,90 @@ export async function getMatchesForDate(date: string, sportSlug?: string): Promi
       Number(LIVE.includes(b.status)) - Number(LIVE.includes(a.status)) ||
       a.kickoff.localeCompare(b.kickoff),
   )
+}
+
+/** Ids of the active competitions, limited to one sport when given. */
+async function competitionIds(sportSlug?: string): Promise<(number | string)[]> {
+  const payload = await getPayloadClient()
+  const res = await payload.find({
+    collection: 'competitions',
+    where: { active: { not_equals: false } },
+    limit: 1000,
+    depth: 1,
+    pagination: false,
+  })
+  return (res.docs as any[])
+    .filter((c) => {
+      if (!sportSlug) return true
+      const sport = typeof c.sport === 'object' && c.sport ? c.sport : null
+      return sport?.slug === sportSlug
+    })
+    .map((c) => c.id)
+}
+
+/**
+ * The days of one month (month = "YYYY-MM") that have at least one visible match, as Nairobi
+ * dates "YYYY-MM-DD". Used by the calendar to highlight match days.
+ */
+export async function matchDays(month: string, sportSlug?: string): Promise<Set<string>> {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return new Set()
+  const ids = await competitionIds(sportSlug)
+  if (!ids.length) return new Set()
+
+  const [y, m] = month.split('-').map(Number)
+  const ny = m === 12 ? y + 1 : y
+  const nm = m === 12 ? 1 : m + 1
+  const start = `${month}-01T00:00:00+03:00`
+  const end = `${ny}-${String(nm).padStart(2, '0')}-01T00:00:00+03:00`
+
+  const payload = await getPayloadClient()
+  const res = await payload.find({
+    collection: 'matches',
+    where: {
+      and: [
+        { kickoff: { greater_than_equal: start } },
+        { kickoff: { less_than: end } },
+        { hidden: { not_equals: true } },
+        { competition: { in: ids } },
+      ],
+    },
+    select: { kickoff: true },
+    limit: 5000,
+    depth: 0,
+    pagination: false,
+  })
+  return new Set((res.docs as any[]).map((d) => nairobiDay(d.kickoff)))
+}
+
+/**
+ * The nearest day before ("prev") or after ("next") the given date that has a visible match, as
+ * "YYYY-MM-DD", or null when there is none. Skips empty days when scrolling through the results.
+ */
+export async function adjacentMatchDay(
+  date: string,
+  dir: 'prev' | 'next',
+  sportSlug?: string,
+): Promise<string | null> {
+  const ids = await competitionIds(sportSlug)
+  if (!ids.length) return null
+
+  const payload = await getPayloadClient()
+  const res = await payload.find({
+    collection: 'matches',
+    where: {
+      and: [
+        dir === 'prev'
+          ? { kickoff: { less_than: `${date}T00:00:00+03:00` } }
+          : { kickoff: { greater_than: `${date}T23:59:59.999+03:00` } },
+        { hidden: { not_equals: true } },
+        { competition: { in: ids } },
+      ],
+    },
+    sort: dir === 'prev' ? '-kickoff' : 'kickoff',
+    select: { kickoff: true },
+    limit: 1,
+    depth: 0,
+  })
+  const hit = (res.docs as any[])[0]
+  return hit ? nairobiDay(hit.kickoff) : null
 }

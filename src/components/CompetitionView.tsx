@@ -3,7 +3,10 @@
  * One competition: header (name, country) and tabs for Standings, Top scorers, Clean sheets (teams),
  * Goalkeeper clean sheets, Fixtures and Results. Standings split by group when matches have groups.
  * The scorers and clean sheet tabs show for football only. All tables are worked out from the
- * matches, goal events and lineups passed in (see lib/standings.ts).
+ * matches, goal events and lineups passed in (see lib/standings.ts). Under each result the goal
+ * scorers are listed by the side that got the goal, with minutes; a penalty shows "(pen)" and an
+ * own goal shows "(OG)" under the side that benefited (the scorer's opponents). Own goals never
+ * count towards the Top scorers tab.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
@@ -40,6 +43,25 @@ const when = (iso: string) =>
     timeZone: 'Africa/Nairobi',
   })
 const th = 'py-2 pr-3 text-right'
+
+/** Goals of a match grouped by the side that got them. An own goal counts for the other side. */
+function scorersBySide(m: any): { home: string[]; away: string[] } {
+  const out: Record<'home' | 'away', { text: string; minute: number }[]> = { home: [], away: [] }
+  for (const e of m.events ?? []) {
+    const own = e.type === 'own-goal'
+    if (e.type !== 'goal' && e.type !== 'penalty' && !own) continue
+    if (e.team !== 'home' && e.team !== 'away') continue
+    const side: 'home' | 'away' = own ? (e.team === 'home' ? 'away' : 'home') : e.team
+    const name = String(e.player ?? '').trim() || 'Unknown'
+    const minute = typeof e.minute === 'number' ? e.minute : 999
+    out[side].push({
+      text: `${name}${typeof e.minute === 'number' ? ` ${e.minute}'` : ''}${own ? ' (OG)' : e.type === 'penalty' ? ' (pen)' : ''}`,
+      minute,
+    })
+  }
+  const list = (s: 'home' | 'away') => out[s].sort((a, b) => a.minute - b.minute).map((x) => x.text)
+  return { home: list('home'), away: list('away') }
+}
 
 function Counts({
   rows,
@@ -84,21 +106,39 @@ function Games({ list }: { list: any[] }) {
   if (!list.length) return <p className="kicker text-neutral-500">None.</p>
   return (
     <ul>
-      {list.map((m) => (
-        <li key={m.id} className="border-b border-rule py-3 text-sm">
-          <div className="flex items-center justify-between gap-3">
-            <span className="kicker w-36 shrink-0 text-neutral-500">{when(m.kickoff)}</span>
-            <span className="kicker text-neutral-500">{m.round ?? ''}</span>
-          </div>
-          <div className="mt-1 flex items-center justify-center gap-3 font-bold">
-            <span className="min-w-0 flex-1 truncate text-right">{m.home}</span>
-            <strong className="w-8 text-center">{m.homeScore ?? ''}</strong>
-            <span aria-hidden="true">–</span>
-            <strong className="w-8 text-center">{m.awayScore ?? ''}</strong>
-            <span className="min-w-0 flex-1 truncate text-left">{m.away}</span>
-          </div>
-        </li>
-      ))}
+      {list.map((m) => {
+        const sc = scorersBySide(m)
+        return (
+          <li key={m.id} className="border-b border-rule py-3 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <span className="kicker w-36 shrink-0 text-neutral-500">{when(m.kickoff)}</span>
+              <span className="kicker text-neutral-500">{m.round ?? ''}</span>
+            </div>
+            <div className="mt-1 flex items-center justify-center gap-3 font-bold">
+              <span className="min-w-0 flex-1 truncate text-right">{m.home}</span>
+              <strong className="w-8 text-center">{m.homeScore ?? ''}</strong>
+              <span aria-hidden="true">–</span>
+              <strong className="w-8 text-center">{m.awayScore ?? ''}</strong>
+              <span className="min-w-0 flex-1 truncate text-left">{m.away}</span>
+            </div>
+            {(sc.home.length > 0 || sc.away.length > 0) && (
+              <div className="mt-1 flex justify-center gap-3 text-xs text-neutral-500">
+                <ul className="min-w-0 flex-1 text-right">
+                  {sc.home.map((t, i) => (
+                    <li key={i}>{t}</li>
+                  ))}
+                </ul>
+                <span className="w-24 shrink-0" aria-hidden="true" />
+                <ul className="min-w-0 flex-1 text-left">
+                  {sc.away.map((t, i) => (
+                    <li key={i}>{t}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }

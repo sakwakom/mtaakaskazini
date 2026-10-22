@@ -1,21 +1,56 @@
 /**
  * SquadPlayers.ts
  * Players in a team's squad: name, shirt number, position (goalkeeper, defender, midfielder,
- * forward), and the optional API-Football player ID. Match events link here (playerRef) so goals
- * are credited to the right person even when names repeat. Public can read; staff add and edit;
- * editors can delete. Lineups and formations are added in a later step.
+ * forward), gender, and the optional API-Football player ID. Match events link here (playerRef) so
+ * goals are credited to the right person even when names repeat. A player's gender must match the
+ * team: male players only join men's teams and female players only women's teams. When no gender
+ * is entered it is filled in from the team; a mismatch is rejected with a clear message. A team
+ * with no gender set yet allows either. A shirt number can be used by only one player in a team:
+ * it is checked on the form (clear message) and again on save, so imports and scripts cannot
+ * create a duplicate either. Public can read; staff add and edit; editors can delete. Lineups and
+ * formations are added in a later step.
  */
-import type { CollectionConfig } from 'payload'
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { APIError, type CollectionConfig, type Payload } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
+
+const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
+const playerGenderOf = (teamGender: unknown) =>
+  teamGender === 'women' ? 'female' : teamGender === 'men' ? 'male' : undefined
+
+/** The name of another player in this team who already wears this shirt number, or null. */
+async function shirtTakenBy(
+  payload: Payload,
+  team: unknown,
+  shirt: unknown,
+  selfId?: unknown,
+): Promise<string | null> {
+  const teamId = idOf(team)
+  const n = Number(shirt)
+  if (!teamId || shirt == null || shirt === '' || !Number.isInteger(n)) return null
+  const and: any[] = [{ team: { equals: teamId } }, { shirtNumber: { equals: n } }]
+  if (selfId) and.push({ id: { not_equals: selfId } })
+  const res = await payload.find({
+    collection: 'squad-players',
+    where: { and },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const hit: any = res.docs[0]
+  return hit ? String(hit.name) : null
+}
 
 export const SquadPlayers: CollectionConfig = {
   slug: 'squad-players',
   labels: { singular: 'Squad player', plural: 'Squad players' },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'team', 'shirtNumber', 'position'],
+    defaultColumns: ['name', 'team', 'shirtNumber', 'position', 'gender'],
+    listSearchableFields: ['name'],
     group: 'Scores',
-    description: 'Each player belongs to one team. Goals are linked to these records.',
+    description:
+      "Each player belongs to one team. Male players join men's teams and female players join women's teams. A shirt number can be used once per team. Goals are linked to these records.",
   },
   access: {
     read: () => true,
@@ -25,19 +60,90 @@ export const SquadPlayers: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [
-      ({ data }) => {
-        if (data?.name) data.name = String(data.name).trim()
+      async ({ data, originalDoc, req }) => {
+        if (!data) return data
+        if (data.name) data.name = String(data.name).trim()
+        // no gender typed: take it from the team
+        const gender = data.gender ?? originalDoc?.gender
+        const teamId = idOf(data.team ?? originalDoc?.team)
+        if (!gender && teamId) {
+          const t: any = await req.payload
+            .findByID({ collection: 'teams', id: teamId, depth: 0, overrideAccess: true })
+            .catch(() => null)
+          const g = playerGenderOf(t?.gender)
+          if (g) data.gender = g
+        }
+        return data
+      },
+    ],
+    beforeChange: [
+      async ({ data, originalDoc, req }) => {
+        const teamId = idOf(data?.team ?? originalDoc?.team)
+        const name = String(data?.name ?? originalDoc?.name ?? 'This player')
+
+        // one player per shirt number in a team
+        const shirt = data?.shirtNumber ?? originalDoc?.shirtNumber
+        const who = await shirtTakenBy(req.payload, teamId, shirt, originalDoc?.id)
+        if (who) {
+          throw new APIError(
+            `Shirt number ${shirt} is already worn by ${who} in this team, so ${name} cannot have it.`,
+            400,
+          )
+        }
+
+        // the player's gender must match the team's
+        const gender = data?.gender ?? originalDoc?.gender
+        if (!gender || !teamId) return data
+        const t: any = await req.payload
+          .findByID({ collection: 'teams', id: teamId, depth: 0, overrideAccess: true })
+          .catch(() => null)
+        const need = playerGenderOf(t?.gender)
+        if (need && need !== gender) {
+          throw new APIError(
+            `${name} is a ${gender} player and cannot be in ${t.name}, a ${t.gender === 'women' ? "women's" : "men's"} team.`,
+            400,
+          )
+        }
         return data
       },
     ],
   },
   fields: [
     { name: 'name', type: 'text', required: true, index: true },
-    { name: 'team', type: 'relationship', relationTo: 'teams', required: true, index: true },
-    { name: 'shirtNumber', type: 'number', min: 1, max: 99, label: 'Shirt number' },
+    {
+      name: 'team',
+      type: 'relationship',
+      relationTo: 'teams',
+      required: true,
+      index: true,
+      admin: { description: "The player's gender must match the team (men's or women's)." },
+    },
+    {
+      name: 'shirtNumber',
+      type: 'number',
+      min: 1,
+      max: 99,
+      label: 'Shirt number',
+      admin: { description: 'Each shirt number can be used by only one player in a team.' },
+      validate: async (v: unknown, { siblingData, id, req }: any) => {
+        if (v == null || v === '') return true
+        const n = Number(v)
+        if (!Number.isInteger(n) || n < 1 || n > 99) return 'Use a whole number from 1 to 99.'
+        let team = siblingData?.team
+        if (!idOf(team) && id) {
+          const cur: any = await req.payload
+            .findByID({ collection: 'squad-players', id, depth: 0, overrideAccess: true })
+            .catch(() => null)
+          team = cur?.team
+        }
+        const who = await shirtTakenBy(req.payload, team, n, id)
+        return who ? `Shirt number ${n} is already worn by ${who} in this team.` : true
+      },
+    },
     {
       name: 'position',
       type: 'select',
+      index: true,
       options: [
         { label: 'Goalkeeper', value: 'GK' },
         { label: 'Right Back', value: 'RB' },
@@ -48,6 +154,19 @@ export const SquadPlayers: CollectionConfig = {
         { label: 'Right Winger', value: 'RW' },
         { label: 'Striker', value: 'S' },
       ],
+    },
+    {
+      name: 'gender',
+      type: 'select',
+      index: true,
+      options: [
+        { label: 'Male', value: 'male' },
+        { label: 'Female', value: 'female' },
+      ],
+      admin: {
+        description:
+          "Filled in from the team if left blank. Must match the team: male for men's teams, female for women's teams.",
+      },
     },
     {
       name: 'apiPlayerId',

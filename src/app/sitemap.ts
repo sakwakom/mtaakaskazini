@@ -32,6 +32,8 @@ const STATIC = [
   '/contact',
   '/sports/jerseys',
   '/sports/referees',
+  '/sports/players',
+  '/sports/stadiums',
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

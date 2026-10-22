@@ -4,6 +4,8 @@
  * ticket tiers (VVIP, VIP, Regular: price is public; tickets sold and attendance are staff-only),
  * total tickets sold, total attendance, how tickets were sold (online, at the gate, both), the
  * ticket platform and its link. Totals may not be lower than the tiers added together.
+ * Matches use gateDetailFieldsFor(true), which makes the stadium mandatory (needed to track
+ * stadium usage) unless the match comes from the API. Gate reports use gateDetailFields.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Field } from 'payload'
@@ -33,14 +35,34 @@ const atLeastTiers =
       : `${label} is lower than the tiers added together (${sum.toLocaleString('en-US')}).`
   }
 
-export const gateDetailFields: Field[] = [
-  {
-    name: 'stadium',
-    type: 'relationship',
-    relationTo: 'stadiums',
-    index: true,
-    admin: { description: 'Pick one, or use Create new to add a stadium.' },
-  },
+/**
+ * Mandatory on matches, except API-synced ones (they carry apiFixtureId and only a venue name).
+ * Partial updates (e.g. the cron changing a score) pass if the saved match already has a
+ * stadium or an apiFixtureId. Scripts can set req.context.skipStadiumCheck = true.
+ */
+const stadiumField = (required: boolean): Field => ({
+  name: 'stadium',
+  type: 'relationship',
+  relationTo: 'stadiums',
+  index: true,
+  label: required ? 'Stadium (required)' : 'Stadium',
+  admin: { description: 'Pick one, or use Create new to add a stadium.' },
+  validate: required
+    ? async (v: unknown, { siblingData, req, id, operation }: any) => {
+        if (v || siblingData?.apiFixtureId || req?.context?.skipStadiumCheck) return true
+        if (operation === 'update' && id) {
+          const cur: any = await req.payload
+            .findByID({ collection: 'matches', id, depth: 0, overrideAccess: true })
+            .catch(() => null)
+          if (cur?.apiFixtureId || cur?.stadium) return true
+        }
+        return 'Pick the stadium. It is needed to track stadium usage.'
+      }
+    : undefined,
+})
+
+export const gateDetailFieldsFor = (requireStadium: boolean): Field[] => [
+  stadiumField(requireStadium),
   tier('vvip', 'VVIP'),
   tier('vip', 'VIP'),
   tier('regular', 'Regular'),
@@ -90,3 +112,6 @@ export const gateDetailFields: Field[] = [
       !String(v ?? '').trim() || safeHttp(v) ? true : 'Use a full link starting with https://',
   },
 ]
+
+/** Stadium optional (gate reports, and anything that already imports this name). */
+export const gateDetailFields: Field[] = gateDetailFieldsFor(false)

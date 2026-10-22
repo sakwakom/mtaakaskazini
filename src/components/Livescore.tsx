@@ -1,9 +1,11 @@
 /**
  * Livescore.tsx
- * The livescore block for a day (or a sport). Each match is centred, with each team on its own
- * line: a logo slot, a bold team name and the score. A small gap separates the two teams. The
- * status line shows the minute while live, the kickoff time before, and Full time afterwards.
- * The block refreshes every minute only while something is live or about to start.
+ * The livescore block for a day (or a sport). Each match is centred. On top: the round or
+ * gameweek and the date. Then each team on its own line: a logo slot, a bold team name and the
+ * score, with a small gap between the two teams. At the bottom: the status line, which shows the
+ * minute while live, the kickoff time before, and Full time afterwards (plus any note such as
+ * "Pens 4-3"). Gate prices show only before a match is finished. The block refreshes every minute
+ * only while something is live or about to start.
  */
 import Link from 'next/link'
 import { getMatchesForDate, todayNairobi, type MatchRow } from '@/lib/livescore'
@@ -13,6 +15,14 @@ const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-KE', {
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'Africa/Nairobi',
+  })
+
+const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
     timeZone: 'Africa/Nairobi',
   })
 
@@ -52,6 +62,11 @@ function Row({ m }: { m: MatchRow }) {
   const showScore = !['scheduled', 'postponed'].includes(m.status) || m.homeScore !== null
   return (
     <div className="border-b border-rule py-3 text-sm">
+      {/* top: round or gameweek, then the date */}
+      <p className="kicker mb-2 text-center text-neutral-500">
+        {m.round ? `${m.round} · ` : ''}
+        {shortDate(m.kickoff)}
+      </p>
       <div className="mx-auto max-w-xs">
         <TeamLine
           name={m.home}
@@ -65,11 +80,12 @@ function Row({ m }: { m: MatchRow }) {
           score={showScore ? String(m.awayScore ?? 0) : ''}
         />
       </div>
+      {/* bottom: status (Full time stays here) */}
       <p className="kicker mt-2 text-center text-neutral-500">
         <StatusLabel m={m} />
-        {m.round ? ` · ${m.round}` : ''}
         {m.note ? ` · ${m.note}` : ''}
       </p>
+      {/* m.gate is null once the match is finished */}
       {m.gate && <p className="kicker text-center text-neutral-400">{m.gate}</p>}
     </div>
   )
@@ -118,7 +134,11 @@ export async function Livescore({
         )}
       </div>
       <div className={scroll ? 'max-h-[480px] overflow-y-auto pr-2' : ''}>
-        {matches.length === 0 && <p className="kicker text-neutral-500">No matches today.</p>}
+        {matches.length === 0 && (
+          <p className="kicker text-neutral-500">
+            {day === todayNairobi() ? 'No matches today.' : 'No matches on this day.'}
+          </p>
+        )}
         {Object.entries(groups).map(([name, list]) => (
           <section key={name} className="mb-4">
             <p className="kicker border-b border-ink pb-1 text-center">{name}</p>

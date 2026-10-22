@@ -3,15 +3,18 @@
  * Leagues and tournaments (one record per season, e.g. "Premier League 2026/27"). Source is
  * Manual (staff enter scores) or API (fetched automatically, with the API-Football league ID).
  * Points for a win and a draw are set here and used by the standings table.
+ * Gender decides the gender given to players auto-created from match events.
  */
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin } from '../access/roles'
+import { COMPETITION_FORMATS } from '../lib/matchLists'
 
 export const Competitions: CollectionConfig = {
   slug: 'competitions',
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'sport', 'source', 'active'],
+    defaultColumns: ['name', 'season', 'gender', 'format', 'sport', 'source', 'active'],
+    listSearchableFields: ['name', 'country'],
     group: 'Scores',
   },
   access: {
@@ -28,7 +31,35 @@ export const Competitions: CollectionConfig = {
       admin: { description: 'e.g. Premier League 2026/27, Nairobi County Cup' },
     },
     { name: 'sport', type: 'relationship', relationTo: 'sports', required: true },
-    { name: 'country', type: 'text' },
+    { name: 'country', type: 'text', index: true },
+    {
+      name: 'format',
+      type: 'select',
+      defaultValue: 'league',
+      index: true,
+      options: COMPETITION_FORMATS,
+    },
+    {
+      name: 'gender',
+      type: 'select',
+      defaultValue: 'men',
+      index: true,
+      options: [
+        { label: 'Men', value: 'men' },
+        { label: 'Women', value: 'women' },
+        { label: 'Mixed', value: 'mixed' },
+      ],
+      admin: {
+        description:
+          'Players typed into match events inherit this (men = male, women = female). Mixed leaves gender blank.',
+      },
+    },
+    {
+      name: 'season',
+      type: 'text',
+      index: true,
+      admin: { description: 'e.g. 2026/27. Used on gate reports and for filtering by season.' },
+    },
     {
       name: 'source',
       type: 'select',

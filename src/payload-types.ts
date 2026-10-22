@@ -117,7 +117,11 @@ export interface Config {
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    stadiums: {
+      matchesHere: 'matches';
+    };
+  };
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -586,18 +590,26 @@ export interface Match {
    */
   group?: string | null;
   /**
-   * e.g. "Gameweek 7", "Round of 16", "Quarter-final".
+   * e.g. "Gameweek 7", "Round of 16", "Quarter-final". Optional only for friendlies.
    */
   round?: string | null;
-  home: string;
-  away: string;
+  /**
+   * Pick an existing team, or use Create new to add one.
+   */
+  homeTeam?: (number | null) | Team;
+  awayTeam?: (number | null) | Team;
+  home?: string | null;
+  away?: string | null;
+  /**
+   * A stadium cannot host two matches at the same kickoff time.
+   */
   kickoff: string;
   /**
    * Optional, e.g. "Pens 4-3" or "Sets 6-4, 3-6, 7-5"
    */
   note?: string | null;
   /**
-   * Free text. The Stadium on the next tab is the one used for usage analysis.
+   * The venue name as given by the API or an older entry. Pick the Stadium on the Gate and tickets tab.
    */
   venue?: string | null;
   /**
@@ -649,16 +661,23 @@ export interface Match {
    */
   gateNote?: string | null;
   /**
-   * Add a row per event. Pick the player from the squad, or type a name.
+   * Add a row per event. Pick the team, then the player from that squad, or type a new name to add the player to that squad.
    */
   events?:
     | {
         type: 'goal' | 'penalty' | 'own-goal' | 'penalty-missed' | 'yellow' | 'second-yellow' | 'red';
         /**
-         * The side the player plays for. For an own goal the point goes to the other side.
+         * Only the two teams of this match are offered. The team the player plays for. For an own goal, the team of the player who scored it (the point goes to the other side).
          */
-        team: 'home' | 'away';
+        teamRef?: (number | null) | Team;
+        team?: ('home' | 'away') | null;
+        /**
+         * Lists the squad of the team chosen above. For an own goal, the player who scored it.
+         */
         playerRef?: (number | null) | SquadPlayer;
+        /**
+         * A new name is added to the chosen team squad automatically.
+         */
         player?: string | null;
         minute?: number | null;
         id?: string | null;
@@ -689,6 +708,15 @@ export interface Competition {
   name: string;
   sport: number | Sport;
   country?: string | null;
+  format?: ('league' | 'cup' | 'tournament' | 'friendly') | null;
+  /**
+   * Players typed into match events inherit this (men = male, women = female). Mixed leaves gender blank.
+   */
+  gender?: ('men' | 'women' | 'mixed') | null;
+  /**
+   * e.g. 2026/27. Used on gate reports and for filtering by season.
+   */
+  season?: string | null;
   source?: ('manual' | 'api') | null;
   /**
    * Premier League = 39, Champions League = 2. Confirm IDs in your API-Football dashboard.
@@ -720,6 +748,41 @@ export interface Sport {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "teams".
+ */
+export interface Team {
+  id: number;
+  /**
+   * The name as it appears in fixtures, e.g. "Gor Mahia". A women's side of the same club needs its own name, e.g. "Gor Mahia Women".
+   */
+  name: string;
+  /**
+   * Optional, e.g. GOR
+   */
+  shortName?: string | null;
+  /**
+   * Only male players can join a men's team and only female players a women's team. Filter the Teams list by this field.
+   */
+  gender?: ('men' | 'women') | null;
+  /**
+   * The county the team is based in, e.g. Nairobi, Kisumu, Mombasa. Spell it the same way every time: it is used to count teams per county in each league and tournament.
+   */
+  county?: string | null;
+  country?: string | null;
+  /**
+   * Square image, transparent background works best.
+   */
+  logo?: (number | null) | Media;
+  apiTeamId?: number | null;
+  /**
+   * Who registered the team, if a user did.
+   */
+  owner?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "stadiums".
  */
 export interface Stadium {
@@ -734,7 +797,27 @@ export interface Stadium {
   location: string;
   county: string;
   mapUrl?: string | null;
+  /**
+   * Public or privately owned. Required for new stadiums; older stadiums can be filled in over time (filter the list by this field).
+   */
+  ownership?: ('public' | 'private') | null;
+  authorityType?: ('county-government' | 'national-government' | 'government-body' | 'private-owner') | null;
+  /**
+   * The name, e.g. Nairobi City County, Sports Kenya, Kenya Ports Authority, or the owner of the private ground.
+   */
+  managingAuthority?: string | null;
+  /**
+   * Teams that use this ground as home. More than one is allowed. Shown on the Pata Grao directory. Usage charts are worked out from the matches, not from this list.
+   */
+  homeTeams?: (number | Team)[] | null;
   active?: boolean | null;
+  /**
+   * Read from the matches saved at this stadium, newest first. The home team of each match is the team using this ground as home.
+   */
+  matchesHere?: {
+    docs?: (number | Match)[] | null;
+    hasNextPage?: boolean | null;
+  } | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -751,7 +834,7 @@ export interface TicketPlatform {
   createdAt: string;
 }
 /**
- * Each player belongs to one team. Goals are linked to these records.
+ * Each player belongs to one team. Male players join men's teams and female players join women's teams. A shirt number can be used once per team. Goals are linked to these records.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "squad-players".
@@ -759,37 +842,20 @@ export interface TicketPlatform {
 export interface SquadPlayer {
   id: number;
   name: string;
+  /**
+   * The player's gender must match the team (men's or women's).
+   */
   team: number | Team;
+  /**
+   * Each shirt number can be used by only one player in a team.
+   */
   shirtNumber?: number | null;
   position?: ('GK' | 'RB' | 'CB' | 'LB' | 'MID' | 'LW' | 'RW' | 'S') | null;
+  /**
+   * Filled in from the team if left blank. Must match the team: male for men's teams, female for women's teams.
+   */
+  gender?: ('male' | 'female') | null;
   apiPlayerId?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "teams".
- */
-export interface Team {
-  id: number;
-  /**
-   * The name as it appears in fixtures, e.g. "Gor Mahia".
-   */
-  name: string;
-  /**
-   * Optional, e.g. GOR
-   */
-  shortName?: string | null;
-  country?: string | null;
-  /**
-   * Square image, transparent background works best.
-   */
-  logo?: (number | null) | Media;
-  apiTeamId?: number | null;
-  /**
-   * Who registered the team, if a user did.
-   */
-  owner?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -804,6 +870,10 @@ export interface Referee {
    */
   name: string;
   county?: string | null;
+  /**
+   * Used to filter referees on the public referees page.
+   */
+  gender?: ('male' | 'female') | null;
   active?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -2194,7 +2264,12 @@ export interface StadiumsSelect<T extends boolean = true> {
   location?: T;
   county?: T;
   mapUrl?: T;
+  ownership?: T;
+  authorityType?: T;
+  managingAuthority?: T;
+  homeTeams?: T;
   active?: T;
+  matchesHere?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2347,6 +2422,9 @@ export interface CompetitionsSelect<T extends boolean = true> {
   name?: T;
   sport?: T;
   country?: T;
+  format?: T;
+  gender?: T;
+  season?: T;
   source?: T;
   apiLeagueId?: T;
   apiSeason?: T;
@@ -2373,6 +2451,8 @@ export interface MatchesSelect<T extends boolean = true> {
   competition?: T;
   group?: T;
   round?: T;
+  homeTeam?: T;
+  awayTeam?: T;
   home?: T;
   away?: T;
   kickoff?: T;
@@ -2421,6 +2501,7 @@ export interface MatchesSelect<T extends boolean = true> {
     | T
     | {
         type?: T;
+        teamRef?: T;
         team?: T;
         playerRef?: T;
         player?: T;
@@ -3078,6 +3159,8 @@ export interface ContactMessagesSelect<T extends boolean = true> {
 export interface TeamsSelect<T extends boolean = true> {
   name?: T;
   shortName?: T;
+  gender?: T;
+  county?: T;
   country?: T;
   logo?: T;
   apiTeamId?: T;
@@ -3094,6 +3177,7 @@ export interface SquadPlayersSelect<T extends boolean = true> {
   team?: T;
   shirtNumber?: T;
   position?: T;
+  gender?: T;
   apiPlayerId?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -3129,6 +3213,7 @@ export interface LineupsSelect<T extends boolean = true> {
 export interface RefereesSelect<T extends boolean = true> {
   name?: T;
   county?: T;
+  gender?: T;
   active?: T;
   updatedAt?: T;
   createdAt?: T;
