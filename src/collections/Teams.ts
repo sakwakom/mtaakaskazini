@@ -1,24 +1,73 @@
 /**
  * Teams.ts
- * Clubs and national sides: name, short name, gender (men's or women's team), county, country, logo
- * and the optional API-Football team ID. Teams are matched to matches by name (the livescore uses
- * the same rule for logos), and the API ID lets API fixtures link to the exact team later. A team
- * is either a men's or a women's team, and its squad players must match: a male player cannot be
- * added to a women's team or a female player to a men's team (enforced in Squad players). A club
- * with both sides has two team records, e.g. "Gor Mahia" and "Gor Mahia Women". The county is the
- * county the team is based in: it is used to count teams per county in each league and tournament
- * (see /sports/teams). The owner field allows users to register teams later. Public can read;
- * staff add and edit; editors can delete.
+ * Clubs and national sides: name, short name, sport, gender (men's or women's team), country,
+ * county, logo and the optional API-Football team ID. The SPORT is required (checked on save, so
+ * older teams without one still load) and decides which competitions a team can enter: a
+ * Basketball team is never offered in a Rugby competition, and a match is refused if the teams
+ * and the competition are of different sports. A team's sport cannot be changed once it has
+ * matches in another sport. Teams that come from API-Football are football teams, so they are set
+ * to Football automatically. Team names are unique across all sports, so a club that has teams in
+ * several sports needs a distinct name for each, e.g. "KCB Rugby" and "KCB Basketball", the same
+ * way a women's side is "Gor Mahia Women". A team is either a men's or a women's team, and its
+ * squad players must match: a male player cannot be added to a women's team or a female player to
+ * a men's team (enforced in Squad players). The county is picked from the 47 counties and only
+ * shows when the country is Kenya; it is used to count teams per county (see /sports/teams).
+ * Changing the country to a non-Kenyan one clears the county. Scripts that must create teams
+ * before a sport is known can set req.context.skipSportCheck. The owner field allows users to
+ * register teams later. Public can read; staff add and edit; editors can delete.
  */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
+import { COUNTY_OPTIONS, isKenya } from '../lib/counties'
+
+const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
+
+/** Required on save; a partial update that leaves the sport alone passes. */
+async function sportRule(
+  v: unknown,
+  { siblingData, req, id, operation }: any,
+): Promise<string | true> {
+  if (req?.context?.skipSportCheck) return true
+  const next = idOf(v)
+  if (!next) {
+    if (operation === 'update' && v === undefined) return true
+    if (siblingData?.apiTeamId) return true // API-Football teams are football: the hook fills it in
+    return 'Choose the sport this team plays.'
+  }
+  // a sport cannot be changed once the team has matches in a competition of another sport
+  if (operation === 'update' && id) {
+    const cur: any = await req.payload
+      .findByID({ collection: 'teams', id, depth: 0, overrideAccess: true })
+      .catch(() => null)
+    const was = idOf(cur?.sport)
+    if (was && String(was) !== String(next)) {
+      const res: any = await req.payload.find({
+        collection: 'matches',
+        where: { or: [{ homeTeam: { equals: id } }, { awayTeam: { equals: id } }] },
+        select: { competition: true },
+        limit: 5000,
+        pagination: false,
+        depth: 1,
+        overrideAccess: true,
+      })
+      const clash = (res.docs ?? []).find((m: any) => {
+        const s = idOf(m.competition?.sport)
+        return s && String(s) !== String(next)
+      })
+      if (clash)
+        return 'This team already has matches in a competition of its current sport, so its sport cannot be changed.'
+    }
+  }
+  return true
+}
 
 export const Teams: CollectionConfig = {
   slug: 'teams',
   labels: { singular: 'Team', plural: 'Teams' },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'gender', 'county', 'country', 'logo', 'apiTeamId'],
+    defaultColumns: ['name', 'sport', 'gender', 'county', 'country', 'logo', 'apiTeamId'],
     listSearchableFields: ['name', 'shortName', 'county', 'country'],
     group: 'Scores',
   },
@@ -30,9 +79,35 @@ export const Teams: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [
-      ({ data }) => {
-        if (data?.name) data.name = String(data.name).trim()
-        if (typeof data?.county === 'string') data.county = data.county.trim().replace(/\s+/g, ' ')
+      async ({ data, originalDoc, req }) => {
+        if (!data) return data
+        if (data.name) data.name = String(data.name).trim()
+        if (typeof data.country === 'string')
+          data.country = data.country.trim().replace(/\s+/g, ' ')
+        // a county only applies to Kenyan teams
+        const country = data.country !== undefined ? data.country : originalDoc?.country
+        if (
+          (data.county || originalDoc?.county) &&
+          String(country ?? '').trim() &&
+          !isKenya(country)
+        )
+          data.county = null
+        // teams that come from API-Football are football teams
+        const sport = data.sport !== undefined ? data.sport : originalDoc?.sport
+        const apiId = data.apiTeamId ?? originalDoc?.apiTeamId
+        if (!idOf(sport) && apiId && !req?.context?.skipSportCheck) {
+          const fb: any = await req.payload
+            .find({
+              collection: 'sports',
+              where: { slug: { equals: 'football' } },
+              limit: 1,
+              depth: 0,
+              overrideAccess: true,
+            })
+            .catch(() => null)
+          const fid = fb?.docs?.[0]?.id
+          if (fid) data.sport = fid
+        }
         return data
       },
     ],
@@ -45,10 +120,22 @@ export const Teams: CollectionConfig = {
       unique: true,
       admin: {
         description:
-          'The name as it appears in fixtures, e.g. "Gor Mahia". A women\'s side of the same club needs its own name, e.g. "Gor Mahia Women".',
+          'The name as it appears in fixtures, e.g. "Gor Mahia". Names are unique across all sports: a women\'s side, or the same club in another sport, needs its own name, e.g. "Gor Mahia Women" or "KCB Rugby".',
       },
     },
     { name: 'shortName', type: 'text', maxLength: 6, admin: { description: 'Optional, e.g. GOR' } },
+    {
+      name: 'sport',
+      type: 'relationship',
+      relationTo: 'sports',
+      label: 'Sport (required)',
+      index: true,
+      validate: sportRule as any,
+      admin: {
+        description:
+          'The sport the team plays, e.g. Football, Rugby, Basketball. It decides which competitions the team can enter: a Basketball team can never be picked in a Rugby competition.',
+      },
+    },
     {
       name: 'gender',
       type: 'select',
@@ -69,15 +156,21 @@ export const Teams: CollectionConfig = {
       },
     },
     {
-      name: 'county',
+      name: 'country',
       type: 'text',
+      admin: { description: "Type Kenya to choose the team's county from the list." },
+    },
+    {
+      name: 'county',
+      type: 'select',
       index: true,
+      options: COUNTY_OPTIONS,
       admin: {
+        condition: (data) => isKenya(data?.country),
         description:
-          'The county the team is based in, e.g. Nairobi, Kisumu, Mombasa. Spell it the same way every time: it is used to count teams per county in each league and tournament.',
+          'The county the team is based in. Used to count teams per county in each league and tournament.',
       },
     },
-    { name: 'country', type: 'text' },
     {
       name: 'logo',
       type: 'upload',

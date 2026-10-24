@@ -1,3 +1,4 @@
+﻿import { pageMeta } from '@/lib/seo'
 /**
  * quiz/page.tsx
  * The Quiz hub at /quiz: a notice that quizzes can be generated on any topic, continuous series,
@@ -120,7 +121,7 @@ export default async function QuizHub({ searchParams }: { searchParams: Promise<
           <Link href="/quiz" className="underline">
             Show all quizzes
           </Link>{' '}
-          ·{' '}
+          Â·{' '}
           <Link href={sec.base} className="underline">
             Back to {sec.title.toLowerCase()}
           </Link>
@@ -225,17 +226,17 @@ export default async function QuizHub({ searchParams }: { searchParams: Promise<
               className="border border-rule p-4 hover:border-ink"
             >
               <p className="kicker text-neutral-500">
-                {x.topic} · {SOURCE[x.source]}
-                {x.theme?.title ? ` · ${x.theme.title}` : ''}
+                {x.topic} Â· {SOURCE[x.source]}
+                {x.theme?.title ? ` Â· ${x.theme.title}` : ''}
               </p>
               <p className="headline text-2xl">{x.title}</p>
               <p className="kicker mt-2 text-neutral-500">
                 {(x.questions ?? []).length} questions
-                {x.timerEnabled ? ` · ${x.secondsPerQuestion}s each` : ''}
+                {x.timerEnabled ? ` Â· ${x.secondsPerQuestion}s each` : ''}
                 {typeof x.organisation === 'object' && x.organisation
-                  ? ` · ${x.organisation.name}`
+                  ? ` Â· ${x.organisation.name}`
                   : ''}
-                {(x.prizes ?? []).length ? ' · Prizes' : ''}
+                {(x.prizes ?? []).length ? ' Â· Prizes' : ''}
               </p>
             </Link>
           ))}
@@ -256,3 +257,4 @@ export default async function QuizHub({ searchParams }: { searchParams: Promise<
     </div>
   )
 }
+

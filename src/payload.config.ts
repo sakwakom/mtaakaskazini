@@ -67,6 +67,8 @@ import { Teams } from './collections/Teams'
 import { SquadPlayers } from './collections/SquadPlayers'
 import { Lineups } from './collections/Lineups'
 import { Referees } from './collections/Referees'
+import { Coaches } from './collections/Coaches'
+import { CoachStints } from './collections/CoachStints'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -135,6 +137,8 @@ export default buildConfig({
     SquadPlayers,
     Lineups,
     Referees,
+    Coaches,
+    CoachStints,
   ],
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 

@@ -10,8 +10,14 @@
  * stadium name exactly. Nothing already set is changed. Scores, events and gate data are never
  * touched. A mixed competition never creates teams (they are listed instead), because a team
  * must be men's or women's. Matches whose venue matches no stadium are listed by venue so the
- * stadiums can be added, then run again. Also returns a read-only audit of genders.
- * Delete this file afterwards.
+ * stadiums can be added, then run again. The updates tell the stadium, round and clash rules to
+ * stand aside, because old matches may break them.
+ *
+ * It also returns two read-only reports so old data can be fixed by hand: dataChecks lists league,
+ * cup and tournament matches with no round (now required when saving in the admin) and every
+ * existing case of two matches at the same stadium and kickoff time (now refused). The figures are
+ * worked out before this call's writes, so run the dry run again after applying. Also returns a
+ * read-only audit of genders. Delete this file afterwards.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getPayloadClient } from '@/lib/articles'
@@ -40,7 +46,7 @@ export async function GET(req: Request) {
   const payload = await getPayloadClient()
   const all = { limit: 20000, pagination: false as const, depth: 0, overrideAccess: true }
 
-  const [comps, teams, stadiums, matches, totalMatches] = await Promise.all([
+  const [comps, teams, stadiums, matches, everyMatch, totalMatches] = await Promise.all([
     payload.find({ collection: 'competitions', ...all }),
     payload.find({ collection: 'teams', ...all }),
     payload.find({ collection: 'stadiums', ...all }),
@@ -64,12 +70,28 @@ export async function GET(req: Request) {
       },
       ...all,
     }),
+    payload.find({
+      collection: 'matches',
+      select: {
+        label: true,
+        home: true,
+        away: true,
+        kickoff: true,
+        status: true,
+        round: true,
+        stadium: true,
+        competition: true,
+        apiFixtureId: true,
+      },
+      ...all,
+    }),
     payload.count({ collection: 'matches', overrideAccess: true }),
   ])
 
   const compById = new Map<string, any>((comps.docs as any[]).map((c) => [String(c.id), c]))
   const teamByKey = new Map<string, any>((teams.docs as any[]).map((t) => [key(t.name), t]))
   const stadiumByKey = new Map<string, any>((stadiums.docs as any[]).map((s) => [key(s.name), s]))
+  const stadiumById = new Map<string, any>((stadiums.docs as any[]).map((s) => [String(s.id), s]))
 
   // ---- plan (nothing written here) ----
   const plans: Plan[] = []
@@ -109,6 +131,29 @@ export async function GET(req: Request) {
     if (plan.home || plan.away || plan.stadiumId) plans.push(plan)
   }
 
+  // ---- read-only data checks: missing rounds and stadium clashes ----
+  const noRound: string[] = []
+  const slots = new Map<string, any[]>()
+  for (const m of everyMatch.docs as any[]) {
+    const comp = compById.get(String(idOf(m.competition)))
+    if (!m.apiFixtureId && comp && comp.format !== 'friendly' && !clean(m.round))
+      noRound.push(
+        `#${m.id} ${m.label || `${m.home ?? ''} v ${m.away ?? ''}`.trim()} (${comp.name}, ${String(m.kickoff).slice(0, 10)})`,
+      )
+    const sid = idOf(m.stadium)
+    if (sid && m.status !== 'postponed') {
+      const k = `${sid}|${Math.floor(new Date(m.kickoff).getTime() / 60000)}`
+      slots.set(k, [...(slots.get(k) ?? []), m])
+    }
+  }
+  const clashes = [...slots.entries()]
+    .filter(([, list]) => list.length > 1)
+    .map(([k, list]) => ({
+      stadium: stadiumById.get(k.split('|')[0])?.name ?? `stadium ${k.split('|')[0]}`,
+      kickoff: new Date(list[0].kickoff).toISOString(),
+      matches: list.map((m) => `#${m.id} ${m.label || `${m.home ?? ''} v ${m.away ?? ''}`.trim()}`),
+    }))
+
   // ---- apply (only with ?apply=1) ----
   const created: string[] = []
   const errors: string[] = []
@@ -144,7 +189,7 @@ export async function GET(req: Request) {
           data,
           depth: 0,
           overrideAccess: true,
-          context: { skipStadiumCheck: true },
+          context: { skipStadiumCheck: true, skipClashCheck: true },
         })
         updated++
         teamLinks += (p.home ? 1 : 0) + (p.away ? 1 : 0)
@@ -207,9 +252,16 @@ export async function GET(req: Request) {
       venuesMatchingNoStadium: [...venueMiss.entries()]
         .sort((a, b) => b[1] - a[1])
         .slice(0, 50)
-        .map(([venue, matches]) => ({ venue, matches })),
+        .map(([venue, count]) => ({ venue, matches: count })),
     },
     errors: errors.slice(0, 50),
+    dataChecks: {
+      note: 'Read-only. Worked out before this call writes anything, so run the dry run again after applying.',
+      matchesWithNoRound: noRound.length,
+      matchesWithNoRoundList: noRound.slice(0, 100),
+      stadiumClashes: clashes.length,
+      stadiumClashList: clashes.slice(0, 50),
+    },
     audit: {
       competitionGenders: (comps.docs as any[]).map((c) => `${c.name}: ${c.gender ?? 'not set'}`),
       teamsWithNoGender: (teams.docs as any[])

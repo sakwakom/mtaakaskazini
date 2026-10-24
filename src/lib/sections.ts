@@ -39,11 +39,6 @@ export const SECTIONS: Record<SectionKey, Section> = {
       { label: 'Rugby', href: '/sports/rugby', slug: 'rugby' },
       { label: 'Basketball', href: '/sports/basketball', slug: 'basketball' },
       { label: 'The Analyst', href: '/sports/the-analyst', slug: 'the-analyst' },
-      { label: 'Football Gate Collection', href: '/gate-tracker' },
-      { label: 'Stadiums', href: '/sports/stadiums' },
-      { label: 'Jerseys', href: '/sports/jerseys' },
-      { label: 'Players', href: '/sports/players' },
-      { label: 'Referees', href: '/sports/referees' },
       { label: 'Quizzes', href: '/quiz?category=sports', quiz: true },
       {
         label: 'The Sports Feature',

@@ -28,6 +28,13 @@ const COLUMNS = [
       { href: '/livescores', label: 'Livescore' },
       { href: '/gate-tracker', label: 'Club gate collection tracker' },
       { href: '/quiz', label: 'Quiz' },
+      { label: 'Football Gate Collection', href: '/gate-tracker' },
+      { label: 'Pata Grao', href: '/sports/pata-grao' },
+      { label: 'Stadiums', href: '/sports/stadiums' },
+      { label: 'Teams', href: '/sports/teams' },
+      { label: 'Jerseys', href: '/sports/jerseys' },
+      { label: 'Players', href: '/sports/players' },
+      { label: 'Referees', href: '/sports/referees' },
     ],
   },
   {

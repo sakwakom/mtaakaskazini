@@ -1,3 +1,4 @@
+﻿import { pageMeta } from '@/lib/seo'
 /**
  * polls/page.tsx
  * The polls list at /polls. Tabs for Open and Closed polls and a title search. On the Open tab,
@@ -170,3 +171,4 @@ export default async function PollsPage({
     </div>
   )
 }
+

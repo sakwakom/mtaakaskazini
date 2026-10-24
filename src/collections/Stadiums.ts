@@ -1,14 +1,14 @@
 /**
  * Stadiums.ts
- * Grounds and pitches: name, location, county, optional Google Maps link, whether the ground is
- * public or private, and who manages it (a county government, national government via Sports
- * Kenya, another government body such as KPA, or a private owner, with the authority's name).
- * Matches and gate reports point to a stadium so usage can be tracked across competitions and
- * months. Staff can add one on the spot from the match or gate report form ("Create new"); editors
- * manage and delete them. "Home teams" lists the teams that use the ground as home (more than one
- * is allowed): it feeds the public Pata Grao directory. "Matches played here" is read from the
- * matches saved at this stadium, newest first, so you can see who actually used it as home. The
- * usage charts, and usage by team, are on the public /sports/stadiums page.
+ * Grounds and pitches: name, location, county, optional Google Maps link, capacity, whether the
+ * ground is public or private, and who manages it (a county government, national government via
+ * Sports Kenya, another government body such as KPA, or a private owner, with the authority's
+ * name). Matches and gate reports point to a stadium so usage can be tracked across competitions
+ * and months. Staff can add one on the spot from the match or gate report form ("Create new");
+ * editors manage and delete them. "Home teams" lists the teams that use the ground as home (more
+ * than one is allowed): it feeds the public Pata Grao directory. "Matches played here" is read
+ * from the matches saved at this stadium, newest first, so you can see who actually used it as
+ * home. The usage charts, and usage by team, are on the public /sports/stadiums page.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { CollectionConfig } from 'payload'
@@ -23,7 +23,15 @@ export const Stadiums: CollectionConfig = {
   labels: { singular: 'Stadium', plural: 'Stadiums' },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'location', 'county', 'ownership', 'authorityType', 'active'],
+    defaultColumns: [
+      'name',
+      'location',
+      'county',
+      'capacity',
+      'ownership',
+      'authorityType',
+      'active',
+    ],
     listSearchableFields: ['name', 'location', 'county', 'managingAuthority'],
     group: 'Scores',
   },
@@ -43,6 +51,22 @@ export const Stadiums: CollectionConfig = {
     },
     { name: 'location', type: 'text', required: true, admin: { description: 'Area or town' } },
     { name: 'county', type: 'text', required: true },
+    {
+      name: 'capacity',
+      type: 'number',
+      label: 'Capacity (spectators)',
+      validate: (v: unknown) => {
+        if (v == null || v === '') return true
+        const n = Number(v)
+        return Number.isInteger(n) && n >= 1 && n <= 200000
+          ? true
+          : 'Use a whole number from 1 to 200,000.'
+      },
+      admin: {
+        description:
+          'Total spectator capacity (seated and standing). Leave blank if it is not known.',
+      },
+    },
     {
       name: 'mapUrl',
       type: 'text',
@@ -109,7 +133,7 @@ export const Stadiums: CollectionConfig = {
       label: 'Home teams',
       admin: {
         description:
-          'Teams that use this ground as home. More than one is allowed. Shown on the Pata Grao directory. Usage charts are worked out from the matches, not from this list.',
+          'Teams that use this ground as home. More than one is allowed, and a ground can host teams of different sports. Shown on the Pata Grao directory. Usage charts are worked out from the matches, not from this list.',
       },
     },
     { name: 'active', type: 'checkbox', defaultValue: true },

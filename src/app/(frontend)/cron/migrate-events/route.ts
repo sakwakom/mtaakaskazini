@@ -3,8 +3,9 @@
  * One-off: copies every row of the old Match events collection onto its match's Events tab. A match
  * that already has events on it is skipped. Protected by CRON_SECRET. Run it once, check the result,
  * then remove MatchEvents from the config. Delete this file afterwards. Old matches may have no
- * stadium yet, so the update tells the stadium rule to stand aside (skipStadiumCheck); the
- * backfill-teams route links the stadiums afterwards.
+ * stadium or round yet, or may share a stadium and kickoff time with another match, so the update
+ * tells those rules to stand aside (skipStadiumCheck, skipClashCheck); the backfill-teams route
+ * reports and helps fix them afterwards.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getPayloadClient } from '@/lib/articles'
@@ -55,7 +56,7 @@ export async function GET(req: Request) {
       id: matchId,
       data: { events } as any,
       overrideAccess: true,
-      context: { skipStadiumCheck: true },
+      context: { skipStadiumCheck: true, skipClashCheck: true },
     })
     copied++
   }

@@ -765,10 +765,63 @@ export interface Team {
    */
   gender?: ('men' | 'women') | null;
   /**
-   * The county the team is based in, e.g. Nairobi, Kisumu, Mombasa. Spell it the same way every time: it is used to count teams per county in each league and tournament.
+   * Type Kenya to choose the team's county from the list.
    */
-  county?: string | null;
   country?: string | null;
+  /**
+   * The county the team is based in. Used to count teams per county in each league and tournament.
+   */
+  county?:
+    | (
+        | 'Baringo'
+        | 'Bomet'
+        | 'Bungoma'
+        | 'Busia'
+        | 'Elgeyo-Marakwet'
+        | 'Embu'
+        | 'Garissa'
+        | 'Homa Bay'
+        | 'Isiolo'
+        | 'Kajiado'
+        | 'Kakamega'
+        | 'Kericho'
+        | 'Kiambu'
+        | 'Kilifi'
+        | 'Kirinyaga'
+        | 'Kisii'
+        | 'Kisumu'
+        | 'Kitui'
+        | 'Kwale'
+        | 'Laikipia'
+        | 'Lamu'
+        | 'Machakos'
+        | 'Makueni'
+        | 'Mandera'
+        | 'Marsabit'
+        | 'Meru'
+        | 'Migori'
+        | 'Mombasa'
+        | "Murang'a"
+        | 'Nairobi'
+        | 'Nakuru'
+        | 'Nandi'
+        | 'Narok'
+        | 'Nyamira'
+        | 'Nyandarua'
+        | 'Nyeri'
+        | 'Samburu'
+        | 'Siaya'
+        | 'Taita-Taveta'
+        | 'Tana River'
+        | 'Tharaka-Nithi'
+        | 'Trans-Nzoia'
+        | 'Turkana'
+        | 'Uasin Gishu'
+        | 'Vihiga'
+        | 'Wajir'
+        | 'West Pokot'
+      )
+    | null;
   /**
    * Square image, transparent background works best.
    */
@@ -3160,8 +3213,8 @@ export interface TeamsSelect<T extends boolean = true> {
   name?: T;
   shortName?: T;
   gender?: T;
-  county?: T;
   country?: T;
+  county?: T;
   logo?: T;
   apiTeamId?: T;
   owner?: T;

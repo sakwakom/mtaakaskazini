@@ -1,3 +1,4 @@
+﻿import { pageMeta } from '@/lib/seo'
 /**
  * data/page.tsx
  * The Data storytelling page at /data. The data story of the week leads (with its
@@ -57,3 +58,4 @@ export default async function DataPage() {
     </div>
   )
 }
+

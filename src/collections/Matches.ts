@@ -1,21 +1,23 @@
-/**
+﻿/**
  * Matches.ts
  * Fixtures and results, and the one place everything about a match is entered. DETAILS: competition,
  * group, round or gameweek (required for league, cup and tournament matches), home and away teams
- * (picked from Teams), kickoff, note. GATE AND TICKETS: free entry, stadium (mandatory, picked
- * from Stadiums), the three ticket tiers, totals, how tickets were sold, platform, and the
- * collection (typed with commas; staff-only). EVENTS: goals, penalties and cards. The team is
- * picked from the match's two teams, the player from that team's squad, or a new name is typed and
- * added to that squad (the new player takes the team's gender, men's team = male, women's team =
- * female; the competition's gender is the fallback for a team with no gender yet). OFFICIALS:
- * referee and assistants from the Referees list. A FINISHED match with a collection gets a linked
- * Gate report automatically. "Lock score" stops the API overwriting manual edits; "Goals saved" is
- * set by the API job. The home and away text fields are filled from the teams and are what the
- * rest of the site reads. API matches carry the text only.
+ * (picked from Teams, only teams of the competition's sport are offered), kickoff, note. GATE AND
+ * TICKETS: free entry, stadium (mandatory, picked from Stadiums), the three ticket tiers, totals,
+ * how tickets were sold, platform, and the collection (typed with commas; staff-only). EVENTS:
+ * goals, penalties and cards. The team is picked from the match's two teams, the player from that
+ * team's squad, or a new name is typed and added to that squad (the new player takes the team's
+ * gender, men's team = male, women's team = female; the competition's gender is the fallback for
+ * a team with no gender yet). OFFICIALS: referee and assistants from the Referees list. A FINISHED
+ * match with a collection gets a linked Gate report automatically. "Lock score" stops the API
+ * overwriting manual edits; "Goals saved" is set by the API job. The home and away text fields are
+ * filled from the teams and are what the rest of the site reads. API matches carry the text only.
  * Rules: a stadium cannot host two matches at the same kickoff time (postponed matches do not
- * count); API matches are exempt from the stadium and round rules. Scripts that fix old data can
- * set req.context.skipStadiumCheck (skips the stadium and round rules) and
- * req.context.skipClashCheck (skips the same-kickoff rule).
+ * count); a team can only play in competitions of its own sport (teams with no sport set yet are
+ * allowed until they are backfilled); API matches are exempt from the stadium and round rules.
+ * Scripts that fix old data can set req.context.skipStadiumCheck (skips the stadium and round
+ * rules), req.context.skipClashCheck (skips the same-kickoff rule) and req.context.skipSportCheck
+ * (skips the sport rule).
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { APIError, type CollectionConfig, type Payload } from 'payload'
@@ -33,6 +35,7 @@ const staffOnly = {
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 const same = (a: any, b: any) => a != null && b != null && String(idOf(a)) === String(idOf(b))
+const sportName = (s: any) => (s && typeof s === 'object' ? String(s.name ?? '') : '')
 
 // Events: offer only the two teams of this match.
 const matchTeams = ({ data }: any) => {
@@ -41,6 +44,21 @@ const matchTeams = ({ data }: any) => {
 }
 // Events: offer only the players of the team chosen on the same row.
 const teamSquad = ({ siblingData }: any) => ({ team: { equals: idOf(siblingData?.teamRef) || 0 } })
+
+/**
+ * Home and away: offer only teams of the competition's sport. A team with no sport set yet stays
+ * available until it is backfilled. Nothing is offered until the competition is picked.
+ */
+const sportTeams = async ({ data, req }: any): Promise<any> => {
+  const compId = idOf(data?.competition)
+  if (!compId) return { id: { in: [0] } }
+  const comp: any = await (req.payload as Payload)
+    .findByID({ collection: 'competitions', id: compId, depth: 0, overrideAccess: true })
+    .catch(() => null)
+  const sport = idOf(comp?.sport)
+  if (!sport) return true
+  return { or: [{ sport: { equals: sport } }, { sport: { exists: false } }] }
+}
 
 const clock = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', {
@@ -89,7 +107,7 @@ async function kickoffRule(
   v: unknown,
   { siblingData, req, id, operation }: any,
 ): Promise<string | true> {
-  if (!v) return 'Pick the kickoff date and time.'
+  if (!v) return operation === 'update' ? true : 'Pick the kickoff date and time.'
   if (req?.context?.skipClashCheck) return true
   let stadium = idOf(siblingData?.stadium)
   let status = siblingData?.status
@@ -167,6 +185,35 @@ export const Matches: CollectionConfig = {
       },
     ],
     beforeChange: [
+      // a team can only play in competitions of its own sport
+      async ({ data, originalDoc, req }) => {
+        if (req.context?.skipSportCheck) return data
+        const payload = req.payload as Payload
+        const compId = idOf(data.competition ?? originalDoc?.competition)
+        if (!compId) return data
+        const teamIds = [
+          idOf(data.homeTeam ?? originalDoc?.homeTeam),
+          idOf(data.awayTeam ?? originalDoc?.awayTeam),
+        ].filter(Boolean)
+        if (!teamIds.length) return data
+        const comp: any = await payload
+          .findByID({ collection: 'competitions', id: compId, depth: 1, overrideAccess: true })
+          .catch(() => null)
+        const compSport = idOf(comp?.sport)
+        if (!compSport) return data
+        for (const id of teamIds) {
+          const t: any = await payload
+            .findByID({ collection: 'teams', id, depth: 1, overrideAccess: true })
+            .catch(() => null)
+          const teamSport = idOf(t?.sport)
+          if (t && teamSport && String(teamSport) !== String(compSport))
+            throw new APIError(
+              `${t.name} is a ${sportName(t.sport) || 'different-sport'} team, but ${comp.name} is a ${sportName(comp.sport) || 'different-sport'} competition. A team can only play in competitions of its own sport.`,
+              400,
+            )
+        }
+        return data
+      },
       async ({ data, originalDoc, req }) => {
         const rows: any[] = data?.events ?? []
         if (!rows.length) return data
@@ -370,7 +417,11 @@ export const Matches: CollectionConfig = {
               relationTo: 'teams',
               label: 'Home team',
               index: true,
-              admin: { description: 'Pick an existing team, or use Create new to add one.' },
+              filterOptions: sportTeams as any,
+              admin: {
+                description:
+                  "Pick the competition first. Only teams of the competition's sport are offered. Use Create new to add a team.",
+              },
               validate: (v: unknown, { siblingData }: { siblingData: Record<string, any> }) =>
                 v || siblingData?.home ? true : 'Pick the home team.',
             },
@@ -380,6 +431,7 @@ export const Matches: CollectionConfig = {
               relationTo: 'teams',
               label: 'Away team',
               index: true,
+              filterOptions: sportTeams as any,
               validate: (v: unknown, { siblingData }: { siblingData: Record<string, any> }) => {
                 if (!v && !siblingData?.away) return 'Pick the away team.'
                 if (v && same(v, siblingData?.homeTeam))

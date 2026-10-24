@@ -1,4 +1,5 @@
 'use server'
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
@@ -12,6 +13,9 @@ const TIME = /^([01]?\d|2[0-3]):[0-5]\d$/
 const MAX_ROWS = 2000
 const clean = (s: string) => s.trim().replace(/\s+/g, ' ')
 const key = (s: string) => clean(s).toLowerCase()
+const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
+// one stadium cannot host two matches in the same minute
+const slotOf = (stadiumId: unknown, ms: number) => `${stadiumId}|${Math.floor(ms / 60000)}`
 // ticket tiers: blank means that tier does not exist for this game ("normal" is the old name of "regular")
 const TIERS = [
   { field: 'regular', cols: ['regular', 'normal'] },
@@ -68,22 +72,34 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
   })
   const teamByName = new Map(teams.docs.map((t) => [key(t.name), t]))
 
-  // existing matches, to skip duplicates
+  // existing matches: to skip duplicates, and to find stadium and kickoff clashes
   const existing = await payload.find({
     collection: 'matches',
-    select: { competition: true, home: true, away: true, kickoff: true },
-    limit: 10000,
+    select: {
+      competition: true,
+      home: true,
+      away: true,
+      kickoff: true,
+      stadium: true,
+      status: true,
+      label: true,
+    },
+    limit: 20000,
     depth: 0,
     overrideAccess: true,
     pagination: false,
   })
-  const seen = new Set(
-    existing.docs.map((m) => {
-      const compId =
-        typeof m.competition === 'object' ? (m.competition as { id: number }).id : m.competition
-      return `${compId}|${key(String(m.home ?? ''))}|${key(String(m.away ?? ''))}|${new Date(m.kickoff).getTime()}`
-    }),
-  )
+  const seen = new Set<string>()
+  const taken = new Map<string, string>() // stadium + minute -> the match already there
+  for (const m of existing.docs as any[]) {
+    const ms = new Date(m.kickoff).getTime()
+    seen.add(
+      `${idOf(m.competition)}|${key(String(m.home ?? ''))}|${key(String(m.away ?? ''))}|${ms}`,
+    )
+    const sid = idOf(m.stadium)
+    if (sid && m.status !== 'postponed')
+      taken.set(slotOf(sid, ms), String(m.label || `${m.home ?? ''} v ${m.away ?? ''}`).trim())
+  }
 
   const errors: string[] = []
   const newTeams = new Set<string>()
@@ -100,6 +116,7 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
     const time = get('time')
     const home = clean(get('home'))
     const away = clean(get('away'))
+    const round = clean(get('round'))
 
     if (!comp) {
       errors.push(`Row ${line}: competition "${get('competition')}" not found.`)
@@ -123,6 +140,14 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
     }
     if (key(home) === key(away)) {
       errors.push(`Row ${line}: home and away are the same team.`)
+      continue
+    }
+
+    // round or gameweek: required for leagues, cups and tournaments (friendlies are exempt)
+    if (!round && comp.format !== 'friendly') {
+      errors.push(
+        `Row ${line}: round is required for league, cup and tournament matches (e.g. "Gameweek 7" or "Quarter-final").`,
+      )
       continue
     }
 
@@ -171,12 +196,22 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
       continue
     }
 
+    // an identical match that already exists is skipped, not an error
     const dupKey = `${comp.id}|${key(home)}|${key(away)}|${kickoff.getTime()}`
     if (seen.has(dupKey)) {
       duplicates++
       continue
     }
-    seen.add(dupKey)
+
+    // a stadium cannot host two matches at the same kickoff time
+    const slot = slotOf(stadium.id, kickoff.getTime())
+    const clash = taken.get(slot)
+    if (clash) {
+      errors.push(
+        `Row ${line}: ${stadium.name} already has a match at ${date} ${time} (${clash}). A stadium cannot host two matches at the same kickoff time.`,
+      )
+      continue
+    }
 
     for (const n of unknown) newTeams.add(key(n))
 
@@ -204,7 +239,7 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
             kickoff: kickoff.toISOString(),
             status: 'scheduled',
             stadium: stadium.id,
-            ...(get('round') ? { round: get('round') } : {}),
+            ...(round ? { round } : {}),
             ...(get('group') ? { group: get('group') } : {}),
             freeEntry,
             ...prices,
@@ -212,10 +247,13 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
           overrideAccess: true,
         })
       } catch (err) {
-        errors.push(`Row ${line}: could not save (${String(err).slice(0, 80)}).`)
+        errors.push(`Row ${line}: could not save (${String(err).slice(0, 120)}).`)
         continue
       }
     }
+    // remember this row, so a later row in the same file cannot repeat or clash with it
+    seen.add(dupKey)
+    taken.set(slot, `${home} v ${away}`)
     created++
   }
 

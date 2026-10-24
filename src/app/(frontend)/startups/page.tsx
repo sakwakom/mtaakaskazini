@@ -1,3 +1,4 @@
+﻿import { pageMeta } from '@/lib/seo'
 /**
  * startups/page.tsx
  * The public Startup raises page at /startups. A year filter, then one line chart per niche
@@ -90,7 +91,7 @@ export default async function StartupsPage({
           <Link href="/import-raises" className="underline">
             Import CSV
           </Link>{' '}
-          ·{' '}
+          Â·{' '}
           <Link href="/admin/collections/startup-raises" className="underline">
             Manage raises
           </Link>
@@ -161,3 +162,4 @@ export default async function StartupsPage({
     </div>
   )
 }
+
