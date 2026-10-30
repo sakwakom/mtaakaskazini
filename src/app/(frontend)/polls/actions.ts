@@ -22,6 +22,7 @@ import { rateLimited } from '@/lib/analytics'
 import { isEditorOrAdmin } from '@/access/roles'
 import { canManageDoc, managedOrgs } from '@/lib/quizAccess'
 import { newKey, norm, pollState } from '@/lib/polls'
+import { readImage, storeImage } from '@/lib/upload'
 
 export type PollCreateState = { message?: string }
 
@@ -49,8 +50,6 @@ function parseQuestions(raw: string): { ok: true; list: any[] } | { ok: false; e
       list.push({ key: newKey(), prompt, type: 'open', options: [] })
       continue
     }
-    const hero = await readImage(form.get('heroImage'))
-    if (!hero.ok) return { message: hero.error }
     const options = (Array.isArray(q.options) ? q.options : [])
       .map((o: unknown) => String(o).trim())
       .filter(Boolean)
@@ -105,6 +104,8 @@ export async function createPoll(_p: PollCreateState, form: FormData): Promise<P
   if (title.length < 5) return { message: 'Give the poll a title (at least 5 characters).' }
   const q = parseQuestions(String(form.get('questions') ?? ''))
   if (!q.ok) return { message: q.error }
+  const hero = await readImage(form.get('heroImage'))
+  if (!hero.ok) return { message: hero.error }
 
   const orgId = Number(form.get('orgId')) || null
   if (orgId && !(await managedOrgs(user)).some((o) => o.id === orgId))

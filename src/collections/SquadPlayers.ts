@@ -128,7 +128,7 @@ export const SquadPlayers: CollectionConfig = {
       validate: async (v: unknown, { siblingData, id, req }: any) => {
         if (v == null || v === '') return true
         const n = Number(v)
-        if (!Number.isInteger(n) || n < 1 || n > 99) return 'Use a whole number from 1 to 99.'
+        if (!Number.isInteger(n) || n < 1 || n > 200) return 'Use a whole number from 1 to 200.'
         let team = siblingData?.team
         if (!idOf(team) && id) {
           const cur: any = await req.payload

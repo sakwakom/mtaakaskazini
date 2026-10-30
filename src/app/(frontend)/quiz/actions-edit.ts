@@ -6,6 +6,7 @@
  * quiz, in the admin panel.
  */
 'use server'
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { getPayloadClient } from '@/lib/articles'
 import { canManageDoc, requirePlayer } from '@/lib/quizAccess'

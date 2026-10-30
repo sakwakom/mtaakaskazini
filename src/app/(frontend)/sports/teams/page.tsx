@@ -1,13 +1,14 @@
 /**
  * sports/teams/page.tsx
  * /sports/teams: how many teams each county has, per league and in total. A team takes part in a
- * competition when it appears in that competition's matches (scheduled or played). Filters:
- * competition format (league, cup, tournament, friendly), season, one competition, and men's or
- * women's teams. With no filter, the "In competitions" column is the total across all leagues,
- * cups and tournaments (each team counted once). When 12 or fewer competitions are in scope, a
- * column per competition shows the teams each county has in it. Choosing a county (?county=) lists
- * its teams, the competitions they play in, and links to their players and stadium usage.
- * Teams with no county set, and teams from outside Kenya, have their own rows.
+ * competition when it appears in that competition's matches (scheduled or played). Filters: SPORT
+ * (Football, Rugby, Basketball...), competition format (league, cup, tournament, friendly), season,
+ * one competition, and men's or women's teams. Choosing a sport limits the competitions and the
+ * registered teams to that sport. With no filter, the "In competitions" column is the total across
+ * all leagues, cups and tournaments (each team counted once). When 12 or fewer competitions are in
+ * scope, a column per competition shows the teams each county has in it. Choosing a county
+ * (?county=) lists its teams, the competitions they play in, and links to their players, coaches
+ * and stadium usage. Teams with no county set, and teams from outside Kenya, have their own rows.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
@@ -22,13 +23,14 @@ export const dynamic = 'force-dynamic'
 export const metadata = pageMeta({
   title: 'Teams by county',
   description:
-    'How many teams each Kenyan county has in every league, cup and tournament, and in total.',
+    'How many teams each Kenyan county has in every league, cup and tournament, by sport, and in total.',
   path: '/sports/teams',
 })
 
 const sel = 'w-full border border-ink p-2 text-sm'
 const th = 'py-2 pr-3 text-right'
 const MAX_COLS = 12
+const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 const GENDERS = [
   { label: "Men's teams", value: 'men' as const },
   { label: "Women's teams", value: 'women' as const },
@@ -38,6 +40,7 @@ export default async function TeamsByCountyPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    sport?: string
     competition?: string
     format?: string
     season?: string
@@ -47,9 +50,19 @@ export default async function TeamsByCountyPage({
 }) {
   const sp = await searchParams
   const payload = await getPayloadClient()
-  const comps = (
-    await payload.find({ collection: 'competitions', sort: 'name', limit: 500, depth: 0 })
-  ).docs as any[]
+  const [sports, allComps] = await Promise.all([
+    payload
+      .find({ collection: 'sports', sort: 'name', limit: 100, depth: 0 })
+      .then((r) => r.docs as any[]),
+    payload
+      .find({ collection: 'competitions', sort: 'name', limit: 500, depth: 0 })
+      .then((r) => r.docs as any[]),
+  ])
+
+  const sportDoc = sports.find((s) => String(s.id) === sp.sport)
+  const sportId = sportDoc ? String(sportDoc.id) : undefined
+  // choosing a sport limits the competitions offered to that sport
+  const comps = allComps.filter((c) => !sportId || String(idOf(c.sport)) === sportId)
 
   const format = COMPETITION_FORMATS.find((f) => f.value === sp.format)?.value
   const seasons = [...new Set(comps.map((c) => String(c.season ?? '').trim()).filter(Boolean))]
@@ -86,12 +99,15 @@ export default async function TeamsByCountyPage({
   ])
 
   const part = participation(matches)
-  const rows = countyTable(teams, part, scopeIds, gender)
+  const rows = countyTable(teams, part, scopeIds, gender, sportId)
   const compNames = new Map<string, string>(comps.map((c) => [String(c.id), String(c.name)]))
   const showCols = scope.length > 0 && scope.length <= MAX_COLS
+  const noSport = teams.filter((t) => !idOf(t.sport)).length
 
   const county = sp.county && rows.some((r) => r.county === sp.county) ? sp.county : undefined
-  const countyTeams = county ? teamsInCounty(teams, part, compNames, scopeIds, county, gender) : []
+  const countyTeams = county
+    ? teamsInCounty(teams, part, compNames, scopeIds, county, gender, sportId)
+    : []
 
   const totalRegistered = rows.reduce((n, r) => n + r.registered, 0)
   const totalIn = rows.reduce((n, r) => n + r.inScope, 0)
@@ -101,6 +117,7 @@ export default async function TeamsByCountyPage({
   const link = (p: Record<string, string | undefined>) => {
     const u = new URLSearchParams()
     Object.entries({
+      sport: sportId,
       competition: compId ? String(compId) : undefined,
       format,
       season,
@@ -110,7 +127,7 @@ export default async function TeamsByCountyPage({
     const s = u.toString()
     return s ? `/sports/teams?${s}` : '/sports/teams'
   }
-  const filtered = Boolean(compId || format || season || gender)
+  const filtered = Boolean(sportId || compId || format || season || gender)
 
   return (
     <div className="py-8">
@@ -118,11 +135,20 @@ export default async function TeamsByCountyPage({
         Teams by county
       </h1>
       <p className="mb-4 max-w-2xl text-neutral-700">
-        How many teams each county has in every league, cup and tournament, and in total. A team
-        counts for a competition when it is on that competition's fixtures or results.
+        How many teams each county has in every league, cup and tournament, and in total. Pick a
+        sport to count only that sport's teams and competitions. A team counts for a competition
+        when it is on that competition's fixtures or results.
       </p>
 
-      <form action="/sports/teams" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <form action="/sports/teams" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <select name="sport" defaultValue={sportId ?? ''} className={sel} aria-label="Sport">
+          <option value="">All sports</option>
+          {sports.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
         <select
           name="competition"
           defaultValue={compId ?? ''}
@@ -177,6 +203,7 @@ export default async function TeamsByCountyPage({
       ) : (
         <>
           <p className="kicker mb-3 text-neutral-500">
+            {sportDoc ? `${sportDoc.name} · ` : ''}
             {scope.length} competition{scope.length === 1 ? '' : 's'} in view · {totalRegistered}{' '}
             registered team{totalRegistered === 1 ? '' : 's'} · {totalIn} taking part
             {noCounty && noCounty.registered > 0
@@ -293,6 +320,13 @@ export default async function TeamsByCountyPage({
                                   Players
                                 </Link>
                                 {' · '}
+                                <Link
+                                  href={`/sports/coaches?team=${t.id}#team-history`}
+                                  className="underline"
+                                >
+                                  Coaches
+                                </Link>
+                                {' · '}
                               </>
                             )}
                             <Link
@@ -316,6 +350,9 @@ export default async function TeamsByCountyPage({
         A team's county is the one set on its team record, so teams without a county appear under
         "County not set" until it is filled in. Teams from outside Kenya appear under "Outside
         Kenya". Counts include scheduled fixtures as well as played matches.
+        {sportId && noSport > 0
+          ? ` ${noSport} older team${noSport === 1 ? ' has' : 's have'} no sport set yet: ${noSport === 1 ? 'it is' : 'they are'} counted only where ${noSport === 1 ? 'it appears' : 'they appear'} in this sport's competitions.`
+          : ''}
       </p>
     </div>
   )

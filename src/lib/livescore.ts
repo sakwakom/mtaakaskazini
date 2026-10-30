@@ -4,13 +4,16 @@
  * (homeTeam / awayTeam) when present, otherwise from the Teams collection by name, otherwise the
  * row has no logo. A match that is still "scheduled" after its kickoff time is reported as "live"
  * until staff mark it finished, so manual matches go live on their own. Round or gameweek labels
- * are included for league and series games. Gate prices are hidden once a match is finished.
- * matchDays() lists the days of a month that had matches (for the calendar highlights) and
- * adjacentMatchDay() finds the previous or next day that has matches (for scrolling through
- * past and upcoming match days without landing on empty days).
+ * are included for league and series games. Ticket information (prices, "Free entry", open
+ * offers, the fixture note and the Buy ticket button) is only included while the match is still to
+ * be played: it disappears at kickoff (see lib/ticketInfo.ts). matchDays() lists the days of a
+ * month that had matches (for the calendar highlights) and adjacentMatchDay() finds the previous
+ * or next day that has matches (for scrolling through past and upcoming match days without
+ * landing on empty days).
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getPayloadClient } from './articles'
+import { buyTicket, fixtureNoteOf, isUpcoming, openOffers, type BuyTicket } from './ticketInfo'
 
 export const NAIROBI = 'Africa/Nairobi'
 export const todayNairobi = () => new Date().toLocaleDateString('en-CA', { timeZone: NAIROBI })
@@ -36,9 +39,12 @@ export type MatchRow = {
   minute: string | null
   kickoff: string
   date: string // Nairobi calendar day of the kickoff, YYYY-MM-DD
-  note: string | null
+  note: string | null // the result note, e.g. "Pens 4-3": stays after kickoff
   round: string | null
-  gate: string | null // null once the match is finished
+  gate: string | null // ticket prices: null once the kickoff time is reached
+  fixtureNote: string | null // pre-match information: null once the kickoff time is reached
+  offers: string[] // open early bird and flash sale offers, before kickoff only
+  ticket: BuyTicket | null // the Buy ticket button, before kickoff only
 }
 
 const LIVE = ['live', 'halftime']
@@ -105,6 +111,9 @@ export async function getMatchesForDate(date: string, sportSlug?: string): Promi
     const homeObj = typeof m.homeTeam === 'object' && m.homeTeam ? m.homeTeam : null
     const awayObj = typeof m.awayTeam === 'object' && m.awayTeam ? m.awayTeam : null
 
+    // ticket information belongs to the time before kickoff
+    const upcoming = isUpcoming(m, now)
+
     rows.push({
       id: m.id,
       competition: comp.name,
@@ -122,8 +131,10 @@ export async function getMatchesForDate(date: string, sportSlug?: string): Promi
       date: nairobiDay(m.kickoff),
       note: m.note ?? null,
       round: m.round ?? null,
-      // ticket prices only matter before the game; hide them once it is finished
-      gate: status === 'finished' ? null : gateText(m),
+      gate: upcoming ? gateText(m) : null,
+      fixtureNote: fixtureNoteOf(m, now) || null,
+      offers: openOffers(m, now),
+      ticket: buyTicket(m, now),
     })
   }
 

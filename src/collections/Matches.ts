@@ -2,30 +2,46 @@
  * Matches.ts
  * Fixtures and results, and the one place everything about a match is entered. DETAILS: competition,
  * group, round or gameweek (required for league, cup and tournament matches), home and away teams
- * (picked from Teams, only teams of the competition's sport are offered), kickoff, note. GATE AND
- * TICKETS: free entry, stadium (mandatory, picked from Stadiums), the three ticket tiers, totals,
- * how tickets were sold, platform, and the collection (typed with commas; staff-only). EVENTS:
- * goals, penalties and cards. The team is picked from the match's two teams, the player from that
- * team's squad, or a new name is typed and added to that squad (the new player takes the team's
- * gender, men's team = male, women's team = female; the competition's gender is the fallback for
- * a team with no gender yet). OFFICIALS: referee and assistants from the Referees list. A FINISHED
- * match with a collection gets a linked Gate report automatically. "Lock score" stops the API
- * overwriting manual edits; "Goals saved" is set by the API job. The home and away text fields are
- * filled from the teams and are what the rest of the site reads. API matches carry the text only.
+ * (picked from Teams: only teams of the competition's sport AND gender are offered, so a men's
+ * competition offers men's teams and a women's competition women's teams; a mixed competition
+ * offers both), kickoff, neutral venue, leg (1 or 2 of a two-legged tie), a FIXTURE NOTE
+ * (pre-match information that disappears from the fixture at kickoff) and the result NOTE. The
+ * SPORT of a match is copied from its competition on every save (read-only), so the Matches list
+ * can be filtered by sport. CREATED BY is set when the match is created: editors and admins can
+ * edit any match, other staff only the matches they created (a match with no creator can be
+ * edited by any staff, so nobody is locked out); the creator ends the match and enters the score
+ * when the API is not used. A FINISHED match must have BOTH scores: if the status is Finished and
+ * one or both scores are missing, each missing score shows an error and the match is not saved
+ * (a score of 0 counts as entered). A NEUTRAL match is played at neither team's ground: home and
+ * away stay as listed, and stadium usage counts it as use of the stadium but not as the home
+ * team's home ground. GATE AND TICKETS: free entry, stadium (mandatory, picked from Stadiums), the
+ * VENUE HIRE COST for this match (copied from the stadium's rate when the match is saved,
+ * editable; a minimum spend), the three ticket tiers, an EARLY BIRD and a FLASH SALE offer (price,
+ * tier, open and close time, number offered), totals, how tickets were sold, platform, ticket link
+ * and the collection (typed with commas; staff-only). EVENTS: goals, penalties and cards. The team
+ * is picked from the match's two teams, the player from that team's squad, or a new name is typed
+ * and added to that squad (the new player takes the team's gender, men's team = male, women's
+ * team = female; the competition's gender is the fallback for a team with no gender yet).
+ * OFFICIALS: referee and assistants from the Referees list. A FINISHED match with a collection
+ * gets a linked Gate report automatically. "Lock score" stops the API overwriting manual edits;
+ * "Goals saved" is set by the API job. The home and away text fields are filled from the teams and
+ * are what the rest of the site reads. API matches carry the text only.
  * Rules: a stadium cannot host two matches at the same kickoff time (postponed matches do not
- * count); a team can only play in competitions of its own sport (teams with no sport set yet are
- * allowed until they are backfilled); API matches are exempt from the stadium and round rules.
- * Scripts that fix old data can set req.context.skipStadiumCheck (skips the stadium and round
- * rules), req.context.skipClashCheck (skips the same-kickoff rule) and req.context.skipSportCheck
- * (skips the sport rule).
+ * count); a team can only play in competitions of its own sport and gender (teams with no sport or
+ * gender set yet are allowed until they are backfilled); a finished match needs both scores; API
+ * matches are exempt from the stadium and round rules. Scripts that fix old data can set
+ * req.context.skipStadiumCheck (skips the stadium and round rules), req.context.skipClashCheck
+ * (skips the same-kickoff rule), req.context.skipSportCheck (skips the sport and gender rules)
+ * and req.context.skipScoreCheck (skips the finished-needs-scores rule).
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { APIError, type CollectionConfig, type Payload } from 'payload'
+import { APIError, type CollectionConfig, type Payload, type Where } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { gateDetailFieldsFor } from '../lib/gateFields'
 import { syncGateReport } from '../lib/gateSync'
 import { EVENT_TYPES, OFFICIAL_ROLES } from '../lib/matchLists'
 import { formatMoney, parseMoney } from '../lib/money'
+import { promoFields } from '../lib/promoFields'
 
 const staffOnly = {
   read: ({ req }: any) => isStaff(req.user),
@@ -36,6 +52,12 @@ const staffOnly = {
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 const same = (a: any, b: any) => a != null && b != null && String(idOf(a)) === String(idOf(b))
 const sportName = (s: any) => (s && typeof s === 'object' ? String(s.name ?? '') : '')
+const isBlank = (v: unknown) => v === null || v === undefined || v === ''
+const rateOf = (s: any): number | null => (typeof s?.hireCost === 'number' ? s.hireCost : null)
+/** The team gender a competition allows: men -> men, women -> women, mixed or unset -> any. */
+const teamGenderOf = (comp: any): 'men' | 'women' | null =>
+  comp?.gender === 'men' ? 'men' : comp?.gender === 'women' ? 'women' : null
+const GENDER_WORD = (g: string) => (g === 'women' ? "women's" : "men's")
 
 // Events: offer only the two teams of this match.
 const matchTeams = ({ data }: any) => {
@@ -46,8 +68,10 @@ const matchTeams = ({ data }: any) => {
 const teamSquad = ({ siblingData }: any) => ({ team: { equals: idOf(siblingData?.teamRef) || 0 } })
 
 /**
- * Home and away: offer only teams of the competition's sport. A team with no sport set yet stays
- * available until it is backfilled. Nothing is offered until the competition is picked.
+ * Home and away: offer only teams of the competition's sport AND gender. A men's competition offers
+ * men's teams, a women's competition women's teams, and a mixed competition both. A team with no
+ * sport or no gender set yet stays available until it is backfilled. Nothing is offered until the
+ * competition is picked.
  */
 const sportTeams = async ({ data, req }: any): Promise<any> => {
   const compId = idOf(data?.competition)
@@ -55,9 +79,12 @@ const sportTeams = async ({ data, req }: any): Promise<any> => {
   const comp: any = await (req.payload as Payload)
     .findByID({ collection: 'competitions', id: compId, depth: 0, overrideAccess: true })
     .catch(() => null)
+  const and: any[] = []
   const sport = idOf(comp?.sport)
-  if (!sport) return true
-  return { or: [{ sport: { equals: sport } }, { sport: { exists: false } }] }
+  if (sport) and.push({ or: [{ sport: { equals: sport } }, { sport: { exists: false } }] })
+  const gender = teamGenderOf(comp)
+  if (gender) and.push({ or: [{ gender: { equals: gender } }, { gender: { exists: false } }] })
+  return and.length ? { and } : true
 }
 
 const clock = (iso: string) =>
@@ -78,6 +105,58 @@ async function savedMatch(req: any, id: unknown): Promise<any> {
     .findByID({ collection: 'matches', id: id as any, depth: 0, overrideAccess: true })
     .catch(() => null)
 }
+
+/**
+ * Copies the stadium's hire cost onto the match, so history stays right when the rate changes
+ * later. A cost typed on the match is kept. If the match moves to another ground and still holds
+ * an untouched copy of the old ground's rate, it takes the new ground's rate.
+ */
+async function snapshotHire(data: any, originalDoc: any, req: any) {
+  const stadiumId = idOf(data.stadium !== undefined ? data.stadium : originalDoc?.stadium)
+  if (!stadiumId) return
+  const payload = req.payload as Payload
+  const get = (id: unknown) =>
+    payload
+      .findByID({ collection: 'stadiums', id: id as any, depth: 0, overrideAccess: true })
+      .catch(() => null) as Promise<any>
+  const current = data.venueHireCost !== undefined ? data.venueHireCost : originalDoc?.venueHireCost
+  const next = await get(stadiumId)
+  if (isBlank(current)) {
+    const r = rateOf(next)
+    if (r !== null) data.venueHireCost = r
+    return
+  }
+  const before = idOf(originalDoc?.stadium)
+  if (before && String(before) !== String(stadiumId)) {
+    const prev = await get(before)
+    if (rateOf(prev) !== null && Number(current) === rateOf(prev)) data.venueHireCost = rateOf(next)
+  }
+}
+
+/**
+ * A finished match needs both scores. The rule runs on the score field being checked and looks at
+ * the status and the other score (from the form, or the saved match for a partial update), so each
+ * missing score shows its own error. A score of 0 is a score.
+ */
+const scoreRule =
+  (which: 'home' | 'away') =>
+  async (v: unknown, { siblingData, req, id, operation }: any): Promise<string | true> => {
+    if (req?.context?.skipScoreCheck) return true
+    let status = siblingData?.status
+    if (operation === 'update' && id && status === undefined) {
+      const cur = await savedMatch(req, id)
+      status = cur?.status
+    }
+    if (status !== 'finished') return true
+    if (!isBlank(v))
+      return Number.isFinite(Number(v)) && Number(v) >= 0 ? true : 'Enter a score of 0 or more.'
+    // a partial update that does not send the score keeps the saved one
+    if (operation === 'update' && id && v === undefined) {
+      const cur = await savedMatch(req, id)
+      if (!isBlank(cur?.[`${which}Score`])) return true
+    }
+    return `Enter the ${which} score. A finished match needs both scores (enter 0 if it did not score).`
+  }
 
 /** Round or gameweek: required for league, cup and tournament matches (friendlies and API matches excepted). */
 async function roundRule(
@@ -143,6 +222,9 @@ async function kickoffRule(
   return `${st?.name ?? 'This stadium'} already has a match at ${clock(String(v))} (${other}). A stadium cannot host two matches at the same kickoff time.`
 }
 
+// the stadium is the first gate field; the venue hire cost is placed right after it
+const [stadiumField, ...gateRest] = gateDetailFieldsFor(true)
+
 export const Matches: CollectionConfig = {
   slug: 'matches',
   labels: { singular: 'Match', plural: 'Matches' },
@@ -154,13 +236,31 @@ export const Matches: CollectionConfig = {
   access: {
     read: () => true,
     create: ({ req }) => isStaff(req.user),
-    update: ({ req }) => isStaff(req.user),
+    update: ({ req }): boolean | Where => {
+      const u: any = req.user
+      if (!isStaff(u)) return false
+      if (isEditorOrAdmin(u)) return true
+      // other staff: the matches they created, and older matches that have no creator
+      return { or: [{ createdBy: { equals: u?.id } }, { createdBy: { exists: false } }] }
+    },
     delete: ({ req }) => isEditorOrAdmin(req.user),
   },
   hooks: {
     beforeValidate: [
-      async ({ data, originalDoc, req }) => {
+      async ({ data, originalDoc, req, operation }) => {
         if (!data) return data
+        // who created the match (the creator ends it and enters the score when the API is not used)
+        if (operation === 'create' && !idOf(data.createdBy) && (req.user as any)?.id)
+          data.createdBy = (req.user as any).id
+        // the sport of a match is the sport of its competition (read-only, for filtering lists)
+        const compId = idOf(data.competition ?? originalDoc?.competition)
+        if (compId) {
+          const comp: any = await req.payload
+            .findByID({ collection: 'competitions', id: compId, depth: 0, overrideAccess: true })
+            .catch(() => null)
+          const sid = idOf(comp?.sport)
+          if (sid) data.sport = sid
+        }
         // picked teams fill the home/away text that the rest of the site reads
         for (const [rel, text] of [
           ['homeTeam', 'home'],
@@ -181,11 +281,42 @@ export const Matches: CollectionConfig = {
           const typed = String(data.gateCollectionInput ?? '').trim()
           data.gateCollection = typed ? parseMoney(typed) : null
         }
+        // a ticket offer with no price is no offer: clear the rest of it
+        for (const k of ['earlyBird', 'flashSale'] as const) {
+          const g = data[k]
+          if (g && typeof g === 'object' && isBlank(g.price))
+            data[k] = {
+              price: null,
+              appliesTo: null,
+              opensAt: null,
+              closesAt: null,
+              quantity: null,
+              sold: null,
+            }
+        }
+        // the stadium's hire cost is copied onto the match
+        await snapshotHire(data, originalDoc, req)
         return data
       },
     ],
     beforeChange: [
-      // a team can only play in competitions of its own sport
+      // a finished match must have both scores (the same rule as on the score fields, kept here
+      // so API and script writes cannot save a finished match with a missing score either)
+      async ({ data, originalDoc, req }) => {
+        if (req.context?.skipScoreCheck) return data
+        const status = data.status !== undefined ? data.status : originalDoc?.status
+        if (status !== 'finished') return data
+        const home = data.homeScore !== undefined ? data.homeScore : originalDoc?.homeScore
+        const away = data.awayScore !== undefined ? data.awayScore : originalDoc?.awayScore
+        const missing = [isBlank(home) ? 'home' : '', isBlank(away) ? 'away' : ''].filter(Boolean)
+        if (missing.length)
+          throw new APIError(
+            `A finished match needs both scores. Enter the ${missing.join(' and ')} score${missing.length > 1 ? 's' : ''} (0 if a side did not score).`,
+            400,
+          )
+        return data
+      },
+      // a team can only play in competitions of its own sport and gender
       async ({ data, originalDoc, req }) => {
         if (req.context?.skipSportCheck) return data
         const payload = req.payload as Payload
@@ -199,16 +330,23 @@ export const Matches: CollectionConfig = {
         const comp: any = await payload
           .findByID({ collection: 'competitions', id: compId, depth: 1, overrideAccess: true })
           .catch(() => null)
-        const compSport = idOf(comp?.sport)
-        if (!compSport) return data
+        if (!comp) return data
+        const compSport = idOf(comp.sport)
+        const compGender = teamGenderOf(comp)
         for (const id of teamIds) {
           const t: any = await payload
             .findByID({ collection: 'teams', id, depth: 1, overrideAccess: true })
             .catch(() => null)
-          const teamSport = idOf(t?.sport)
-          if (t && teamSport && String(teamSport) !== String(compSport))
+          if (!t) continue
+          const teamSport = idOf(t.sport)
+          if (compSport && teamSport && String(teamSport) !== String(compSport))
             throw new APIError(
               `${t.name} is a ${sportName(t.sport) || 'different-sport'} team, but ${comp.name} is a ${sportName(comp.sport) || 'different-sport'} competition. A team can only play in competitions of its own sport.`,
+              400,
+            )
+          if (compGender && (t.gender === 'men' || t.gender === 'women') && t.gender !== compGender)
+            throw new APIError(
+              `${t.name} is a ${GENDER_WORD(t.gender)} team, but ${comp.name} is a ${GENDER_WORD(compGender)} competition. A team can only play in competitions of its own gender.`,
               400,
             )
         }
@@ -338,10 +476,25 @@ export const Matches: CollectionConfig = {
         { label: 'Finished', value: 'finished' },
         { label: 'Postponed / cancelled', value: 'postponed' },
       ],
+      admin: {
+        position: 'sidebar',
+        description: 'A finished match needs both the home and the away score.',
+      },
+    },
+    {
+      name: 'homeScore',
+      type: 'number',
+      label: 'Home score',
+      validate: scoreRule('home') as any,
       admin: { position: 'sidebar' },
     },
-    { name: 'homeScore', type: 'number', admin: { position: 'sidebar' } },
-    { name: 'awayScore', type: 'number', admin: { position: 'sidebar' } },
+    {
+      name: 'awayScore',
+      type: 'number',
+      label: 'Away score',
+      validate: scoreRule('away') as any,
+      admin: { position: 'sidebar' },
+    },
     {
       name: 'minute',
       type: 'text',
@@ -379,6 +532,31 @@ export const Matches: CollectionConfig = {
       unique: true,
       index: true,
       admin: { position: 'sidebar', readOnly: true },
+    },
+    {
+      name: 'sport',
+      type: 'relationship',
+      relationTo: 'sports',
+      index: true,
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description:
+          'Copied from the competition every time the match is saved. Use it in Filters to list the matches of one sport.',
+      },
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      index: true,
+      access: { read: staffOnly.read, update: () => false },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description:
+          'Who created the match. Editors and admins can edit any match; other staff can edit the matches they created (and older matches that have no creator).',
+      },
     },
 
     {
@@ -420,7 +598,7 @@ export const Matches: CollectionConfig = {
               filterOptions: sportTeams as any,
               admin: {
                 description:
-                  "Pick the competition first. Only teams of the competition's sport are offered. Use Create new to add a team.",
+                  "Pick the competition first. Only teams of the competition's sport and gender are offered (men's teams for a men's competition, women's teams for a women's one). Use Create new to add a team.",
               },
               validate: (v: unknown, { siblingData }: { siblingData: Record<string, any> }) =>
                 v || siblingData?.home ? true : 'Pick the home team.',
@@ -453,8 +631,46 @@ export const Matches: CollectionConfig = {
               validate: kickoffRule as any,
             },
             {
+              type: 'row',
+              fields: [
+                {
+                  name: 'isNeutral',
+                  type: 'checkbox',
+                  defaultValue: false,
+                  label: 'Neutral venue',
+                  admin: {
+                    description:
+                      "Tick when the match is played at neither team's own ground. Home and away stay as listed. A neutral match counts as use of the stadium, but not as the home team's home ground.",
+                  },
+                },
+                {
+                  name: 'leg',
+                  type: 'number',
+                  label: 'Leg (two-legged ties)',
+                  validate: (v: unknown) =>
+                    v == null || v === '' || v === 1 || v === 2
+                      ? true
+                      : 'Enter 1 or 2, or leave it empty.',
+                  admin: {
+                    description: '1 or 2 for a two-legged tie. Leave empty for single matches.',
+                  },
+                },
+              ],
+            },
+            {
+              name: 'fixtureNote',
+              type: 'text',
+              maxLength: 200,
+              label: 'Fixture note (shown until kickoff)',
+              admin: {
+                description:
+                  'Information for fans before the match, e.g. "Gates open at 1pm. Bring a valid ID." It disappears from the fixture when the kickoff time is reached. Use the Note below for the result.',
+              },
+            },
+            {
               name: 'note',
               type: 'text',
+              label: 'Result note',
               admin: { description: 'Optional, e.g. "Pens 4-3" or "Sets 6-4, 3-6, 7-5"' },
             },
             {
@@ -489,7 +705,23 @@ export const Matches: CollectionConfig = {
                 { name: 'price', type: 'number' },
               ],
             }, // earlier price list, kept so old matches still show prices
-            ...gateDetailFieldsFor(true), // stadium is mandatory here (API matches exempt)
+            stadiumField, // mandatory here (API matches exempt)
+            {
+              name: 'venueHireCost',
+              type: 'number',
+              label: 'Venue hire cost for this match (KES, minimum spend)',
+              validate: (v: unknown) =>
+                isBlank(v) ||
+                (Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 100000000)
+                  ? true
+                  : 'Use a whole number of KES, 0 or more.',
+              admin: {
+                description:
+                  "Copied from the stadium's hire cost when the match is saved; change it if this match cost something different. It is a MINIMUM spend: security, generator, ambulance and other provisions are not included. The home team is counted as paying it; a neutral match is not counted against any team.",
+              },
+            },
+            ...gateRest,
+            ...promoFields,
             {
               name: 'gateCollectionInput',
               type: 'text',
@@ -526,6 +758,23 @@ export const Matches: CollectionConfig = {
               label: 'Gate report note, staff only',
               access: staffOnly,
               admin: { description: 'e.g. "Reported by club treasurer, 25 Oct".' },
+            },
+          ],
+        },
+        {
+          label: 'Line-up',
+          fields: [
+            {
+              name: 'lineupsHere',
+              type: 'join',
+              collection: 'lineups',
+              on: 'match',
+              label: 'Line-ups',
+              defaultLimit: 4,
+              admin: {
+                description:
+                  'Save the match first, then add one line-up for each side: 11 starters (the first is the goalkeeper) and at least 1 substitute. Players can only be picked from that side\u2019s squad.',
+              },
             },
           ],
         },
@@ -621,3 +870,4 @@ export const Matches: CollectionConfig = {
     },
   ],
 }
+

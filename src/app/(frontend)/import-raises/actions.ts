@@ -166,7 +166,7 @@ export async function importRaises(_prev: ImportState, form: FormData): Promise<
             niche: nicheId,
             date: `${date}T12:00:00.000Z`,
             amount,
-            round,
+            round: round as any,
             investors: inv.investors,
             sourceLabel: source,
             sourceUrl: sourceUrl || undefined,

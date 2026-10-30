@@ -21,7 +21,7 @@ import { ensureCategory, findCategory, generateFromBank } from '@/lib/quizTopics
 import { parseManual } from '@/lib/quizBuild'
 import { go } from '@/lib/quizNav'
 import { isEditorOrAdmin } from '@/access/roles'
-import { readImage, storeImage } from '@/lib/upload'
+import { readImage } from '@/lib/upload'
 
 export type CreateState = { message?: string }
 
@@ -244,7 +244,6 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
       collection: 'quiz-series',
       data: { title: newSeries, owner: user.id, organisation: orgId ?? undefined } as any,
       overrideAccess: true,
-      heroImage: hero.image ? await storeImage(hero.image, title) : undefined,
     })
     seriesId = s.id
   }

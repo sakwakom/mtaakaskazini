@@ -124,8 +124,8 @@ export default async function PollPage({
             : 'Closed'}{' '}
         · {poll.ballots ?? 0} voter{(poll.ballots ?? 0) === 1 ? '' : 's'}
       </p>
-      {typeof quiz.heroImage === 'object' && quiz.heroImage?.url && (
-        <img src={quiz.heroImage.url} alt="" className="mb-5 w-full" />
+      {typeof poll.heroImage === 'object' && poll.heroImage?.url && (
+        <img src={poll.heroImage.url} alt="" className="mb-5 w-full" />
       )}
       <h1 className="headline mb-3 text-5xl md:text-6xl">{poll.title}</h1>
       {poll.description && <p className="mb-6 text-lg text-neutral-700">{poll.description}</p>}

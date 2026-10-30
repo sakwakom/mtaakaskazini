@@ -1,4 +1,4 @@
-/**
+﻿/**
  * sitemap.ts
  * /sitemap.xml: the main pages, the section pages from the menu config, and every published
  * article, tag, author, open job, live event, public poll and public quiz. Rebuilt on every
@@ -36,6 +36,15 @@ const STATIC = [
   '/sports/stadiums',
   '/sports/pata-grao',
   '/sports/teams',
+  '/sports/coaches',
+  '/sports/coach-licences',
+  '/sports/venue-spend',
+  '/sports/ticket-offers',
+  '/sports/ticket-platforms',
+  '/sports/ticket-platforms/competitions',
+  '/sports/ticket-platforms/teams',
+  '/sports/ticket-platforms/trends',
+  '/sports/ticket-platforms/free-and-gate',
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -88,3 +97,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...quizzes.map((q) => entry(`/quiz/${q.slug}`, q.updatedAt)),
   ]
 }
+
+
+
+

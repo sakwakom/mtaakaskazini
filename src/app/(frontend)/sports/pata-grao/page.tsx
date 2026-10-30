@@ -2,10 +2,13 @@
  * sports/pata-grao/page.tsx
  * /sports/pata-grao ("find the pitch"): a directory of every active stadium. Each card has a small
  * Google map (loaded when "Show map" is pressed) and an open-in-Google-Maps link, whether the
- * ground is public or private, who manages it, the home teams (more than one is allowed, set in
- * the admin) and a "Show pitch usage" button that opens the Stadiums page for that ground.
- * Filters: search by name, area or authority, county, public or private, managing authority type
- * and home team. 24 pitches per page.
+ * ground is public or private, who manages it, the capacity, the minimum cost of hiring it for a
+ * match (security, generator, ambulance and other provisions are not included), the average
+ * attendance and fill once the ground has 3 finished home matches with attendance (neutral
+ * matches are not counted), the home teams (more than one is allowed, set in the admin) and a
+ * "Show pitch usage" button that opens the Stadiums page for that ground. Filters: search by name,
+ * area or authority, county, public or private, managing authority type and home team. 24
+ * pitches per page.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
@@ -13,14 +16,21 @@ import { StadiumMapCard } from '@/components/StadiumMapCard'
 import { getPayloadClient } from '@/lib/articles'
 import { matchCounty } from '@/lib/counties'
 import { safeHttp } from '@/lib/events'
+import { kesText } from '@/lib/money'
 import { pageMeta } from '@/lib/seo'
 import { AUTHORITY_TYPES, OWNERSHIP, labelOf } from '@/lib/stadiumLists'
+import {
+  MIN_ATTENDANCE_MATCHES,
+  SHOW_ATTENDANCE_PUBLICLY,
+  stadiumTotals,
+  usageRows,
+} from '@/lib/stadiumUsage'
 
 export const dynamic = 'force-dynamic'
 export const metadata = pageMeta({
   title: 'Pata Grao: find the pitch',
   description:
-    'Find football pitches and stadiums across Kenya: where they are, who manages them, which teams play there at home, and how often they are used.',
+    'Find football pitches and stadiums across Kenya: where they are, who manages them, capacity, hire cost, which teams play there at home, and how often they are used.',
   path: '/sports/pata-grao',
 })
 
@@ -44,17 +54,47 @@ export default async function PataGraoPage({
 }) {
   const sp = await searchParams
   const payload = await getPayloadClient()
-  const all = (
-    await payload.find({
+  const [stadiumsRes, matchesRes] = await Promise.all([
+    payload.find({
       collection: 'stadiums',
       where: { active: { not_equals: false } },
       sort: 'name',
       limit: 3000,
       pagination: false,
       depth: 1,
-      joins: false,
-    })
-  ).docs as any[]
+    }),
+    payload.find({
+      collection: 'matches',
+      where: {
+        and: [
+          { status: { equals: 'finished' } },
+          { stadium: { exists: true } },
+          { hidden: { not_equals: true } },
+        ],
+      },
+      select: {
+        stadium: true,
+        homeTeam: true,
+        awayTeam: true,
+        home: true,
+        away: true,
+        kickoff: true,
+        competition: true,
+        isNeutral: true,
+        status: true,
+        totalAttendance: true,
+      },
+      limit: 10000,
+      pagination: false,
+      depth: 1,
+    }),
+  ])
+  const all = stadiumsRes.docs as any[]
+
+  // average attendance per stadium, from finished HOME matches only
+  const stats = new Map<number, ReturnType<typeof stadiumTotals>[number]>()
+  if (SHOW_ATTENDANCE_PUBLICLY)
+    for (const s of stadiumTotals(usageRows(matchesRes.docs as any[], []))) stats.set(s.id, s)
 
   const counties = [...new Set(all.map((s) => cty(s.county)).filter(Boolean))].sort()
   const teams = new Map<string, string>()
@@ -98,9 +138,9 @@ export default async function PataGraoPage({
       <h1 className="headline mb-1 text-5xl md:text-6xl">Pata Grao</h1>
       <p className="kicker mb-3 border-b border-ink pb-4 text-neutral-500">Find the pitch</p>
       <p className="mb-4 max-w-2xl text-neutral-700">
-        Pitches and stadiums across Kenya: where they are, who manages them, and which teams play
-        there at home. A ground can have more than one home team. Press Show pitch usage to see how
-        often a ground has been used.
+        Pitches and stadiums across Kenya: where they are, who manages them, how many they hold,
+        what they cost to hire, and which teams play there at home. A ground can have more than one
+        home team. Press Show pitch usage to see how often a ground has been used.
       </p>
 
       <form action="/sports/pata-grao" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -182,6 +222,9 @@ export default async function PataGraoPage({
               const authorityText = [labelOf(AUTHORITY_TYPES, s.authorityType), s.managingAuthority]
                 .filter(Boolean)
                 .join(' · ')
+              const st = stats.get(s.id)
+              const capacity = typeof s.capacity === 'number' && s.capacity > 0 ? s.capacity : null
+              const hire = typeof s.hireCost === 'number' ? s.hireCost : null
               return (
                 <article key={s.id} className="flex flex-col gap-3">
                   <StadiumMapCard name={s.name} place={place} query={query} href={href} />
@@ -195,6 +238,33 @@ export default async function PataGraoPage({
                       <span className="kicker text-neutral-500">{authorityText}</span>
                     )}
                   </div>
+                  <ul className="text-sm">
+                    <li>
+                      <span className="kicker text-neutral-500">Capacity: </span>
+                      {capacity ? capacity.toLocaleString('en-US') : 'not recorded'}
+                    </li>
+                    <li>
+                      <span className="kicker text-neutral-500">Hire per match: </span>
+                      {hire !== null ? (
+                        <>
+                          from {kesText(hire)}{' '}
+                          <span className="text-neutral-500">
+                            (minimum: security, generator, ambulance and other provisions extra)
+                          </span>
+                        </>
+                      ) : (
+                        'not recorded'
+                      )}
+                    </li>
+                    {st && st.avgAttendance !== null && (
+                      <li>
+                        <span className="kicker text-neutral-500">Average attendance: </span>
+                        {st.avgAttendance.toLocaleString('en-US')}
+                        {st.avgPct !== null ? ` (${st.avgPct}% of capacity)` : ''}{' '}
+                        <span className="text-neutral-500">over {st.attMatches} home matches</span>
+                      </li>
+                    )}
+                  </ul>
                   <p className="text-sm">
                     <span className="kicker text-neutral-500">
                       {homes.length > 1 ? 'Home teams' : 'Home team'}:{' '}
@@ -256,7 +326,10 @@ export default async function PataGraoPage({
       )}
       <p className="kicker mt-6 text-neutral-500">
         Home teams are the teams staff have recorded for each ground. Usage counts on the Stadiums
-        page come from the matches played. The map loads from Google when you press Show map.
+        page come from the matches played. The hire cost is the minimum a team pays to use the
+        ground for one match. Average attendance appears once a ground has {MIN_ATTENDANCE_MATCHES}{' '}
+        finished home matches with attendance entered, and neutral matches are not counted. The map
+        loads from Google when you press Show map.
       </p>
     </div>
   )

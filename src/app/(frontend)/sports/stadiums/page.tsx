@@ -1,15 +1,20 @@
-/**
+﻿/**
  * sports/stadiums/page.tsx
- * /sports/stadiums: how often each stadium has been used, from matches played (finished or live)
- * that were saved with a stadium, plus old gate reports that have no match. Filters: competition,
- * competition gender, season, county, ownership (public or private), managing authority type and
- * team. A table and a chart show matches per stadium with its ownership and managing authority,
- * and a chart groups usage by managing authority. Choosing a stadium (?stadium=ID) adds the home
- * teams that used it and a month-by-month chart. Choosing a team (?team=name) adds the "usage by
- * team" section: every ground that team has used as home, how often, and in which competitions,
- * since Kenyan teams change grounds across leagues and cups. The number of home teams per
- * stadium is kept on the admin side and is not shown here. Scheduled and postponed matches are
- * not counted.
+ * /sports/stadiums: how often each stadium has been used, who manages it, and how teams perform
+ * there. Every finished or live match saved with a stadium counts once as use of that ground, in
+ * any role (home, away or neutral), plus old gate reports that have no match. Filters: competition,
+ * competition gender, season, a date range (from and to), county, ownership (public or private),
+ * managing authority type and team. The stadium table shows capacity, ownership, managing
+ * authority, matches (neutral ones counted in the total and shown separately), the most-used HOME
+ * team (neutral matches never make a team a home team) and, once a ground has enough finished home
+ * matches with attendance entered, its average attendance and average fill (neutral matches are
+ * not counted in attendance). Choosing a stadium (?stadium=ID) adds its home teams, how every team
+ * has performed there in home, away and neutral matches, and a month-by-month chart. Choosing a
+ * team (?team=name) adds "usage by team": every ground it has used in any role, how it performs
+ * on each pitch, and its record at home, away and at neutral venues compared (points per game, the
+ * gaps between roles, and a flag for small samples). With a team and a stadium chosen, the same
+ * comparison is shown for that team on that ground only. The number of home teams per stadium is
+ * kept on the admin side and is not shown here. Scheduled and postponed matches are not counted.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
@@ -21,6 +26,20 @@ import { safeHttp } from '@/lib/events'
 import { pageMeta } from '@/lib/seo'
 import { AUTHORITY_TYPES, OWNERSHIP, labelOf } from '@/lib/stadiumLists'
 import {
+  MIN_SAMPLE,
+  appearances,
+  byRole,
+  roleGaps,
+  teamAppearances,
+  teamGrounds,
+  teamsAtGround,
+  type Appearance,
+  type Gap,
+  type Rec,
+} from '@/lib/stadiumPerformance'
+import {
+  MIN_ATTENDANCE_MATCHES,
+  SHOW_ATTENDANCE_PUBLICLY,
   groundsOf,
   homeTeamsAt,
   monthlyUse,
@@ -34,7 +53,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = pageMeta({
   title: 'Stadiums',
   description:
-    'How often each stadium is used, who manages it, and which grounds each team uses at home.',
+    'How often each stadium is used, who manages it, and how teams perform at home, away and at neutral venues.',
   path: '/sports/stadiums',
 })
 
@@ -45,10 +64,107 @@ const GENDERS = [
   { label: 'Women', value: 'women' },
   { label: 'Mixed', value: 'mixed' },
 ]
+const DAY = /^\d{4}-\d{2}-\d{2}$/
 const th = 'py-2 pr-3 text-right'
+const td = 'py-2 pr-3 text-right'
 const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 1000) / 10}%` : '-')
+const n0 = (n: number) => n.toLocaleString('en-US')
 // "Nairobi County" and "Nairobi" count as the same county
 const cty = (c: string) => matchCounty(c) ?? String(c ?? '').trim()
+const signed = (x: number) => (x > 0 ? `+${x.toFixed(2)}` : x.toFixed(2))
+/** "2-1-0 (2.33)" = wins-draws-losses and points per game; * marks a small sample. */
+const wdl = (r: Rec) =>
+  r.p ? `${r.w}-${r.d}-${r.l} (${(r.ppg ?? 0).toFixed(2)})${r.small ? '*' : ''}` : '-'
+const gapText = (g: Gap) =>
+  g ? `${signed(g.gap)}${g.reliable ? '' : ' (small sample)'}` : 'not enough matches'
+
+function RoleTable({ title, list }: { title: string; list: Appearance[] }) {
+  const rows = byRole(list)
+  const gaps = roleGaps(rows)
+  const heads = [
+    'Used',
+    'Played',
+    'W',
+    'D',
+    'L',
+    'GF',
+    'GA',
+    'GD',
+    'Pts',
+    'PPG',
+    'Win %',
+    'Goals for / game',
+    'Goals against / game',
+    'Clean sheets',
+  ]
+  return (
+    <div className="mb-6">
+      <h3 className="kicker mb-2">{title}</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-ink text-left">
+              <th className="py-2 pr-3">Role</th>
+              {heads.map((h) => (
+                <th key={h} className={th}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const r = row.rec
+              const cells: (string | number)[] = [
+                r.used,
+                `${r.p}${r.small && r.p > 0 ? '*' : ''}`,
+                r.w,
+                r.d,
+                r.l,
+                r.gf,
+                r.ga,
+                r.gd > 0 ? `+${r.gd}` : r.gd,
+                r.pts,
+                r.ppg ?? '-',
+                r.winPct == null ? '-' : `${r.winPct}%`,
+                r.gfpg ?? '-',
+                r.gapg ?? '-',
+                r.cs,
+              ]
+              return (
+                <tr
+                  key={row.role}
+                  className={`border-b border-rule ${row.role === 'all' ? 'font-bold' : ''}`}
+                >
+                  <td className="py-2 pr-3 font-bold">{row.label}</td>
+                  {cells.map((v, i) => (
+                    <td key={i} className={td}>
+                      {v}
+                    </td>
+                  ))}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <table className="mt-3 w-full max-w-xl text-sm">
+        <tbody>
+          {[
+            ['Home minus away (points per game)', gaps.homeVsAway],
+            ['Home minus neutral (points per game)', gaps.homeVsNeutral],
+            ['Neutral minus away (points per game)', gaps.neutralVsAway],
+          ].map(([k, g]) => (
+            <tr key={String(k)} className="border-b border-rule">
+              <td className="py-2 pr-3">{String(k)}</td>
+              <td className="py-2 text-right font-bold">{gapText(g as Gap)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
 
 export default async function StadiumsPage({
   searchParams,
@@ -57,6 +173,8 @@ export default async function StadiumsPage({
     competition?: string
     gender?: string
     season?: string
+    from?: string
+    to?: string
     county?: string
     ownership?: string
     authority?: string
@@ -72,6 +190,8 @@ export default async function StadiumsPage({
 
   const compId = Number(sp.competition) || undefined
   const gender = GENDERS.find((g) => g.value === sp.gender)?.value
+  const from = sp.from && DAY.test(sp.from) ? sp.from : undefined
+  const to = sp.to && DAY.test(sp.to) ? sp.to : undefined
   const scopeIds = compId
     ? [compId]
     : gender
@@ -92,11 +212,23 @@ export default async function StadiumsPage({
           ...scope,
         ],
       },
-      select: { stadium: true, homeTeam: true, home: true, kickoff: true, competition: true },
+      select: {
+        stadium: true,
+        homeTeam: true,
+        awayTeam: true,
+        home: true,
+        away: true,
+        kickoff: true,
+        competition: true,
+        isNeutral: true,
+        status: true,
+        homeScore: true,
+        awayScore: true,
+        totalAttendance: true,
+      },
       limit: 5000,
       pagination: false,
       depth: 1,
-      joins: false,
     }),
     payload.find({
       collection: 'gate-reports',
@@ -109,28 +241,31 @@ export default async function StadiumsPage({
         date: true,
         season: true,
         competition: true,
+        totalAttendance: true,
       },
       limit: 5000,
       pagination: false,
       depth: 1,
-      joins: false,
     }),
   ])
 
   const all = usageRows(matchesRes.docs as any[], reportsRes.docs as any[])
   const seasons = [...new Set(all.map((r) => r.season))].sort().reverse()
   const season = sp.season && seasons.includes(sp.season) ? sp.season : undefined
-  const bySeason = season ? all.filter((r) => r.season === season) : all
-  const counties = [...new Set(bySeason.map((r) => cty(r.county)).filter(Boolean))].sort()
+  const inPeriod = all.filter(
+    (r) => (!season || r.season === season) && (!from || r.date >= from) && (!to || r.date <= to),
+  )
+  const counties = [...new Set(inPeriod.map((r) => cty(r.county)).filter(Boolean))].sort()
   const county = sp.county && counties.includes(sp.county) ? sp.county : undefined
   const ownership = OWNERSHIP.find((o) => o.value === sp.ownership)?.value
   const authority = AUTHORITY_TYPES.find((a) => a.value === sp.authority)?.value
-  const rows = bySeason.filter(
+  const rows = inPeriod.filter(
     (r) =>
       (!county || cty(r.county) === county) &&
       (!ownership || r.ownership === ownership) &&
       (!authority || r.authorityType === authority),
   )
+  const apps = appearances(rows)
 
   const totals = stadiumTotals(rows)
   const stadiumId = Number(sp.stadium) || undefined
@@ -149,6 +284,13 @@ export default async function StadiumsPage({
   const grounds = team ? groundsOf(rows, team.key) : []
   const teamComps = team ? teamCompetitions(rows, team.key) : []
   const teamTotal = grounds.reduce((n, g) => n + g.matches, 0)
+  const teamHome = grounds.reduce((n, g) => n + g.home, 0)
+  const teamAway = grounds.reduce((n, g) => n + g.away, 0)
+  const teamNeutral = grounds.reduce((n, g) => n + g.neutral, 0)
+  const groundPerf = team ? teamGrounds(apps, team.key) : []
+  const teamAll = team ? teamAppearances(apps, team.key) : []
+  const teamAtChosen = team && chosen ? teamAppearances(apps, team.key, chosen.id) : []
+  const atGround = chosen ? teamsAtGround(apps, chosen.id) : []
 
   // matches grouped by who manages the ground
   const byAuthority = new Map<string, { name: string; stadiums: number; matches: number }>()
@@ -173,37 +315,54 @@ export default async function StadiumsPage({
       competition: compId ? String(compId) : undefined,
       gender,
       season,
+      from,
+      to,
       county,
       ownership,
       authority,
+      stadium: chosen ? String(chosen.id) : undefined,
       team: team?.key,
       ...p,
     }).forEach(([k, v]) => v && u.set(k, v))
     const s = u.toString()
     return s ? `/sports/stadiums?${s}` : '/sports/stadiums'
   }
-  const filtered = Boolean(compId || gender || season || county || ownership || authority || team)
+  const filtered = Boolean(
+    compId || gender || season || from || to || county || ownership || authority || team,
+  )
   const map = chosenMeta ? safeHttp(chosenMeta.mapUrl) : null
   const compText = (by: Record<string, number>) =>
     Object.entries(by)
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([c, n]) => `${c} ${n}`)
       .join(', ')
+  const attendanceText = (s: {
+    avgAttendance: number | null
+    avgPct: number | null
+    attMatches: number
+  }) =>
+    s.avgAttendance != null
+      ? `average attendance ${n0(s.avgAttendance)}${s.avgPct != null ? ` (${s.avgPct}% of capacity)` : ''}`
+      : s.attMatches > 0
+        ? `attendance shown once ${MIN_ATTENDANCE_MATCHES} finished home matches have it (${s.attMatches} so far)`
+        : ''
 
   return (
     <div className="py-8">
       <h1 className="headline mb-3 border-b border-ink pb-4 text-5xl md:text-6xl">Stadiums</h1>
       <p className="mb-2 max-w-2xl text-neutral-700">
-        How often each stadium has been used, and who manages it. Teams change grounds through a
-        season and across competitions, so pick a team to see every ground it has used as home.
+        How often each stadium has been used, who manages it, and how teams perform there. Pick a
+        team to see every ground it has used, and how its results change between home, away and
+        neutral venues.
       </p>
       <p className="mb-4">
         <Link href="/sports/pata-grao" className="kicker underline">
-          Find a pitch near you on Pata Grao →
+          Find a pitch near you on Pata Grao â†’
         </Link>
       </p>
 
       <form action="/sports/stadiums" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {chosen && <input type="hidden" name="stadium" value={chosen.id} />}
         <select
           name="competition"
           defaultValue={compId ?? ''}
@@ -241,6 +400,14 @@ export default async function StadiumsPage({
             </option>
           ))}
         </select>
+        <label className="text-sm">
+          <span className="kicker mb-1 block">From</span>
+          <input type="date" name="from" defaultValue={from ?? ''} className={sel} />
+        </label>
+        <label className="text-sm">
+          <span className="kicker mb-1 block">To</span>
+          <input type="date" name="to" defaultValue={to ?? ''} className={sel} />
+        </label>
         <select
           name="ownership"
           defaultValue={ownership ?? ''}
@@ -295,10 +462,18 @@ export default async function StadiumsPage({
                 <tr className="border-b border-ink text-left">
                   <th className="py-2 pr-3">Stadium</th>
                   <th className="py-2 pr-3">County</th>
+                  <th className={th}>Capacity</th>
                   <th className="py-2 pr-3">Ownership</th>
                   <th className="py-2 pr-3">Managed by</th>
                   <th className={th}>Matches</th>
-                  <th className="py-2 pr-3">Most used by</th>
+                  <th className={th}>Of which neutral</th>
+                  <th className="py-2 pr-3">Most used by (home)</th>
+                  {SHOW_ATTENDANCE_PUBLICLY && (
+                    <>
+                      <th className={th}>Avg attendance (home matches)</th>
+                      <th className={th}>Avg fill</th>
+                    </>
+                  )}
                   <th className="py-2 pr-3">Last used</th>
                 </tr>
               </thead>
@@ -311,16 +486,26 @@ export default async function StadiumsPage({
                       </Link>
                     </td>
                     <td className="py-2 pr-3">{cty(s.county) || '-'}</td>
+                    <td className={td}>{s.capacity ? n0(s.capacity) : '-'}</td>
                     <td className="py-2 pr-3">{labelOf(OWNERSHIP, s.ownership) || '-'}</td>
                     <td className="py-2 pr-3">
                       {[labelOf(AUTHORITY_TYPES, s.authorityType), s.authority]
                         .filter(Boolean)
-                        .join(' · ') || '-'}
+                        .join(' Â· ') || '-'}
                     </td>
-                    <td className="py-2 pr-3 text-right">{s.matches}</td>
+                    <td className={td}>{s.matches}</td>
+                    <td className={td}>{s.neutral}</td>
                     <td className="py-2 pr-3">
                       {s.topTeam ? `${s.topTeam} (${s.topCount})` : '-'}
                     </td>
+                    {SHOW_ATTENDANCE_PUBLICLY && (
+                      <>
+                        <td className={td}>
+                          {s.avgAttendance != null ? n0(s.avgAttendance) : '-'}
+                        </td>
+                        <td className={td}>{s.avgPct != null ? `${s.avgPct}%` : '-'}</td>
+                      </>
+                    )}
                     <td className="py-2 pr-3">{s.last || '-'}</td>
                   </tr>
                 ))}
@@ -333,9 +518,13 @@ export default async function StadiumsPage({
             rows={totals.slice(0, 20).map((s) => ({
               label: s.name,
               value: s.matches,
-              note: [cty(s.county) || 'County not set', labelOf(OWNERSHIP, s.ownership)]
+              note: [
+                cty(s.county) || 'County not set',
+                labelOf(OWNERSHIP, s.ownership),
+                s.neutral ? `${s.neutral} neutral` : '',
+              ]
                 .filter(Boolean)
-                .join(' · '),
+                .join(' Â· '),
             }))}
           />
 
@@ -354,24 +543,29 @@ export default async function StadiumsPage({
             <section className="mt-8 border-t-4 border-ink pt-4">
               <h2 className="headline mb-1 text-3xl">{chosen.name}</h2>
               <p className="kicker mb-4 text-neutral-500">
-                {[chosen.location, cty(chosen.county)].filter(Boolean).join(', ')} ·{' '}
+                {[chosen.location, cty(chosen.county)].filter(Boolean).join(', ')} Â·{' '}
                 {chosen.matches} match{chosen.matches === 1 ? '' : 'es'}
+                {chosen.neutral ? ` (${chosen.neutral} neutral)` : ''}
+                {chosen.capacity ? ` Â· capacity ${n0(chosen.capacity)}` : ''}
                 {labelOf(OWNERSHIP, chosen.ownership)
-                  ? ` · ${labelOf(OWNERSHIP, chosen.ownership)}`
+                  ? ` Â· ${labelOf(OWNERSHIP, chosen.ownership)}`
                   : ''}
                 {[labelOf(AUTHORITY_TYPES, chosen.authorityType), chosen.authority].filter(Boolean)
                   .length > 0
-                  ? ` · ${[labelOf(AUTHORITY_TYPES, chosen.authorityType), chosen.authority].filter(Boolean).join(', ')}`
+                  ? ` Â· ${[labelOf(AUTHORITY_TYPES, chosen.authorityType), chosen.authority].filter(Boolean).join(', ')}`
+                  : ''}
+                {SHOW_ATTENDANCE_PUBLICLY && attendanceText(chosen)
+                  ? ` Â· ${attendanceText(chosen)}`
                   : ''}
                 {map && (
                   <>
-                    {' · '}
+                    {' Â· '}
                     <a href={map} target="_blank" rel="noopener noreferrer" className="underline">
                       Map
                     </a>
                   </>
                 )}
-                {' · '}
+                {' Â· '}
                 <Link
                   href={`/sports/pata-grao?q=${encodeURIComponent(chosen.name)}`}
                   className="underline"
@@ -380,28 +574,75 @@ export default async function StadiumsPage({
                 </Link>
               </p>
 
+              <h3 className="kicker mb-2">Home teams (neutral matches are not home use)</h3>
+              {homeTeamsAt(rows, chosen.id).length === 0 ? (
+                <p className="kicker mb-6 text-neutral-500">
+                  Only neutral-venue matches have been played here, so it has no home team yet.
+                </p>
+              ) : (
+                <div className="mb-6 overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-ink text-left">
+                        <th className="py-2 pr-3">Home team</th>
+                        <th className={th}>Home matches here</th>
+                        <th className="py-2 pr-3">Last used</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {homeTeamsAt(rows, chosen.id).map((t) => (
+                        <tr key={t.key} className="border-b border-rule">
+                          <td className="py-2 pr-3 font-bold">
+                            <Link href={link({ team: t.key })} className="underline">
+                              {t.name}
+                            </Link>
+                          </td>
+                          <td className={td}>{t.matches}</td>
+                          <td className="py-2 pr-3">{t.last || '-'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <h3 className="kicker mb-2">How teams perform at this ground</h3>
               <div className="mb-6 overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-ink text-left">
-                      <th className="py-2 pr-3">Home team</th>
-                      <th className={th}>Matches here</th>
-                      <th className="py-2 pr-3">Last used</th>
+                      <th className="py-2 pr-3">Team</th>
+                      <th className={th}>Used</th>
+                      <th className={th}>Home W-D-L (PPG)</th>
+                      <th className={th}>Away W-D-L (PPG)</th>
+                      <th className={th}>Neutral W-D-L (PPG)</th>
+                      <th className={th}>Played</th>
+                      <th className={th}>Goals for-against</th>
+                      <th className={th}>Pts</th>
+                      <th className={th}>PPG</th>
+                      <th className={th}>Win %</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {homeTeamsAt(rows, chosen.id).map((t) => (
+                    {atGround.map((t) => (
                       <tr key={t.key} className="border-b border-rule">
                         <td className="py-2 pr-3 font-bold">
-                          <Link
-                            href={link({ team: t.key, stadium: undefined })}
-                            className="underline"
-                          >
+                          <Link href={link({ team: t.key })} className="underline">
                             {t.name}
                           </Link>
                         </td>
-                        <td className="py-2 pr-3 text-right">{t.matches}</td>
-                        <td className="py-2 pr-3">{t.last || '-'}</td>
+                        <td className={td}>{t.all.used}</td>
+                        <td className={td}>{wdl(t.home)}</td>
+                        <td className={td}>{wdl(t.away)}</td>
+                        <td className={td}>{wdl(t.neutral)}</td>
+                        <td className={td}>
+                          {t.all.p}
+                          {t.all.small && t.all.p > 0 ? '*' : ''}
+                        </td>
+                        <td className={td}>{t.all.p ? `${t.all.gf}-${t.all.ga}` : '-'}</td>
+                        <td className={td}>{t.all.p ? t.all.pts : '-'}</td>
+                        <td className={td}>{t.all.ppg ?? '-'}</td>
+                        <td className={td}>{t.all.winPct == null ? '-' : `${t.all.winPct}%`}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -427,47 +668,61 @@ export default async function StadiumsPage({
             </section>
           )}
 
-          <section className="mt-8 border-t-4 border-ink pt-4">
+          <section id="team-usage" className="mt-8 border-t-4 border-ink pt-4">
             <h2 className="headline mb-1 text-3xl">Usage by team</h2>
             {!team ? (
               <p className="kicker text-neutral-500">
-                Pick a team in the filter above to see every ground it has used as home, and in
-                which competitions.
+                Pick a team in the filter above to see every ground it has used, how it performs on
+                each pitch, and how its results change between home, away and neutral venues.
               </p>
             ) : (
               <>
                 <p className="kicker mb-4 text-neutral-500">
-                  {team.name} · {teamTotal} home match{teamTotal === 1 ? '' : 'es'} on{' '}
-                  {grounds.length} ground{grounds.length === 1 ? '' : 's'}
-                  {teamComps.length > 1 ? ` across ${teamComps.length} competitions` : ''}
-                  {compId || gender || season || county || ownership || authority
+                  {team.name} Â· {teamTotal} match{teamTotal === 1 ? '' : 'es'} on {grounds.length}{' '}
+                  ground{grounds.length === 1 ? '' : 's'}: {teamHome} home, {teamAway} away,{' '}
+                  {teamNeutral} neutral
+                  {teamComps.length > 1 ? ` Â· ${teamComps.length} competitions` : ''}
+                  {compId || gender || season || from || to || county || ownership || authority
                     ? '. The filters above apply: clear them to see all competitions and seasons.'
                     : ''}
                 </p>
 
+                <RoleTable title={`${team.name}: home, away and neutral compared`} list={teamAll} />
+
+                {chosen && (
+                  <RoleTable title={`${team.name} at ${chosen.name} only`} list={teamAtChosen} />
+                )}
+
                 <BarList
-                  title="Home matches per ground"
+                  title="Matches per ground (home, away and neutral)"
                   rows={grounds.map((g) => ({
                     label: g.name,
                     value: g.matches,
-                    note: `${cty(g.county) || 'County not set'} · ${compText(g.byComp)}`,
+                    note: `${g.home} home, ${g.away} away, ${g.neutral} neutral Â· ${cty(g.county) || 'County not set'} Â· ${compText(g.byComp)}`,
                   }))}
                 />
 
-                <div className="my-6 overflow-x-auto">
+                <h3 className="kicker mb-2 mt-6">How {team.name} performs on each pitch</h3>
+                <div className="mb-6 overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-ink text-left">
                         <th className="py-2 pr-3">Ground</th>
                         <th className="py-2 pr-3">County</th>
-                        <th className={th}>Home matches</th>
-                        <th className={th}>Share</th>
-                        <th className="py-2 pr-3">Competitions</th>
+                        <th className={th}>Used</th>
+                        <th className={th}>Home W-D-L (PPG)</th>
+                        <th className={th}>Away W-D-L (PPG)</th>
+                        <th className={th}>Neutral W-D-L (PPG)</th>
+                        <th className={th}>Played</th>
+                        <th className={th}>Goals for-against</th>
+                        <th className={th}>Pts</th>
+                        <th className={th}>PPG</th>
+                        <th className={th}>Win %</th>
                         <th className="py-2 pr-3">Last used</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {grounds.map((g) => (
+                      {groundPerf.map((g) => (
                         <tr key={g.id} className="border-b border-rule">
                           <td className="py-2 pr-3 font-bold">
                             <Link href={link({ stadium: String(g.id) })} className="underline">
@@ -475,9 +730,18 @@ export default async function StadiumsPage({
                             </Link>
                           </td>
                           <td className="py-2 pr-3">{cty(g.county) || '-'}</td>
-                          <td className="py-2 pr-3 text-right">{g.matches}</td>
-                          <td className="py-2 pr-3 text-right">{pct(g.matches, teamTotal)}</td>
-                          <td className="py-2 pr-3">{compText(g.byComp)}</td>
+                          <td className={td}>{g.all.used}</td>
+                          <td className={td}>{wdl(g.home)}</td>
+                          <td className={td}>{wdl(g.away)}</td>
+                          <td className={td}>{wdl(g.neutral)}</td>
+                          <td className={td}>
+                            {g.all.p}
+                            {g.all.small && g.all.p > 0 ? '*' : ''}
+                          </td>
+                          <td className={td}>{g.all.p ? `${g.all.gf}-${g.all.ga}` : '-'}</td>
+                          <td className={td}>{g.all.p ? g.all.pts : '-'}</td>
+                          <td className={td}>{g.all.ppg ?? '-'}</td>
+                          <td className={td}>{g.all.winPct == null ? '-' : `${g.all.winPct}%`}</td>
                           <td className="py-2 pr-3">{g.last || '-'}</td>
                         </tr>
                       ))}
@@ -486,20 +750,43 @@ export default async function StadiumsPage({
                 </div>
 
                 <BarList
-                  title="Home matches per competition"
-                  rows={teamComps.map((c) => ({ label: c.name, value: c.matches }))}
+                  title={`Points per game by ground (${team.name})`}
+                  rows={groundPerf
+                    .filter((g) => g.all.p > 0)
+                    .sort(
+                      (a, b) => (b.all.ppg ?? 0) - (a.all.ppg ?? 0) || a.name.localeCompare(b.name),
+                    )
+                    .map((g) => ({
+                      label: g.name,
+                      value: g.all.ppg ?? 0,
+                      note: `${g.all.p} played${g.all.small ? ' (small sample)' : ''} Â· ${wdl(g.all)}`,
+                    }))}
                 />
+
+                <div className="mt-6">
+                  <BarList
+                    title="Matches per competition"
+                    rows={teamComps.map((c) => ({ label: c.name, value: c.matches }))}
+                  />
+                </div>
               </>
             )}
           </section>
         </>
       )}
       <p className="kicker mt-6 text-neutral-500">
-        Counts finished and live matches saved with a stadium, plus old gate reports with no match.
-        Scheduled and postponed matches are not counted. The home team is the first team on the
-        fixture. Stadiums whose ownership has not been set yet are left out when you filter by
-        ownership or managing authority.
+        Matches counts every finished or live match saved with a stadium, in any role, neutral
+        matches included, plus old gate reports with no match. Scheduled and postponed matches are
+        not counted. A match played at a neutral venue counts as use of the stadium and of both
+        teams' grounds, but never makes a team the stadium's home team, and its crowd is not part of
+        the stadium's attendance. Attendance averages need {MIN_ATTENDANCE_MATCHES} finished home
+        matches with attendance entered. Records use finished matches with both scores entered and
+        the competition's own points for a win and a draw. W-D-L is wins-draws-losses, PPG is points
+        per game, and * marks fewer than {MIN_SAMPLE} played matches, which is too small a sample to
+        read much into. Stadiums whose ownership has not been set yet are left out when you filter
+        by ownership or managing authority.
       </p>
     </div>
   )
 }
+

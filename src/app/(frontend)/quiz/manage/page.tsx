@@ -40,7 +40,7 @@ export default async function ManagePage({
     { owner: { equals: r.user.id } },
     ...(orgs.length ? [{ organisation: { in: orgs.map((o) => o.id) } }] : []),
   ]
-  const where = isEditorOrAdmin(r.user) ? {} : { or: own }
+  const where: any = isEditorOrAdmin(r.user) ? {} : { or: own }
   const [quizzes, series] = await Promise.all([
     payload.find({
       collection: 'quizzes',

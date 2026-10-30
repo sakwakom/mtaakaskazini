@@ -47,7 +47,17 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
 
   const payload = await getPayloadClient()
 
-  // competitions, stadiums and teams by lower-case name
+  // sports, competitions, stadiums and teams by lower-case name
+  const sports = await payload.find({
+    collection: 'sports',
+    limit: 100,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const sportById = new Map<string, string>(
+    sports.docs.map((s) => [String(s.id), String(s.name)] as [string, string]),
+  )
+  const sportName = (v: unknown) => sportById.get(String(idOf(v))) ?? 'different-sport'
   const comps = await payload.find({
     collection: 'competitions',
     limit: 500,
@@ -172,6 +182,22 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
       continue
     }
 
+    // a team can only play in competitions of its own sport; new teams take the competition's sport
+    const compSport = idOf(comp.sport)
+    const wrongSport: string[] = []
+    for (const n of [home, away]) {
+      const t: any = teamByName.get(key(n))
+      const ts = idOf(t?.sport)
+      if (t && ts && compSport && String(ts) !== String(compSport))
+        wrongSport.push(`"${t.name}" is a ${sportName(ts)} team`)
+    }
+    if (wrongSport.length) {
+      errors.push(
+        `Row ${line}: ${wrongSport.join(' and ')}, but "${comp.name}" is a ${sportName(compSport)} competition. A team can only play in competitions of its own sport.`,
+      )
+      continue
+    }
+
     // ticket prices: blank means that tier does not exist for this game
     const priceOf = (cols: readonly string[]) => cols.map((c) => get(c)).find((v) => v !== '') ?? ''
     const badTier = TIERS.find((t) => {
@@ -222,7 +248,7 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
           if (found) return found.id
           const made = await payload.create({
             collection: 'teams',
-            data: { name, gender: gender as 'men' | 'women' },
+            data: { name, gender: gender as 'men' | 'women', sport: compSport },
             overrideAccess: true,
           })
           teamByName.set(key(name), made)

@@ -17,35 +17,13 @@ import { FlashNotice } from '@/components/FlashNotice'
 import type { Metadata } from 'next'
 import { pageMeta } from '@/lib/seo'
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}): Promise<Metadata> {
-  const { slug } = await params
-  const e: any = (
-    await (
-      await getPayloadClient()
-    ).find({
-      collection: 'events',
-      where: { and: [{ slug: { equals: slug } }, { status: { in: ['live', 'cancelled'] } }] },
-      limit: 1,
-      depth: 1,
-    })
-  ).docs[0]
-  if (!e) return {}
+export async function generateMetadata(): Promise<Metadata> {
   return pageMeta({
-    title: e.title,
-    description: e.description,
-    path: `/events/${e.slug}`,
-    image: typeof e.image === 'object' && e.image ? e.image.url : null,
+    title: 'Events',
+    description: 'Tech and sports events, with calendar links.',
+    path: '/events',
   })
 }
-export const metadata = pageMeta({
-  title: 'Events',
-  description: 'Tech and sports events, with calendar links.',
-  path: '/events',
-})
 export const dynamic = 'force-dynamic'
 const PAGE = 20
 const sel = 'w-full border border-ink p-2 text-sm'

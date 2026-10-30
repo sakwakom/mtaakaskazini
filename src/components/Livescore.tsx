@@ -3,12 +3,15 @@
  * The livescore block for a day (or a sport). Each match is centred. On top: the round or
  * gameweek and the date. Then each team on its own line: a logo slot, a bold team name and the
  * score, with a small gap between the two teams. At the bottom: the status line, which shows the
- * minute while live, the kickoff time before, and Full time afterwards (plus any note such as
- * "Pens 4-3"). Gate prices show only before a match is finished. The block refreshes every minute
- * only while something is live or about to start.
+ * minute while live, the kickoff time before, and Full time afterwards (plus any result note such
+ * as "Pens 4-3"). Before kickoff only, a fixture also shows its ticket prices, any early bird or
+ * flash sale offer that is open, its fixture note and a Buy ticket button that leads to an
+ * external site (it disappears all together when the kickoff time is reached). The block
+ * refreshes every minute only while something is live or about to start.
  */
 import Link from 'next/link'
 import { getMatchesForDate, todayNairobi, type MatchRow } from '@/lib/livescore'
+import { BuyTicketButton } from './BuyTicketButton'
 import { LiveRefresh } from './LiveRefresh'
 
 const clock = (iso: string) =>
@@ -85,8 +88,26 @@ function Row({ m }: { m: MatchRow }) {
         <StatusLabel m={m} />
         {m.note ? ` · ${m.note}` : ''}
       </p>
-      {/* m.gate is null once the match is finished */}
+      {/* the rest is ticket information: it is null or empty once the kickoff time is reached */}
       {m.gate && <p className="kicker text-center text-neutral-400">{m.gate}</p>}
+      {m.offers.map((o) => (
+        <p key={o} className="kicker text-center text-accent">
+          {o}
+        </p>
+      ))}
+      {m.fixtureNote && (
+        <p className="mt-1 text-center text-xs text-neutral-500">{m.fixtureNote}</p>
+      )}
+      {m.ticket && (
+        <div className="mt-2">
+          <BuyTicketButton
+            matchId={m.id}
+            ticket={m.ticket}
+            source="livescores"
+            name={`${m.home} v ${m.away}`}
+          />
+        </div>
+      )}
     </div>
   )
 }

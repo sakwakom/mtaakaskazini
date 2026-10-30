@@ -1,59 +1,72 @@
 /**
- * ReportQuestion.tsx (client component)
- * The "Report a problem with this question" box under each question in the results review.
- * Sends the report to the editors through the reportQuestion action.
+ * actions-feedback.ts
+ * reportQuestion(): a player reports a question after finishing a quiz (wrong answer, unclear,
+ * other). One report per player per question, at most 20 a day. The report goes to the editors
+ * (Admin > Quiz > Quiz feedback) and the question is flagged in the question bank so new quizzes
+ * skip it until an editor decides. The quiz itself stays live.
  */
-'use client'
-import { useState } from 'react'
-import { reportQuestion } from '@/app/(frontend)/quiz/actions-feedback'
+'use server'
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
-export function ReportQuestion({ attemptId, index }: { attemptId: number; index: number }) {
-  const [msg, setMsg] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState(false)
+import { getPayloadClient } from '@/lib/articles'
+import { idOf, requirePlayer, sameId } from '@/lib/quizAccess'
+import { flagBank } from '@/lib/quizBank'
 
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setBusy(true)
-    const f = new FormData(e.currentTarget)
-    const r = await reportQuestion(
-      attemptId,
-      index,
-      String(f.get('reason')),
-      String(f.get('note') ?? ''),
-    )
-    setBusy(false)
-    setMsg(r.message)
-    setDone(r.ok)
-  }
+const REASONS = ['wrong-answer', 'unclear', 'other']
 
-  if (done) return <p className="kicker mt-1 text-neutral-500">{msg}</p>
-  return (
-    <details className="mt-1">
-      <summary className="kicker cursor-pointer underline">
-        Report a problem with this question
-      </summary>
-      <form onSubmit={submit} className="mt-2 grid gap-2">
-        <select name="reason" className="border border-ink p-2 text-sm">
-          <option value="wrong-answer">The answer is wrong</option>
-          <option value="unclear">The question is unclear or illogical</option>
-          <option value="other">Something else</option>
-        </select>
-        <textarea
-          name="note"
-          rows={2}
-          maxLength={500}
-          placeholder="Tell the editors what is wrong (optional)"
-          className="border border-ink p-2 text-sm"
-        />
-        <button
-          disabled={busy}
-          className="kicker w-fit bg-ink px-3 py-2 text-white hover:bg-accent disabled:opacity-50"
-        >
-          {busy ? 'Sending...' : 'Send'}
-        </button>
-        {msg && <p className="kicker text-red-700">{msg}</p>}
-      </form>
-    </details>
-  )
+export async function reportQuestion(
+  attemptId: number,
+  index: number,
+  reason: string,
+  note: string,
+): Promise<{ ok: boolean; message: string }> {
+  const r = await requirePlayer()
+  if (!r.ok) return { ok: false, message: r.message }
+  const payload = await getPayloadClient()
+
+  const attempt: any = await payload
+    .findByID({ collection: 'quiz-attempts', id: attemptId, depth: 0, overrideAccess: true })
+    .catch(() => null)
+  if (!attempt || !sameId(attempt.player, r.player.id) || attempt.status !== 'finished')
+    return { ok: false, message: 'You can report a question after you finish the quiz.' }
+  const quiz: any = await payload
+    .findByID({ collection: 'quizzes', id: idOf(attempt.quiz), depth: 0, overrideAccess: true })
+    .catch(() => null)
+  const q = quiz?.questions?.[index]
+  if (!q) return { ok: false, message: 'Question not found.' }
+
+  const mine = { player: { equals: r.player.id } }
+  const dup = await payload.count({
+    collection: 'quiz-feedback',
+    where: { and: [mine, { quiz: { equals: quiz.id } }, { questionIndex: { equals: index } }] },
+    overrideAccess: true,
+  })
+  if (dup.totalDocs) return { ok: false, message: 'You have already reported this question.' }
+  const today = await payload.count({
+    collection: 'quiz-feedback',
+    where: {
+      and: [mine, { createdAt: { greater_than: new Date(Date.now() - 86400000).toISOString() } }],
+    },
+    overrideAccess: true,
+  })
+  if (today.totalDocs >= 20)
+    return { ok: false, message: 'Daily limit reached. Thank you for helping.' }
+
+  await payload.create({
+    collection: 'quiz-feedback',
+    data: {
+      quiz: quiz.id,
+      questionIndex: index,
+      prompt: q.prompt,
+      reason: REASONS.includes(reason) ? reason : 'other',
+      note: String(note ?? '')
+        .trim()
+        .slice(0, 500),
+      player: r.player.id,
+      status: 'open',
+    } as any,
+    overrideAccess: true,
+  })
+  await flagBank(payload, q).catch(() => {})
+  return { ok: true, message: 'Thank you. MtaaKaskaskazini editors will check it.' }
 }

@@ -3,7 +3,12 @@
  * Leagues and tournaments (one record per season, e.g. "Premier League 2026/27"). Source is
  * Manual (staff enter scores) or API (fetched automatically, with the API-Football league ID).
  * Points for a win and a draw are set here and used by the standings table.
- * Gender decides the gender given to players auto-created from match events.
+ * Gender decides the gender given to players auto-created from match events, and which teams a
+ * match offers (men's teams for a men's competition, women's for a women's one, both for mixed).
+ * ORGANISER is the governing body that runs it (FKF, KRU, KBF...): the ticket platform pages use
+ * it to group similar competitions, e.g. all FKF leagues together. It is optional; competitions
+ * with none are grouped as "Organiser not set". Spell it the same way every time.
+ * Staff with the editor or admin role manage competitions; the public can read them.
  */
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin } from '../access/roles'
@@ -13,8 +18,17 @@ export const Competitions: CollectionConfig = {
   slug: 'competitions',
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'season', 'gender', 'format', 'sport', 'source', 'active'],
-    listSearchableFields: ['name', 'country'],
+    defaultColumns: [
+      'name',
+      'season',
+      'gender',
+      'format',
+      'organiser',
+      'sport',
+      'source',
+      'active',
+    ],
+    listSearchableFields: ['name', 'country', 'organiser'],
     group: 'Scores',
   },
   access: {
@@ -22,6 +36,15 @@ export const Competitions: CollectionConfig = {
     create: ({ req }) => isEditorOrAdmin(req.user),
     update: ({ req }) => isEditorOrAdmin(req.user),
     delete: ({ req }) => isEditorOrAdmin(req.user),
+  },
+  hooks: {
+    beforeValidate: [
+      ({ data }) => {
+        if (typeof data?.organiser === 'string')
+          data.organiser = data.organiser.trim().replace(/\s+/g, ' ')
+        return data
+      },
+    ],
   },
   fields: [
     {
@@ -32,6 +55,16 @@ export const Competitions: CollectionConfig = {
     },
     { name: 'sport', type: 'relationship', relationTo: 'sports', required: true },
     { name: 'country', type: 'text', index: true },
+    {
+      name: 'organiser',
+      type: 'text',
+      index: true,
+      label: 'Organiser (governing body)',
+      admin: {
+        description:
+          'Who runs the competition, e.g. FKF, KRU, KBF. Used to group similar competitions together (all FKF leagues, for example). Spell it the same way every time. Optional.',
+      },
+    },
     {
       name: 'format',
       type: 'select',
@@ -51,7 +84,7 @@ export const Competitions: CollectionConfig = {
       ],
       admin: {
         description:
-          'Players typed into match events inherit this (men = male, women = female). Mixed leaves gender blank.',
+          'Players typed into match events inherit this (men = male, women = female). Mixed leaves gender blank. A match offers only teams of this gender (both for Mixed).',
       },
     },
     {

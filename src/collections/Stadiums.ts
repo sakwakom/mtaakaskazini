@@ -1,18 +1,23 @@
 /**
  * Stadiums.ts
- * Grounds and pitches: name, location, county, optional Google Maps link, capacity, whether the
- * ground is public or private, and who manages it (a county government, national government via
- * Sports Kenya, another government body such as KPA, or a private owner, with the authority's
- * name). Matches and gate reports point to a stadium so usage can be tracked across competitions
+ * Grounds and pitches: name, location, county, optional Google Maps link, capacity, the cost of
+ * hiring it per match, whether the ground is public or private, and who manages it (a county
+ * government, national government via Sports Kenya, another government body such as KPA, or a
+ * private owner, with the authority's name). When the authority is a county government, the county
+ * is picked from the 47 counties and fills the authority name. The hire cost is a MINIMUM spend:
+ * security, generator, ambulance and other provisions are not included. It is copied onto each
+ * match when the match is saved (see Matches), so a later change of rate does not rewrite past
+ * spend. Matches and gate reports point to a stadium so usage can be tracked across competitions
  * and months. Staff can add one on the spot from the match or gate report form ("Create new");
  * editors manage and delete them. "Home teams" lists the teams that use the ground as home (more
  * than one is allowed): it feeds the public Pata Grao directory. "Matches played here" is read
- * from the matches saved at this stadium, newest first, so you can see who actually used it as
- * home. The usage charts, and usage by team, are on the public /sports/stadiums page.
+ * from the matches saved at this stadium, newest first. The usage charts, and usage by team, are
+ * on the public /sports/stadiums page.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
+import { COUNTY_OPTIONS } from '../lib/counties'
 import { isMapUrl } from '../lib/events'
 
 const PUBLIC_TYPES = ['county-government', 'national-government', 'government-body']
@@ -28,6 +33,7 @@ export const Stadiums: CollectionConfig = {
       'location',
       'county',
       'capacity',
+      'hireCost',
       'ownership',
       'authorityType',
       'active',
@@ -40,6 +46,29 @@ export const Stadiums: CollectionConfig = {
     create: ({ req }) => isStaff(req.user),
     update: ({ req }) => isEditorOrAdmin(req.user),
     delete: ({ req }) => isEditorOrAdmin(req.user),
+  },
+  hooks: {
+    beforeValidate: [
+      ({ data, originalDoc }) => {
+        if (!data) return data
+        const type =
+          data.authorityType !== undefined ? data.authorityType : originalDoc?.authorityType
+        if (type !== 'county-government') {
+          // a county only applies to a county government
+          if (data.authorityCounty || originalDoc?.authorityCounty) data.authorityCounty = null
+        } else {
+          const county =
+            data.authorityCounty !== undefined ? data.authorityCounty : originalDoc?.authorityCounty
+          const typed = String(
+            (data.managingAuthority !== undefined
+              ? data.managingAuthority
+              : originalDoc?.managingAuthority) ?? '',
+          ).trim()
+          if (county && !typed) data.managingAuthority = `${county} County Government`
+        }
+        return data
+      },
+    ],
   },
   fields: [
     {
@@ -65,6 +94,22 @@ export const Stadiums: CollectionConfig = {
       admin: {
         description:
           'Total spectator capacity (seated and standing). Leave blank if it is not known.',
+      },
+    },
+    {
+      name: 'hireCost',
+      type: 'number',
+      label: 'Cost of hiring the ground per match (KES, minimum spend)',
+      validate: (v: unknown) => {
+        if (v == null || v === '') return true
+        const n = Number(v)
+        return Number.isInteger(n) && n >= 0 && n <= 100000000
+          ? true
+          : 'Use a whole number of KES, 0 or more.'
+      },
+      admin: {
+        description:
+          'What it costs a team to hire this ground for one match. It is a MINIMUM spend: security, generator, ambulance and other provisions are not included. It is copied onto each match when the match is saved, so changing it here does not change past matches. Leave blank if it is not known.',
       },
     },
     {
@@ -104,6 +149,8 @@ export const Stadiums: CollectionConfig = {
         { label: 'National government (Sports Kenya)', value: 'national-government' },
         { label: 'Other government body (e.g. KPA)', value: 'government-body' },
         { label: 'Private owner', value: 'private-owner' },
+        { label: 'Public School', value: 'School' },
+        { label: 'Private School', value: 'School' },
       ],
       validate: (v: unknown, { siblingData }: { siblingData: Record<string, any> }) => {
         if (!v) return true
@@ -117,12 +164,28 @@ export const Stadiums: CollectionConfig = {
       },
     },
     {
+      name: 'authorityCounty',
+      type: 'select',
+      label: 'Which county government',
+      index: true,
+      options: COUNTY_OPTIONS,
+      validate: (v: unknown, { siblingData }: { siblingData: Record<string, any> }) =>
+        siblingData?.authorityType === 'county-government' && !v
+          ? 'Choose the county that manages this ground.'
+          : true,
+      admin: {
+        condition: (d) => d?.authorityType === 'county-government',
+        description:
+          'One of the 47 counties. It fills the authority name below ("Kisumu County Government") if you leave that empty.',
+      },
+    },
+    {
       name: 'managingAuthority',
       type: 'text',
       label: 'Managing authority or owner',
       admin: {
         description:
-          'The name, e.g. Nairobi City County, Sports Kenya, Kenya Ports Authority, or the owner of the private ground.',
+          'The name, e.g. Sports Kenya, Kenya Ports Authority, or the owner of the private ground. For a county government it is filled from the county above.',
       },
     },
     {

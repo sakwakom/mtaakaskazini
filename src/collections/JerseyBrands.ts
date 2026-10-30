@@ -1,6 +1,9 @@
 /**
  * JerseyBrands.ts
- * Kit makers (AZ Sports, Mafro Sports...), used to filter the Jerseys page. Editors manage them.
+ * Kit makers (AZ Sports, Mafro Sports...), used to filter the Jerseys page. Two tabs. DETAILS: the
+ * name and website. JERSEYS: a read-only list of the jerseys that brand makes (each jersey points
+ * at its brand in the Jerseys collection, which stays as it is), with an add button that fills in
+ * the brand. Save a new brand first, then add its jerseys. Editors manage them.
  */
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin } from '../access/roles'
@@ -17,12 +20,42 @@ export const JerseyBrands: CollectionConfig = {
     delete: ({ req }) => isEditorOrAdmin(req.user),
   },
   fields: [
-    { name: 'name', type: 'text', required: true, unique: true },
     {
-      name: 'website',
-      type: 'text',
-      validate: (v: unknown) =>
-        !String(v ?? '').trim() || safeHttp(v) ? true : 'Use a full link starting with https://',
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Details',
+          fields: [
+            { name: 'name', type: 'text', required: true, unique: true },
+            {
+              name: 'website',
+              type: 'text',
+              validate: (v: unknown) =>
+                !String(v ?? '').trim() || safeHttp(v)
+                  ? true
+                  : 'Use a full link starting with https://',
+            },
+          ],
+        },
+        {
+          label: 'Jerseys',
+          fields: [
+            {
+              name: 'jerseysList',
+              type: 'join',
+              collection: 'jerseys',
+              on: 'brand',
+              label: 'Jerseys by this brand',
+              defaultLimit: 25,
+              defaultSort: 'club',
+              admin: {
+                defaultColumns: ['club', 'kit', 'season', 'active'],
+                description: 'Every jersey this brand makes. Use the add button to create one.',
+              },
+            },
+          ],
+        },
+      ],
     },
   ],
 }

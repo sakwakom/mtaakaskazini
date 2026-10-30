@@ -113,6 +113,9 @@ export interface Config {
     'squad-players': SquadPlayer;
     lineups: Lineup;
     referees: Referee;
+    coaches: Coach;
+    'coach-stints': CoachStint;
+    'ticket-clicks': TicketClick;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -120,6 +123,22 @@ export interface Config {
   collectionsJoins: {
     stadiums: {
       matchesHere: 'matches';
+    };
+    'ticket-platforms': {
+      clicksList: 'ticket-clicks';
+    };
+    'jersey-brands': {
+      jerseysList: 'jerseys';
+    };
+    sports: {
+      competitionsList: 'competitions';
+      teamsList: 'teams';
+    };
+    matches: {
+      lineupsHere: 'lineups';
+    };
+    coaches: {
+      stints: 'coach-stints';
     };
   };
   collectionsSelect: {
@@ -171,6 +190,9 @@ export interface Config {
     'squad-players': SquadPlayersSelect<false> | SquadPlayersSelect<true>;
     lineups: LineupsSelect<false> | LineupsSelect<true>;
     referees: RefereesSelect<false> | RefereesSelect<true>;
+    coaches: CoachesSelect<false> | CoachesSelect<true>;
+    'coach-stints': CoachStintsSelect<false> | CoachStintsSelect<true>;
+    'ticket-clicks': TicketClicksSelect<false> | TicketClicksSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -564,6 +586,9 @@ export interface MatchEvent {
 export interface Match {
   id: number;
   label?: string | null;
+  /**
+   * A finished match needs both the home and the away score.
+   */
   status: 'scheduled' | 'live' | 'halftime' | 'finished' | 'postponed';
   homeScore?: number | null;
   awayScore?: number | null;
@@ -584,6 +609,14 @@ export interface Match {
    */
   hidden?: boolean | null;
   apiFixtureId?: number | null;
+  /**
+   * Copied from the competition every time the match is saved. Use it in Filters to list the matches of one sport.
+   */
+  sport?: (number | null) | Sport;
+  /**
+   * Who created the match. Editors and admins can edit any match; other staff can edit the matches they created (and older matches that have no creator).
+   */
+  createdBy?: (number | null) | User;
   competition: number | Competition;
   /**
    * Optional, for tournaments with groups, e.g. "Group A". Each group gets its own table.
@@ -594,7 +627,7 @@ export interface Match {
    */
   round?: string | null;
   /**
-   * Pick an existing team, or use Create new to add one.
+   * Pick the competition first. Only teams of the competition's sport and gender are offered (men's teams for a men's competition, women's teams for a women's one). Use Create new to add a team.
    */
   homeTeam?: (number | null) | Team;
   awayTeam?: (number | null) | Team;
@@ -604,6 +637,18 @@ export interface Match {
    * A stadium cannot host two matches at the same kickoff time.
    */
   kickoff: string;
+  /**
+   * Tick when the match is played at neither team's own ground. Home and away stay as listed. A neutral match counts as use of the stadium, but not as the home team's home ground.
+   */
+  isNeutral?: boolean | null;
+  /**
+   * 1 or 2 for a two-legged tie. Leave empty for single matches.
+   */
+  leg?: number | null;
+  /**
+   * Information for fans before the match, e.g. "Gates open at 1pm. Bring a valid ID." It disappears from the fixture when the kickoff time is reached. Use the Note below for the result.
+   */
+  fixtureNote?: string | null;
   /**
    * Optional, e.g. "Pens 4-3" or "Sets 6-4, 3-6, 7-5"
    */
@@ -628,6 +673,10 @@ export interface Match {
    * Pick one, or use Create new to add a stadium.
    */
   stadium?: (number | null) | Stadium;
+  /**
+   * Copied from the stadium's hire cost when the match is saved; change it if this match cost something different. It is a MINIMUM spend: security, generator, ambulance and other provisions are not included. The home team is counted as paying it; a neutral match is not counted against any team.
+   */
+  venueHireCost?: number | null;
   vvip?: {
     price?: number | null;
     sold?: number | null;
@@ -652,6 +701,34 @@ export interface Match {
   ticketPlatform?: (number | null) | TicketPlatform;
   ticketUrl?: string | null;
   /**
+   * A discounted price for buying early. Give the price, how long it is open and, if limited, how many tickets.
+   */
+  earlyBird?: {
+    price?: number | null;
+    /**
+     * Leave empty for Regular. The offer price is compared with this tier.
+     */
+    appliesTo?: ('regular' | 'vip' | 'vvip') | null;
+    opensAt?: string | null;
+    closesAt?: string | null;
+    quantity?: number | null;
+    sold?: number | null;
+  };
+  /**
+   * A short, sharp discount, such as 24 or 48 hours. Give the price, how long it is open and, if limited, how many tickets.
+   */
+  flashSale?: {
+    price?: number | null;
+    /**
+     * Leave empty for Regular. The offer price is compared with this tier.
+     */
+    appliesTo?: ('regular' | 'vip' | 'vvip') | null;
+    opensAt?: string | null;
+    closesAt?: string | null;
+    quantity?: number | null;
+    sold?: number | null;
+  };
+  /**
    * Type it with or without commas, e.g. 1,250,000. Never shown publicly. Saving a finished match with a collection creates its Gate report.
    */
   gateCollectionInput?: string | null;
@@ -660,6 +737,13 @@ export interface Match {
    * e.g. "Reported by club treasurer, 25 Oct".
    */
   gateNote?: string | null;
+  /**
+   * Save the match first, then add one line-up for each side: 11 starters (the first is the goalkeeper) and at least 1 substitute. Players can only be picked from that side’s squad.
+   */
+  lineupsHere?: {
+    docs?: (number | Lineup)[] | null;
+    hasNextPage?: boolean | null;
+  } | null;
   /**
    * Add a row per event. Pick the team, then the player from that squad, or type a new name to add the player to that squad.
    */
@@ -698,6 +782,34 @@ export interface Match {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sports".
+ */
+export interface Sport {
+  id: number;
+  name: string;
+  /**
+   * e.g. football, basketball, rugby
+   */
+  slug: string;
+  /**
+   * Every competition of this sport. Use the add button to create one.
+   */
+  competitionsList?: {
+    docs?: (number | Competition)[] | null;
+    hasNextPage?: boolean | null;
+  } | null;
+  /**
+   * Every team of this sport. Use the add button to create one.
+   */
+  teamsList?: {
+    docs?: (number | Team)[] | null;
+    hasNextPage?: boolean | null;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "competitions".
  */
 export interface Competition {
@@ -708,9 +820,13 @@ export interface Competition {
   name: string;
   sport: number | Sport;
   country?: string | null;
+  /**
+   * Who runs the competition, e.g. FKF, KRU, KBF. Used to group similar competitions together (all FKF leagues, for example). Spell it the same way every time. Optional.
+   */
+  organiser?: string | null;
   format?: ('league' | 'cup' | 'tournament' | 'friendly') | null;
   /**
-   * Players typed into match events inherit this (men = male, women = female). Mixed leaves gender blank.
+   * Players typed into match events inherit this (men = male, women = female). Mixed leaves gender blank. A match offers only teams of this gender (both for Mixed).
    */
   gender?: ('men' | 'women' | 'mixed') | null;
   /**
@@ -734,32 +850,22 @@ export interface Competition {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sports".
- */
-export interface Sport {
-  id: number;
-  name: string;
-  /**
-   * e.g. football, basketball, rugby
-   */
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "teams".
  */
 export interface Team {
   id: number;
   /**
-   * The name as it appears in fixtures, e.g. "Gor Mahia". A women's side of the same club needs its own name, e.g. "Gor Mahia Women".
+   * The name as it appears in fixtures, e.g. "Gor Mahia". Names are unique across all sports: a women's side, or the same club in another sport, needs its own name, e.g. "Gor Mahia Women" or "KCB Rugby".
    */
   name: string;
   /**
    * Optional, e.g. GOR
    */
   shortName?: string | null;
+  /**
+   * The sport the team plays, e.g. Football, Rugby, Basketball. It decides which competitions the team can enter: a Basketball team can never be picked in a Rugby competition.
+   */
+  sport?: (number | null) | Sport;
   /**
    * Only male players can join a men's team and only female players a women's team. Filter the Teams list by this field.
    */
@@ -849,18 +955,80 @@ export interface Stadium {
    */
   location: string;
   county: string;
+  /**
+   * Total spectator capacity (seated and standing). Leave blank if it is not known.
+   */
+  capacity?: number | null;
+  /**
+   * What it costs a team to hire this ground for one match. It is a MINIMUM spend: security, generator, ambulance and other provisions are not included. It is copied onto each match when the match is saved, so changing it here does not change past matches. Leave blank if it is not known.
+   */
+  hireCost?: number | null;
   mapUrl?: string | null;
   /**
    * Public or privately owned. Required for new stadiums; older stadiums can be filled in over time (filter the list by this field).
    */
   ownership?: ('public' | 'private') | null;
-  authorityType?: ('county-government' | 'national-government' | 'government-body' | 'private-owner') | null;
+  authorityType?: ('county-government' | 'national-government' | 'government-body' | 'private-owner' | 'School') | null;
   /**
-   * The name, e.g. Nairobi City County, Sports Kenya, Kenya Ports Authority, or the owner of the private ground.
+   * One of the 47 counties. It fills the authority name below ("Kisumu County Government") if you leave that empty.
+   */
+  authorityCounty?:
+    | (
+        | 'Baringo'
+        | 'Bomet'
+        | 'Bungoma'
+        | 'Busia'
+        | 'Elgeyo-Marakwet'
+        | 'Embu'
+        | 'Garissa'
+        | 'Homa Bay'
+        | 'Isiolo'
+        | 'Kajiado'
+        | 'Kakamega'
+        | 'Kericho'
+        | 'Kiambu'
+        | 'Kilifi'
+        | 'Kirinyaga'
+        | 'Kisii'
+        | 'Kisumu'
+        | 'Kitui'
+        | 'Kwale'
+        | 'Laikipia'
+        | 'Lamu'
+        | 'Machakos'
+        | 'Makueni'
+        | 'Mandera'
+        | 'Marsabit'
+        | 'Meru'
+        | 'Migori'
+        | 'Mombasa'
+        | "Murang'a"
+        | 'Nairobi'
+        | 'Nakuru'
+        | 'Nandi'
+        | 'Narok'
+        | 'Nyamira'
+        | 'Nyandarua'
+        | 'Nyeri'
+        | 'Samburu'
+        | 'Siaya'
+        | 'Taita-Taveta'
+        | 'Tana River'
+        | 'Tharaka-Nithi'
+        | 'Trans-Nzoia'
+        | 'Turkana'
+        | 'Uasin Gishu'
+        | 'Vihiga'
+        | 'Wajir'
+        | 'West Pokot'
+      )
+    | null;
+  /**
+   * The name, e.g. Sports Kenya, Kenya Ports Authority, or the owner of the private ground. For a county government it is filled from the county above.
    */
   managingAuthority?: string | null;
   /**
-   * Teams that use this ground as home. More than one is allowed. Shown on the Pata Grao directory. Usage charts are worked out from the matches, not from this list.
+   * Teams that use this ground as home. More than one is allowed, and a ground can host teams of different sports. Shown on the Pata Grao directory. Usage charts are worked out from the matches, not from this list.
    */
   homeTeams?: (number | Team)[] | null;
   active?: boolean | null;
@@ -875,6 +1043,8 @@ export interface Stadium {
   createdAt: string;
 }
 /**
+ * Charts and tables of how each platform is used (per season, competition and team, and how teams switch) are on the site at /sports/ticket-platforms.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ticket-platforms".
  */
@@ -883,6 +1053,72 @@ export interface TicketPlatform {
   name: string;
   website?: string | null;
   active?: boolean | null;
+  /**
+   * Written by the site each time a visitor clicks Buy ticket. Repeat clicks from one browser within 30 minutes count once, and no personal data is stored.
+   */
+  clicksList?: {
+    docs?: (number | TicketClick)[] | null;
+    hasNextPage?: boolean | null;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Clicks on Buy ticket buttons, written by the site. No personal data is stored. Repeat clicks from one browser within 30 minutes count once.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticket-clicks".
+ */
+export interface TicketClick {
+  id: number;
+  match: number | Match;
+  competition?: (number | null) | Competition;
+  platform?: (number | null) | TicketPlatform;
+  /**
+   * The website the visitor was sent to.
+   */
+  host?: string | null;
+  source?: ('livescores' | 'competition' | 'other') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * One lineup per side per match. Pick the match and the side first: the players offered are that team’s squad. A complete team sheet has 11 starters (the first is the goalkeeper) and at least 1 substitute.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lineups".
+ */
+export interface Lineup {
+  id: number;
+  label?: string | null;
+  match: number | Match;
+  side: 'home' | 'away';
+  /**
+   * The shape, e.g. 4-3-3 or 4-4-2. Leave empty if unknown.
+   */
+  formation?: string | null;
+  /**
+   * Tick when the 11 starters and the bench are final. It then needs exactly 11 starters and at least 1 substitute. It is required automatically once the match is live, at half time or finished. Leave it unticked to save a draft before kickoff.
+   */
+  complete?: boolean | null;
+  /**
+   * Exactly 11 players from this side’s squad for a complete team sheet. The first player must be the goalkeeper (position GK, or no position entered yet). Order the rest as you like.
+   */
+  starting?:
+    | {
+        player: number | SquadPlayer;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Players on the bench, from the same squad.
+   */
+  substitutes?:
+    | {
+        player: number | SquadPlayer;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -939,6 +1175,13 @@ export interface JerseyBrand {
   id: number;
   name: string;
   website?: string | null;
+  /**
+   * Every jersey this brand makes. Use the add button to create one.
+   */
+  jerseysList?: {
+    docs?: (number | Jersey)[] | null;
+    hasNextPage?: boolean | null;
+  } | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1885,38 +2128,92 @@ export interface ContactMessage {
   createdAt: string;
 }
 /**
- * One lineup per side per match. Pick players from the squad.
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coaches".
+ */
+export interface Coach {
+  id: number;
+  /**
+   * Spell the name the same way every time.
+   */
+  name: string;
+  gender?: ('male' | 'female') | null;
+  /**
+   * e.g. Kenyan
+   */
+  nationality?: string | null;
+  /**
+   * Add a row for each coaching licence the coach holds (CAF D, CAF C...). CAF and UEFA licences are listed together; equivalent ones (e.g. CAF A and UEFA A) count as the same level. The coaches table shows the highest valid one. Leave the list empty if the coach has no licence on record.
+   */
+  licences?:
+    | {
+        licence:
+          | 'caf-d'
+          | 'uefa-c'
+          | 'caf-c'
+          | 'caf-b'
+          | 'uefa-b'
+          | 'caf-a'
+          | 'uefa-a'
+          | 'caf-pro'
+          | 'uefa-pro'
+          | 'other';
+        /**
+         * For a licence that is not in the list, e.g. "NSL Level 1". Ranks below the named licences.
+         */
+        otherName?: string | null;
+        yearObtained?: number | null;
+        /**
+         * Leave empty if it does not expire or the date is not known. An expired licence is marked expired.
+         */
+        expiresOn?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Every spell this coach has had at a team, newest first. Leave the end date empty while the coach is still in post. Save the coach first, then add stints here.
+   */
+  stints?: {
+    docs?: (number | CoachStint)[] | null;
+    hasNextPage?: boolean | null;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * One row per spell a coach has at a team. Leave the end date empty while the coach is still in post. A team can have several stints in a season.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "lineups".
+ * via the `definition` "coach-stints".
  */
-export interface Lineup {
+export interface CoachStint {
   id: number;
   label?: string | null;
-  match: number | Match;
-  side: 'home' | 'away';
+  team: number | Team;
   /**
-   * The shape, e.g. 4-3-3 or 4-4-2. Leave empty if unknown.
+   * Pick the coach, or use Create new to add one.
    */
-  formation?: string | null;
+  coach: number | Coach;
   /**
-   * Up to 11 players. Order them as you like; the goalkeeper is the player whose position is GK.
+   * A team has one head coach or caretaker at a time. Assistants can overlap anyone.
    */
-  starting?:
-    | {
-        player: number | SquadPlayer;
-        id?: string | null;
-      }[]
+  role: 'head-coach' | 'caretaker' | 'assistant';
+  startDate: string;
+  /**
+   * The day the coach left. Days served is this date minus the start date, so a same-day handover counts the day once.
+   */
+  endDate?: string | null;
+  endReason?:
+    | ('dismissed' | 'resigned' | 'mutual-consent' | 'contract-ended' | 'moved' | 'interim-ended' | 'other')
     | null;
   /**
-   * Players on the bench.
+   * Optional, e.g. "Appointed after five games without a win".
    */
-  substitutes?:
-    | {
-        player: number | SquadPlayer;
-        id?: string | null;
-      }[]
-    | null;
+  note?: string | null;
+  /**
+   * A link to the announcement, so the dates can be checked.
+   */
+  sourceUrl?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2118,6 +2415,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'referees';
         value: number | Referee;
+      } | null)
+    | ({
+        relationTo: 'coaches';
+        value: number | Coach;
+      } | null)
+    | ({
+        relationTo: 'coach-stints';
+        value: number | CoachStint;
+      } | null)
+    | ({
+        relationTo: 'ticket-clicks';
+        value: number | TicketClick;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2316,9 +2625,12 @@ export interface StadiumsSelect<T extends boolean = true> {
   name?: T;
   location?: T;
   county?: T;
+  capacity?: T;
+  hireCost?: T;
   mapUrl?: T;
   ownership?: T;
   authorityType?: T;
+  authorityCounty?: T;
   managingAuthority?: T;
   homeTeams?: T;
   active?: T;
@@ -2334,6 +2646,7 @@ export interface TicketPlatformsSelect<T extends boolean = true> {
   name?: T;
   website?: T;
   active?: T;
+  clicksList?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2344,6 +2657,7 @@ export interface TicketPlatformsSelect<T extends boolean = true> {
 export interface JerseyBrandsSelect<T extends boolean = true> {
   name?: T;
   website?: T;
+  jerseysList?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2464,6 +2778,8 @@ export interface NewslettersSelect<T extends boolean = true> {
 export interface SportsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  competitionsList?: T;
+  teamsList?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2475,6 +2791,7 @@ export interface CompetitionsSelect<T extends boolean = true> {
   name?: T;
   sport?: T;
   country?: T;
+  organiser?: T;
   format?: T;
   gender?: T;
   season?: T;
@@ -2501,6 +2818,8 @@ export interface MatchesSelect<T extends boolean = true> {
   eventsSynced?: T;
   hidden?: T;
   apiFixtureId?: T;
+  sport?: T;
+  createdBy?: T;
   competition?: T;
   group?: T;
   round?: T;
@@ -2509,6 +2828,9 @@ export interface MatchesSelect<T extends boolean = true> {
   home?: T;
   away?: T;
   kickoff?: T;
+  isNeutral?: T;
+  leg?: T;
+  fixtureNote?: T;
   note?: T;
   venue?: T;
   freeEntry?: T;
@@ -2521,6 +2843,7 @@ export interface MatchesSelect<T extends boolean = true> {
         id?: T;
       };
   stadium?: T;
+  venueHireCost?: T;
   vvip?:
     | T
     | {
@@ -2547,9 +2870,30 @@ export interface MatchesSelect<T extends boolean = true> {
   saleChannel?: T;
   ticketPlatform?: T;
   ticketUrl?: T;
+  earlyBird?:
+    | T
+    | {
+        price?: T;
+        appliesTo?: T;
+        opensAt?: T;
+        closesAt?: T;
+        quantity?: T;
+        sold?: T;
+      };
+  flashSale?:
+    | T
+    | {
+        price?: T;
+        appliesTo?: T;
+        opensAt?: T;
+        closesAt?: T;
+        quantity?: T;
+        sold?: T;
+      };
   gateCollectionInput?: T;
   gateCollection?: T;
   gateNote?: T;
+  lineupsHere?: T;
   events?:
     | T
     | {
@@ -3212,6 +3556,7 @@ export interface ContactMessagesSelect<T extends boolean = true> {
 export interface TeamsSelect<T extends boolean = true> {
   name?: T;
   shortName?: T;
+  sport?: T;
   gender?: T;
   country?: T;
   county?: T;
@@ -3244,6 +3589,7 @@ export interface LineupsSelect<T extends boolean = true> {
   match?: T;
   side?: T;
   formation?: T;
+  complete?: T;
   starting?:
     | T
     | {
@@ -3268,6 +3614,57 @@ export interface RefereesSelect<T extends boolean = true> {
   county?: T;
   gender?: T;
   active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coaches_select".
+ */
+export interface CoachesSelect<T extends boolean = true> {
+  name?: T;
+  gender?: T;
+  nationality?: T;
+  licences?:
+    | T
+    | {
+        licence?: T;
+        otherName?: T;
+        yearObtained?: T;
+        expiresOn?: T;
+        id?: T;
+      };
+  stints?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coach-stints_select".
+ */
+export interface CoachStintsSelect<T extends boolean = true> {
+  label?: T;
+  team?: T;
+  coach?: T;
+  role?: T;
+  startDate?: T;
+  endDate?: T;
+  endReason?: T;
+  note?: T;
+  sourceUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticket-clicks_select".
+ */
+export interface TicketClicksSelect<T extends boolean = true> {
+  match?: T;
+  competition?: T;
+  platform?: T;
+  host?: T;
+  source?: T;
   updatedAt?: T;
   createdAt?: T;
 }

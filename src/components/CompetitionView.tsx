@@ -6,7 +6,9 @@
  * matches, goal events and lineups passed in (see lib/standings.ts). Under each result the goal
  * scorers are listed by the side that got the goal, with minutes; a penalty shows "(pen)" and an
  * own goal shows "(OG)" under the side that benefited (the scorer's opponents). Own goals never
- * count towards the Top scorers tab.
+ * count towards the Top scorers tab. A fixture that has not kicked off also shows any open early
+ * bird or flash sale offer, its fixture note and a Buy ticket button that leads to an external
+ * site; all of it disappears when the kickoff time is reached.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
@@ -18,7 +20,9 @@ import {
   type CountRow,
 } from '@/lib/standings'
 import { Bracket } from '@/components/Bracket'
+import { BuyTicketButton } from '@/components/BuyTicketButton'
 import { buildBracket } from '@/lib/bracket'
+import { buyTicket, fixtureNoteOf, openOffers } from '@/lib/ticketInfo'
 
 const TABS = [
   ['standings', 'Standings'],
@@ -104,10 +108,15 @@ function Counts({
 
 function Games({ list }: { list: any[] }) {
   if (!list.length) return <p className="kicker text-neutral-500">None.</p>
+  const now = Date.now()
   return (
     <ul>
       {list.map((m) => {
         const sc = scorersBySide(m)
+        // ticket information: all of it is empty once the kickoff time is reached
+        const note = fixtureNoteOf(m, now)
+        const offers = openOffers(m, now)
+        const buy = buyTicket(m, now)
         return (
           <li key={m.id} className="border-b border-rule py-3 text-sm">
             <div className="flex items-center justify-between gap-3">
@@ -134,6 +143,26 @@ function Games({ list }: { list: any[] }) {
                     <li key={i}>{t}</li>
                   ))}
                 </ul>
+              </div>
+            )}
+            {(offers.length > 0 || note || buy) && (
+              <div className="mt-2 text-center">
+                {offers.map((o) => (
+                  <p key={o} className="kicker text-accent">
+                    {o}
+                  </p>
+                ))}
+                {note && <p className="mt-1 text-xs text-neutral-500">{note}</p>}
+                {buy && (
+                  <div className="mt-2">
+                    <BuyTicketButton
+                      matchId={m.id}
+                      ticket={buy}
+                      source="competition"
+                      name={`${m.home} v ${m.away}`}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </li>

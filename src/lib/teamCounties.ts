@@ -7,7 +7,9 @@
  * county, the registered teams, the distinct teams across the competitions in scope, and the teams
  * in each competition. teamsInCounty() lists the teams of one county with the competitions they
  * play in. A team with no county falls under "County not set", and a team from outside Kenya under
- * "Outside Kenya". Pass a gender to count only men's or only women's teams.
+ * "Outside Kenya". Pass a gender to count only men's or only women's teams, and a sportId to count
+ * only teams of that sport. Older teams with no sport set are not counted as registered when a
+ * sport is chosen; they count only where they appear in that sport's competitions.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { isKenya, matchCounty } from './counties'
@@ -21,6 +23,10 @@ export const nameKey = (s: unknown) =>
     .replace(/\s+/g, ' ')
     .toLowerCase()
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
+const sportOf = (t: any): string | null => {
+  const s = idOf(t?.sport)
+  return s == null ? null : String(s)
+}
 
 /** The county of a team record, in its official spelling. */
 export function countyOf(t: any): string {
@@ -63,6 +69,7 @@ export function countyTable(
   part: Participation,
   compIds: string[],
   gender?: 'men' | 'women',
+  sportId?: string,
 ): CountyRow[] {
   const byKey = new Map<string, any>(teams.map((t) => [nameKey(t.name), t]))
   type Acc = { registered: number; all: Set<string>; comps: Map<string, Set<string>> }
@@ -78,12 +85,15 @@ export function countyTable(
 
   for (const t of teams) {
     if (gender && t.gender !== gender) continue
+    if (sportId && sportOf(t) !== sportId) continue
     get(countyOf(t)).registered++
   }
   for (const id of compIds) {
     for (const k of part.get(id)?.keys() ?? []) {
       const t = byKey.get(k)
       if (gender && (!t || t.gender !== gender)) continue
+      // a team of another sport cannot be in this sport's competitions: skip stray old data
+      if (sportId && t && sportOf(t) && sportOf(t) !== sportId) continue
       const a = get(t ? countyOf(t) : NOT_SET) // a team with no record has no county
       a.all.add(k)
       const s = a.comps.get(id) ?? new Set<string>()
@@ -124,6 +134,7 @@ export function teamsInCounty(
   compIds: string[],
   county: string,
   gender?: 'men' | 'women',
+  sportId?: string,
 ): CountyTeam[] {
   const byKey = new Map<string, any>(teams.map((t) => [nameKey(t.name), t]))
   const playsIn = (k: string) =>
@@ -135,8 +146,14 @@ export function teamsInCounty(
     if (gender && t.gender !== gender) continue
     if (countyOf(t) !== county) continue
     const k = nameKey(t.name)
+    const plays = playsIn(k)
+    if (sportId) {
+      const s = sportOf(t)
+      // another sport's team is left out; an older team with no sport shows only if it plays here
+      if (s ? s !== sportId : !plays.length) continue
+    }
     placed.add(k)
-    out.push({ id: t.id, key: k, name: t.name, gender: t.gender ?? null, competitions: playsIn(k) })
+    out.push({ id: t.id, key: k, name: t.name, gender: t.gender ?? null, competitions: plays })
   }
   if (county === NOT_SET && !gender) {
     for (const id of compIds)

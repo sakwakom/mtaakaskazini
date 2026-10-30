@@ -14,7 +14,7 @@ import { verifyTurnstile } from '@/lib/turnstile'
 import { isEditorOrAdmin } from '@/access/roles'
 import { EVENT_CURRENCIES, EVENT_TYPES, FOCUS, FORMATS, safeHttp } from '@/lib/events'
 import { isMapUrl } from '@/lib/events'
-import { readImage } from '@/lib/upload'
+import { readImage, storeImage } from '@/lib/upload'
 
 function back(msg: string): never {
   redirect(`/events/submit?msg=${encodeURIComponent(msg.slice(0, 250))}`)

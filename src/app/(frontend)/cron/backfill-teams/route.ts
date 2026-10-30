@@ -6,18 +6,21 @@
  *
  * For each match it only FILLS EMPTY links: homeTeam / awayTeam from the home / away text (the
  * team is found by name, ignoring case and extra spaces; a missing team is created with the
- * competition's gender, men or women), and stadium from the old free-text venue when it matches a
- * stadium name exactly. Nothing already set is changed. Scores, events and gate data are never
- * touched. A mixed competition never creates teams (they are listed instead), because a team
- * must be men's or women's. Matches whose venue matches no stadium are listed by venue so the
- * stadiums can be added, then run again. The updates tell the stadium, round and clash rules to
- * stand aside, because old matches may break them.
+ * competition's gender, men or women, and the competition's sport), and stadium from the old
+ * free-text venue when it matches a stadium name exactly. Nothing already set is changed. An
+ * existing team of ANOTHER sport than the competition is never linked: it is listed so the
+ * fixture or the team can be corrected. Scores, events and gate data are never touched. A mixed
+ * competition never creates teams (they are listed instead), because a team must be men's or
+ * women's. Matches whose venue matches no stadium are listed by venue so the stadiums can be
+ * added, then run again. The updates tell the stadium, round and clash rules to stand aside,
+ * because old matches may break them.
  *
  * It also returns two read-only reports so old data can be fixed by hand: dataChecks lists league,
- * cup and tournament matches with no round (now required when saving in the admin) and every
- * existing case of two matches at the same stadium and kickoff time (now refused). The figures are
- * worked out before this call's writes, so run the dry run again after applying. Also returns a
- * read-only audit of genders. Delete this file afterwards.
+ * cup and tournament matches with no round (now required when saving in the admin), every existing
+ * case of two matches at the same stadium and kickoff time (now refused), teams with no sport, and
+ * matches whose teams are of another sport than the competition. The figures are worked out before
+ * this call's writes, so run the dry run again after applying. Also returns a read-only audit of
+ * genders. Delete this file afterwards.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getPayloadClient } from '@/lib/articles'
@@ -46,10 +49,11 @@ export async function GET(req: Request) {
   const payload = await getPayloadClient()
   const all = { limit: 20000, pagination: false as const, depth: 0, overrideAccess: true }
 
-  const [comps, teams, stadiums, matches, everyMatch, totalMatches] = await Promise.all([
+  const [comps, teams, stadiums, sports, matches, everyMatch, totalMatches] = await Promise.all([
     payload.find({ collection: 'competitions', ...all }),
     payload.find({ collection: 'teams', ...all }),
     payload.find({ collection: 'stadiums', ...all }),
+    payload.find({ collection: 'sports', ...all }),
     payload.find({
       collection: 'matches',
       where: {
@@ -82,6 +86,8 @@ export async function GET(req: Request) {
         stadium: true,
         competition: true,
         apiFixtureId: true,
+        homeTeam: true,
+        awayTeam: true,
       },
       ...all,
     }),
@@ -90,33 +96,57 @@ export async function GET(req: Request) {
 
   const compById = new Map<string, any>((comps.docs as any[]).map((c) => [String(c.id), c]))
   const teamByKey = new Map<string, any>((teams.docs as any[]).map((t) => [key(t.name), t]))
+  const teamById = new Map<string, any>((teams.docs as any[]).map((t) => [String(t.id), t]))
   const stadiumByKey = new Map<string, any>((stadiums.docs as any[]).map((s) => [key(s.name), s]))
   const stadiumById = new Map<string, any>((stadiums.docs as any[]).map((s) => [String(s.id), s]))
+  const sportNames = new Map<string, string>(
+    (sports.docs as any[]).map((s) => [String(s.id), String(s.name)] as [string, string]),
+  )
+  const sportName = (v: unknown) => sportNames.get(String(idOf(v))) ?? 'no sport'
 
   // ---- plan (nothing written here) ----
   const plans: Plan[] = []
   const venueMiss = new Map<string, number>()
-  const toCreate = new Map<string, { name: string; gender: string; competition: string }>()
+  const toCreate = new Map<
+    string,
+    { name: string; gender: string; sport: string; competition: string }
+  >()
   const needsGender = new Map<string, { team: string; competition: string }>()
   const conflictKeys = new Set<string>()
+  const severalSports = new Set<string>()
+  const sportSkipped = new Set<string>() // existing teams of another sport: never linked
 
   for (const m of matches.docs as any[]) {
     const comp = compById.get(String(idOf(m.competition)))
     const g = sideGender(comp?.gender)
+    const cs = idOf(comp?.sport)
     const plan: Plan = { id: m.id, comp }
     for (const side of ['home', 'away'] as const) {
       if (idOf(side === 'home' ? m.homeTeam : m.awayTeam)) continue
       const name = clean(m[side])
       if (!name) continue
       const k = key(name)
-      if (!teamByKey.has(k)) {
+      const have = teamByKey.get(k)
+      if (have) {
+        const ts = idOf(have.sport)
+        if (ts && cs && String(ts) !== String(cs)) {
+          sportSkipped.add(
+            `${have.name} is a ${sportName(ts)} team but ${comp?.name ?? 'the competition'} is a ${sportName(cs)} competition`,
+          )
+          continue // leave this side unlinked
+        }
+      } else {
         if (!g) {
           needsGender.set(k, { team: name, competition: comp?.name ?? '(no competition)' })
           continue // leave this side unlinked
         }
         const prev = toCreate.get(k)
-        if (!prev) toCreate.set(k, { name, gender: g, competition: comp.name })
-        else if (prev.gender !== g) conflictKeys.add(k)
+        if (!prev)
+          toCreate.set(k, { name, gender: g, sport: sportName(cs), competition: comp.name })
+        else {
+          if (prev.gender !== g) conflictKeys.add(k)
+          if (prev.sport !== sportName(cs)) severalSports.add(k)
+        }
       }
       plan[side] = name
     }
@@ -131,19 +161,28 @@ export async function GET(req: Request) {
     if (plan.home || plan.away || plan.stadiumId) plans.push(plan)
   }
 
-  // ---- read-only data checks: missing rounds and stadium clashes ----
+  // ---- read-only data checks: missing rounds, stadium clashes and sport mismatches ----
   const noRound: string[] = []
+  const sportMismatch: string[] = []
   const slots = new Map<string, any[]>()
   for (const m of everyMatch.docs as any[]) {
     const comp = compById.get(String(idOf(m.competition)))
+    const label = m.label || `${m.home ?? ''} v ${m.away ?? ''}`.trim()
     if (!m.apiFixtureId && comp && comp.format !== 'friendly' && !clean(m.round))
-      noRound.push(
-        `#${m.id} ${m.label || `${m.home ?? ''} v ${m.away ?? ''}`.trim()} (${comp.name}, ${String(m.kickoff).slice(0, 10)})`,
-      )
+      noRound.push(`#${m.id} ${label} (${comp.name}, ${String(m.kickoff).slice(0, 10)})`)
     const sid = idOf(m.stadium)
     if (sid && m.status !== 'postponed') {
       const k = `${sid}|${Math.floor(new Date(m.kickoff).getTime() / 60000)}`
       slots.set(k, [...(slots.get(k) ?? []), m])
+    }
+    const cs = idOf(comp?.sport)
+    for (const side of ['homeTeam', 'awayTeam'] as const) {
+      const t = teamById.get(String(idOf(m[side])))
+      const ts = idOf(t?.sport)
+      if (t && ts && cs && String(ts) !== String(cs))
+        sportMismatch.push(
+          `#${m.id} ${label}: ${t.name} is a ${sportName(ts)} team, ${comp.name} is a ${sportName(cs)} competition`,
+        )
     }
   }
   const clashes = [...slots.entries()]
@@ -153,6 +192,7 @@ export async function GET(req: Request) {
       kickoff: new Date(list[0].kickoff).toISOString(),
       matches: list.map((m) => `#${m.id} ${m.label || `${m.home ?? ''} v ${m.away ?? ''}`.trim()}`),
     }))
+  const teamsNoSport = (teams.docs as any[]).filter((t) => idOf(t.sport) == null)
 
   // ---- apply (only with ?apply=1) ----
   const created: string[] = []
@@ -161,13 +201,28 @@ export async function GET(req: Request) {
   let teamLinks = 0
   let stadiumLinks = 0
 
-  const ensureTeam = async (name: string, gender: string | null): Promise<number> => {
+  // returns the team id, or null when an existing team belongs to another sport
+  const ensureTeam = async (
+    name: string,
+    gender: string | null,
+    sportId: any,
+  ): Promise<number | null> => {
     const found = teamByKey.get(key(name))
-    if (found) return found.id
+    if (found) {
+      const ts = idOf(found.sport)
+      if (ts && sportId && String(ts) !== String(sportId)) {
+        sportSkipped.add(
+          `${found.name} is a ${sportName(ts)} team but the match is in a ${sportName(sportId)} competition`,
+        )
+        return null
+      }
+      return found.id
+    }
     if (!gender) throw new Error(`no gender for new team "${name}"`)
+    if (!sportId) throw new Error(`no sport for new team "${name}"`)
     const made: any = await payload.create({
       collection: 'teams',
-      data: { name: clean(name), gender } as any,
+      data: { name: clean(name), gender, sport: sportId } as any,
       overrideAccess: true,
     })
     teamByKey.set(key(name), made)
@@ -180,9 +235,17 @@ export async function GET(req: Request) {
       try {
         const data: any = {}
         const g = sideGender(p.comp?.gender)
-        if (p.home) data.homeTeam = await ensureTeam(p.home, g)
-        if (p.away) data.awayTeam = await ensureTeam(p.away, g)
+        const cs = idOf(p.comp?.sport)
+        if (p.home) {
+          const id = await ensureTeam(p.home, g, cs)
+          if (id) data.homeTeam = id
+        }
+        if (p.away) {
+          const id = await ensureTeam(p.away, g, cs)
+          if (id) data.awayTeam = id
+        }
         if (p.stadiumId) data.stadium = p.stadiumId
+        if (!Object.keys(data).length) continue // nothing left that is safe to write
         await payload.update({
           collection: 'matches',
           id: p.id,
@@ -192,8 +255,8 @@ export async function GET(req: Request) {
           context: { skipStadiumCheck: true, skipClashCheck: true },
         })
         updated++
-        teamLinks += (p.home ? 1 : 0) + (p.away ? 1 : 0)
-        if (p.stadiumId) stadiumLinks++
+        teamLinks += (data.homeTeam ? 1 : 0) + (data.awayTeam ? 1 : 0)
+        if (data.stadium) stadiumLinks++
       } catch (e) {
         errors.push(`Match ${p.id}: ${String(e).slice(0, 140)}`)
       }
@@ -246,6 +309,8 @@ export async function GET(req: Request) {
       wouldCreateCount: toCreate.size,
       needAGenderFirst_mixedCompetition: [...needsGender.values()].slice(0, 100),
       appearInBothMensAndWomensCompetitions: [...conflictKeys].map((k) => toCreate.get(k)?.name),
+      newTeamsInCompetitionsOfSeveralSports: [...severalSports].map((k) => toCreate.get(k)?.name),
+      notLinkedBecauseOfAnotherSport: [...sportSkipped].slice(0, 100),
     },
     stadiums: {
       linkedThisRun: stadiumLinks,
@@ -261,6 +326,10 @@ export async function GET(req: Request) {
       matchesWithNoRoundList: noRound.slice(0, 100),
       stadiumClashes: clashes.length,
       stadiumClashList: clashes.slice(0, 50),
+      teamsWithNoSport: teamsNoSport.length,
+      teamsWithNoSportList: teamsNoSport.map((t) => t.name).slice(0, 150),
+      matchesWithTeamOfAnotherSport: sportMismatch.length,
+      matchesWithTeamOfAnotherSportList: sportMismatch.slice(0, 100),
     },
     audit: {
       competitionGenders: (comps.docs as any[]).map((c) => `${c.name}: ${c.gender ?? 'not set'}`),
