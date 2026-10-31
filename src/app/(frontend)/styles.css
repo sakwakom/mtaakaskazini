@@ -131,3 +131,25 @@ textarea:focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;
 }
+/* Kaskazini Intel chart and dashboard tokens (light default, dark under .dark) */
+:root {
+  --ki-surface-canvas: #f6faf6; --ki-surface-field: #ffffff; --ki-surface-raised: #f0f5f1;
+  --ki-surface-highlight: #e8efe9; --ki-track: #e8efe9;
+  --ki-border: #e2e8f0; --ki-border-strong: #cbd5e1;
+  --ki-text: #0f172a; --ki-text-2: #475569; --ki-text-3: #64748b; --ki-text-inverse: #ffffff;
+  --ki-a: #0d5c3a; --ki-b: #0a7cff; --ki-c: #16a34a; --ki-d: #b45309;
+  --ki-hot: #16a34a; --ki-bad: #dc2626;
+  --ki-grid: #e2e8f0; --ki-glow: rgba(13, 92, 58, 0.15);
+}
+html.dark {
+  --ki-surface-canvas: #070a08; --ki-surface-field: #111714; --ki-surface-raised: #1a221e;
+  --ki-surface-highlight: #222d27; --ki-track: #161d19;
+  --ki-border: #27362e; --ki-border-strong: #34493d;
+  --ki-text: #f4f7f5; --ki-text-2: #8fa397; --ki-text-3: #7b8d83; --ki-text-inverse: #070a08;
+  --ki-a: #00e5ff; --ki-b: #4edea3; --ki-c: #0a7cff; --ki-d: #ffb020;
+  --ki-hot: #4edea3; --ki-bad: #ff4b4b;
+  --ki-grid: #1b2621; --ki-glow: rgba(0, 229, 255, 0.15);
+}
+@keyframes ki-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.ki-draw { stroke-dasharray: 1; animation: ki-draw 0.9s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .ki-draw { animation: none; } }
