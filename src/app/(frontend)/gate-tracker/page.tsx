@@ -1,13 +1,12 @@
 /**
  * gate-tracker/page.tsx
- * The Gate collection tracker, one competition at a time (tabs for sport, season and competition, so
- * nothing mixes). Three views. TICKET PRICES: highest, lowest, most common and median regular price,
- * the most common prices as a donut, each team's price range, and regular price across the season for
- * one team and for the top 5 (a free match is 0). FREE ENTRY: teams from most free-entry matches to
- * none, one square per home match. GATE COLLECTION: collections teams reported (share, average, and
- * running total) and an ESTIMATE for teams that recorded only tickets: the lowest ticket price times
- * the tickets recorded. Home matches only; neutral and postponed matches are left out. Reads matches
- * directly. See lib/gateStats.ts.
+ * The Gate collection tracker, one competition at a time (tabs for sport, season and competition).
+ * TICKET PRICES: regular and VIP boxes (highest, lowest, most common, median, with the clubs), most
+ * common prices as a donut, each team's Regular, VIP and VVIP ranges, and regular price for EVERY team
+ * by date and home match by home match, with chips to hide or show teams. FREE ENTRY: teams from most
+ * free matches to none. GATE COLLECTION: reported collections, the running total for every reporting
+ * team, and an ESTIMATE for paid matches with no reported collection (lowest ticket price times
+ * tickets sold). Home matches only. See lib/gateStats.ts.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
@@ -15,22 +14,23 @@ import { ChartCard } from '@/components/ChartCard'
 import { Donut } from '@/components/Donut'
 import { DotRows } from '@/components/DotRows'
 import { KpiStrip } from '@/components/KpiStrip'
-import { LineChart } from '@/components/LineChart'
-import { RangeChart } from '@/components/RangeChart'
 import { SubTabs } from '@/components/SubTabs'
+import { TeamLines } from '@/components/TeamLines'
+import { TierRanges } from '@/components/TierRanges'
 import { shortComp } from '@/lib/abbrev'
 import { getPayloadClient } from '@/lib/articles'
 import {
+  allLines,
   cumulative,
+  estimateGaps,
   estimated,
   freeBoard,
   priceDonut,
   priceStats,
   reported,
   rowsOf,
-  teamLine,
   teamPrices,
-  topLines,
+  teamTiers,
 } from '@/lib/gateStats'
 import { kesText } from '@/lib/money'
 import { pageMeta } from '@/lib/seo'
@@ -51,7 +51,6 @@ const VIEWS: [string, string][] = [
 const rank = (s: string) =>
   /^football$/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
 const sportOf = (c: any) => (c.sport && typeof c.sport === 'object' ? c.sport : null)
-const sel = 'border border-ink p-2 text-sm'
 const th = 'py-2 pr-3 text-right'
 const k = (n: number | null) => (n === null ? '-' : kesText(n))
 const tab = (on: boolean) =>
@@ -74,7 +73,6 @@ export default async function Page({
       pagination: false,
     })
   ).docs as any[]
-
   const sports = [
     ...new Map(comps.filter(sportOf).map((c) => [sportOf(c).slug, sportOf(c)])).values(),
   ].sort((a: any, b: any) => rank(a.slug) - rank(b.slug) || a.name.localeCompare(b.name))
@@ -99,22 +97,6 @@ export default async function Page({
           where: {
             and: [{ competition: { equals: active.id } }, { hidden: { not_equals: true } }],
           },
-          select: {
-            kickoff: true,
-            homeTeam: true,
-            awayTeam: true,
-            home: true,
-            away: true,
-            round: true,
-            status: true,
-            isNeutral: true,
-            freeEntry: true,
-            regular: true,
-            vip: true,
-            vvip: true,
-            totalAttendance: true,
-            gateCollection: true,
-          } as any,
           limit: 5000,
           pagination: false,
           depth: 1,
@@ -122,11 +104,6 @@ export default async function Page({
       ).docs as any[])
     : []
   const rows = rowsOf(raw)
-  const teams = [...new Map(rows.map((r) => [r.teamKey, r.team])).entries()].sort((a, b) =>
-    a[1].localeCompare(b[1]),
-  )
-  const teamKey = teams.find(([key]) => key === sp.team)?.[0] ?? teams[0]?.[0]
-
   const q = (p: Record<string, string | undefined>) => {
     const u = new URLSearchParams()
     Object.entries({
@@ -134,29 +111,22 @@ export default async function Page({
       season,
       comp: active ? String(active.id) : undefined,
       view,
-      team: sp.team,
       ...p,
     }).forEach(([a, b]) => b && u.set(a, b))
     return `/gate-tracker?${u}`
   }
-  const ps = priceStats(rows)
-  const ranges = teamPrices(rows)
-    .filter((t) => t.min !== null)
-    .map((t) => ({
-      team: t.team,
-      min: t.min as number,
-      max: t.max as number,
-      mode: t.mode as number,
-      n: t.n,
-    }))
+  const ps = priceStats(rows),
+    vs = priceStats(rows, 'vip')
+  const tiers = teamTiers(rows)
   const board = freeBoard(rows)
   const freeN = rows.filter((r) => r.free).length
-  const rep = reported(rows)
-  const est = estimated(rows)
+  const rep = reported(rows),
+    est = estimated(rows),
+    gaps = estimateGaps(rows)
   const repTotal = rep.reduce((a, r) => a + r.total, 0)
-  const line = teamKey ? teamLine(rows, teamKey) : null
-  const lines = topLines(rows)
-  const cum = cumulative(rows)
+  const byDate = allLines(rows, 'date'),
+    byMatch = allLines(rows, 'match'),
+    cum = cumulative(rows)
 
   return (
     <div className="py-8">
@@ -169,12 +139,11 @@ export default async function Page({
         report. Reporting is voluntary, so figures are incomplete and unaudited. Each competition is
         shown on its own.
       </p>
-
       <nav className="mb-2 flex gap-1 overflow-x-auto" aria-label="Sport">
         {sports.map((s: any) => (
           <Link
             key={s.slug}
-            href={q({ sport: s.slug, season: undefined, comp: undefined, team: undefined })}
+            href={q({ sport: s.slug, season: undefined, comp: undefined })}
             className={tab(s.slug === sport?.slug)}
           >
             {s.name}
@@ -186,7 +155,7 @@ export default async function Page({
           {seasons.map((s) => (
             <Link
               key={s}
-              href={q({ season: s, comp: undefined, team: undefined })}
+              href={q({ season: s, comp: undefined })}
               className={`kicker border border-ink px-3 py-1 ${s === season ? 'bg-ink text-white' : 'hover:bg-neutral-100'}`}
             >
               {s}
@@ -198,7 +167,7 @@ export default async function Page({
         {list.map((c) => (
           <Link
             key={c.id}
-            href={q({ comp: String(c.id), team: undefined })}
+            href={q({ comp: String(c.id) })}
             title={c.name}
             className={tab(c.id === active?.id)}
           >
@@ -220,10 +189,42 @@ export default async function Page({
         <>
           <KpiStrip
             items={[
-              { label: 'Highest regular ticket', value: ps ? k(ps.max) : '-' },
-              { label: 'Lowest regular ticket', value: ps ? k(ps.min) : '-' },
-              { label: 'Most common price', value: ps ? k(ps.mode) : '-' },
+              {
+                label: 'Highest regular ticket',
+                value: ps ? k(ps.max) : '-',
+                hint: ps?.maxTeams.join(', '),
+              },
+              {
+                label: 'Lowest regular ticket',
+                value: ps ? k(ps.min) : '-',
+                hint: ps?.minTeams.join(', '),
+              },
+              {
+                label: 'Most common price',
+                value: ps ? k(ps.mode) : '-',
+                hint: ps ? `${ps.modeN} matches` : undefined,
+              },
               { label: 'Median price', value: ps ? k(ps.median) : '-' },
+            ]}
+          />
+          <KpiStrip
+            items={[
+              {
+                label: 'Highest VIP ticket',
+                value: vs ? k(vs.max) : '-',
+                hint: vs ? vs.maxTeams.join(', ') : 'No VIP tickets recorded',
+              },
+              {
+                label: 'Lowest VIP ticket',
+                value: vs ? k(vs.min) : '-',
+                hint: vs ? vs.minTeams.join(', ') : undefined,
+              },
+              {
+                label: 'Most common VIP price',
+                value: vs ? k(vs.mode) : '-',
+                hint: vs ? `${vs.modeN} matches` : undefined,
+              },
+              { label: 'Median VIP price', value: vs ? k(vs.median) : '-' },
             ]}
           />
           {!ps ? (
@@ -249,17 +250,17 @@ export default async function Page({
               </ChartCard>
               <ChartCard
                 id="ranges"
-                title="What each team charges"
-                what="Each team's lowest to highest regular price this season, with a marker at its most common price."
-                how="A long bar means the team's prices vary a lot. A short one means it charges about the same each match. Teams are ordered by their highest price."
+                title="What each team charges: Regular, VIP and VVIP"
+                what="Each team's lowest to highest price for each ticket tier this season, with a marker at the most common price. A note shows when a club has no tickets of a tier at all."
+                how="A long bar means prices vary a lot; a short one means about the same each match. Teams are ordered by their highest regular price."
                 quick={
-                  ranges[0]
-                    ? `${ranges[0].team} charged the most: up to ${k(ranges[0].max)}.`
+                  tiers[0]?.regular
+                    ? `${tiers[0].team} charged the most: up to ${k(tiers[0].regular.max)}.`
                     : undefined
                 }
                 kicker="Range"
               >
-                <RangeChart rows={ranges} />
+                <TierRanges rows={tiers} />
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
@@ -290,59 +291,25 @@ export default async function Page({
                 </div>
               </ChartCard>
               <ChartCard
-                id="team-line"
-                title="One team's regular price across the season"
-                what="The regular ticket price of each home match, oldest first. A free-entry match drops to 0."
-                how="Pick a team below. Hover the line to read each match, its opponent and whether it was free."
+                id="lines-date"
+                title="Regular ticket price across the season, all teams"
+                what="Every team's regular ticket price at each of its home matches, by date. A free-entry match drops to 0."
+                how="Use the chips to hide or show teams, or the buttons for the top 5 or bottom 3 by average price. Hover the chart to compare teams on one date."
                 kicker="Trend"
               >
-                <form action="/gate-tracker" className="mb-3 flex gap-2">
-                  {(['sport', 'season', 'comp', 'view'] as const).map((n) => (
-                    <input
-                      key={n}
-                      type="hidden"
-                      name={n}
-                      value={
-                        ({ sport: sport?.slug, season, comp: active.id, view } as any)[n] ?? ''
-                      }
-                    />
-                  ))}
-                  <select
-                    name="team"
-                    defaultValue={teamKey ?? ''}
-                    className={sel}
-                    aria-label="Team"
-                  >
-                    {teams.map(([key, name]) => (
-                      <option key={key} value={key}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                  <button className="kicker bg-ink px-4 py-2 text-white hover:bg-accent">
-                    Show
-                  </button>
-                </form>
-                {line && (
-                  <LineChart
-                    name="Regular ticket price by match"
-                    x={line.x}
-                    series={[{ name: 'Regular price (KES)', values: line.values }]}
-                    notes={line.notes}
-                  />
-                )}
+                <TeamLines name="Regular price by date" x={byDate.x} series={byDate.series} />
               </ChartCard>
               <ChartCard
-                id="top-lines"
-                title="How the top 5 teams' prices move, match by match"
-                what="The five teams with the most home matches: their regular price at their 1st, 2nd, 3rd home match and so on. A free match is 0."
-                how="Click a team in the legend to hide or show its line. A drop to 0 is a free-entry match."
+                id="lines-match"
+                title="Regular price, home match by home match, all teams"
+                what="Each team's regular price at its 1st, 2nd, 3rd home match and so on, so teams with different fixture dates line up. A free match is 0."
+                how="Hide or show teams with the chips, or use Top 5 or Bottom 3. A drop to 0 is a free-entry match."
                 kicker="Trend"
               >
-                <LineChart
-                  name="Regular price, home match by home match"
-                  x={lines.x}
-                  series={lines.series}
+                <TeamLines
+                  name="Regular price by home match"
+                  x={byMatch.x}
+                  series={byMatch.series}
                 />
               </ChartCard>
             </>
@@ -378,7 +345,7 @@ export default async function Page({
           <ChartCard
             id="free-board"
             title="Who lets fans in free: most to none"
-            what="One square for each home match of each team. A filled square is a free-entry match. Teams are listed from the most free matches down to those with none."
+            what="One square for each home match of each team. A filled square is a free-entry match. Teams run from the most free matches down to none."
             how="Hover, tap or press Tab on a square to see which match it is."
             quick={
               board[0] && board[0].free > 0
@@ -407,7 +374,7 @@ export default async function Page({
             id="rep-share"
             title="Share of reported gate collection"
             what="Each team's share of the total gate collection reported in this competition."
-            how="Hover or tap a slice: the centre shows the amount and share. Only matches where the club gave the total count."
+            how="Hover or tap a slice: the centre shows the amount and share."
             quick={
               rep[0]
                 ? `${rep[0].team} reported the most: ${k(rep[0].total)}.`
@@ -430,7 +397,7 @@ export default async function Page({
             id="rep-avg"
             title="Average gate collection per match"
             what="Each reporting team's average collection per reported home match."
-            how="A longer bar means more money per match. Check the match count in the note: a few matches can mislead."
+            how="A longer bar means more money per match. Check the match count in the note."
             rows={rep.map((r) => ({
               label: r.team,
               value: r.avg,
@@ -441,22 +408,27 @@ export default async function Page({
           />
           <ChartCard
             id="rep-run"
-            title="Gate collection building up through the season"
-            what="The running total of reported collections for the top 5 reporting teams, match by match."
-            how="A steeper line means money coming in faster. Hover to compare teams at the same match number."
+            title="Gate collection building up through the season, all reporting teams"
+            what="The running total of reported collections for every reporting team, match by match."
+            how="A steeper line means money coming in faster. Hide or show teams with the chips, or use Top 5 or Bottom 3 by total collected."
             kicker="Trend"
           >
-            <LineChart name="Running gate collection" x={cum.x} series={cum.series} unit="" />
+            <TeamLines
+              name="Running gate collection"
+              x={cum.x}
+              series={cum.series}
+              scoreLabel="total collected"
+            />
           </ChartCard>
           <ChartCard
             id="est"
-            title="Estimated gate for teams that record tickets only"
-            what="For finished, paid matches with no reported collection: the LOWEST ticket price times the tickets recorded (total attendance, or the tier attended figures)."
-            how="This is a floor: if dearer tickets were sold, the real collection is higher. Each team's estimate adds up its matches without a reported total."
+            title="Estimated gate for paid matches with no reported collection"
+            what="For paid matches where the club gave no collection: the LOWEST ticket price of the match times the tickets sold. It is a floor, because dearer tickets would add to it."
+            how="Each team's estimate adds up its matches that qualify. The note under the chart says how many could not be estimated and why."
             quick={
               est[0]
                 ? `${est[0].team}: at least ${k(est[0].total)} from ${est[0].tickets.toLocaleString('en-US')} tickets in ${est[0].n} matches.`
-                : 'No match has tickets recorded without a reported collection.'
+                : 'No paid match without a reported collection has a tickets-sold figure yet.'
             }
             rows={est.map((e) => ({
               label: e.team,
@@ -464,8 +436,14 @@ export default async function Page({
               note: `${e.n} matches · ${e.tickets.toLocaleString('en-US')} tickets · lowest price ${k(e.lowest)}`,
             }))}
             unit=" KES"
-            empty="No match has tickets recorded without a reported collection."
-          />
+            empty="No paid match without a reported collection has a tickets-sold figure yet."
+          >
+            <p className="kicker mt-2 text-neutral-500">
+              {gaps.paid} paid matches have no reported collection. {gaps.noTickets} of them have no
+              tickets-sold figure and {gaps.noPrice} have no ticket price, so they cannot be
+              estimated.
+            </p>
+          </ChartCard>
         </>
       )}
     </div>

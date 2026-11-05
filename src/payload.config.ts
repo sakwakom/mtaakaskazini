@@ -70,6 +70,7 @@ import { Referees } from './collections/Referees'
 import { Coaches } from './collections/Coaches'
 import { CoachStints } from './collections/CoachStints'
 import { TicketClicks } from './collections/TicketClicks'
+import { InjuryTypes } from './collections/InjuryTypes' // <-- ADDED
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -141,6 +142,7 @@ export default buildConfig({
     Coaches,
     CoachStints,
     TicketClicks,
+    InjuryTypes, // <-- ADDED
   ],
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 

@@ -20,6 +20,7 @@ import * as migration_20261102_161029_add_lineup_format_more from './20261102_16
 import * as migration_20261103_030954_add_competition_scope_participants_charts_promoted from './20261103_030954_add_competition_scope_participants_charts_promoted';
 import * as migration_20261103_111237_add_national_team_fields from './20261103_111237_add_national_team_fields';
 import * as migration_20261104_055604_add_lineup_new_player from './20261104_055604_add_lineup_new_player';
+import * as migration_20261105_074132_add_injury_types from './20261105_074132_add_injury_types';
 
 export const migrations = [
   {
@@ -130,6 +131,11 @@ export const migrations = [
   {
     up: migration_20261104_055604_add_lineup_new_player.up,
     down: migration_20261104_055604_add_lineup_new_player.down,
-    name: '20261104_055604_add_lineup_new_player'
+    name: '20261104_055604_add_lineup_new_player',
+  },
+  {
+    up: migration_20261105_074132_add_injury_types.up,
+    down: migration_20261105_074132_add_injury_types.down,
+    name: '20261105_074132_add_injury_types'
   },
 ];
