@@ -58,12 +58,13 @@ export default async function MatchDeskPage() {
   ])
 
   const now = Date.now()
-  type C = { upcoming: number; live: number; toFinish: number }
+  type C = { upcoming: number; live: number; toFinish: number; late: number }
   const byCompId = new Map<string, C>()
   for (const m of matchesRes.docs as any[]) {
     const id = String(idOf(m.competition))
-    const c = byCompId.get(id) ?? { upcoming: 0, live: 0, toFinish: 0 }
+    const c = byCompId.get(id) ?? { upcoming: 0, live: 0, toFinish: 0, late: 0 }
     const kicked = new Date(m.kickoff).getTime() <= now
+    if (now - new Date(m.kickoff).getTime() > 7200000) c.late++
     if (m.status === 'live' || m.status === 'halftime') {
       c.live++
       c.toFinish++
@@ -77,9 +78,9 @@ export default async function MatchDeskPage() {
   const sports = (sportsRes.docs as any[]).map((s) => {
     const list = comps
       .filter((c) => String(idOf(c.sport)) === String(s.id))
-      .map((c) => ({ c, n: byCompId.get(String(c.id)) ?? { upcoming: 0, live: 0, toFinish: 0 } }))
+      .map((c) => ({ c, n: byCompId.get(String(c.id)) ?? { upcoming: 0, live: 0, toFinish: 0, late: 0 } }))
     const sum = (k: keyof C) => list.reduce((n, x) => n + x.n[k], 0)
-    return { s, list, upcoming: sum('upcoming'), live: sum('live'), toFinish: sum('toFinish') }
+    return { s, list, upcoming: sum('upcoming'), live: sum('live'), toFinish: sum('toFinish'), late: sum('late') }
   })
   const noSport = comps.filter((c) => idOf(c.sport) == null)
 
@@ -109,7 +110,7 @@ export default async function MatchDeskPage() {
         </Link>
       </p>
 
-      {sports.map(({ s, list, upcoming, live, toFinish }) => (
+      {sports.map(({ s, list, upcoming, live, toFinish, late }) => (
         <section key={s.id} className="mb-8">
           <h2 className="headline mb-1 text-3xl">
             <Link href={bySport(s.id)} className="underline">
@@ -130,6 +131,7 @@ export default async function MatchDeskPage() {
                     <th className={th}>Upcoming</th>
                     <th className={th}>Live</th>
                     <th className={th}>To finish</th>
+                    <th className={th}>Over 2 hours</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -150,6 +152,7 @@ export default async function MatchDeskPage() {
                       <td className={`${td} ${n.toFinish ? 'font-bold text-red-600' : ''}`}>
                         {n.toFinish}
                       </td>
+                      <td className={` ${n.late ? 'font-bold text-red-600' : ''}`}>{n.late}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -167,7 +170,7 @@ export default async function MatchDeskPage() {
           </p>
           <ul className="list-disc pl-5 text-sm">
             {noSport.map((c) => {
-              const n = byCompId.get(String(c.id)) ?? { upcoming: 0, live: 0, toFinish: 0 }
+              const n = byCompId.get(String(c.id)) ?? { upcoming: 0, live: 0, toFinish: 0, late: 0 }
               return (
                 <li key={c.id}>
                   <Link href={byComp(c.id)} className="underline">
@@ -189,3 +192,4 @@ export default async function MatchDeskPage() {
     </div>
   )
 }
+

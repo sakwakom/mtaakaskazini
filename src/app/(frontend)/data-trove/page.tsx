@@ -1,4 +1,4 @@
-﻿import { pageMeta } from '@/lib/seo'
+import { pageMeta } from '@/lib/seo'
 /**
  * data-trove/page.tsx
  * The Data Trove landing page. Top: a grid of the latest six data updates from all three sources
@@ -80,7 +80,7 @@ function Roundup({ source, items }: { source: Source; items: Item[] }) {
         <h2 className="headline text-2xl">{s.label}</h2>
         <span className="h-1 flex-1 bg-rule" />
         <Link href={s.href} className="kicker whitespace-nowrap hover:underline">
-          See more â†’
+          See more →
         </Link>
       </div>
       <p className="kicker mt-1 text-neutral-500">{s.blurb}</p>
@@ -116,7 +116,7 @@ function Stories({
       <div className="mb-1 flex items-baseline justify-between">
         <Label>{title}</Label>
         <Link href={href} className="kicker hover:underline">
-          More â†’
+          More →
         </Link>
       </div>
       <p className="mb-4 text-neutral-700">{blurb}</p>
@@ -164,7 +164,7 @@ export default async function DataTrovePage() {
       t: new Date(r.date).getTime(),
       title: r.startup,
       href: '/startups',
-      sub: `${usdShort(r.amount)} Â· ${roundOf(r.round).label} Â· ${typeof r.niche === 'object' && r.niche ? r.niche.title : ''} Â· ${day(r.date)}`,
+      sub: `${usdShort(r.amount)} · ${roundOf(r.round).label} · ${typeof r.niche === 'object' && r.niche ? r.niche.title : ''} · ${day(r.date)}`,
     })),
     past: past.docs.map((v) => {
       const c = typeof v.pastCategory === 'object' && v.pastCategory ? v.pastCategory : null
@@ -174,7 +174,7 @@ export default async function DataTrovePage() {
         t: new Date(v.createdAt).getTime(),
         title: v.title,
         href: c ? `${PAST}?cat=${c.slug}` : PAST,
-        sub: `${c?.title ?? 'History'} Â· ${day(v.createdAt)}`,
+        sub: `${c?.title ?? 'History'} · ${day(v.createdAt)}`,
         thumb: <VisualThumb visual={v} />,
       }
     }),
@@ -184,7 +184,7 @@ export default async function DataTrovePage() {
       t: new Date(g.date).getTime(),
       title: g.club,
       href: '/gate-tracker',
-      sub: `${kes(g.amount)} Â· v ${g.opponent} Â· ${day(g.date)}`,
+      sub: `${kes(g.amount)} · v ${g.opponent} · ${day(g.date)}`,
     })),
   }
 
@@ -232,7 +232,7 @@ export default async function DataTrovePage() {
       <Stories
         title="Data stories"
         href="/data"
-        blurb="MtaaKaskazini stories that use data to paint an accurate picture."
+        blurb="Kaskazini Intel stories that use data to paint an accurate picture."
         items={dataStories.docs}
       />
       <Stories

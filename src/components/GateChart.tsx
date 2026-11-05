@@ -61,7 +61,7 @@ export function GateChart({ series }: { series: ClubSeries[] }) {
   const leagueTotal = series.reduce((a, s) => a + s.total, 0)
 
   return (
-    <div>
+    <div className="bg-paper border border-rule p-5 rounded-md shadow-sm transition-colors duration-300">
       <p className="kicker mb-3 text-neutral-500">
         League total {kes(leagueTotal)} from {all.length} reported game(s)
       </p>
@@ -73,31 +73,64 @@ export function GateChart({ series }: { series: ClubSeries[] }) {
             role="img"
             aria-label="Gate collection by date"
           >
+            {/* Gridlines and Y-axis labels */}
             {yTicks.map((v) => (
               <g key={v}>
-                <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#d9d9d9" />
-                <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#666">
+                <line
+                  x1={L}
+                  x2={W - R}
+                  y1={y(v)}
+                  y2={y(v)}
+                  stroke="var(--color-rule)"
+                  strokeDasharray="4 4"
+                />
+                <text
+                  x={L - 6}
+                  y={y(v) + 4}
+                  textAnchor="end"
+                  fontSize="11"
+                  fill="var(--color-text-secondary)"
+                  className="font-mono"
+                >
                   {short(v)}
                 </text>
               </g>
             ))}
+            {/* X-axis labels */}
             {xTicks.map((t) => (
-              <text key={t} x={x(t)} y={H - 12} textAnchor="middle" fontSize="11" fill="#666">
+              <text
+                key={t}
+                x={x(t)}
+                y={H - 12}
+                textAnchor="middle"
+                fontSize="11"
+                fill="var(--color-text-secondary)"
+                className="font-mono"
+              >
                 {day(t)}
               </text>
             ))}
 
+            {/* Lines and Points */}
             {series.map((s, i) => {
               const color = COLORS[i % COLORS.length]
               const dim = sel && sel !== s.name
+              const pathString = s.points.map((p) => `${x(p.t)},${y(p.amount)}`).join(' ')
+
               return (
-                <g key={s.name} opacity={dim ? 0.15 : 1}>
+                <g
+                  key={s.name}
+                  opacity={dim ? 0.15 : 1}
+                  className="transition-opacity duration-300"
+                >
                   <polyline
-                    points={s.points.map((p) => `${x(p.t)},${y(p.amount)}`).join(' ')}
+                    points={pathString}
                     fill="none"
                     stroke={color}
                     strokeWidth={sel === s.name ? 3 : 1.75}
                     strokeDasharray={i >= COLORS.length ? '5 4' : undefined}
+                    className="animate-[draw_1s_ease-out_forwards]"
+                    style={{ strokeDasharray: 1000, strokeDashoffset: 0 }}
                   />
                   {s.points.map((p, j) => (
                     <g
@@ -107,7 +140,13 @@ export function GateChart({ series }: { series: ClubSeries[] }) {
                       style={{ cursor: 'pointer' }}
                     >
                       <circle cx={x(p.t)} cy={y(p.amount)} r={11} fill="transparent" />
-                      <circle cx={x(p.t)} cy={y(p.amount)} r={4} fill={color} />
+                      <circle
+                        cx={x(p.t)}
+                        cy={y(p.amount)}
+                        r={4}
+                        fill={color}
+                        className="transition-all hover:r-6"
+                      />
                       <title>{`${s.name} v ${p.opponent}, ${day(p.date)}: ${kes(p.amount)}`}</title>
                     </g>
                   ))}
@@ -119,8 +158,9 @@ export function GateChart({ series }: { series: ClubSeries[] }) {
           <p className="kicker mt-2 min-h-[2.5rem] border-t border-rule pt-2">
             {tip ? (
               <>
-                <strong>{tip.club}</strong> v {tip.p.opponent} · {day(tip.p.date)} ·{' '}
-                {kes(tip.p.amount)}
+                <strong className="text-text">{tip.club}</strong> v {tip.p.opponent} ·{' '}
+                {day(tip.p.date)} ·{' '}
+                <span className="text-accent font-bold">{kes(tip.p.amount)}</span>
               </>
             ) : (
               <span className="text-neutral-500">Tap or hover a point for the details.</span>
@@ -129,22 +169,23 @@ export function GateChart({ series }: { series: ClubSeries[] }) {
         </div>
 
         <aside>
-          <h4 className="kicker mb-2 border-b border-ink pb-1">Club totals</h4>
+          <h4 className="kicker mb-2 border-b border-rule pb-1">Club totals</h4>
           <ul className="max-h-[320px] overflow-y-auto pr-1">
             {series.map((s, i) => (
               <li key={s.name}>
                 <button
                   onClick={() => setSel(sel === s.name ? null : s.name)}
-                  className={`flex w-full items-center gap-2 border-b border-rule py-2 text-left text-sm ${sel === s.name ? 'bg-neutral-100' : ''}`}
+                  className={`flex w-full items-center gap-2 border-b border-rule py-2 text-left text-sm transition-colors ${sel === s.name ? 'bg-neutral-100 dark:bg-neutral-800' : 'hover:bg-neutral-50 dark:hover:bg-neutral-900'}`}
                 >
                   <span
-                    className="h-3 w-3 shrink-0"
+                    className="h-3 w-3 shrink-0 rounded-sm"
                     style={{ background: COLORS[i % COLORS.length] }}
                   />
-                  <span className="flex-1 truncate">
-                    {s.name} <span className="kicker text-neutral-500">({s.points.length})</span>
+                  <span className="flex-1 truncate text-text">
+                    {s.name}{' '}
+                    <span className="kicker text-neutral-500 font-normal">({s.points.length})</span>
                   </span>
-                  <strong className="whitespace-nowrap">{kes(s.total)}</strong>
+                  <strong className="whitespace-nowrap font-mono text-text">{kes(s.total)}</strong>
                 </button>
               </li>
             ))}

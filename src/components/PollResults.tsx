@@ -1,7 +1,7 @@
-/**
+﻿/**
  * PollResults.tsx
  * The results of a poll: for every question, the winner (or joint winners), the branded chart
- * (SVG with the Kaskazini wordmark), a "Download image" link, and a table of answers with
+ * (SVG with the Kaskazini Intel wordmark), a "Download image" link, and a table of answers with
  * votes and percentages. Open questions show the top 10 answers and say how many more exist.
  */
 import { pollChartSvg } from '@/lib/pollChart'

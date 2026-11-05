@@ -95,6 +95,7 @@ export default async function VenueSpendPage({
       isNeutral: true,
       status: true,
       venueHireCost: true,
+      freeVenueUse: true,
       freeEntry: true,
       gateCollection: true,
     },

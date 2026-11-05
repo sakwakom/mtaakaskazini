@@ -12,7 +12,9 @@
  */
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin } from '../access/roles'
+import { FORMATS } from '../lib/lineupFormats'
 import { COMPETITION_FORMATS } from '../lib/matchLists'
+import { COMPETITION_COUNTRY_OPTIONS, matchCountry } from '../lib/countries'
 
 export const Competitions: CollectionConfig = {
   slug: 'competitions',
@@ -40,6 +42,7 @@ export const Competitions: CollectionConfig = {
   hooks: {
     beforeValidate: [
       ({ data }) => {
+        if (typeof data?.country === 'string' && data.country) data.country = matchCountry(data.country) ?? data.country
         if (typeof data?.organiser === 'string')
           data.organiser = data.organiser.trim().replace(/\s+/g, ' ')
         return data
@@ -54,7 +57,7 @@ export const Competitions: CollectionConfig = {
       admin: { description: 'e.g. Premier League 2026/27, Nairobi County Cup' },
     },
     { name: 'sport', type: 'relationship', relationTo: 'sports', required: true },
-    { name: 'country', type: 'text', index: true },
+    { name: 'country', type: 'select', index: true, options: COMPETITION_COUNTRY_OPTIONS, admin: { description: 'The country that runs it (Kenya, Tanzania...), or a region for continental and world events (Africa, World).' } },
     {
       name: 'organiser',
       type: 'text',
@@ -123,6 +126,78 @@ export const Competitions: CollectionConfig = {
     },
     { name: 'pointsWin', type: 'number', defaultValue: 3, min: 0, label: 'Points for a win' },
     { name: 'pointsDraw', type: 'number', defaultValue: 1, min: 0, label: 'Points for a draw' },
-    { name: 'active', type: 'checkbox', defaultValue: true },
+    {
+      name: 'displayOrder',
+      type: 'number',
+      min: 1,
+      label: 'Livescore order (1 shows first)',
+      admin: { description: 'Where this competition sits on Livescores. e.g. KPL 1, FKF WPL 2, NSL 3, WNSL 4, then the divisions. Shared across sports, so Kenya Cup could be 10. Empty goes last.' },
+    },
+    {
+      name: 'listing',
+      type: 'select',
+      defaultValue: 'main',
+      index: true,
+      label: 'Listing',
+      options: [
+        { label: 'Main list (official leagues and cups)', value: 'main' },
+        { label: 'Other leagues (private and user-created)', value: 'other' },
+      ],
+      admin: { description: 'Other leagues appear on their own tab on Livescores.' },
+    },
+    { name: 'logo', type: 'upload', relationTo: 'media', label: 'League logo', admin: { description: 'Shown next to the competition title on the standings page.' } },
+    {
+      name: 'parent',
+      type: 'relationship',
+      relationTo: 'competitions',
+      index: true,
+      label: 'Parent competition (for zones)',
+      filterOptions: ({ id }: any) => (id ? { id: { not_equals: id } } : true),
+      admin: { description: 'For a league split into zones that are separate competitions here (e.g. WNSL Zone A and Zone B), pick the same parent for each zone. Their tables then show together, one per zone. Leave empty otherwise.' },
+    },
+    {
+      name: 'relegatedPositions',
+      type: 'text',
+      label: 'Relegated positions (this table)',
+      admin: { description: 'How many teams go down: 3 means the bottom three. Or exact positions, e.g. 13-14. Highlighted in red on the standings. Set it on each zone separately. Leave empty if none.' },
+    },
+    {
+      name: 'lineupFormat',
+      type: 'select',
+      label: 'Team sheet format',
+      options: FORMATS.map((x) => ({ label: x.label, value: x.value })),
+      admin: { description: 'How many starters a lineup has. Leave empty to use the sport\u2019s usual format (football 11, rugby 15s, basketball, hockey). Set Rugby 7s or Football 5-a-side here.' },
+    },
+    { name: 'active', type: 'checkbox', defaultValue: true, index: true },
+    {
+      name: 'scope',
+      type: 'select',
+      defaultValue: 'national',
+      index: true,
+      label: 'Scope',
+      options: [
+        { label: 'Domestic (a country\'s league or cup)', value: 'national' },
+        { label: 'Continental (AFCON, CAF Champions League...)', value: 'continental' },
+        { label: 'World (World Cup...)', value: 'world' },
+      ],
+      admin: { description: 'Continental and world events stay out of the Kenyan county and domestic pages. Set the Country for a domestic competition (Kenya, Tanzania...).' },
+    },
+    {
+      name: 'participants',
+      type: 'select',
+      defaultValue: 'clubs',
+      index: true,
+      label: 'Who plays',
+      options: [
+        { label: 'Clubs', value: 'clubs' },
+        { label: 'National teams', value: 'national-teams' },
+      ],
+    },
+    { name: 'showInCharts', type: 'checkbox', defaultValue: true, label: 'Show on the analysis pages', admin: { description: 'Untick to leave this competition out of the team performance and other analysis pages.' } },
+    { name: 'promotedPositions', type: 'text', label: 'Promoted positions (this table)', admin: { description: 'How many teams go up: 2 means the top two. Or exact positions, e.g. 1-2. Shown in green on the standings. Set it on each zone separately. Leave empty if none.' } },
+    
   ],
 }
+
+
+

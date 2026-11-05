@@ -1,4 +1,4 @@
-import { postgresAdapter } from '@payloadcms/db-postgres'
+﻿import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -78,7 +78,7 @@ export default buildConfig({
   email: process.env.RESEND_API_KEY
     ? resendAdapter({
         defaultFromAddress: process.env.EMAIL_FROM || 'onboarding@resend.dev',
-        defaultFromName: 'Kaskazini',
+        defaultFromName: 'Kaskazini Intel',
         apiKey: process.env.RESEND_API_KEY,
       })
     : undefined,

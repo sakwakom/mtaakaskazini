@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ticketPlatformData.ts
  * Loads what every ticket platform page needs, in one place: it reads the competitions, the
  * matches (not hidden, not postponed) and the Buy ticket clicks, checks the filters from the page
@@ -88,6 +88,7 @@ export async function loadPlatformData(
         regular: true,
         stadium: true,
         venueHireCost: true,
+        freeVenueUse: true,
       },
       limit: 20000,
       pagination: false,

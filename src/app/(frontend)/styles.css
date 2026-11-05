@@ -1,32 +1,50 @@
 /*
  * styles.css
- * Global styles: Tailwind, the Kaskazini theme (fonts and colours), LIGHT and DARK
- * colour sets (dark is the default; the .dark class is on the <html> element), the
- * headline and kicker text styles, ".prose-article" (article body typography) and the
- * ticker-tape animation. Brand green #002D04 is --color-brand (footer, ticker). In dark
- * mode the label tabs use a lighter green so they stay visible on the dark page.
+ * Global styles: Tailwind, the Kaskazini theme, dual Light/Dark modes.
  */
 @import 'tailwindcss';
 
 @theme {
+  /* Original Wired Typography Suite */
   --font-display: var(--font-anton), 'Impact', sans-serif;
   --font-body: var(--font-serif), Georgia, serif;
   --font-mono: var(--font-spacemono), ui-monospace, monospace;
+
+  /* Light Mode Defaults */
   --color-brand: #002d04;
   --color-ink: #002d04;
   --color-text: #111111;
   --color-paper: #ffffff;
   --color-rule: #d9d9d9;
   --color-accent: #0a7cff;
+  
+  /* Pata Grao Surfaces - Light Mode */
+  --color-surface-canvas: #f4f6f4;
+  --color-surface-card: #ffffff;
+  --color-surface-elevated: #eaefea;
+  --color-surface-border: #d1dbd4;
+  --color-text-primary: #0f1713;
+  --color-text-secondary: #516258;
 }
 
-/* Dark mode: re-point the colour variables. Components keep using the same class names. */
+/* Dark Mode Overrides (Pata Grao Tactical Dark) */
 .dark {
   color-scheme: dark;
-  --color-ink: #0c4a14;
-  --color-text: #e9efe9;
-  --color-paper: #0b100c;
-  --color-rule: #26302a;
+  --color-brand: #00E5FF;
+  --color-ink: #27362E;
+  --color-text: #F4F7F5;
+  --color-paper: #070A08;
+  --color-rule: #1B2621;
+  --color-accent: #00E5FF;
+  
+  --color-surface-canvas: #070A08;
+  --color-surface-card: #111714;
+  --color-surface-elevated: #1A221E;
+  --color-surface-border: #27362E;
+  --color-text-primary: #F4F7F5;
+  --color-text-secondary: #8FA397;
+  
+  /* Dark Mode Neutral Overrides for Tailwind classes */
   --color-neutral-50: #121a14;
   --color-neutral-100: #1a221b;
   --color-neutral-200: #243026;
@@ -37,17 +55,13 @@
   --color-neutral-700: #c8d2ca;
   --color-neutral-800: #dbe3dc;
   --color-neutral-900: #eef2ee;
-  --color-red-50: #3b1414;
-  --color-red-700: #ff9a9a;
 }
-.dark .bg-white { background-color: var(--color-paper); }
-.dark select,
-.dark option { background-color: var(--color-paper); color: var(--color-text); }
 
 body {
   font-family: var(--font-body);
-  color: var(--color-text);
-  background: var(--color-paper);
+  color: var(--color-text-primary);
+  background-color: var(--color-surface-canvas);
+  transition: background-color 0.3s, color 0.3s;
 }
 
 .headline {
@@ -55,6 +69,7 @@ body {
   line-height: 1.05;
   letter-spacing: 0.01em;
   text-transform: none;
+  color: var(--color-text-primary);
 }
 
 .kicker {
@@ -62,12 +77,23 @@ body {
   font-size: 0.7rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+/* Chart Bar Animations */
+@keyframes grow-bar {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.animate-bar {
+  animation: grow-bar 1s ease-out forwards;
 }
 
 /* Article body typography */
 .prose-article {
   font-size: 1.125rem;
   line-height: 1.7;
+  color: var(--color-text-primary);
 }
 .prose-article > * + * { margin-top: 1.1em; }
 .prose-article h2 {
@@ -87,69 +113,65 @@ body {
 .prose-article ol { list-style: decimal; padding-left: 1.4em; }
 .prose-article li + li { margin-top: 0.3em; }
 .prose-article blockquote {
-  border-left: 4px solid var(--color-ink);
+  border-left: 4px solid var(--color-accent);
   padding-left: 1em;
   font-style: italic;
 }
-.prose-article img { max-width: 100%; height: auto; }
-.prose-article hr { border-color: var(--color-rule); margin: 2em 0; }
-.prose-article code {
-  font-family: var(--font-mono);
-  font-size: 0.9em;
-  background: var(--color-neutral-100, #f4f4f4);
-  padding: 0.1em 0.3em;
-}
 
-/* Ticker tape: two identical groups side by side, sliding left by half the track */
+/* Ticker tape */
 .ticker-track {
   display: flex;
   width: max-content;
   animation: ticker-scroll var(--ticker-duration, 40s) linear infinite;
 }
-.ticker-track:hover,
-.ticker-track:focus-within,
-.ticker-track:active {
-  animation-play-state: paused;
-}
+.ticker-track:hover, .ticker-track:focus-within { animation-play-state: paused; }
 @keyframes ticker-scroll {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ticker-viewport { overflow-x: auto; }
-  .ticker-track { animation: none; }
-  .ticker-dup { display: none; }
-}
-
-/* Keyboard focus: a clear outline on everything interactive */
-a:focus-visible,
-button:focus-visible,
-summary:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 2px;
-}
-/* Kaskazini Intel chart and dashboard tokens (light default, dark under .dark) */
+/* Kaskazini Intel theme: dark green first, with a little blue (light default, dark under .dark) */
 :root {
-  --ki-surface-canvas: #f6faf6; --ki-surface-field: #ffffff; --ki-surface-raised: #f0f5f1;
-  --ki-surface-highlight: #e8efe9; --ki-track: #e8efe9;
-  --ki-border: #e2e8f0; --ki-border-strong: #cbd5e1;
-  --ki-text: #0f172a; --ki-text-2: #475569; --ki-text-3: #64748b; --ki-text-inverse: #ffffff;
-  --ki-a: #0d5c3a; --ki-b: #0a7cff; --ki-c: #16a34a; --ki-d: #b45309;
-  --ki-hot: #16a34a; --ki-bad: #dc2626;
-  --ki-grid: #e2e8f0; --ki-glow: rgba(13, 92, 58, 0.15);
+  --color-paper: #f3f9f4; --color-ink: #0b4a14; --color-text: #0c1a0f; --color-rule: #cfe0d2;
+  --color-brand: #002d04; --color-accent: #0a7cff;
+  --color-neutral-50: #e9f3eb; --color-neutral-100: #dcebdf; --color-neutral-200: #c9ddcd;
+  --ki-surface-field: #ffffff; --ki-surface-raised: #eaf3ec; --ki-surface-highlight: #dcebdf; --ki-track: #dcebdf;
+  --ki-border: #cfe0d2; --ki-border-strong: #a9c4af;
+  --ki-text: #0c1a0f; --ki-text-2: #3b4f40; --ki-text-3: #5c7062; --ki-text-inverse: #ffffff;
+  --ki-a: #1a7f2e; --ki-b: #0a7cff; --ki-c: #0b4a14; --ki-d: #b45309;
+  --ki-hot: #0a7cff; --ki-bad: #dc2626;
+  --ki-grid: #cfe0d2; --ki-glow: rgba(10, 124, 255, 0.2);
 }
 html.dark {
-  --ki-surface-canvas: #070a08; --ki-surface-field: #111714; --ki-surface-raised: #1a221e;
-  --ki-surface-highlight: #222d27; --ki-track: #161d19;
-  --ki-border: #27362e; --ki-border-strong: #34493d;
-  --ki-text: #f4f7f5; --ki-text-2: #8fa397; --ki-text-3: #7b8d83; --ki-text-inverse: #070a08;
-  --ki-a: #00e5ff; --ki-b: #4edea3; --ki-c: #0a7cff; --ki-d: #ffb020;
-  --ki-hot: #4edea3; --ki-bad: #ff4b4b;
-  --ki-grid: #1b2621; --ki-glow: rgba(0, 229, 255, 0.15);
+  --color-paper: #07200c; --color-ink: #1a7a2e; --color-text: #e8f3ea; --color-rule: #1d4a27;
+  --color-brand: #031f06; --color-accent: #3b97ff;
+  --color-neutral-50: #0a2a11; --color-neutral-100: #0e3516; --color-neutral-200: #14421d;
+  --color-neutral-300: #2b5a36; --color-neutral-400: #6f9a7a; --color-neutral-500: #8fb39a;
+  --color-neutral-600: #a9c7b2; --color-neutral-700: #c3dccb; --color-neutral-800: #dbeedf; --color-neutral-900: #eef8f0;
+  --ki-surface-field: #0b2a12; --ki-surface-raised: #10361a; --ki-surface-highlight: #174524; --ki-track: #123019;
+  --ki-border: #1d4a27; --ki-border-strong: #2f6b3c;
+  --ki-text: #e8f3ea; --ki-text-2: #a9c7b2; --ki-text-3: #86a893; --ki-text-inverse: #04140700;
+  --ki-a: #2fbf5b; --ki-b: #3b97ff; --ki-c: #8be0a4; --ki-d: #ffb020;
+  --ki-hot: #3b97ff; --ki-bad: #ff5a5a;
+  --ki-grid: #1d4a27; --ki-glow: rgba(59, 151, 255, 0.25);
 }
-@keyframes ki-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.ki-draw { stroke-dasharray: 1; animation: ki-draw 0.9s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .ki-draw { animation: none; } }
+html.dark { --ki-text-inverse: #031f06; }
+
+/* theme v2: readable menus, green active tabs, blue hover, brighter dark charts */
+html.dark { --color-text: #f2f8f3; }
+html.dark header a, html.dark header summary, html.dark header button, html.dark header label { color: #f2f8f3; }
+html:not(.dark) header a, html:not(.dark) header summary, html:not(.dark) header button { color: #0a1a0d; }
+header .bg-ink a, header a.bg-accent, header .bg-ink span { color: #ffffff !important; }
+header .bg-brand a { color: #ffffff !important; }
+header a:not([aria-label$="home"]):hover, header summary:hover, header button:hover { color: #ffffff !important; background-color: var(--color-accent) !important; }
+header .bg-brand a:hover { background-color: transparent !important; }
+header [aria-current="page"] { box-shadow: inset 0 -3px 0 var(--color-accent); }
+header a.ki-tab-on, header a.ki-tab-on:hover { background-color: var(--color-ink) !important; color: #ffffff !important; }
+.kicker.bg-ink, button.bg-ink, a.bg-ink, .kicker.bg-ink:hover { color: #ffffff !important; }
+:root { --ki-text: #0a1a0d; --ki-text-2: #2f4234; --ki-text-3: #4a5f50; }
+html.dark {
+  --ki-surface-field: #0f3318; --ki-surface-raised: #134020; --ki-surface-highlight: #1b5229; --ki-track: #1f4f2c;
+  --ki-border: #2d6a3c; --ki-border-strong: #43905a;
+  --ki-text: #f2f8f3; --ki-text-2: #c4dccb; --ki-text-3: #9cc0a8;
+  --ki-a: #3be07a; --ki-b: #4aa8ff; --ki-c: #9ae6b4; --ki-d: #ffc247;
+  --ki-hot: #4aa8ff; --ki-grid: #2f6b3c; --ki-glow: rgba(74, 168, 255, 0.35); --ki-text-inverse: #04140a;
+}

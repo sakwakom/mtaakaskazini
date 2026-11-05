@@ -1,4 +1,4 @@
-/**
+﻿/**
  * quizData.ts
  * Builds quiz questions from data the site already holds, with no AI: finished match results,
  * startup raises (which startup, which investor) and club gate reports. Optional period
@@ -36,7 +36,7 @@ function choice(
     correctIndex: s.correctIndex,
     accepted: [],
     explanation,
-    sourceLabel: 'Kaskazini data',
+    sourceLabel: 'Kaskazini Intel data',
   }
 }
 

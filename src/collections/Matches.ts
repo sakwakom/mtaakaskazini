@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Matches.ts
  * Fixtures and results, and the one place everything about a match is entered. DETAILS: competition,
  * group, round or gameweek (required for league, cup and tournament matches), home and away teams
@@ -42,6 +42,7 @@ import { syncGateReport } from '../lib/gateSync'
 import { EVENT_TYPES, OFFICIAL_ROLES } from '../lib/matchLists'
 import { formatMoney, parseMoney } from '../lib/money'
 import { promoFields } from '../lib/promoFields'
+import { draftLineups } from '../lib/lineupCopy'
 
 const staffOnly = {
   read: ({ req }: any) => isStaff(req.user),
@@ -53,6 +54,12 @@ const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 const same = (a: any, b: any) => a != null && b != null && String(idOf(a)) === String(idOf(b))
 const sportName = (s: any) => (s && typeof s === 'object' ? String(s.name ?? '') : '')
 const isBlank = (v: unknown) => v === null || v === undefined || v === ''
+/** New matches start at 3 PM Nairobi (12:00 UTC) so the picker opens near the usual kickoff. */
+const kickoffDefault = () => {
+  const d = new Date()
+  d.setUTCHours(12, 0, 0, 0)
+  return d.toISOString()
+}
 const rateOf = (s: any): number | null => (typeof s?.hireCost === 'number' ? s.hireCost : null)
 /** The team gender a competition allows: men -> men, women -> women, mixed or unset -> any. */
 const teamGenderOf = (comp: any): 'men' | 'women' | null =>
@@ -65,7 +72,16 @@ const matchTeams = ({ data }: any) => {
   return { id: { in: ids.length ? ids : [0] } }
 }
 // Events: offer only the players of the team chosen on the same row.
-const teamSquad = ({ siblingData }: any) => ({ team: { equals: idOf(siblingData?.teamRef) || 0 } })
+const teamSquad = ({ data, siblingData }: any) => {
+  const team = idOf(siblingData?.teamRef) || 0
+  if (siblingData?.type !== 'second-yellow') return { team: { equals: team } }
+  // a second yellow: only this team's players who already have a yellow in this match (cardSquad)
+  const ids = (data?.events ?? [])
+    .filter((r: any) => r?.type === 'yellow' && String(idOf(r.teamRef)) === String(team))
+    .map((r: any) => idOf(r.playerRef))
+    .filter(Boolean)
+  return { and: [{ team: { equals: team } }, { id: { in: ids.length ? ids : [0] } }] }
+}
 
 /**
  * Home and away: offer only teams of the competition's sport AND gender. A men's competition offers
@@ -222,8 +238,60 @@ async function kickoffRule(
   return `${st?.name ?? 'This stadium'} already has a match at ${clock(String(v))} (${other}). A stadium cannot host two matches at the same kickoff time.`
 }
 
+/** League matches are not played at neutral venues. */
+const neutralRule = async (v: unknown, { siblingData, req, id }: any): Promise<string | true> => {
+  if (!v || req?.context?.skipStadiumCheck) return true
+  let competition = idOf(siblingData?.competition)
+  if (!competition && id) competition = idOf((await savedMatch(req, id))?.competition)
+  if (!competition) return true
+  const comp: any = await (req.payload as Payload).findByID({ collection: 'competitions', id: competition, depth: 0, overrideAccess: true }).catch(() => null)
+  return comp?.format === 'league' ? 'League matches are not played at neutral venues. Untick Neutral venue.' : true
+}
 // the stadium is the first gate field; the venue hire cost is placed right after it
 const [stadiumField, ...gateRest] = gateDetailFieldsFor(true)
+
+/** The ground a team uses as home (Stadium "Home teams"): the only one, else the one it last played at as home. */
+async function homeGround(req: any, teamId: unknown): Promise<number | string | null> {
+  const id = idOf(teamId)
+  if (!id) return null
+  const payload = req.payload as Payload
+  const found: any = await payload
+    .find({ collection: 'stadiums', where: { and: [{ homeTeams: { equals: id } }, { active: { not_equals: false } }] } as any, sort: 'name', limit: 20, depth: 0, overrideAccess: true })
+    .catch(() => null)
+  const list: any[] = found?.docs ?? []
+  if (!list.length) return null
+  if (list.length === 1) return list[0].id
+  const last: any = await payload
+    .find({ collection: 'matches', where: { and: [{ homeTeam: { equals: id } }, { stadium: { in: list.map((s) => s.id) } }, { isNeutral: { not_equals: true } }] } as any, sort: '-kickoff', limit: 1, depth: 0, overrideAccess: true })
+    .catch(() => null)
+  return idOf(last?.docs?.[0]?.stadium) ?? list[0].id
+}
+
+/** Free entry means no tickets are sold: hide the ticket platform and link on the form. */
+const FREE_HIDES = new Set(['ticketPlatform', 'ticketUrl', 'saleChannel'])
+function hideWhenFree(fields: any[]): any[] {
+  return fields.map((f: any) => {
+    let g = f
+    if (f.name && FREE_HIDES.has(f.name)) {
+      const prev = f.admin?.condition
+      g = { ...f, admin: { ...(f.admin ?? {}), condition: (d: any, s: any, c: any) => !d?.freeEntry && (prev ? prev(d, s, c) : true) } }
+    }
+    if (Array.isArray(g.fields)) g = { ...g, fields: hideWhenFree(g.fields) }
+    return g
+  })
+}
+
+// the stadium stays required, but an empty one is filled from the home team's ground on save
+const stadiumAuto: any = {
+  ...(stadiumField as any),
+  validate: async (v: unknown, args: any) => {
+    if (v) return true
+    const s = args?.siblingData
+    if (!s?.isNeutral && !s?.apiFixtureId && (await homeGround(args.req, s?.homeTeam))) return true
+    const base = (stadiumField as any).validate
+    return base ? base(v, args) : 'Pick the stadium.'
+  },
+}
 
 export const Matches: CollectionConfig = {
   slug: 'matches',
@@ -271,12 +339,16 @@ export const Matches: CollectionConfig = {
           const t: any = await req.payload
             .findByID({ collection: 'teams', id, depth: 0, overrideAccess: true })
             .catch(() => null)
-          if (t) data[text] = t.name
+          if (t) data[text] = t.displayName || t.name
         }
         const home = data.home ?? originalDoc?.home
         const away = data.away ?? originalDoc?.away
         if (home && away) data.label = `${home} v ${away}`
-        if (data.freeEntry) data.tickets = [] // a free game has no price list
+        if (data.freeEntry) {
+          data.tickets = [] // a free game has no price list
+          data.ticketPlatform = null // and no ticket platform or link
+          data.ticketUrl = null
+        }
         if (data.gateCollectionInput !== undefined) {
           const typed = String(data.gateCollectionInput ?? '').trim()
           data.gateCollection = typed ? parseMoney(typed) : null
@@ -295,7 +367,24 @@ export const Matches: CollectionConfig = {
             }
         }
         // the stadium's hire cost is copied onto the match
+        if (!idOf(data.stadium ?? originalDoc?.stadium) && !(data.isNeutral ?? originalDoc?.isNeutral) && !data.apiFixtureId && !originalDoc?.apiFixtureId) {
+          const g = await homeGround(req, data.homeTeam ?? originalDoc?.homeTeam)
+          if (g) data.stadium = g
+        }
+        // un-ticking free use gives the stadium's rate back; the owner team at home, or free use, means no hire cost
+        if (originalDoc?.freeVenueUse && data.freeVenueUse === false && Number(data.venueHireCost ?? originalDoc?.venueHireCost) === 0) data.venueHireCost = null
         await snapshotHire(data, originalDoc, req)
+        {
+          const free = data.freeVenueUse !== undefined ? data.freeVenueUse : originalDoc?.freeVenueUse
+          const sid = idOf(data.stadium ?? originalDoc?.stadium)
+          const homeId = idOf(data.homeTeam ?? originalDoc?.homeTeam)
+          let owned = false
+          if (!free && sid && homeId) {
+            const st: any = await req.payload.findByID({ collection: 'stadiums', id: sid, depth: 0, overrideAccess: true }).catch(() => null)
+            owned = [st?.ownerTeam, ...(st?.ownerTeams ?? [])].map(idOf).filter(Boolean).some((o: any) => String(o) === String(homeId))
+          }
+          if (free || owned) data.venueHireCost = 0
+        }
         return data
       },
     ],
@@ -312,6 +401,62 @@ export const Matches: CollectionConfig = {
         if (missing.length)
           throw new APIError(
             `A finished match needs both scores. Enter the ${missing.join(' and ')} score${missing.length > 1 ? 's' : ''} (0 if a side did not score).`,
+            400,
+          )
+        return data
+      },
+      // in a league a team plays once per round and once per day (cups and 7s tournaments are exempt)
+      async ({ data, originalDoc, req }) => {
+        if (req.context?.skipClashCheck || data.apiFixtureId || originalDoc?.apiFixtureId) return data
+        const payload = req.payload as Payload
+        const compId = idOf(data.competition ?? originalDoc?.competition)
+        const teams = [
+          idOf(data.homeTeam ?? originalDoc?.homeTeam),
+          idOf(data.awayTeam ?? originalDoc?.awayTeam),
+        ].filter(Boolean)
+        const kickoff = data.kickoff ?? originalDoc?.kickoff
+        const status = data.status ?? originalDoc?.status
+        if (!compId || !teams.length || !kickoff || status === 'postponed') return data
+        const comp: any = await payload
+          .findByID({ collection: 'competitions', id: compId, depth: 0, overrideAccess: true })
+          .catch(() => null)
+        if (comp?.format !== 'league') return data
+
+        const base: any[] = [
+          { competition: { equals: compId } },
+          { status: { not_equals: 'postponed' } },
+          { or: [{ homeTeam: { in: teams } }, { awayTeam: { in: teams } }] },
+        ]
+        if (originalDoc?.id) base.push({ id: { not_equals: originalDoc.id } })
+        const find = (extra: any[]) =>
+          payload.find({
+            collection: 'matches',
+            where: { and: [...base, ...extra] } as any,
+            limit: 1,
+            depth: 0,
+            overrideAccess: true,
+          })
+        const name = (m: any) => m.label || `${m.home ?? ''} v ${m.away ?? ''}`.trim()
+
+        const round = String(data.round ?? originalDoc?.round ?? '').trim()
+        if (round) {
+          const hit: any = (await find([{ round: { equals: round } }])).docs[0]
+          if (hit)
+            throw new APIError(
+              `${round} already has ${name(hit)} with one of these teams. In a league a team plays once per round.`,
+              400,
+            )
+        }
+        const day = new Date(kickoff).toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' })
+        const hit: any = (
+          await find([
+            { kickoff: { greater_than_equal: `${day}T00:00:00+03:00` } },
+            { kickoff: { less_than_equal: `${day}T23:59:59.999+03:00` } },
+          ])
+        ).docs[0]
+        if (hit)
+          throw new APIError(
+            `One of these teams already plays on ${day}: ${name(hit)}. In a league a team plays once per day.`,
             400,
           )
         return data
@@ -344,6 +489,8 @@ export const Matches: CollectionConfig = {
               `${t.name} is a ${sportName(t.sport) || 'different-sport'} team, but ${comp.name} is a ${sportName(comp.sport) || 'different-sport'} competition. A team can only play in competitions of its own sport.`,
               400,
             )
+          if (comp.lineupFormat && t.format && t.format !== comp.lineupFormat)
+            throw new APIError(` is a ${t.format} side, but ${comp.name} is played as ${comp.lineupFormat}. A team can only play in competitions of its own discipline.`, 400)
           if (compGender && (t.gender === 'men' || t.gender === 'women') && t.gender !== compGender)
             throw new APIError(
               `${t.name} is a ${GENDER_WORD(t.gender)} team, but ${comp.name} is a ${GENDER_WORD(compGender)} competition. A team can only play in competitions of its own gender.`,
@@ -446,6 +593,29 @@ export const Matches: CollectionConfig = {
             r.playerRef = made.id
           }
         }
+        // cards: a second yellow needs an earlier yellow, once only, and never after a red
+        const keyOf = (r: any) => `${idOf(r.teamRef)}|${idOf(r.playerRef)}`
+        const nameOf = (r: any) => String(r.player ?? '').trim() || 'This player'
+        const seenRed = new Set<string>()
+        const seenSecond = new Set<string>()
+        for (const r of rows) {
+          if (!r.playerRef || !r.teamRef) continue
+          const k = keyOf(r)
+          if (r.type === 'red') seenRed.add(k)
+          if (r.type === 'second-yellow') {
+            const yellows = rows.filter((y) => y.type === 'yellow' && keyOf(y) === k)
+            if (!yellows.length)
+              throw new APIError(`${nameOf(r)} has no earlier yellow card in this match, so cannot get a second yellow. Add the yellow card first.`, 400)
+            if (typeof r.minute === 'number' && yellows.every((y) => typeof y.minute === 'number' && y.minute > r.minute))
+              throw new APIError(`${nameOf(r)}'s yellow card (minute ${yellows[0].minute}) is later than the second yellow (minute ${r.minute}).`, 400)
+            if (seenSecond.has(k))
+              throw new APIError(`${nameOf(r)} cannot get two second yellows in one match.`, 400)
+            seenSecond.add(k)
+          }
+        }
+        for (const r of rows)
+          if (r.type === 'second-yellow' && r.playerRef && seenRed.has(keyOf(r)))
+            throw new APIError(`${nameOf(r)} already has a red card in this match, so cannot also get a second yellow.`, 400)
         return data
       },
     ],
@@ -453,6 +623,7 @@ export const Matches: CollectionConfig = {
       async ({ doc, req }) => {
         try {
           await syncGateReport(req.payload, doc)
+          if (!req.context?.skipDraftLineups) await draftLineups(req.payload, doc)
         } catch (e) {
           req.payload.logger.error(`Gate report sync failed: ${String(e)}`)
         }
@@ -622,7 +793,7 @@ export const Matches: CollectionConfig = {
             { name: 'away', type: 'text', index: true, admin: { hidden: true } },
             {
               name: 'kickoff',
-              type: 'date',
+              type: 'date', defaultValue: kickoffDefault,
               required: true,
               admin: {
                 date: { pickerAppearance: 'dayAndTime' },
@@ -636,6 +807,7 @@ export const Matches: CollectionConfig = {
                 {
                   name: 'isNeutral',
                   type: 'checkbox',
+                  validate: neutralRule as any,
                   defaultValue: false,
                   label: 'Neutral venue',
                   admin: {
@@ -655,6 +827,13 @@ export const Matches: CollectionConfig = {
                     description: '1 or 2 for a two-legged tie. Leave empty for single matches.',
                   },
                 },
+              ],
+            },
+{
+              type: 'row',
+              fields: [
+                { name: 'isDerby', type: 'checkbox', defaultValue: false, label: 'Derby', admin: { description: 'Tick to mark this match as a derby. Shown on the calendar and Livescores.' } },
+                { name: 'isRelegationBattle', type: 'checkbox', defaultValue: false, label: 'Relegation battle', admin: { description: 'Tick when both teams are fighting against relegation.' } },
               ],
             },
             {
@@ -705,7 +884,7 @@ export const Matches: CollectionConfig = {
                 { name: 'price', type: 'number' },
               ],
             }, // earlier price list, kept so old matches still show prices
-            stadiumField, // mandatory here (API matches exempt)
+            stadiumAuto, // mandatory; filled from the home team's ground when empty (API matches exempt)
             {
               name: 'venueHireCost',
               type: 'number',
@@ -720,7 +899,14 @@ export const Matches: CollectionConfig = {
                   "Copied from the stadium's hire cost when the match is saved; change it if this match cost something different. It is a MINIMUM spend: security, generator, ambulance and other provisions are not included. The home team is counted as paying it; a neutral match is not counted against any team.",
               },
             },
-            ...gateRest,
+            {
+              name: 'freeVenueUse',
+              type: 'checkbox',
+              defaultValue: false,
+              label: 'Free use of this ground (no hire cost)',
+              admin: { description: 'Tick when the home team uses this ground free of charge without owning it. The hire cost is then saved as 0. A ground owned by the home team (the stadium\u2019s Owner team) is free automatically.' },
+            },
+            ...hideWhenFree(gateRest as any[]),
             ...promoFields,
             {
               name: 'gateCollectionInput',
@@ -870,4 +1056,10 @@ export const Matches: CollectionConfig = {
     },
   ],
 }
+
+
+
+
+
+
 

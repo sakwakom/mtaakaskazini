@@ -1,4 +1,4 @@
-/**
+﻿/**
  * actions-profile.ts
  * Quiz profile actions. createProfile() registers two names, a public username and a private
  * phone number (spam-checked; username and phone must be unique). There is no age check.
@@ -81,7 +81,7 @@ export async function requestPhoneCode() {
   })
   const ok = await sendSms(
     player.phone,
-    `Your Kaskazini code is ${code}. It expires in 10 minutes.`,
+    `Your Kaskazini Intel code is ${code}. It expires in 10 minutes.`,
   )
   go(P, ok ? 'Code sent. Enter it below.' : 'Could not send the SMS. Try again later.')
 }

@@ -13,6 +13,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { APIError, type CollectionConfig, type Payload } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
+import { NATIONALITY_OPTIONS, matchNationality } from '../lib/countries'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 const playerGenderOf = (teamGender: unknown) =>
@@ -63,10 +64,12 @@ export const SquadPlayers: CollectionConfig = {
       async ({ data, originalDoc, req }) => {
         if (!data) return data
         if (data.name) data.name = String(data.name).trim()
+        if (data.nationality) data.nationality = matchNationality(data.nationality) ?? data.nationality
         // no gender typed: take it from the team
         const gender = data.gender ?? originalDoc?.gender
         const teamId = idOf(data.team ?? originalDoc?.team)
-        if (!gender && teamId) {
+        void gender
+        if (teamId) {
           const t: any = await req.payload
             .findByID({ collection: 'teams', id: teamId, depth: 0, overrideAccess: true })
             .catch(() => null)
@@ -169,6 +172,53 @@ export const SquadPlayers: CollectionConfig = {
       },
     },
     {
+      name: 'nationality',
+      type: 'select',
+      options: NATIONALITY_OPTIONS,
+      admin: { description: 'e.g. Kenyan. The first thing to record for national team squads.' },
+    },
+    {
+      name: 'clubHistory',
+      type: 'array',
+      label: 'Club history (past, loan and youth spells)',
+      admin: {
+        description:
+          'The player\u2019s current club is the Team above. List earlier and loan spells here, oldest first. Link a Team record when the club is on the site, or just type the club name.',
+      },
+      fields: [
+        { name: 'clubName', type: 'text', required: true, label: 'Club' },
+        { name: 'team', type: 'relationship', relationTo: 'teams', label: 'Team record (optional)' },
+        {
+          name: 'moveType',
+          type: 'select',
+          label: 'How they joined',
+          options: [
+            { label: 'Permanent', value: 'permanent' },
+            { label: 'Loan', value: 'loan' },
+            { label: 'Free agent', value: 'free' },
+            { label: 'Youth or academy', value: 'youth' },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            { name: 'fromDate', type: 'date', label: 'From', admin: { date: { pickerAppearance: 'dayOnly' } } },
+            {
+              name: 'toDate',
+              type: 'date',
+              label: 'To (empty if still there)',
+              admin: { date: { pickerAppearance: 'dayOnly' } },
+              validate: ((v: unknown, { siblingData }: any) =>
+                !v || !siblingData?.fromDate || new Date(String(v)) >= new Date(String(siblingData.fromDate))
+                  ? true
+                  : 'The end date cannot be before the start date.') as any,
+            },
+          ],
+        },
+      ],
+    },
+{ name: 'samePerson', type: 'relationship', relationTo: 'squad-players', label: 'Same person as (another squad record)', filterOptions: ({ id }: any) => (id ? { id: { not_equals: id } } : true), admin: { description: 'For a player in two squads, e.g. a rugby player in both the 15s and the 7s national sides. Link the second record to the first so their careers can be combined.' } },
+        {
       name: 'apiPlayerId',
       type: 'number',
       index: true,
@@ -176,3 +226,4 @@ export const SquadPlayers: CollectionConfig = {
     },
   ],
 }
+

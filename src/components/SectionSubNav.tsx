@@ -1,25 +1,35 @@
 /**
  * SectionSubNav.tsx (client component)
  * The second-layer menu. On Sports, Tech and Our Stories pages (and the pages that belong to
- * them: /livescores, /startups, the section quiz lists) it shows a title bar with the section
- * name and the sub-section links, highlighting the active one from the address (usePathname).
- * The links wrap onto extra lines on narrow screens, so every item is visible with no scroll
- * bar. Article pages render it with forceSection and the article's category as activeSlug.
+ * them: /livescores, /startups, the section quiz lists) it shows a title bar with the section name
+ * and the sub-section links, highlighting the active one from the address (usePathname). On Sports,
+ * The Analyst opens two more rows: its groups (Teams, Stadiums, Referees, Coaches) and the sub tabs
+ * of the current group. Active tabs are green with white text and a blue underline. The links wrap
+ * onto extra lines on narrow screens, so every item is visible with no scroll bar. Article pages
+ * render it with forceSection and the article's category as activeSlug.
  */
 'use client'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
+import { ANALYST, ANALYST_BASE, analystGroup, childActive, inAnalyst } from '@/lib/analystMenu'
 import { SECTIONS, itemActive, sectionForPath, type SectionKey } from '@/lib/sections'
 
 type Props = { forceSection?: SectionKey; activeSlug?: string }
 
+const tab = (on: boolean, small = false) =>
+  `kicker block border-b-4 ${small ? 'px-2 py-1.5 text-[11px] sm:px-3' : 'px-2 py-2 sm:px-3 sm:py-3'} ${on ? 'ki-tab-on border-accent font-bold' : 'border-transparent hover:border-rule'}`
+
 function Bar({ forceSection, activeSlug }: Props) {
   const path = usePathname() ?? ''
-  const cat = useSearchParams().get('category')
+  const params = useSearchParams()
+  const cat = params.get('category')
+  const view = params.get('view')
   const key = forceSection ?? sectionForPath(path, cat)
   if (!key) return null
   const s = SECTIONS[key]
+  const group = key === 'sports' ? analystGroup(path) : null
+  const analyst = key === 'sports' && (inAnalyst(path) || group !== null)
 
   return (
     <div>
@@ -33,14 +43,12 @@ function Bar({ forceSection, activeSlug }: Props) {
       <nav aria-label={`${s.title} sections`} className="border-b border-rule bg-neutral-50">
         <ul className="mx-auto flex max-w-[1400px] flex-wrap px-2 md:px-8">
           {s.items.map((it) => {
-            const on = itemActive(s, it, path, cat, activeSlug)
+            const on = analyst
+              ? it.slug === 'the-analyst'
+              : itemActive(s, it, path, cat, activeSlug)
             return (
               <li key={it.label}>
-                <Link
-                  href={it.href}
-                  aria-current={on ? 'page' : undefined}
-                  className={`kicker block border-b-4 px-2 py-2 sm:px-3 sm:py-3 ${on ? 'border-accent font-bold' : 'border-transparent hover:border-rule'}`}
-                >
+                <Link href={it.href} aria-current={on ? 'page' : undefined} className={tab(on)}>
                   {it.label}
                 </Link>
               </li>
@@ -48,6 +56,52 @@ function Bar({ forceSection, activeSlug }: Props) {
           })}
         </ul>
       </nav>
+      {analyst && (
+        <nav aria-label="The Analyst" className="border-b border-rule bg-neutral-100">
+          <ul className="mx-auto flex max-w-[1400px] flex-wrap px-2 md:px-8">
+            <li>
+              <Link
+                href={ANALYST_BASE}
+                aria-current={path === ANALYST_BASE ? 'page' : undefined}
+                className={tab(path === ANALYST_BASE, true)}
+              >
+                Analyst home
+              </Link>
+            </li>
+            {ANALYST.map((g) => (
+              <li key={g.key}>
+                <Link
+                  href={g.href}
+                  aria-current={group?.key === g.key ? 'page' : undefined}
+                  className={tab(group?.key === g.key, true)}
+                >
+                  {g.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      {analyst && group && (
+        <nav aria-label={`${group.label} pages`} className="border-b border-rule bg-neutral-50">
+          <ul className="mx-auto flex max-w-[1400px] flex-wrap px-2 md:px-8">
+            {group.children.map((c) => {
+              const on = childActive(c, path, view)
+              return (
+                <li key={c.href}>
+                  <Link
+                    href={c.href}
+                    aria-current={on ? 'page' : undefined}
+                    className={tab(on, true)}
+                  >
+                    {c.label}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      )}
     </div>
   )
 }

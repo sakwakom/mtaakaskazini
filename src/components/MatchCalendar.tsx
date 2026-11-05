@@ -52,7 +52,7 @@ export function MatchCalendar({
 
   return (
     <details open={open} className="relative shrink-0">
-      <summary className="kicker flex cursor-pointer list-none items-center gap-2 whitespace-nowrap rounded-full border border-accent px-4 py-2 text-accent hover:bg-neutral-100 dark:hover:bg-neutral-800 [&::-webkit-details-marker]:hidden">
+      <summary className="kicker flex cursor-pointer list-none items-center gap-2 whitespace-nowrap rounded-full border border-accent px-4 py-2 text-accent hover:bg-neutral-100 dark:hover:bg-white/10 [&::-webkit-details-marker]:hidden">
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
@@ -69,7 +69,7 @@ export function MatchCalendar({
         Jump to date
       </summary>
 
-      <div className="absolute right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-ink bg-white p-3 shadow-lg dark:bg-neutral-900">
+      <div className="absolute right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-ink bg-white p-3 text-neutral-900 shadow-lg dark:border-neutral-600 dark:bg-black dark:text-white">
         <div className="mb-2 flex items-center justify-between">
           <Link
             href={monthHref(shiftMonth(month, -1))}
@@ -106,8 +106,8 @@ export function MatchCalendar({
                 : isToday
                   ? 'font-bold ring-1 ring-accent'
                   : has
-                    ? 'font-bold hover:bg-neutral-100 dark:hover:bg-neutral-800'
-                    : 'text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800',
+                    ? 'font-bold hover:bg-neutral-100 dark:hover:bg-white/10'
+                    : 'text-neutral-400 dark:text-neutral-500 hover:bg-neutral-100 dark:hover:bg-white/10',
             ].join(' ')
             return (
               <Link

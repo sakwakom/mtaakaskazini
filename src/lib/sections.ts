@@ -32,7 +32,7 @@ export const SECTIONS: Record<SectionKey, Section> = {
     base: '/sports',
     root: 'sports',
     aliases: ['Sports'],
-    extraPaths: ['/livescores', '/gate-tracker'],
+    extraPaths: ['/livescores', '/gate-tracker', '/gate-analysis'],
     items: [
       { label: 'All sports', href: '/sports', exact: true },
       { label: 'Football', href: '/sports/football', slug: 'football' },
@@ -58,6 +58,7 @@ export const SECTIONS: Record<SectionKey, Section> = {
       { label: 'Latest', href: '/tech', exact: true },
       { label: 'Startup News', href: '/tech/startup-news', slug: 'startup-news' },
       { label: 'Startup Raises', href: '/startups' },
+      { label: 'Raises analysis', href: '/startups/analysis' },
       { label: 'Tech Policy', href: '/tech/tech-policy', slug: 'tech-policy' },
       { label: 'The Tech Story', href: '/tech/the-tech-story', slug: 'the-tech-story' },
       { label: 'Tech Analyst', href: '/tech/tech-analyst', slug: 'tech-analyst' },
@@ -90,6 +91,7 @@ export const SECTIONS: Record<SectionKey, Section> = {
     items: [
       { label: 'Latest', href: '/data-trove', exact: true },
       { label: 'Startup Raises', href: '/startups' },
+      { label: 'Raises analysis', href: '/startups/analysis' },
       { label: 'Data Stories', href: '/data' },
       { label: 'From Our Past', href: '/data-trove/from-our-past' },
     ],

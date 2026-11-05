@@ -251,7 +251,7 @@ export interface User {
   bio?: string | null;
   avatar?: (number | null) | Media;
   /**
-   * e.g. Kaskazini (no @ needed)
+   * e.g. Kaskazini Intel (no @ needed)
    */
   twitter?: string | null;
   /**
@@ -646,6 +646,14 @@ export interface Match {
    */
   leg?: number | null;
   /**
+   * Tick to mark this match as a derby. Shown on the calendar and Livescores.
+   */
+  isDerby?: boolean | null;
+  /**
+   * Tick when both teams are fighting against relegation.
+   */
+  isRelegationBattle?: boolean | null;
+  /**
    * Information for fans before the match, e.g. "Gates open at 1pm. Bring a valid ID." It disappears from the fixture when the kickoff time is reached. Use the Note below for the result.
    */
   fixtureNote?: string | null;
@@ -677,6 +685,10 @@ export interface Match {
    * Copied from the stadium's hire cost when the match is saved; change it if this match cost something different. It is a MINIMUM spend: security, generator, ambulance and other provisions are not included. The home team is counted as paying it; a neutral match is not counted against any team.
    */
   venueHireCost?: number | null;
+  /**
+   * Tick when the home team uses this ground free of charge without owning it. The hire cost is then saved as 0. A ground owned by the home team (the stadium’s Owner team) is free automatically.
+   */
+  freeVenueUse?: boolean | null;
   vvip?: {
     price?: number | null;
     sold?: number | null;
@@ -749,7 +761,7 @@ export interface Match {
    */
   events?:
     | {
-        type: 'goal' | 'penalty' | 'own-goal' | 'penalty-missed' | 'yellow' | 'second-yellow' | 'red';
+        type: 'goal' | 'penalty' | 'own-goal' | 'try' | 'penalty-missed' | 'yellow' | 'second-yellow' | 'red';
         /**
          * Only the two teams of this match are offered. The team the player plays for. For an own goal, the team of the player who scored it (the point goes to the other side).
          */
@@ -819,7 +831,101 @@ export interface Competition {
    */
   name: string;
   sport: number | Sport;
-  country?: string | null;
+  /**
+   * The country that runs it (Kenya, Tanzania...), or a region for continental and world events (Africa, World).
+   */
+  country?:
+    | (
+        | 'Africa'
+        | 'East Africa'
+        | 'World'
+        | 'Europe'
+        | 'Asia'
+        | 'South America'
+        | 'North America'
+        | 'Oceania'
+        | 'Kenya'
+        | 'Uganda'
+        | 'Tanzania'
+        | 'Algeria'
+        | 'Angola'
+        | 'Argentina'
+        | 'Australia'
+        | 'Belgium'
+        | 'Benin'
+        | 'Botswana'
+        | 'Brazil'
+        | 'Burkina Faso'
+        | 'Burundi'
+        | 'Cameroon'
+        | 'Canada'
+        | 'Cape Verde'
+        | 'Central African Republic'
+        | 'Chad'
+        | 'China'
+        | 'Comoros'
+        | 'Congo'
+        | "Côte d'Ivoire"
+        | 'Djibouti'
+        | 'DR Congo'
+        | 'Egypt'
+        | 'England'
+        | 'Equatorial Guinea'
+        | 'Eritrea'
+        | 'Eswatini'
+        | 'Ethiopia'
+        | 'Fiji'
+        | 'France'
+        | 'Gabon'
+        | 'Gambia'
+        | 'Germany'
+        | 'Ghana'
+        | 'Guinea'
+        | 'Guinea-Bissau'
+        | 'India'
+        | 'Ireland'
+        | 'Italy'
+        | 'Jamaica'
+        | 'Japan'
+        | 'Lesotho'
+        | 'Liberia'
+        | 'Libya'
+        | 'Madagascar'
+        | 'Malawi'
+        | 'Mali'
+        | 'Mauritania'
+        | 'Mauritius'
+        | 'Morocco'
+        | 'Mozambique'
+        | 'Namibia'
+        | 'Netherlands'
+        | 'New Zealand'
+        | 'Niger'
+        | 'Nigeria'
+        | 'Portugal'
+        | 'Rwanda'
+        | 'Samoa'
+        | 'Sao Tome and Principe'
+        | 'Saudi Arabia'
+        | 'Scotland'
+        | 'Senegal'
+        | 'Seychelles'
+        | 'Sierra Leone'
+        | 'Somalia'
+        | 'South Africa'
+        | 'South Sudan'
+        | 'Spain'
+        | 'Sudan'
+        | 'Togo'
+        | 'Tonga'
+        | 'Tunisia'
+        | 'United Arab Emirates'
+        | 'United States'
+        | 'Wales'
+        | 'Zambia'
+        | 'Zimbabwe'
+      )
+    | null;
   /**
    * Who runs the competition, e.g. FKF, KRU, KBF. Used to group similar competitions together (all FKF leagues, for example). Spell it the same way every time. Optional.
    */
@@ -844,7 +950,44 @@ export interface Competition {
   apiSeason?: number | null;
   pointsWin?: number | null;
   pointsDraw?: number | null;
+  /**
+   * Where this competition sits on Livescores. e.g. KPL 1, FKF WPL 2, NSL 3, WNSL 4, then the divisions. Shared across sports, so Kenya Cup could be 10. Empty goes last.
+   */
+  displayOrder?: number | null;
+  /**
+   * Other leagues appear on their own tab on Livescores.
+   */
+  listing?: ('main' | 'other') | null;
+  /**
+   * Shown next to the competition title on the standings page.
+   */
+  logo?: (number | null) | Media;
+  /**
+   * For a league split into zones that are separate competitions here (e.g. WNSL Zone A and Zone B), pick the same parent for each zone. Their tables then show together, one per zone. Leave empty otherwise.
+   */
+  parent?: (number | null) | Competition;
+  /**
+   * How many teams go down: 3 means the bottom three. Or exact positions, e.g. 13-14. Highlighted in red on the standings. Set it on each zone separately. Leave empty if none.
+   */
+  relegatedPositions?: string | null;
+  /**
+   * How many starters a lineup has. Leave empty to use the sport’s usual format (football 11, rugby 15s, basketball, hockey). Set Rugby 7s or Football 5-a-side here.
+   */
+  lineupFormat?: ('football-11' | 'football-5' | 'rugby-15' | 'rugby-7' | 'basketball' | 'hockey') | null;
   active?: boolean | null;
+  /**
+   * Continental and world events stay out of the Kenyan county and domestic pages. Set the Country for a domestic competition (Kenya, Tanzania...).
+   */
+  scope?: ('national' | 'continental' | 'world') | null;
+  participants?: ('clubs' | 'national-teams') | null;
+  /**
+   * Untick to leave this competition out of the team performance and other analysis pages.
+   */
+  showInCharts?: boolean | null;
+  /**
+   * How many teams go up: 2 means the top two. Or exact positions, e.g. 1-2. Shown in green on the standings. Set it on each zone separately. Leave empty if none.
+   */
+  promotedPositions?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -932,6 +1075,10 @@ export interface Team {
    * Square image, transparent background works best.
    */
   logo?: (number | null) | Media;
+  /**
+   * Tick for a national team (e.g. Harambee Stars). Its fixtures appear above the leagues on Livescores.
+   */
+  isNational?: boolean | null;
   apiTeamId?: number | null;
   /**
    * Who registered the team, if a user did.
@@ -954,7 +1101,354 @@ export interface Stadium {
    * Area or town
    */
   location: string;
-  county: string;
+  /**
+   * Pick from the 290 constituencies (the county is shown in brackets). Used for the constituency charts.
+   */
+  constituency?:
+    | (
+        | 'Ainabkoi'
+        | 'Ainamoi'
+        | 'Aldai'
+        | 'Alego Usonga'
+        | 'Awendo'
+        | 'Bahati'
+        | 'Balambala'
+        | 'Banissa'
+        | 'Baringo Central'
+        | 'Baringo North'
+        | 'Baringo South'
+        | 'Belgut'
+        | 'Bobasi'
+        | 'Bomachoge Borabu'
+        | 'Bomachoge Chache'
+        | 'Bomet Central'
+        | 'Bomet East'
+        | 'Bonchari'
+        | 'Bondo'
+        | 'Borabu'
+        | 'Budalangi'
+        | 'Bumula'
+        | 'Bura'
+        | 'Bureti'
+        | 'Butere'
+        | 'Butula'
+        | 'Buuri'
+        | 'Central Imenti'
+        | 'Changamwe'
+        | 'Chepalungu'
+        | 'Cherangany'
+        | 'Chesumei'
+        | "Chuka/Igambang'ombe"
+        | 'Dadaab'
+        | 'Dagoretti North'
+        | 'Dagoretti South'
+        | 'Eldama Ravine'
+        | 'Eldas'
+        | 'Embakasi Central'
+        | 'Embakasi East'
+        | 'Embakasi North'
+        | 'Embakasi South'
+        | 'Embakasi West'
+        | 'Emgwen'
+        | 'Emuhaya'
+        | 'Emurua Dikirr'
+        | 'Endebess'
+        | 'Fafi'
+        | 'Funyula'
+        | 'Galole'
+        | 'Ganze'
+        | 'Garissa Township'
+        | 'Garsen'
+        | 'Gatanga'
+        | 'Gatundu North'
+        | 'Gatundu South'
+        | 'Gem'
+        | 'Gichugu'
+        | 'Gilgil'
+        | 'Githunguri'
+        | 'Hamisi'
+        | 'Homa Bay Town'
+        | 'Igembe Central'
+        | 'Igembe North'
+        | 'Igembe South'
+        | 'Ijara'
+        | 'Ikolomani'
+        | 'Isiolo North'
+        | 'Isiolo South'
+        | 'Jomvu'
+        | 'Juja'
+        | 'Kabete'
+        | 'Kabondo Kasipul'
+        | 'Kabuchai'
+        | 'Kacheliba'
+        | 'Kaiti'
+        | 'Kajiado Central'
+        | 'Kajiado East'
+        | 'Kajiado North'
+        | 'Kajiado South'
+        | 'Kajiado West'
+        | 'Kaloleni'
+        | 'Kamukunji'
+        | 'Kandara'
+        | 'Kanduyi'
+        | 'Kangema'
+        | 'Kangundo'
+        | 'Kapenguria'
+        | 'Kapseret'
+        | 'Karachuonyo'
+        | 'Kasarani'
+        | 'Kasipul'
+        | 'Kathiani'
+        | 'Keiyo North'
+        | 'Keiyo South'
+        | 'Kesses'
+        | 'Khwisero'
+        | 'Kiambaa'
+        | 'Kiambu'
+        | 'Kibra'
+        | 'Kibwezi East'
+        | 'Kibwezi West'
+        | 'Kieni'
+        | 'Kigumo'
+        | 'Kiharu'
+        | 'Kikuyu'
+        | 'Kilgoris'
+        | 'Kilifi North'
+        | 'Kilifi South'
+        | 'Kilome'
+        | 'Kimilili'
+        | 'Kiminini'
+        | 'Kinango'
+        | 'Kinangop'
+        | 'Kipipiri'
+        | 'Kipkelion East'
+        | 'Kipkelion West'
+        | 'Kirinyaga Central'
+        | 'Kisauni'
+        | 'Kisumu Central'
+        | 'Kisumu East'
+        | 'Kisumu West'
+        | 'Kitui Central'
+        | 'Kitui East'
+        | 'Kitui Rural'
+        | 'Kitui South'
+        | 'Kitui West'
+        | 'Kitutu Chache North'
+        | 'Kitutu Chache South'
+        | 'Kitutu Masaba'
+        | 'Konoin'
+        | 'Kuresoi North'
+        | 'Kuresoi South'
+        | 'Kuria East'
+        | 'Kuria West'
+        | 'Kwanza'
+        | 'Lafey'
+        | 'Lagdera'
+        | 'Laikipia East'
+        | 'Laikipia North'
+        | 'Laikipia West'
+        | 'Laisamis'
+        | 'Lamu East'
+        | 'Lamu West'
+        | 'Langata'
+        | 'Lari'
+        | 'Likoni'
+        | 'Likuyani'
+        | 'Limuru'
+        | 'Loima'
+        | 'Luanda'
+        | 'Lugari'
+        | 'Lunga Lunga'
+        | 'Lurambi'
+        | 'Maara'
+        | 'Machakos Town'
+        | 'Magarini'
+        | 'Makadara'
+        | 'Makueni'
+        | 'Malava'
+        | 'Malindi'
+        | 'Mandera East'
+        | 'Mandera North'
+        | 'Mandera South'
+        | 'Mandera West'
+        | 'Manyatta'
+        | 'Maragwa'
+        | 'Marakwet East'
+        | 'Marakwet West'
+        | 'Masinga'
+        | 'Matayos'
+        | 'Mathare'
+        | 'Mathioya'
+        | 'Mathira'
+        | 'Matuga'
+        | 'Matungu'
+        | 'Matungulu'
+        | 'Mavoko'
+        | 'Mbeere North'
+        | 'Mbeere South'
+        | 'Mbooni'
+        | 'Mogotio'
+        | 'Moiben'
+        | 'Molo'
+        | 'Mosop'
+        | 'Moyale'
+        | 'Msambweni'
+        | 'Mt Elgon'
+        | 'Muhoroni'
+        | 'Mukurweini'
+        | 'Mumias East'
+        | 'Mumias West'
+        | 'Mvita'
+        | 'Mwala'
+        | 'Mwatate'
+        | 'Mwea'
+        | 'Mwingi Central'
+        | 'Mwingi North'
+        | 'Mwingi West'
+        | 'Naivasha'
+        | 'Nakuru Town East'
+        | 'Nakuru Town West'
+        | 'Nambale'
+        | 'Nandi Hills'
+        | 'Narok East'
+        | 'Narok North'
+        | 'Narok South'
+        | 'Narok West'
+        | 'Navakholo'
+        | 'Ndaragwa'
+        | 'Ndhiwa'
+        | 'Ndia'
+        | 'Njoro'
+        | 'North Horr'
+        | 'North Imenti'
+        | 'North Mugirango'
+        | 'Nyakach'
+        | 'Nyali'
+        | 'Nyando'
+        | 'Nyaribari Chache'
+        | 'Nyaribari Masaba'
+        | 'Nyatike'
+        | 'Nyeri Town'
+        | 'Ol Jorok'
+        | 'Ol Kalou'
+        | 'Othaya'
+        | 'Pokot South'
+        | 'Rabai'
+        | 'Rangwe'
+        | 'Rarieda'
+        | 'Rongai'
+        | 'Rongo'
+        | 'Roysambu'
+        | 'Ruaraka'
+        | 'Ruiru'
+        | 'Runyenjes'
+        | 'Sabatia'
+        | 'Saboti'
+        | 'Saku'
+        | 'Samburu East'
+        | 'Samburu North'
+        | 'Samburu West'
+        | 'Seme'
+        | 'Shinyalu'
+        | 'Sigor'
+        | 'Sigowet/Soin'
+        | 'Sirisia'
+        | 'Sotik'
+        | 'South Imenti'
+        | 'South Mugirango'
+        | 'Soy'
+        | 'Starehe'
+        | 'Suba North'
+        | 'Suba South'
+        | 'Subukia'
+        | 'Suna East'
+        | 'Suna West'
+        | 'Tarbaj'
+        | 'Taveta'
+        | 'Teso North'
+        | 'Teso South'
+        | 'Tetu'
+        | 'Tharaka'
+        | 'Thika Town'
+        | 'Tiaty'
+        | 'Tigania East'
+        | 'Tigania West'
+        | 'Tinderet'
+        | 'Tongaren'
+        | 'Turbo'
+        | 'Turkana Central'
+        | 'Turkana East'
+        | 'Turkana North'
+        | 'Turkana South'
+        | 'Turkana West'
+        | 'Ugenya'
+        | 'Ugunja'
+        | 'Uriri'
+        | 'Vihiga'
+        | 'Voi'
+        | 'Wajir East'
+        | 'Wajir North'
+        | 'Wajir South'
+        | 'Wajir West'
+        | 'Webuye East'
+        | 'Webuye West'
+        | 'West Mugirango'
+        | 'Westlands'
+        | 'Wundanyi'
+        | 'Yatta'
+      )
+    | null;
+  /**
+   * Pick one of the 47 counties.
+   */
+  county:
+    | 'Baringo'
+    | 'Bomet'
+    | 'Bungoma'
+    | 'Busia'
+    | 'Elgeyo-Marakwet'
+    | 'Embu'
+    | 'Garissa'
+    | 'Homa Bay'
+    | 'Isiolo'
+    | 'Kajiado'
+    | 'Kakamega'
+    | 'Kericho'
+    | 'Kiambu'
+    | 'Kilifi'
+    | 'Kirinyaga'
+    | 'Kisii'
+    | 'Kisumu'
+    | 'Kitui'
+    | 'Kwale'
+    | 'Laikipia'
+    | 'Lamu'
+    | 'Machakos'
+    | 'Makueni'
+    | 'Mandera'
+    | 'Marsabit'
+    | 'Meru'
+    | 'Migori'
+    | 'Mombasa'
+    | "Murang'a"
+    | 'Nairobi'
+    | 'Nakuru'
+    | 'Nandi'
+    | 'Narok'
+    | 'Nyamira'
+    | 'Nyandarua'
+    | 'Nyeri'
+    | 'Samburu'
+    | 'Siaya'
+    | 'Taita-Taveta'
+    | 'Tana River'
+    | 'Tharaka-Nithi'
+    | 'Trans-Nzoia'
+    | 'Turkana'
+    | 'Uasin Gishu'
+    | 'Vihiga'
+    | 'Wajir'
+    | 'West Pokot';
   /**
    * Total spectator capacity (seated and standing). Leave blank if it is not known.
    */
@@ -968,7 +1462,9 @@ export interface Stadium {
    * Public or privately owned. Required for new stadiums; older stadiums can be filled in over time (filter the list by this field).
    */
   ownership?: ('public' | 'private') | null;
-  authorityType?: ('county-government' | 'national-government' | 'government-body' | 'private-owner' | 'School') | null;
+  authorityType?:
+    | ('county-government' | 'national-government' | 'government-body' | 'public-school' | 'private-owner' | 'School')
+    | null;
   /**
    * One of the 47 counties. It fills the authority name below ("Kisumu County Government") if you leave that empty.
    */
@@ -1028,6 +1524,18 @@ export interface Stadium {
    */
   managingAuthority?: string | null;
   /**
+   * Shown for private grounds. A private ground owned by a School counts as a school ground in the charts.
+   */
+  privateOwnerType?: ('individual' | 'corporate' | 'church' | 'school' | 'sports-club' | 'other') | null;
+  /**
+   * Add every team that owns the ground, youth and reserve sides too, e.g. Ulinzi Stars and Ulinzi Starlets for Ulinzi Sports Complex, or Police FC and Police Bullets. When any of them is the home team of a match here, the hire cost is saved as 0.
+   */
+  ownerTeams?: (number | Team)[] | null;
+  /**
+   * E.g. Ulinzi for Ulinzi Sports Complex, or a school team for its own ground. When the owner team is the home team of a match here, the hire cost is saved as 0. Leave empty if no team owns it.
+   */
+  ownerTeam?: (number | null) | Team;
+  /**
    * Teams that use this ground as home. More than one is allowed, and a ground can host teams of different sports. Shown on the Pata Grao directory. Usage charts are worked out from the matches, not from this list.
    */
   homeTeams?: (number | Team)[] | null;
@@ -1083,7 +1591,7 @@ export interface TicketClick {
   createdAt: string;
 }
 /**
- * One lineup per side per match. Pick the match and the side first: the players offered are that team’s squad. A complete team sheet has 11 starters (the first is the goalkeeper) and at least 1 substitute.
+ * One lineup per side per match. Pick the match and the side first. Players come from that team’s squad, or type a new name on a row to add the player to the squad. Football has exactly 11 starters (the first is the goalkeeper). Saving with no players copies the team’s last played line-up as a draft.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "lineups".
@@ -1094,28 +1602,56 @@ export interface Lineup {
   match: number | Match;
   side: 'home' | 'away';
   /**
-   * The shape, e.g. 4-3-3 or 4-4-2. Leave empty if unknown.
+   * Filled from the competition when empty. Choose Rugby 15s to get the "Players 12 to 15" list.
+   */
+  format?: ('football-11' | 'football-5' | 'rugby-15' | 'rugby-7' | 'basketball' | 'hockey') | null;
+  /**
+   * The shape, e.g. 4-3-3. Leave empty if unknown.
    */
   formation?: string | null;
   /**
-   * Tick when the 11 starters and the bench are final. It then needs exactly 11 starters and at least 1 substitute. It is required automatically once the match is live, at half time or finished. Leave it unticked to save a draft before kickoff.
+   * Tick when the starters and the bench are final. Drafts copied from the last line-up stay unticked until you do.
    */
   complete?: boolean | null;
   /**
-   * Exactly 11 players from this side’s squad for a complete team sheet. The first player must be the goalkeeper (position GK, or no position entered yet). Order the rest as you like.
+   * Up to 11, from this side’s squad, or type a new name. Players already in the sheet are hidden from the list.
    */
   starting?:
     | {
-        player: number | SquadPlayer;
+        player?: (number | null) | SquadPlayer;
+        /**
+         * Not in the list? Type the name. The player is added to this team’s squad when you save.
+         */
+        newName?: string | null;
+        newPosition?: ('GK' | 'RB' | 'CB' | 'LB' | 'MID' | 'LW' | 'RW' | 'S') | null;
         id?: string | null;
       }[]
     | null;
   /**
-   * Players on the bench, from the same squad.
+   * The rest of a rugby 15s starting side.
+   */
+  startingMore?:
+    | {
+        player?: (number | null) | SquadPlayer;
+        /**
+         * Not in the list? Type the name. The player is added to this team’s squad when you save.
+         */
+        newName?: string | null;
+        newPosition?: ('GK' | 'RB' | 'CB' | 'LB' | 'MID' | 'LW' | 'RW' | 'S') | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Players on the bench, from the same squad, or type a new name.
    */
   substitutes?:
     | {
-        player: number | SquadPlayer;
+        player?: (number | null) | SquadPlayer;
+        /**
+         * Not in the list? Type the name. The player is added to this team’s squad when you save.
+         */
+        newName?: string | null;
+        newPosition?: ('GK' | 'RB' | 'CB' | 'LB' | 'MID' | 'LW' | 'RW' | 'S') | null;
         id?: string | null;
       }[]
     | null;
@@ -1144,6 +1680,110 @@ export interface SquadPlayer {
    * Filled in from the team if left blank. Must match the team: male for men's teams, female for women's teams.
    */
   gender?: ('male' | 'female') | null;
+  /**
+   * e.g. Kenyan. The first thing to record for national team squads.
+   */
+  nationality?:
+    | (
+        | 'Kenyan'
+        | 'Ugandan'
+        | 'Tanzanian'
+        | 'Algerian'
+        | 'Angolan'
+        | 'Argentine'
+        | 'Australian'
+        | 'Belgian'
+        | 'Beninese'
+        | 'Motswana'
+        | 'Brazilian'
+        | 'Burkinabe'
+        | 'Burundian'
+        | 'Cameroonian'
+        | 'Canadian'
+        | 'Cape Verdean'
+        | 'Central African'
+        | 'Chadian'
+        | 'Chinese'
+        | 'Comorian'
+        | 'Congolese'
+        | 'Ivorian'
+        | 'Djiboutian'
+        | 'Congolese (DR)'
+        | 'Egyptian'
+        | 'English'
+        | 'Equatorial Guinean'
+        | 'Eritrean'
+        | 'Swazi'
+        | 'Ethiopian'
+        | 'Fijian'
+        | 'French'
+        | 'Gabonese'
+        | 'Gambian'
+        | 'German'
+        | 'Ghanaian'
+        | 'Guinean'
+        | 'Bissau-Guinean'
+        | 'Indian'
+        | 'Irish'
+        | 'Italian'
+        | 'Jamaican'
+        | 'Japanese'
+        | 'Basotho'
+        | 'Liberian'
+        | 'Libyan'
+        | 'Malagasy'
+        | 'Malawian'
+        | 'Malian'
+        | 'Mauritanian'
+        | 'Mauritian'
+        | 'Moroccan'
+        | 'Mozambican'
+        | 'Namibian'
+        | 'Dutch'
+        | 'New Zealander'
+        | 'Nigerien'
+        | 'Nigerian'
+        | 'Portuguese'
+        | 'Rwandan'
+        | 'Samoan'
+        | 'Sao Tomean'
+        | 'Saudi'
+        | 'Scottish'
+        | 'Senegalese'
+        | 'Seychellois'
+        | 'Sierra Leonean'
+        | 'Somali'
+        | 'South African'
+        | 'South Sudanese'
+        | 'Spanish'
+        | 'Sudanese'
+        | 'Togolese'
+        | 'Tongan'
+        | 'Tunisian'
+        | 'Emirati'
+        | 'American'
+        | 'Welsh'
+        | 'Zambian'
+        | 'Zimbabwean'
+      )
+    | null;
+  /**
+   * The player’s current club is the Team above. List earlier and loan spells here, oldest first. Link a Team record when the club is on the site, or just type the club name.
+   */
+  clubHistory?:
+    | {
+        clubName: string;
+        team?: (number | null) | Team;
+        moveType?: ('permanent' | 'loan' | 'free' | 'youth') | null;
+        fromDate?: string | null;
+        toDate?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * For a player in two squads, e.g. a rugby player in both the 15s and the 7s national sides. Link the second record to the first so their careers can be combined.
+   */
+  samePerson?: (number | null) | SquadPlayer;
   apiPlayerId?: number | null;
   updatedAt: string;
   createdAt: string;
@@ -2141,7 +2781,90 @@ export interface Coach {
   /**
    * e.g. Kenyan
    */
-  nationality?: string | null;
+  nationality?:
+    | (
+        | 'Kenyan'
+        | 'Ugandan'
+        | 'Tanzanian'
+        | 'Algerian'
+        | 'Angolan'
+        | 'Argentine'
+        | 'Australian'
+        | 'Belgian'
+        | 'Beninese'
+        | 'Motswana'
+        | 'Brazilian'
+        | 'Burkinabe'
+        | 'Burundian'
+        | 'Cameroonian'
+        | 'Canadian'
+        | 'Cape Verdean'
+        | 'Central African'
+        | 'Chadian'
+        | 'Chinese'
+        | 'Comorian'
+        | 'Congolese'
+        | 'Ivorian'
+        | 'Djiboutian'
+        | 'Congolese (DR)'
+        | 'Egyptian'
+        | 'English'
+        | 'Equatorial Guinean'
+        | 'Eritrean'
+        | 'Swazi'
+        | 'Ethiopian'
+        | 'Fijian'
+        | 'French'
+        | 'Gabonese'
+        | 'Gambian'
+        | 'German'
+        | 'Ghanaian'
+        | 'Guinean'
+        | 'Bissau-Guinean'
+        | 'Indian'
+        | 'Irish'
+        | 'Italian'
+        | 'Jamaican'
+        | 'Japanese'
+        | 'Basotho'
+        | 'Liberian'
+        | 'Libyan'
+        | 'Malagasy'
+        | 'Malawian'
+        | 'Malian'
+        | 'Mauritanian'
+        | 'Mauritian'
+        | 'Moroccan'
+        | 'Mozambican'
+        | 'Namibian'
+        | 'Dutch'
+        | 'New Zealander'
+        | 'Nigerien'
+        | 'Nigerian'
+        | 'Portuguese'
+        | 'Rwandan'
+        | 'Samoan'
+        | 'Sao Tomean'
+        | 'Saudi'
+        | 'Scottish'
+        | 'Senegalese'
+        | 'Seychellois'
+        | 'Sierra Leonean'
+        | 'Somali'
+        | 'South African'
+        | 'South Sudanese'
+        | 'Spanish'
+        | 'Sudanese'
+        | 'Togolese'
+        | 'Tongan'
+        | 'Tunisian'
+        | 'Emirati'
+        | 'American'
+        | 'Welsh'
+        | 'Zambian'
+        | 'Zimbabwean'
+      )
+    | null;
   /**
    * Add a row for each coaching licence the coach holds (CAF D, CAF C...). CAF and UEFA licences are listed together; equivalent ones (e.g. CAF A and UEFA A) count as the same level. The coaches table shows the highest valid one. Leave the list empty if the coach has no licence on record.
    */
@@ -2624,6 +3347,7 @@ export interface MatchEventsSelect<T extends boolean = true> {
 export interface StadiumsSelect<T extends boolean = true> {
   name?: T;
   location?: T;
+  constituency?: T;
   county?: T;
   capacity?: T;
   hireCost?: T;
@@ -2632,6 +3356,9 @@ export interface StadiumsSelect<T extends boolean = true> {
   authorityType?: T;
   authorityCounty?: T;
   managingAuthority?: T;
+  privateOwnerType?: T;
+  ownerTeams?: T;
+  ownerTeam?: T;
   homeTeams?: T;
   active?: T;
   matchesHere?: T;
@@ -2800,7 +3527,17 @@ export interface CompetitionsSelect<T extends boolean = true> {
   apiSeason?: T;
   pointsWin?: T;
   pointsDraw?: T;
+  displayOrder?: T;
+  listing?: T;
+  logo?: T;
+  parent?: T;
+  relegatedPositions?: T;
+  lineupFormat?: T;
   active?: T;
+  scope?: T;
+  participants?: T;
+  showInCharts?: T;
+  promotedPositions?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2830,6 +3567,8 @@ export interface MatchesSelect<T extends boolean = true> {
   kickoff?: T;
   isNeutral?: T;
   leg?: T;
+  isDerby?: T;
+  isRelegationBattle?: T;
   fixtureNote?: T;
   note?: T;
   venue?: T;
@@ -2844,6 +3583,7 @@ export interface MatchesSelect<T extends boolean = true> {
       };
   stadium?: T;
   venueHireCost?: T;
+  freeVenueUse?: T;
   vvip?:
     | T
     | {
@@ -3561,6 +4301,7 @@ export interface TeamsSelect<T extends boolean = true> {
   country?: T;
   county?: T;
   logo?: T;
+  isNational?: T;
   apiTeamId?: T;
   owner?: T;
   updatedAt?: T;
@@ -3576,6 +4317,18 @@ export interface SquadPlayersSelect<T extends boolean = true> {
   shirtNumber?: T;
   position?: T;
   gender?: T;
+  nationality?: T;
+  clubHistory?:
+    | T
+    | {
+        clubName?: T;
+        team?: T;
+        moveType?: T;
+        fromDate?: T;
+        toDate?: T;
+        id?: T;
+      };
+  samePerson?: T;
   apiPlayerId?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -3588,18 +4341,31 @@ export interface LineupsSelect<T extends boolean = true> {
   label?: T;
   match?: T;
   side?: T;
+  format?: T;
   formation?: T;
   complete?: T;
   starting?:
     | T
     | {
         player?: T;
+        newName?: T;
+        newPosition?: T;
+        id?: T;
+      };
+  startingMore?:
+    | T
+    | {
+        player?: T;
+        newName?: T;
+        newPosition?: T;
         id?: T;
       };
   substitutes?:
     | T
     | {
         player?: T;
+        newName?: T;
+        newPosition?: T;
         id?: T;
       };
   updatedAt?: T;

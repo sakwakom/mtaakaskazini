@@ -2,7 +2,7 @@
  * pollChart.ts
  * Builds a poll result chart as a standalone SVG string: a brand-green header with the poll
  * title, the question, the winner line, one horizontal bar per answer (winner in blue, the
- * rest brand green) with votes and percentages, and a footer with the Kaskazini wordmark
+ * rest brand green) with votes and percentages, and a footer with the Kaskazini Intel wordmark
  * and site address. All colours are fixed (not theme variables) so the same image works on the
  * page, in dark mode, and when downloaded or shared. Every piece of text is escaped.
  */

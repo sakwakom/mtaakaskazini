@@ -1,4 +1,4 @@
-﻿import { pageMeta } from '@/lib/seo'
+import { pageMeta } from '@/lib/seo'
 /**
  * startups/page.tsx
  * The public Startup raises page at /startups. A year filter, then one line chart per niche
@@ -14,6 +14,7 @@ import { toRaiseRow, usdShort, type RaiseRow } from '@/lib/raises'
 import { NicheRaiseChart } from '@/components/RaiseChart'
 import { RaiseExplorer } from '@/components/RaiseExplorer'
 import { AdSlot } from '@/components/AdSlot'
+import { STARTUP_TABS, SubTabs } from '@/components/SubTabs'
 
 export const dynamic = 'force-dynamic'
 export const metadata = pageMeta({
@@ -91,14 +92,14 @@ export default async function StartupsPage({
           <Link href="/import-raises" className="underline">
             Import CSV
           </Link>{' '}
-          Â·{' '}
+          ·{' '}
           <Link href="/admin/collections/startup-raises" className="underline">
             Manage raises
           </Link>
         </p>
       )}
 
-      <AdSlot slot="category-top" />
+      <SubTabs tabs={STARTUP_TABS} current="overview" label="Startup pages" />`n      <AdSlot slot="category-top" />
 
       {years.length > 1 && (
         <div className="mb-4 flex gap-2 overflow-x-auto pb-1">

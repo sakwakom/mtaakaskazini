@@ -17,6 +17,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { APIError, type CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
+import { NATIONALITY_OPTIONS, matchNationality } from '../lib/countries'
 import { LICENCES } from '../lib/licences'
 
 const thisYear = () => new Date().getFullYear()
@@ -41,8 +42,7 @@ export const Coaches: CollectionConfig = {
     beforeValidate: [
       ({ data }) => {
         if (data?.name) data.name = String(data.name).trim().replace(/\s+/g, ' ')
-        if (typeof data?.nationality === 'string')
-          data.nationality = data.nationality.trim().replace(/\s+/g, ' ')
+        if (data?.nationality) data.nationality = matchNationality(data.nationality) ?? String(data.nationality).trim()
         // a licence row that is not "Other" keeps no typed name
         if (Array.isArray(data?.licences))
           for (const r of data.licences) {
@@ -106,8 +106,8 @@ export const Coaches: CollectionConfig = {
             },
             {
               name: 'nationality',
-              type: 'text',
-              index: true,
+              type: 'select',
+      options: NATIONALITY_OPTIONS,
               admin: { description: 'e.g. Kenyan' },
             },
           ],

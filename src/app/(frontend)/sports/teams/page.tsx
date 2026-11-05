@@ -62,7 +62,7 @@ export default async function TeamsByCountyPage({
   const sportDoc = sports.find((s) => String(s.id) === sp.sport)
   const sportId = sportDoc ? String(sportDoc.id) : undefined
   // choosing a sport limits the competitions offered to that sport
-  const comps = allComps.filter((c) => !sportId || String(idOf(c.sport)) === sportId)
+  const comps = allComps.filter((c) => (!sportId || String(idOf(c.sport)) === sportId) && (c.scope ?? 'national') === 'national' && (c.participants ?? 'clubs') === 'clubs' && (!String(c.country ?? '').trim() || /kenya/i.test(String(c.country))))
 
   const format = COMPETITION_FORMATS.find((f) => f.value === sp.format)?.value
   const seasons = [...new Set(comps.map((c) => String(c.season ?? '').trim()).filter(Boolean))]

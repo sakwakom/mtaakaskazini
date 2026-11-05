@@ -17,6 +17,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { seasonOf } from './season'
+import { shortComp } from './abbrev'
 
 export const MIN_GROUP = 3
 export const MIN_TEAMS = 3
@@ -115,7 +116,7 @@ export function rowsOf(matches: any[], clicks: Map<number, number>): PromoRow[] 
     const ac = countyKey(at)
     out.push({
       matchId: m.id,
-      competition: c?.name ?? '',
+      competition: c?.name ? shortComp(c.name, c.shortName) : '',
       compId: c?.id ?? null,
       season: c?.season || seasonOf(m.kickoff),
       date: nairobiDay(m.kickoff),

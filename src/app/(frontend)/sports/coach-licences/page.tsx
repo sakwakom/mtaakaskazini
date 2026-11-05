@@ -315,3 +315,4 @@ export default async function CoachLicencesPage({
     </div>
   )
 }
+

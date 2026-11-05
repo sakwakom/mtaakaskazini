@@ -232,7 +232,7 @@ export function buildIcs(e: EventRow, site: string): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Kaskazini//Events//EN',
+    'PRODID:-//Kaskazini Intel//Events//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',

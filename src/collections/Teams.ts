@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Teams.ts
  * Clubs and national sides: name, short name, sport, gender (men's or women's team), country,
  * county, logo and the optional API-Football team ID. The SPORT is required (checked on save, so
@@ -178,6 +178,7 @@ export const Teams: CollectionConfig = {
       label: 'Team logo',
       admin: { description: 'Square image, transparent background works best.' },
     },
+    { name: 'isNational', type: 'checkbox', defaultValue: false, index: true, label: 'National team', admin: { description: 'Tick for a national team (e.g. Harambee Stars). Its fixtures appear above the leagues on Livescores.' } },
     { name: 'apiTeamId', type: 'number', index: true, label: 'API-Football team ID (optional)' },
     {
       name: 'owner',
@@ -187,3 +188,4 @@ export const Teams: CollectionConfig = {
     },
   ],
 }
+

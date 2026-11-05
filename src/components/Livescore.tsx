@@ -83,6 +83,7 @@ function Row({ m }: { m: MatchRow }) {
           score={showScore ? String(m.awayScore ?? 0) : ''}
         />
       </div>
+      {(m.derby || m.relegation) && (<p className="kicker mt-1 text-center text-accent">{[m.derby && 'Derby', m.relegation && 'Relegation battle'].filter(Boolean).join(' � ')}</p>)}
       {/* bottom: status (Full time stays here) */}
       <p className="kicker mt-2 text-center text-neutral-500">
         <StatusLabel m={m} />
@@ -118,7 +119,9 @@ export async function Livescore({
   scroll = false,
   title = 'Livescore',
   showAllLink = true,
+  list,
 }: {
+  list?: 'main' | 'other'
   date?: string
   sport?: string
   scroll?: boolean
@@ -126,7 +129,7 @@ export async function Livescore({
   showAllLink?: boolean
 }) {
   const day = date ?? todayNairobi()
-  const matches = await getMatchesForDate(day, sport)
+  const matches = await getMatchesForDate(day, sport, list)
 
   const soon = Date.now() + 30 * 60 * 1000
   const needsRefresh =
@@ -173,3 +176,4 @@ export async function Livescore({
     </aside>
   )
 }
+

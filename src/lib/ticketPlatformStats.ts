@@ -20,6 +20,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { matchCounty } from './counties'
 import { seasonOf } from './season'
+import { ownerFree } from './hireOwner'
+import { shortComp } from './abbrev'
 
 export const MIN_GROUP = 3
 export const MIN_TEAMS = 3
@@ -177,7 +179,7 @@ export function rowsOf(matches: any[], clicks: Map<number, number>): PRow[] {
       season: c?.season || seasonOf(m.kickoff),
       compId,
       compKey: String(c?.id ?? 'none'),
-      competition: c?.name ?? 'Competition not recorded',
+      competition: c?.name ? shortComp(c.name, c.shortName) : 'Competition not recorded',
       compIsLeague: c?.format === 'league',
       organiser: org,
       organiserKey: org.toLowerCase(),
@@ -209,8 +211,8 @@ export function rowsOf(matches: any[], clicks: Map<number, number>): PRow[] {
       attendance: num(m.totalAttendance),
       collection: num(m.gateCollection),
       price: num(m.regular?.price),
-      hire: savedHire !== null ? savedHire : rate,
-      hireEstimated: savedHire === null && rate !== null,
+      hire: ownerFree(m, st) ? 0 : savedHire !== null ? savedHire : rate,
+      hireEstimated: !ownerFree(m, st) && savedHire === null && rate !== null,
       clicks: clicks.get(m.id) ?? 0,
     })
   }

@@ -1,20 +1,5 @@
 ﻿/**
  * sports/stadiums/page.tsx
- * /sports/stadiums: how often each stadium has been used, who manages it, and how teams perform
- * there. Every finished or live match saved with a stadium counts once as use of that ground, in
- * any role (home, away or neutral), plus old gate reports that have no match. Filters: competition,
- * competition gender, season, a date range (from and to), county, ownership (public or private),
- * managing authority type and team. The stadium table shows capacity, ownership, managing
- * authority, matches (neutral ones counted in the total and shown separately), the most-used HOME
- * team (neutral matches never make a team a home team) and, once a ground has enough finished home
- * matches with attendance entered, its average attendance and average fill (neutral matches are
- * not counted in attendance). Choosing a stadium (?stadium=ID) adds its home teams, how every team
- * has performed there in home, away and neutral matches, and a month-by-month chart. Choosing a
- * team (?team=name) adds "usage by team": every ground it has used in any role, how it performs
- * on each pitch, and its record at home, away and at neutral venues compared (points per game, the
- * gaps between roles, and a flag for small samples). With a team and a stadium chosen, the same
- * comparison is shown for that team on that ground only. The number of home teams per stadium is
- * kept on the admin side and is not shown here. Scheduled and postponed matches are not counted.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
@@ -57,7 +42,8 @@ export const metadata = pageMeta({
   path: '/sports/stadiums',
 })
 
-const sel = 'w-full border border-ink p-2 text-sm'
+const sel =
+  'w-full border border-rule bg-paper p-2 text-sm rounded focus:border-accent focus:outline-none transition-colors'
 const PLAYED = ['finished', 'live', 'halftime']
 const GENDERS = [
   { label: 'Men', value: 'men' },
@@ -65,14 +51,12 @@ const GENDERS = [
   { label: 'Mixed', value: 'mixed' },
 ]
 const DAY = /^\d{4}-\d{2}-\d{2}$/
-const th = 'py-2 pr-3 text-right'
-const td = 'py-2 pr-3 text-right'
+const th = 'py-2 px-3 text-right font-mono text-xs uppercase tracking-wider text-neutral-500'
+const td = 'py-2 px-3 text-right font-mono'
 const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 1000) / 10}%` : '-')
 const n0 = (n: number) => n.toLocaleString('en-US')
-// "Nairobi County" and "Nairobi" count as the same county
 const cty = (c: string) => matchCounty(c) ?? String(c ?? '').trim()
 const signed = (x: number) => (x > 0 ? `+${x.toFixed(2)}` : x.toFixed(2))
-/** "2-1-0 (2.33)" = wins-draws-losses and points per game; * marks a small sample. */
 const wdl = (r: Rec) =>
   r.p ? `${r.w}-${r.d}-${r.l} (${(r.ppg ?? 0).toFixed(2)})${r.small ? '*' : ''}` : '-'
 const gapText = (g: Gap) =>
@@ -98,13 +82,13 @@ function RoleTable({ title, list }: { title: string; list: Appearance[] }) {
     'Clean sheets',
   ]
   return (
-    <div className="mb-6">
-      <h3 className="kicker mb-2">{title}</h3>
+    <div className="mb-6 bg-paper border border-rule rounded-md shadow-sm overflow-hidden">
+      <h3 className="kicker p-4 bg-neutral-50 dark:bg-neutral-900 border-b border-rule">{title}</h3>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-ink text-left">
-              <th className="py-2 pr-3">Role</th>
+            <tr className="border-b border-rule text-left">
+              <th className="py-2 px-3 font-mono text-xs text-neutral-500">Role</th>
               {heads.map((h) => (
                 <th key={h} className={th}>
                   {h}
@@ -134,11 +118,11 @@ function RoleTable({ title, list }: { title: string; list: Appearance[] }) {
               return (
                 <tr
                   key={row.role}
-                  className={`border-b border-rule ${row.role === 'all' ? 'font-bold' : ''}`}
+                  className={`border-b border-rule hover:bg-neutral-50 dark:hover:bg-neutral-900 ${row.role === 'all' ? 'font-bold bg-neutral-50/50 dark:bg-neutral-900/50' : ''}`}
                 >
-                  <td className="py-2 pr-3 font-bold">{row.label}</td>
+                  <td className="py-2 px-3 font-bold text-text">{row.label}</td>
                   {cells.map((v, i) => (
-                    <td key={i} className={td}>
+                    <td key={i} className={`${td} text-neutral-700 dark:text-neutral-300`}>
                       {v}
                     </td>
                   ))}
@@ -148,16 +132,21 @@ function RoleTable({ title, list }: { title: string; list: Appearance[] }) {
           </tbody>
         </table>
       </div>
-      <table className="mt-3 w-full max-w-xl text-sm">
+      <table className="w-full max-w-xl text-sm border-t border-rule">
         <tbody>
           {[
             ['Home minus away (points per game)', gaps.homeVsAway],
             ['Home minus neutral (points per game)', gaps.homeVsNeutral],
             ['Neutral minus away (points per game)', gaps.neutralVsAway],
           ].map(([k, g]) => (
-            <tr key={String(k)} className="border-b border-rule">
-              <td className="py-2 pr-3">{String(k)}</td>
-              <td className="py-2 text-right font-bold">{gapText(g as Gap)}</td>
+            <tr
+              key={String(k)}
+              className="border-b border-rule last:border-0 hover:bg-neutral-50 dark:hover:bg-neutral-900"
+            >
+              <td className="py-2 px-3 text-neutral-700 dark:text-neutral-300">{String(k)}</td>
+              <td className="py-2 px-3 text-right font-mono font-bold text-text">
+                {gapText(g as Gap)}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -271,7 +260,6 @@ export default async function StadiumsPage({
   const stadiumId = Number(sp.stadium) || undefined
   const chosen = totals.find((s) => s.id === stadiumId)
   const chosenMeta = chosen ? rows.find((r) => r.stadiumId === chosen.id) : undefined
-  // a stadium opened from Pata Grao that has no played matches yet
   const unused =
     stadiumId && !chosen
       ? ((await payload
@@ -292,7 +280,6 @@ export default async function StadiumsPage({
   const teamAtChosen = team && chosen ? teamAppearances(apps, team.key, chosen.id) : []
   const atGround = chosen ? teamsAtGround(apps, chosen.id) : []
 
-  // matches grouped by who manages the ground
   const byAuthority = new Map<string, { name: string; stadiums: number; matches: number }>()
   for (const s of totals) {
     const name = s.authorityType
@@ -348,20 +335,25 @@ export default async function StadiumsPage({
         : ''
 
   return (
-    <div className="py-8">
-      <h1 className="headline mb-3 border-b border-ink pb-4 text-5xl md:text-6xl">Stadiums</h1>
-      <p className="mb-2 max-w-2xl text-neutral-700">
+    <div className="py-8 max-w-[1400px] mx-auto px-4 md:px-8">
+      <h1 className="headline mb-3 border-b border-rule pb-4 text-5xl md:text-6xl text-text">
+        Stadiums
+      </h1>
+      <p className="mb-2 max-w-2xl text-neutral-700 dark:text-neutral-300">
         How often each stadium has been used, who manages it, and how teams perform there. Pick a
         team to see every ground it has used, and how its results change between home, away and
         neutral venues.
       </p>
-      <p className="mb-4">
-        <Link href="/sports/pata-grao" className="kicker underline">
-          Find a pitch near you on Pata Grao â†’
+      <p className="mb-6">
+        <Link href="/sports/pata-grao" className="kicker text-accent hover:underline">
+          Find a pitch near you on Pata Grao →
         </Link>
       </p>
 
-      <form action="/sports/stadiums" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <form
+        action="/sports/stadiums"
+        className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 bg-paper border border-rule p-4 rounded-md shadow-sm"
+      >
         {chosen && <input type="hidden" name="stadium" value={chosen.id} />}
         <select
           name="competition"
@@ -400,12 +392,12 @@ export default async function StadiumsPage({
             </option>
           ))}
         </select>
-        <label className="text-sm">
-          <span className="kicker mb-1 block">From</span>
+        <label className="text-sm font-mono text-neutral-500 uppercase tracking-wider">
+          <span className="mb-1 block">From</span>
           <input type="date" name="from" defaultValue={from ?? ''} className={sel} />
         </label>
-        <label className="text-sm">
-          <span className="kicker mb-1 block">To</span>
+        <label className="text-sm font-mono text-neutral-500 uppercase tracking-wider">
+          <span className="mb-1 block">To</span>
           <input type="date" name="to" defaultValue={to ?? ''} className={sel} />
         </label>
         <select
@@ -443,9 +435,14 @@ export default async function StadiumsPage({
           ))}
         </select>
         <div className="flex items-center gap-4">
-          <button className="kicker bg-ink px-4 py-3 text-white hover:bg-accent">Filter</button>
+          <button className="font-mono text-xs uppercase bg-accent text-white px-5 py-2.5 rounded hover:opacity-90 transition-opacity">
+            Filter
+          </button>
           {filtered && (
-            <Link href="/sports/stadiums" className="kicker underline">
+            <Link
+              href="/sports/stadiums"
+              className="font-mono text-xs uppercase underline text-neutral-500 hover:text-text"
+            >
               Clear
             </Link>
           )}
@@ -455,150 +452,189 @@ export default async function StadiumsPage({
       {totals.length === 0 ? (
         <p className="kicker">No played matches with a stadium match these filters.</p>
       ) : (
-        <>
-          <section className="mb-8 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-ink text-left">
-                  <th className="py-2 pr-3">Stadium</th>
-                  <th className="py-2 pr-3">County</th>
-                  <th className={th}>Capacity</th>
-                  <th className="py-2 pr-3">Ownership</th>
-                  <th className="py-2 pr-3">Managed by</th>
-                  <th className={th}>Matches</th>
-                  <th className={th}>Of which neutral</th>
-                  <th className="py-2 pr-3">Most used by (home)</th>
-                  {SHOW_ATTENDANCE_PUBLICLY && (
-                    <>
-                      <th className={th}>Avg attendance (home matches)</th>
-                      <th className={th}>Avg fill</th>
-                    </>
-                  )}
-                  <th className="py-2 pr-3">Last used</th>
-                </tr>
-              </thead>
-              <tbody>
-                {totals.map((s) => (
-                  <tr key={s.id} className="border-b border-rule">
-                    <td className="py-2 pr-3 font-bold">
-                      <Link href={link({ stadium: String(s.id) })} className="underline">
-                        {s.name}
-                      </Link>
-                    </td>
-                    <td className="py-2 pr-3">{cty(s.county) || '-'}</td>
-                    <td className={td}>{s.capacity ? n0(s.capacity) : '-'}</td>
-                    <td className="py-2 pr-3">{labelOf(OWNERSHIP, s.ownership) || '-'}</td>
-                    <td className="py-2 pr-3">
-                      {[labelOf(AUTHORITY_TYPES, s.authorityType), s.authority]
-                        .filter(Boolean)
-                        .join(' Â· ') || '-'}
-                    </td>
-                    <td className={td}>{s.matches}</td>
-                    <td className={td}>{s.neutral}</td>
-                    <td className="py-2 pr-3">
-                      {s.topTeam ? `${s.topTeam} (${s.topCount})` : '-'}
-                    </td>
+        <div className="space-y-8">
+          <section className="bg-paper border border-rule rounded-md overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-rule text-left bg-neutral-50 dark:bg-neutral-900">
+                    <th className="py-3 px-3 font-mono text-xs uppercase text-neutral-500">
+                      Stadium
+                    </th>
+                    <th className="py-3 px-3 font-mono text-xs uppercase text-neutral-500">
+                      County
+                    </th>
+                    <th className={th}>Capacity</th>
+                    <th className="py-3 px-3 font-mono text-xs uppercase text-neutral-500">
+                      Ownership
+                    </th>
+                    <th className="py-3 px-3 font-mono text-xs uppercase text-neutral-500">
+                      Managed by
+                    </th>
+                    <th className={th}>Matches</th>
+                    <th className={th}>Of which neutral</th>
+                    <th className="py-3 px-3 font-mono text-xs uppercase text-neutral-500">
+                      Most used by (home)
+                    </th>
                     {SHOW_ATTENDANCE_PUBLICLY && (
                       <>
-                        <td className={td}>
-                          {s.avgAttendance != null ? n0(s.avgAttendance) : '-'}
-                        </td>
-                        <td className={td}>{s.avgPct != null ? `${s.avgPct}%` : '-'}</td>
+                        <th className={th}>Avg attendance (home matches)</th>
+                        <th className={th}>Avg fill</th>
                       </>
                     )}
-                    <td className="py-2 pr-3">{s.last || '-'}</td>
+                    <th className="py-3 px-3 font-mono text-xs uppercase text-neutral-500">
+                      Last used
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {totals.map((s) => (
+                    <tr
+                      key={s.id}
+                      className="border-b border-rule hover:bg-neutral-50 dark:hover:bg-neutral-900"
+                    >
+                      <td className="py-3 px-3 font-bold text-text">
+                        <Link
+                          href={link({ stadium: String(s.id) })}
+                          className="text-accent hover:underline"
+                        >
+                          {s.name}
+                        </Link>
+                      </td>
+                      <td className="py-3 px-3 text-neutral-700 dark:text-neutral-300">
+                        {cty(s.county) || '-'}
+                      </td>
+                      <td className={td}>{s.capacity ? n0(s.capacity) : '-'}</td>
+                      <td className="py-3 px-3 text-neutral-700 dark:text-neutral-300">
+                        {labelOf(OWNERSHIP, s.ownership) || '-'}
+                      </td>
+                      <td className="py-3 px-3 text-neutral-500 text-xs">
+                        {[labelOf(AUTHORITY_TYPES, s.authorityType), s.authority]
+                          .filter(Boolean)
+                          .join(' · ') || '-'}
+                      </td>
+                      <td className={td}>{s.matches}</td>
+                      <td className={td}>{s.neutral}</td>
+                      <td className="py-3 px-3 text-neutral-700 dark:text-neutral-300">
+                        {s.topTeam ? `${s.topTeam} (${s.topCount})` : '-'}
+                      </td>
+                      {SHOW_ATTENDANCE_PUBLICLY && (
+                        <>
+                          <td className={td}>
+                            {s.avgAttendance != null ? n0(s.avgAttendance) : '-'}
+                          </td>
+                          <td className={td}>{s.avgPct != null ? `${s.avgPct}%` : '-'}</td>
+                        </>
+                      )}
+                      <td className="py-3 px-3 font-mono text-xs text-neutral-500">
+                        {s.last || '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <BarList
             title={`Matches played per stadium${totals.length > 20 ? ' (top 20)' : ''}`}
-            rows={totals.slice(0, 20).map((s) => ({
-              label: s.name,
-              value: s.matches,
-              note: [
-                cty(s.county) || 'County not set',
-                labelOf(OWNERSHIP, s.ownership),
-                s.neutral ? `${s.neutral} neutral` : '',
-              ]
-                .filter(Boolean)
-                .join(' Â· '),
+            rows={totals
+              .slice(0, 20)
+              .map((s) => ({
+                label: s.name,
+                value: s.matches,
+                note: [
+                  cty(s.county) || 'County not set',
+                  labelOf(OWNERSHIP, s.ownership),
+                  s.neutral ? `${s.neutral} neutral` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              }))}
+          />
+
+          <BarList
+            title="Matches by managing authority"
+            rows={authorityRows.map((a) => ({
+              label: a.name,
+              value: a.matches,
+              note: `${a.stadiums} stadium${a.stadiums === 1 ? '' : 's'}`,
             }))}
           />
 
-          <div className="mt-8">
-            <BarList
-              title="Matches by managing authority"
-              rows={authorityRows.map((a) => ({
-                label: a.name,
-                value: a.matches,
-                note: `${a.stadiums} stadium${a.stadiums === 1 ? '' : 's'}`,
-              }))}
-            />
-          </div>
-
           {chosen && (
-            <section className="mt-8 border-t-4 border-ink pt-4">
-              <h2 className="headline mb-1 text-3xl">{chosen.name}</h2>
-              <p className="kicker mb-4 text-neutral-500">
-                {[chosen.location, cty(chosen.county)].filter(Boolean).join(', ')} Â·{' '}
+            <section className="mt-8 border-t-2 border-rule pt-6">
+              <h2 className="headline mb-2 text-3xl text-text">{chosen.name}</h2>
+              <p className="kicker mb-6 text-neutral-500">
+                {[chosen.location, cty(chosen.county)].filter(Boolean).join(', ')} ·{' '}
                 {chosen.matches} match{chosen.matches === 1 ? '' : 'es'}
                 {chosen.neutral ? ` (${chosen.neutral} neutral)` : ''}
-                {chosen.capacity ? ` Â· capacity ${n0(chosen.capacity)}` : ''}
+                {chosen.capacity ? ` · capacity ${n0(chosen.capacity)}` : ''}
                 {labelOf(OWNERSHIP, chosen.ownership)
-                  ? ` Â· ${labelOf(OWNERSHIP, chosen.ownership)}`
+                  ? ` · ${labelOf(OWNERSHIP, chosen.ownership)}`
                   : ''}
                 {[labelOf(AUTHORITY_TYPES, chosen.authorityType), chosen.authority].filter(Boolean)
                   .length > 0
-                  ? ` Â· ${[labelOf(AUTHORITY_TYPES, chosen.authorityType), chosen.authority].filter(Boolean).join(', ')}`
+                  ? ` · ${[labelOf(AUTHORITY_TYPES, chosen.authorityType), chosen.authority].filter(Boolean).join(', ')}`
                   : ''}
                 {SHOW_ATTENDANCE_PUBLICLY && attendanceText(chosen)
-                  ? ` Â· ${attendanceText(chosen)}`
+                  ? ` · ${attendanceText(chosen)}`
                   : ''}
                 {map && (
                   <>
-                    {' Â· '}
-                    <a href={map} target="_blank" rel="noopener noreferrer" className="underline">
+                    {' · '}
+                    <a
+                      href={map}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline text-accent"
+                    >
                       Map
                     </a>
                   </>
                 )}
-                {' Â· '}
+                {' · '}
                 <Link
                   href={`/sports/pata-grao?q=${encodeURIComponent(chosen.name)}`}
-                  className="underline"
+                  className="underline text-accent"
                 >
                   Pata Grao
                 </Link>
               </p>
 
-              <h3 className="kicker mb-2">Home teams (neutral matches are not home use)</h3>
+              <h3 className="kicker mb-3">Home teams (neutral matches are not home use)</h3>
               {homeTeamsAt(rows, chosen.id).length === 0 ? (
                 <p className="kicker mb-6 text-neutral-500">
                   Only neutral-venue matches have been played here, so it has no home team yet.
                 </p>
               ) : (
-                <div className="mb-6 overflow-x-auto">
+                <div className="mb-8 overflow-x-auto bg-paper border border-rule rounded-md shadow-sm">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-ink text-left">
-                        <th className="py-2 pr-3">Home team</th>
+                      <tr className="border-b border-rule text-left bg-neutral-50 dark:bg-neutral-900">
+                        <th className="py-2 px-3 font-mono text-xs text-neutral-500">Home team</th>
                         <th className={th}>Home matches here</th>
-                        <th className="py-2 pr-3">Last used</th>
+                        <th className="py-2 px-3 font-mono text-xs text-neutral-500">Last used</th>
                       </tr>
                     </thead>
                     <tbody>
                       {homeTeamsAt(rows, chosen.id).map((t) => (
-                        <tr key={t.key} className="border-b border-rule">
-                          <td className="py-2 pr-3 font-bold">
-                            <Link href={link({ team: t.key })} className="underline">
+                        <tr
+                          key={t.key}
+                          className="border-b border-rule hover:bg-neutral-50 dark:hover:bg-neutral-900"
+                        >
+                          <td className="py-2 px-3 font-bold text-text">
+                            <Link
+                              href={link({ team: t.key })}
+                              className="text-accent hover:underline"
+                            >
                               {t.name}
                             </Link>
                           </td>
                           <td className={td}>{t.matches}</td>
-                          <td className="py-2 pr-3">{t.last || '-'}</td>
+                          <td className="py-2 px-3 font-mono text-xs text-neutral-500">
+                            {t.last || '-'}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -606,12 +642,12 @@ export default async function StadiumsPage({
                 </div>
               )}
 
-              <h3 className="kicker mb-2">How teams perform at this ground</h3>
-              <div className="mb-6 overflow-x-auto">
+              <h3 className="kicker mb-3">How teams perform at this ground</h3>
+              <div className="mb-8 overflow-x-auto bg-paper border border-rule rounded-md shadow-sm">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-ink text-left">
-                      <th className="py-2 pr-3">Team</th>
+                    <tr className="border-b border-rule text-left bg-neutral-50 dark:bg-neutral-900">
+                      <th className="py-2 px-3 font-mono text-xs text-neutral-500">Team</th>
                       <th className={th}>Used</th>
                       <th className={th}>Home W-D-L (PPG)</th>
                       <th className={th}>Away W-D-L (PPG)</th>
@@ -625,9 +661,15 @@ export default async function StadiumsPage({
                   </thead>
                   <tbody>
                     {atGround.map((t) => (
-                      <tr key={t.key} className="border-b border-rule">
-                        <td className="py-2 pr-3 font-bold">
-                          <Link href={link({ team: t.key })} className="underline">
+                      <tr
+                        key={t.key}
+                        className="border-b border-rule hover:bg-neutral-50 dark:hover:bg-neutral-900"
+                      >
+                        <td className="py-2 px-3 font-bold text-text">
+                          <Link
+                            href={link({ team: t.key })}
+                            className="text-accent hover:underline"
+                          >
                             {t.name}
                           </Link>
                         </td>
@@ -660,35 +702,34 @@ export default async function StadiumsPage({
           )}
 
           {unused && (
-            <section className="mt-8 border-t-4 border-ink pt-4">
-              <h2 className="headline mb-1 text-3xl">{unused.name}</h2>
+            <section className="mt-8 border-t-2 border-rule pt-6">
+              <h2 className="headline mb-2 text-3xl text-text">{unused.name}</h2>
               <p className="kicker text-neutral-500">
                 No played matches at this stadium match the filters above.
               </p>
             </section>
           )}
 
-          <section id="team-usage" className="mt-8 border-t-4 border-ink pt-4">
-            <h2 className="headline mb-1 text-3xl">Usage by team</h2>
+          <section id="team-usage" className="mt-8 border-t-2 border-rule pt-6">
+            <h2 className="headline mb-2 text-3xl text-text">Usage by team</h2>
             {!team ? (
               <p className="kicker text-neutral-500">
                 Pick a team in the filter above to see every ground it has used, how it performs on
                 each pitch, and how its results change between home, away and neutral venues.
               </p>
             ) : (
-              <>
-                <p className="kicker mb-4 text-neutral-500">
-                  {team.name} Â· {teamTotal} match{teamTotal === 1 ? '' : 'es'} on {grounds.length}{' '}
+              <div className="space-y-6">
+                <p className="kicker text-neutral-500">
+                  {team.name} · {teamTotal} match{teamTotal === 1 ? '' : 'es'} on {grounds.length}{' '}
                   ground{grounds.length === 1 ? '' : 's'}: {teamHome} home, {teamAway} away,{' '}
                   {teamNeutral} neutral
-                  {teamComps.length > 1 ? ` Â· ${teamComps.length} competitions` : ''}
+                  {teamComps.length > 1 ? ` · ${teamComps.length} competitions` : ''}
                   {compId || gender || season || from || to || county || ownership || authority
                     ? '. The filters above apply: clear them to see all competitions and seasons.'
                     : ''}
                 </p>
 
                 <RoleTable title={`${team.name}: home, away and neutral compared`} list={teamAll} />
-
                 {chosen && (
                   <RoleTable title={`${team.name} at ${chosen.name} only`} list={teamAtChosen} />
                 )}
@@ -698,17 +739,17 @@ export default async function StadiumsPage({
                   rows={grounds.map((g) => ({
                     label: g.name,
                     value: g.matches,
-                    note: `${g.home} home, ${g.away} away, ${g.neutral} neutral Â· ${cty(g.county) || 'County not set'} Â· ${compText(g.byComp)}`,
+                    note: `${g.home} home, ${g.away} away, ${g.neutral} neutral · ${cty(g.county) || 'County not set'} · ${compText(g.byComp)}`,
                   }))}
                 />
 
-                <h3 className="kicker mb-2 mt-6">How {team.name} performs on each pitch</h3>
-                <div className="mb-6 overflow-x-auto">
+                <h3 className="kicker mb-3 mt-8">How {team.name} performs on each pitch</h3>
+                <div className="mb-8 overflow-x-auto bg-paper border border-rule rounded-md shadow-sm">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-ink text-left">
-                        <th className="py-2 pr-3">Ground</th>
-                        <th className="py-2 pr-3">County</th>
+                      <tr className="border-b border-rule text-left bg-neutral-50 dark:bg-neutral-900">
+                        <th className="py-2 px-3 font-mono text-xs text-neutral-500">Ground</th>
+                        <th className="py-2 px-3 font-mono text-xs text-neutral-500">County</th>
                         <th className={th}>Used</th>
                         <th className={th}>Home W-D-L (PPG)</th>
                         <th className={th}>Away W-D-L (PPG)</th>
@@ -718,18 +759,26 @@ export default async function StadiumsPage({
                         <th className={th}>Pts</th>
                         <th className={th}>PPG</th>
                         <th className={th}>Win %</th>
-                        <th className="py-2 pr-3">Last used</th>
+                        <th className="py-2 px-3 font-mono text-xs text-neutral-500">Last used</th>
                       </tr>
                     </thead>
                     <tbody>
                       {groundPerf.map((g) => (
-                        <tr key={g.id} className="border-b border-rule">
-                          <td className="py-2 pr-3 font-bold">
-                            <Link href={link({ stadium: String(g.id) })} className="underline">
+                        <tr
+                          key={g.id}
+                          className="border-b border-rule hover:bg-neutral-50 dark:hover:bg-neutral-900"
+                        >
+                          <td className="py-2 px-3 font-bold text-text">
+                            <Link
+                              href={link({ stadium: String(g.id) })}
+                              className="text-accent hover:underline"
+                            >
                               {g.name}
                             </Link>
                           </td>
-                          <td className="py-2 pr-3">{cty(g.county) || '-'}</td>
+                          <td className="py-2 px-3 text-neutral-700 dark:text-neutral-300">
+                            {cty(g.county) || '-'}
+                          </td>
                           <td className={td}>{g.all.used}</td>
                           <td className={td}>{wdl(g.home)}</td>
                           <td className={td}>{wdl(g.away)}</td>
@@ -742,7 +791,9 @@ export default async function StadiumsPage({
                           <td className={td}>{g.all.p ? g.all.pts : '-'}</td>
                           <td className={td}>{g.all.ppg ?? '-'}</td>
                           <td className={td}>{g.all.winPct == null ? '-' : `${g.all.winPct}%`}</td>
-                          <td className="py-2 pr-3">{g.last || '-'}</td>
+                          <td className="py-2 px-3 font-mono text-xs text-neutral-500">
+                            {g.last || '-'}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -759,22 +810,20 @@ export default async function StadiumsPage({
                     .map((g) => ({
                       label: g.name,
                       value: g.all.ppg ?? 0,
-                      note: `${g.all.p} played${g.all.small ? ' (small sample)' : ''} Â· ${wdl(g.all)}`,
+                      note: `${g.all.p} played${g.all.small ? ' (small sample)' : ''} · ${wdl(g.all)}`,
                     }))}
                 />
 
-                <div className="mt-6">
-                  <BarList
-                    title="Matches per competition"
-                    rows={teamComps.map((c) => ({ label: c.name, value: c.matches }))}
-                  />
-                </div>
-              </>
+                <BarList
+                  title="Matches per competition"
+                  rows={teamComps.map((c) => ({ label: c.name, value: c.matches }))}
+                />
+              </div>
             )}
           </section>
-        </>
+        </div>
       )}
-      <p className="kicker mt-6 text-neutral-500">
+      <p className="kicker mt-8 text-neutral-500">
         Matches counts every finished or live match saved with a stadium, in any role, neutral
         matches included, plus old gate reports with no match. Scheduled and postponed matches are
         not counted. A match played at a neutral venue counts as use of the stadium and of both
@@ -789,4 +838,3 @@ export default async function StadiumsPage({
     </div>
   )
 }
-

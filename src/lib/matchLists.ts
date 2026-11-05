@@ -8,6 +8,7 @@ export const EVENT_TYPES = [
   { label: 'Goal', value: 'goal' },
   { label: 'Penalty goal', value: 'penalty' },
   { label: 'Own goal', value: 'own-goal' },
+  { label: 'Try (rugby)', value: 'try' },
   { label: 'Penalty missed', value: 'penalty-missed' },
   { label: 'Yellow card', value: 'yellow' },
   { label: 'Second yellow (sent off)', value: 'second-yellow' },

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+﻿import Link from 'next/link'
 import { LoginForm } from '@/components/AuthForms'
 
 export default function LoginPage() {
@@ -7,7 +7,7 @@ export default function LoginPage() {
       <h1 className="headline mb-6 text-5xl">Log in</h1>
       <LoginForm />
       <p className="kicker mt-6">
-        New to <strong>Mtaa Kaskazini?</strong>{' '}
+        New to <strong>Kaskazini Intel?</strong>{' '}
         <Link href="/signup" className="underline">
           Create an account
         </Link>

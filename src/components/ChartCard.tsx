@@ -1,20 +1,20 @@
 /**
  * ChartCard.tsx
- * The one layout every analysis chart uses, so basic users can read any of them the same way: a
- * title, "What this shows", "How to read it", a one-line "Quick read" that states the answer in a
- * sentence, then the bars (a plain list: label, a bar and the number, with an optional note under
- * the row). A table or other content can go inside as children. Pass `rows` for the bars; leave it
- * out for a table-only card. Highlighted rows (hot) are drawn dark. Server component: no scripts.
- * The bars are drawn with plain markup, never as an image, so screen readers get the numbers.
+ * The one panel every analysis chart uses, in the Kaskazini Intel dashboard style: a small mono
+ * kicker (Ranking, Trend or Table), the title in the display font, "What this shows", "How to read
+ * it", a highlighted "Quick read" sentence, then the chart and any table passed as children. Give
+ * it `rows` for an interactive ranking (BarChart), add `asLine` to draw the same rows as an
+ * interactive line chart (rows must then be in time order), or leave `rows` out for a table-only
+ * card. Percent charts (unit "%") scale to 100. Server component; the charts are client components.
  */
 import type { ReactNode } from 'react'
+import { BarChart, type Bar } from '@/components/BarChart'
+import { LineChart } from '@/components/LineChart'
+import { T } from '@/lib/chartTheme'
 
-export type Bar = { label: string; value: number; note?: string; hot?: boolean }
+export type { Bar }
 
-const fmt = (v: number) =>
-  Number.isInteger(v)
-    ? v.toLocaleString('en-US')
-    : v.toLocaleString('en-US', { maximumFractionDigits: 1 })
+const label = 'text-[10px] font-semibold uppercase tracking-[0.08em]'
 
 export function ChartCard({
   id,
@@ -24,7 +24,9 @@ export function ChartCard({
   quick,
   rows,
   unit = '',
-  max = 15,
+  max = 10,
+  asLine = false,
+  kicker,
   empty = 'Not enough data yet to draw this.',
   children,
 }: {
@@ -36,68 +38,53 @@ export function ChartCard({
   rows?: Bar[]
   unit?: string
   max?: number
+  asLine?: boolean
+  kicker?: string
   empty?: string
   children?: ReactNode
 }) {
-  const shown = rows ? rows.slice(0, max) : []
-  const top = shown.reduce((m, r) => Math.max(m, r.value), 0)
   return (
-    <section id={id} className="mb-10 border-t-4 border-ink pt-4">
-      <h2 className="headline mb-2 text-2xl md:text-3xl">{title}</h2>
-      <p className="mb-1 text-sm text-neutral-700">
-        <strong>What this shows:</strong> {what}
+    <section
+      id={id}
+      className="mb-6 scroll-mt-4 rounded-md border p-4 md:p-5"
+      style={{ background: T.field, borderColor: T.border, color: T.text }}
+    >
+      <p className={`mb-1 ${label}`} style={{ color: T.text3, fontFamily: T.mono }}>
+        {kicker ?? (asLine ? 'Trend' : rows ? 'Ranking' : 'Table')}
       </p>
-      <p className="mb-3 text-sm text-neutral-700">
-        <strong>How to read it:</strong> {how}
+      <h2 className="headline mb-2 text-2xl leading-tight">{title}</h2>
+      <p className="mb-1 text-[12.5px] leading-snug" style={{ color: T.text2 }}>
+        <strong style={{ color: T.text }}>What this shows:</strong> {what}
+      </p>
+      <p className="mb-3 text-[12.5px] leading-snug" style={{ color: T.text2 }}>
+        <strong style={{ color: T.text }}>How to read it:</strong> {how}
       </p>
       {quick && (
-        <p className="mb-4 border-l-4 border-accent pl-3 font-bold">
-          <span className="kicker mr-2 font-normal text-neutral-500">Quick read</span>
+        <p
+          className="mb-4 rounded border-l-4 px-3 py-2 text-sm font-bold"
+          style={{ borderColor: T.hot, background: T.raised }}
+        >
+          <span className={`mr-2 ${label}`} style={{ color: T.hot, fontFamily: T.mono }}>
+            Quick read
+          </span>
           {quick}
         </p>
       )}
       {rows &&
         (rows.length === 0 ? (
-          <p className="kicker text-neutral-500">{empty}</p>
+          <p className="text-sm" style={{ color: T.text3 }}>
+            {empty}
+          </p>
+        ) : asLine ? (
+          <LineChart
+            name={title}
+            x={rows.map((r) => r.label)}
+            series={[{ name: title, values: rows.map((r) => r.value) }]}
+            notes={rows.map((r) => r.note)}
+            unit={unit}
+          />
         ) : (
-          <>
-            <ol className="mb-3 space-y-2">
-              {shown.map((r, i) => (
-                <li
-                  key={`${r.label}-${i}`}
-                  className="grid grid-cols-[minmax(6rem,13rem)_1fr_auto] items-center gap-3"
-                >
-                  <span
-                    className={`truncate text-sm font-bold ${r.hot ? 'underline' : ''}`}
-                    title={r.label}
-                  >
-                    {r.label}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="h-4 w-full rounded-sm bg-neutral-100 dark:bg-neutral-800"
-                  >
-                    <span
-                      className={`block h-4 rounded-sm ${r.hot ? 'bg-ink' : 'bg-accent'}`}
-                      style={{ width: `${top > 0 ? Math.max(2, (r.value / top) * 100) : 0}%` }}
-                    />
-                  </span>
-                  <span className="text-sm tabular-nums">
-                    {fmt(r.value)}
-                    {unit}
-                  </span>
-                  {r.note && (
-                    <span className="col-span-3 -mt-1 text-xs text-neutral-500">{r.note}</span>
-                  )}
-                </li>
-              ))}
-            </ol>
-            {rows.length > max && (
-              <p className="kicker text-neutral-500">
-                Showing the top {max} of {rows.length}.
-              </p>
-            )}
-          </>
+          <BarChart name={title} rows={rows} unit={unit} max={max} />
         ))}
       {children}
     </section>

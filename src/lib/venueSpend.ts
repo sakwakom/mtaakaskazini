@@ -17,6 +17,8 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { seasonOf } from './season'
+import { ownerFree } from './hireOwner'
+import { shortComp } from './abbrev'
 
 export const MIN_GATE_MATCHES = 5
 /** Set to false to hide every gate collection figure from the public page. */
@@ -70,7 +72,8 @@ export function rowsOf(matches: any[]): Rows {
     const c = m.competition && typeof m.competition === 'object' ? m.competition : null
     const saved = num(m.venueHireCost)
     const rate = num(st.hireCost)
-    const cost = saved !== null ? saved : rate
+    const owned = ownerFree(m, st)
+    const cost = owned ? 0 : saved !== null ? saved : rate
     const free = m.freeEntry === true
     const coll = num(m.gateCollection)
     rows.push({
@@ -81,12 +84,12 @@ export function rowsOf(matches: any[]): Rows {
       stadiumId: st.id,
       stadium: String(st.name ?? ''),
       compId: c?.id ?? null,
-      competition: c?.name ?? '',
+      competition: c?.name ? shortComp(c.name, c.shortName) : '',
       compGender: asGender(c?.gender),
       season: c?.season || seasonOf(m.kickoff),
       date: nairobiDay(m.kickoff),
       cost,
-      estimated: saved === null && rate !== null,
+      estimated: !owned && saved === null && rate !== null,
       collection: free ? 0 : coll,
     })
   }

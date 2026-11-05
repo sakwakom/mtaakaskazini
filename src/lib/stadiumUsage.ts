@@ -18,6 +18,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { seasonOf } from './season'
+import { shortComp } from './abbrev'
 
 export const NO_COMP = 'Competition not recorded'
 /** Public attendance is an aggregate: shown once a stadium has this many finished home matches with attendance. */
@@ -120,7 +121,7 @@ export function usageRows(matches: any[], reports: any[]): UsageRow[] {
       pointsWin: num(c?.pointsWin) ?? 3,
       pointsDraw: num(c?.pointsDraw) ?? 1,
       compId: c?.id ?? null,
-      competition: c?.name ?? '',
+      competition: c?.name ? shortComp(c.name, c.shortName) : '',
       compGender: asGender(c?.gender),
       date: nairobiDay(i.iso),
       season: i.season,

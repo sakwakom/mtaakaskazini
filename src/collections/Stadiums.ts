@@ -17,10 +17,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
-import { COUNTY_OPTIONS } from '../lib/counties'
+import { COUNTY_OPTIONS, matchCounty } from '../lib/counties'
+import { CONSTITUENCY_OPTIONS } from '../lib/constituencies'
 import { isMapUrl } from '../lib/events'
 
-const PUBLIC_TYPES = ['county-government', 'national-government', 'government-body']
+const PUBLIC_TYPES = [
+  'county-government',
+  'national-government',
+  'government-body',
+  'public-school',
+]
 const AUTHORITY_TYPES = [...PUBLIC_TYPES, 'private-owner']
 
 export const Stadiums: CollectionConfig = {
@@ -79,7 +85,17 @@ export const Stadiums: CollectionConfig = {
       admin: { description: 'e.g. Dandora Stadium' },
     },
     { name: 'location', type: 'text', required: true, admin: { description: 'Area or town' } },
-    { name: 'county', type: 'text', required: true },
+    {
+      name: 'constituency',
+      type: 'select',
+      index: true,
+      options: CONSTITUENCY_OPTIONS,
+      admin: {
+        description:
+          'Pick from the 290 constituencies (the county is shown in brackets). Used for the constituency charts.',
+      },
+    },
+    { name: 'county', type: 'select', required: true, options: COUNTY_OPTIONS, admin: { description: 'Pick one of the 47 counties.' } },
     {
       name: 'capacity',
       type: 'number',
@@ -148,6 +164,7 @@ export const Stadiums: CollectionConfig = {
         { label: 'County government', value: 'county-government' },
         { label: 'National government (Sports Kenya)', value: 'national-government' },
         { label: 'Other government body (e.g. KPA)', value: 'government-body' },
+        { label: 'Public school', value: 'public-school' },
         { label: 'Private owner', value: 'private-owner' },
         { label: 'Public School', value: 'School' },
         { label: 'Private School', value: 'School' },
@@ -186,6 +203,50 @@ export const Stadiums: CollectionConfig = {
       admin: {
         description:
           'The name, e.g. Sports Kenya, Kenya Ports Authority, or the owner of the private ground. For a county government it is filled from the county above.',
+      },
+    },
+    {
+      name: 'privateOwnerType',
+      type: 'select',
+      label: 'Type of private owner',
+      index: true,
+      options: [
+        { label: 'Individual', value: 'individual' },
+        { label: 'Corporate', value: 'corporate' },
+        { label: 'Church', value: 'church' },
+        { label: 'School', value: 'school' },
+        { label: 'Sports club', value: 'sports-club' },
+        { label: 'Other', value: 'other' },
+      ],
+      validate: (v: unknown, { siblingData, operation }: any) =>
+        siblingData?.ownership === 'private' && !v && operation === 'create'
+          ? 'Choose the type of private owner.'
+          : true,
+      admin: {
+        condition: (d: any) => d?.ownership === 'private',
+        description:
+          'Shown for private grounds. A private ground owned by a School counts as a school ground in the charts.',
+      },
+    },
+    {
+      name: 'ownerTeams',
+      type: 'relationship',
+      relationTo: 'teams',
+      hasMany: true,
+      label: 'Owner teams (every team that owns this ground)',
+      admin: {
+        description:
+          'Add every team that owns the ground, youth and reserve sides too, e.g. Ulinzi Stars and Ulinzi Starlets for Ulinzi Sports Complex, or Police FC and Police Bullets. When any of them is the home team of a match here, the hire cost is saved as 0.',
+      },
+    },
+    {
+      name: 'ownerTeam',
+      type: 'relationship',
+      relationTo: 'teams',
+      label: 'Owner team (older single field: use Owner teams)',
+      admin: { hidden: true, // old owner field: use Owner teams
+        description:
+          'E.g. Ulinzi for Ulinzi Sports Complex, or a school team for its own ground. When the owner team is the home team of a match here, the hire cost is saved as 0. Leave empty if no team owns it.',
       },
     },
     {

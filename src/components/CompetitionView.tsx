@@ -20,6 +20,11 @@ import {
   type CountRow,
 } from '@/lib/standings'
 import { Bracket } from '@/components/Bracket'
+import { TeamStatsTab } from '@/components/TeamStatsTab'
+import { ScorelineCharts } from '@/components/ScorelineCharts'
+import { StandingsTabs } from '@/components/StandingsTabs'
+import { byGroup } from '@/lib/gkStats'
+import { buildTables, parsePositions } from '@/lib/standingsViews'
 import { BuyTicketButton } from '@/components/BuyTicketButton'
 import { buildBracket } from '@/lib/bracket'
 import { buyTicket, fixtureNoteOf, openOffers } from '@/lib/ticketInfo'
@@ -31,6 +36,8 @@ const TABS = [
   ['gkcleansheets', 'Goalkeeper clean sheets'],
   ['fixtures', 'Fixtures'],
   ['results', 'Results'],
+  ['teamstats', 'Team stats'],
+  ['scorelines', 'Scorelines'],
   ['bracket', 'Bracket'],
 ] as const
 export type Tab = (typeof TABS)[number][0]
@@ -59,7 +66,7 @@ function scorersBySide(m: any): { home: string[]; away: string[] } {
     const name = String(e.player ?? '').trim() || 'Unknown'
     const minute = typeof e.minute === 'number' ? e.minute : 999
     out[side].push({
-      text: `${name}${typeof e.minute === 'number' ? ` ${e.minute}'` : ''}${own ? ' (OG)' : e.type === 'penalty' ? ' (pen)' : ''}`,
+      text: `⚽ ${name}${typeof e.minute === 'number' ? ` ${e.minute}'` : ''}${own ? ' (OG)' : e.type === 'penalty' ? ' (pen)' : ''}`,
       minute,
     })
   }
@@ -67,6 +74,21 @@ function scorersBySide(m: any): { home: string[]; away: string[] } {
   return { home: list('home'), away: list('away') }
 }
 
+/** Cards of a match by side, with minutes: (Y) yellow, (2Y) second yellow, (R) red. */
+const CARD_TAG: Record<string, string> = { yellow: '🟨', 'second-yellow': '🟨🟥', red: '🟥' }
+function cardsBySide(m: any): { home: string[]; away: string[] } {
+  const out: Record<'home' | 'away', { text: string; minute: number }[]> = { home: [], away: [] }
+  for (const e of m.events ?? []) {
+    if (!CARD_TAG[e.type] || (e.team !== 'home' && e.team !== 'away')) continue
+    const name = String(e.player ?? '').trim() || 'Unknown'
+    out[e.team as 'home' | 'away'].push({
+      text: `${name}${typeof e.minute === 'number' ? ` ${e.minute}'` : ''} ${CARD_TAG[e.type]}`,
+      minute: typeof e.minute === 'number' ? e.minute : 999,
+    })
+  }
+  const list = (s: 'home' | 'away') => out[s].sort((a, b) => a.minute - b.minute).map((x) => x.text)
+  return { home: list('home'), away: list('away') }
+}
 function Counts({
   rows,
   label,
@@ -145,6 +167,16 @@ function Games({ list }: { list: any[] }) {
                 </ul>
               </div>
             )}
+            {(() => {
+              const cd = cardsBySide(m)
+              return cd.home.length > 0 || cd.away.length > 0 ? (
+                <div className="mt-1 flex justify-center gap-3 text-xs text-neutral-500">
+                  <ul className="min-w-0 flex-1 text-right">{cd.home.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                  <span className="w-24 shrink-0" aria-hidden="true" />
+                  <ul className="min-w-0 flex-1 text-left">{cd.away.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                </div>
+              ) : null
+            })()}
             {(offers.length > 0 || note || buy) && (
               <div className="mt-2 text-center">
                 {offers.map((o) => (
@@ -176,7 +208,7 @@ export function CompetitionView({
   data,
   tab,
 }: {
-  data: { comp: any; matches: any[]; events: any[]; lineups: any[] }
+  data: { comp: any; matches: any[]; events: any[]; lineups: any[]; logos?: Record<string, string> }
   tab: Tab
 }) {
   const { comp, matches, events, lineups } = data
@@ -198,7 +230,7 @@ export function CompetitionView({
   return (
     <div>
       <div className="mb-4 border-b border-ink pb-3">
-        <h1 className="headline text-4xl md:text-5xl">{comp.name}</h1>
+        <div className="flex items-center gap-3">{comp.logo && typeof comp.logo === 'object' && comp.logo.url ? <img src={comp.logo.url} alt="" className="h-10 w-10 object-contain md:h-12 md:w-12" /> : null}<h1 className="headline text-4xl md:text-5xl">{comp.name}</h1></div>
         {comp.country && <p className="kicker text-neutral-500">{comp.country}</p>}
       </div>
 
@@ -215,58 +247,7 @@ export function CompetitionView({
         ))}
       </div>
 
-      {current === 'standings' &&
-        (() => {
-          const groups = standings(matches, comp.pointsWin ?? 3, comp.pointsDraw ?? 1)
-          if (!groups.length)
-            return (
-              <p className="kicker text-neutral-500">
-                The table appears when matches have finished.
-              </p>
-            )
-          return groups.map((g) => (
-            <div key={g.group} className="mb-8 overflow-x-auto">
-              {g.group && (
-                <h2 className="kicker mb-2 inline-block bg-ink px-2 py-1 text-white">{g.group}</h2>
-              )}
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-ink text-left">
-                    <th className="py-2 pr-3">#</th>
-                    <th className="py-2 pr-3">Team</th>
-                    {['P', 'W', 'D', 'L', 'GF', 'GA', 'GD', 'Pts'].map((h) => (
-                      <th key={h} className={th}>
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {g.rows.map((r, i) => (
-                    <tr key={r.team} className="border-b border-rule">
-                      <td className="py-2 pr-3">{i + 1}</td>
-                      <td className="py-2 pr-3 font-bold">{r.team}</td>
-                      {[
-                        r.played,
-                        r.won,
-                        r.drawn,
-                        r.lost,
-                        r.gf,
-                        r.ga,
-                        r.gd > 0 ? `+${r.gd}` : r.gd,
-                      ].map((v, n) => (
-                        <td key={n} className={th}>
-                          {v}
-                        </td>
-                      ))}
-                      <td className={`${th} font-bold`}>{r.points}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ))
-        })()}
+      {current === 'standings' && (<StandingsTabs views={buildTables(matches, comp.pointsWin ?? 3, comp.pointsDraw ?? 1)} logos={data.logos ?? {}} scorers={byGroup(matches, lineups).scorers} keepers={byGroup(matches, lineups).keepers} relegated={String(comp.relegatedPositions ?? '')} promoted={String(comp.promotedPositions ?? '')} />)}
 
       {current === 'scorers' && (
         <Counts rows={topScorers(events)} label="Goals" showTeam empty="No goals recorded yet." />
@@ -301,7 +282,13 @@ export function CompetitionView({
       {current === 'results' && (
         <Games list={matches.filter((m) => m.status === 'finished').reverse()} />
       )}
+      {current === 'teamstats' && <TeamStatsTab matches={matches} />}
+      {current === 'scorelines' && <ScorelineCharts matches={matches} />}
       {current === 'bracket' && <Bracket matches={matches} />}
     </div>
   )
 }
+
+
+
+

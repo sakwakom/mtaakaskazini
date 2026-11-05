@@ -59,7 +59,7 @@ export function renderBody(n: Newsletter, unsubscribeUrl: string | null) {
   parts.push(`<tr><td style="padding:24px 24px 8px;text-align:center;background:#fff">
 ${
   headerImg
-    ? `<a href="${SITE}"><img src="${headerImg}" alt="Kaskazini" width="552" style="width:100%;max-width:552px;height:auto;display:block;margin:0 auto" border="0"></a>`
+    ? `<a href="${SITE}"><img src="${headerImg}" alt="Kaskazini Intel" width="552" style="width:100%;max-width:552px;height:auto;display:block;margin:0 auto" border="0"></a>`
     : `<a href="${SITE}" style="font-family:${DISPLAY};font-size:38px;color:${INK};text-decoration:none"><span style="color:${ACCENT}">KASKAZINI</span></a>`
 }
 ${

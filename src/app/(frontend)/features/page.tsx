@@ -1,4 +1,4 @@
-﻿import { pageMeta } from '@/lib/seo'
+import { pageMeta } from '@/lib/seo'
 /**
  * features/page.tsx
  * /features: long-form stories from Our Stories, The Tech Story and The Sports Feature,
@@ -87,7 +87,7 @@ export default async function FeaturesPage({
           <div className="mb-3 flex items-baseline justify-between">
             <Label>Juu ya Mawe</Label>
             <Link href="/our-stories/juu-ya-mawe" className="kicker hover:underline">
-              All interviews â†’
+              All interviews →
             </Link>
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">

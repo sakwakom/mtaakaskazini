@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+﻿import { notFound } from 'next/navigation'
 import { ArticleCard } from '@/components/ArticleCard'
 import { AdSlot } from '@/components/AdSlot'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
@@ -12,7 +12,7 @@ const SECTIONS: Record<string, { type: string; title: string; note?: string }> =
   'press-releases': {
     type: 'press-release',
     title: 'Press Releases',
-    note: 'Statements issued by organisations. Published as received and not written by the Kaskazini newsroom.',
+    note: 'Statements issued by organisations. Published as received and not written by the Kaskazini Intel newsroom.',
   },
   sponsored: {
     type: 'sponsored',

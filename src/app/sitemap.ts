@@ -1,4 +1,4 @@
-﻿/**
+/**
  * sitemap.ts
  * /sitemap.xml: the main pages, the section pages from the menu config, and every published
  * article, tag, author, open job, live event, public poll and public quiz. Rebuilt on every
@@ -21,7 +21,10 @@ const STATIC = [
   '/data-trove',
   '/data',
   '/startups',
+  '/startups/analysis',
+  '/jobs/analysis',
   '/livescores',
+  '/livescores/calendar',
   '/gate-tracker',
   '/quiz',
   '/polls',
@@ -32,11 +35,18 @@ const STATIC = [
   '/contact',
   '/sports/jerseys',
   '/sports/referees',
+  '/sports/referees/analysis',
   '/sports/players',
   '/sports/stadiums',
+  '/sports/stadiums/analysis',
+  '/sports/stadiums/insights',
   '/sports/pata-grao',
   '/sports/teams',
+  '/sports/teams/performance',
+  '/sports/national-teams',
   '/sports/coaches',
+  '/sports/coaches/analysis',
+  '/sports/coaches/records',
   '/sports/coach-licences',
   '/sports/venue-spend',
   '/sports/ticket-offers',
@@ -87,7 +97,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   })
 
   return [
-    ...[...STATIC, ...sectionPages].map((p) => entry(p)),
+    ...[...new Set([...STATIC, ...sectionPages])].map((p) => entry(p)),
     ...articles.map((a) => entry(`/article/${a.slug}`, a.updatedAt)),
     ...tags.map((t) => entry(`/tag/${t.slug}`, t.updatedAt)),
     ...authors.map((u) => entry(`/author/${u.id}`, u.updatedAt)),
@@ -97,7 +107,3 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...quizzes.map((q) => entry(`/quiz/${q.slug}`, q.updatedAt)),
   ]
 }
-
-
-
-

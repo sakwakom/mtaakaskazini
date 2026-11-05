@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Users.ts
  * Everyone with an account: readers (comment), authors, editors and admins. Staff-only
  * admin panel access, email verification, and the profile fields shown in the author box
@@ -70,7 +70,7 @@ export const Users: CollectionConfig = {
       name: 'twitter',
       type: 'text',
       label: 'X (Twitter) handle',
-      admin: { description: 'e.g. Kaskazini (no @ needed)' },
+      admin: { description: 'e.g. Kaskazini Intel (no @ needed)' },
       validate: (v: unknown) =>
         !String(v ?? '').trim() || TWITTER_RE.test(twitterHandle(v))
           ? true

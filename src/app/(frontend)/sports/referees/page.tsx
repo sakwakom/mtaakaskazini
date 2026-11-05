@@ -13,6 +13,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
+import { SubTabs, COACH_TABS, REF_TABS } from '@/components/SubTabs'
 import type { Where } from 'payload'
 import { BarList } from '@/components/BarList'
 import { getPayloadClient } from '@/lib/articles'
@@ -204,6 +205,7 @@ export default async function RefereesPage({
   return (
     <div className="py-8">
       <h1 className="headline mb-3 border-b border-ink pb-4 text-5xl md:text-6xl">Referees</h1>
+      <SubTabs tabs={REF_TABS} current="overview" />
       <p className="mb-4 max-w-2xl text-neutral-700">
         Appointments, teams officiated, cards and penalties from the matches we cover. Count games
         by the gender of their officials, and compare male and female referees. Cards and penalties
@@ -713,3 +715,5 @@ export default async function RefereesPage({
     </div>
   )
 }
+
+

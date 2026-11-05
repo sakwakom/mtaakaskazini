@@ -49,7 +49,7 @@ export function Bracket({ matches }: { matches: any[] }) {
     return <p className="kicker text-neutral-500">No knockout rounds yet.</p>
   }
 
-  const columns = [...b.stages.map((s) => ({ key: s.key, label: s.label, list: s.matches }))]
+  const columns: { key: string; label: string; list: typeof b.third }[] = [...b.stages.map((s) => ({ key: s.key as string, label: s.label as string, list: s.matches }))]
   if (b.third.length) columns.push({ key: 'third', label: 'Third place', list: b.third })
   if (b.other.length) columns.push({ key: 'other', label: 'Other rounds', list: b.other })
 
@@ -68,3 +68,4 @@ export function Bracket({ matches }: { matches: any[] }) {
     </div>
   )
 }
+

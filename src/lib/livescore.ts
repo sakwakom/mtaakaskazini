@@ -45,6 +45,10 @@ export type MatchRow = {
   fixtureNote: string | null // pre-match information: null once the kickoff time is reached
   offers: string[] // open early bird and flash sale offers, before kickoff only
   ticket: BuyTicket | null // the Buy ticket button, before kickoff only
+  national: boolean // a national team plays: shown above the leagues
+  order: number // the competition's Livescore order
+  derby: boolean
+  relegation: boolean
 }
 
 const LIVE = ['live', 'halftime']
@@ -73,7 +77,7 @@ function gateText(m: any): string | null {
     : null
 }
 
-export async function getMatchesForDate(date: string, sportSlug?: string): Promise<MatchRow[]> {
+export async function getMatchesForDate(date: string, sportSlug?: string, list?: 'main' | 'other'): Promise<MatchRow[]> {
   const payload = await getPayloadClient()
   const [res, teams] = await Promise.all([
     payload.find({
@@ -102,6 +106,7 @@ export async function getMatchesForDate(date: string, sportSlug?: string): Promi
     if (!comp || comp.active === false) continue
     const sport = typeof comp.sport === 'object' && comp.sport ? comp.sport : null
     if (sportSlug && sport?.slug !== sportSlug) continue
+    if (list && (comp.listing === 'other') !== (list === 'other')) continue
 
     // a scheduled match whose kickoff has passed is live until staff mark it finished
     const status =
@@ -135,14 +140,21 @@ export async function getMatchesForDate(date: string, sportSlug?: string): Promi
       fixtureNote: fixtureNoteOf(m, now) || null,
       offers: openOffers(m, now),
       ticket: buyTicket(m, now),
+      national: homeObj?.isNational === true || awayObj?.isNational === true,
+      order: typeof comp.displayOrder === 'number' ? comp.displayOrder : 9999,
+      derby: m.isDerby === true,
+      relegation: m.isRelegationBattle === true,
     })
   }
 
-  // live first, then by kickoff time
+  // national team fixtures first, then competitions in their Livescore order, then by kickoff time
   return rows.sort(
     (a, b) =>
-      Number(LIVE.includes(b.status)) - Number(LIVE.includes(a.status)) ||
-      a.kickoff.localeCompare(b.kickoff),
+      Number(b.national) - Number(a.national) ||
+      a.order - b.order ||
+      a.competition.localeCompare(b.competition) ||
+      a.kickoff.localeCompare(b.kickoff) ||
+      Number(LIVE.includes(b.status)) - Number(LIVE.includes(a.status)),
   )
 }
 
@@ -231,3 +243,4 @@ export async function adjacentMatchDay(
   const hit = (res.docs as any[])[0]
   return hit ? nairobiDay(hit.kickoff) : null
 }
+

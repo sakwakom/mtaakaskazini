@@ -1,23 +1,17 @@
-/**
- * VisualChart.tsx (client component)
- * The interactive chart readers see: line, bar, pie, doughnut or scatter (Chart.js).
- * Readers can click a point or bar to see its exact value, click the legend to hide a
- * series, open the data as a table, and download the CSV behind the story.
- */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Chart as ChartJS, registerables } from 'chart.js'
 import { Chart } from 'react-chartjs-2'
-import { PALETTE, type ChartKind, type ScatterPoint, type Series } from '@/lib/visualData'
 
 ChartJS.register(...registerables)
 
+const PALETTE = ['#0a7cff', '#e63946', '#2a9d8f', '#f4a261', '#6a4c93', '#1d3557']
+
 type Props = {
-  kind: ChartKind
+  kind: any
   labels: string[]
-  series: Series[]
-  points: ScatterPoint[]
+  series: any[]
+  points: any[]
   xLabel?: string | null
   yLabel?: string | null
   csv: string
@@ -40,7 +34,20 @@ export function VisualChart({
 }: Props) {
   const [sel, setSel] = useState<string | null>(null)
   const [table, setTable] = useState(false)
+  const [isDark, setIsDark] = useState(false)
+
+  useEffect(() => {
+    const checkTheme = () => setIsDark(document.documentElement.classList.contains('dark'))
+    checkTheme()
+    const observer = new MutationObserver(checkTheme)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
+
   const round = kind === 'pie' || kind === 'doughnut'
+
+  const gridColor = isDark ? '#27362E' : '#d9d9d9'
+  const textColor = isDark ? '#8FA397' : '#666666'
 
   const data: any =
     kind === 'scatter'
@@ -63,6 +70,7 @@ export function VisualChart({
                 label: series[0].label,
                 data: series[0].data,
                 backgroundColor: labels.map((_, i) => PALETTE[i % PALETTE.length]),
+                borderWidth: 0,
               },
             ],
           }
@@ -89,7 +97,8 @@ export function VisualChart({
         const p = points[i]
         setSel(`${p.label ? `${p.label}: ` : ''}${xLabel || 'x'} ${p.x}, ${yLabel || 'y'} ${p.y}`)
       } else if (round) {
-        const total = series[0].data.reduce((a, b) => a + b, 0)
+        // FIXED: explicitly typed a and b as numbers
+        const total = (series[0].data as number[]).reduce((a: number, b: number) => a + b, 0)
         const v = series[0].data[i]
         setSel(`${labels[i]}: ${fmt(v)}${total ? ` (${((v / total) * 100).toFixed(1)}%)` : ''}`)
       } else {
@@ -97,12 +106,27 @@ export function VisualChart({
         setSel(`${s.label} · ${labels[i]}: ${fmt(s.data[i])}`)
       }
     },
-    plugins: { legend: { position: 'bottom', display: round || series.length > 1 } },
+    plugins: {
+      legend: {
+        position: 'bottom',
+        display: round || series.length > 1,
+        labels: { color: textColor, font: { family: "'Space Mono', monospace", size: 12 } },
+      },
+    },
     scales: round
       ? undefined
       : {
-          x: { title: { display: !!xLabel, text: xLabel ?? '' } },
-          y: { beginAtZero: kind === 'bar', title: { display: !!yLabel, text: yLabel ?? '' } },
+          x: {
+            grid: { color: gridColor, drawBorder: false },
+            ticks: { color: textColor, font: { family: "'Space Mono', monospace", size: 10 } },
+            title: { display: !!xLabel, text: xLabel ?? '', color: textColor },
+          },
+          y: {
+            beginAtZero: kind === 'bar',
+            grid: { color: gridColor, drawBorder: false, borderDash: [4, 4] },
+            ticks: { color: textColor, font: { family: "'Space Mono', monospace", size: 10 } },
+            title: { display: !!yLabel, text: yLabel ?? '', color: textColor },
+          },
         },
   }
 
@@ -116,7 +140,8 @@ export function VisualChart({
     URL.revokeObjectURL(url)
   }
 
-  const btn = 'kicker border border-ink px-3 py-2 hover:bg-ink hover:text-white'
+  const btn =
+    'font-mono text-xs uppercase border border-rule px-3 py-1.5 rounded hover:border-accent hover:text-accent transition-all bg-paper text-text'
 
   return (
     <div>
@@ -124,35 +149,35 @@ export function VisualChart({
         <Chart type={kind} data={data} options={options} />
       </div>
 
-      <p className="kicker mt-3 min-h-[2.5rem] border-t border-rule pt-2">
+      <p className="font-mono text-xs mt-4 min-h-[2.5rem] border-t border-rule pt-3 text-text">
         {sel ?? <span className="text-neutral-500">Click a point or bar for the exact value.</span>}
       </p>
 
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-3">
         <button onClick={() => setTable(!table)} className={btn} aria-expanded={table}>
           {table ? 'Hide data table' : 'View data table'}
         </button>
         <button onClick={download} className={btn}>
-          Download data (CSV)
+          Download CSV
         </button>
       </div>
 
       {table && (
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-4 overflow-x-auto border border-rule rounded bg-paper">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-ink text-left">
+              <tr className="border-b border-rule text-left font-mono text-xs text-neutral-500">
                 {kind === 'scatter' ? (
                   <>
-                    <th className="py-1 pr-3">{xLabel || 'x'}</th>
-                    <th className="py-1 pr-3">{yLabel || 'y'}</th>
-                    <th className="py-1">Label</th>
+                    <th className="py-2 px-3">{xLabel || 'x'}</th>
+                    <th className="py-2 px-3">{yLabel || 'y'}</th>
+                    <th className="py-2 px-3">Label</th>
                   </>
                 ) : (
                   <>
-                    <th className="py-1 pr-3" />
+                    <th className="py-2 px-3" />
                     {series.map((s) => (
-                      <th key={s.label} className="py-1 pr-3">
+                      <th key={s.label} className="py-2 px-3">
                         {s.label}
                       </th>
                     ))}
@@ -163,17 +188,17 @@ export function VisualChart({
             <tbody>
               {kind === 'scatter'
                 ? points.map((p, i) => (
-                    <tr key={i} className="border-b border-rule">
-                      <td className="py-1 pr-3">{fmt(p.x)}</td>
-                      <td className="py-1 pr-3">{fmt(p.y)}</td>
-                      <td className="py-1">{p.label ?? ''}</td>
+                    <tr key={i} className="border-b border-rule font-mono text-xs">
+                      <td className="py-2 px-3">{fmt(p.x)}</td>
+                      <td className="py-2 px-3">{fmt(p.y)}</td>
+                      <td className="py-2 px-3">{p.label ?? ''}</td>
                     </tr>
                   ))
                 : labels.map((l, i) => (
-                    <tr key={i} className="border-b border-rule">
-                      <td className="py-1 pr-3 font-bold">{l}</td>
+                    <tr key={i} className="border-b border-rule font-mono text-xs">
+                      <td className="py-2 px-3 font-bold text-text">{l}</td>
                       {series.map((s) => (
-                        <td key={s.label} className="py-1 pr-3">
+                        <td key={s.label} className="py-2 px-3">
                           {fmt(s.data[i])}
                         </td>
                       ))}

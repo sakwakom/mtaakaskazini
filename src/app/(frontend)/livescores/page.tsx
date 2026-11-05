@@ -26,7 +26,7 @@ export const metadata = pageMeta({
   path: '/livescores',
 })
 
-type SP = { date?: string; sport?: string; c?: string; tab?: string; month?: string }
+type SP = { date?: string; sport?: string; c?: string; tab?: string; month?: string; list?: string }
 
 const longDate = (d: string) =>
   new Date(`${d}T12:00:00+03:00`).toLocaleDateString('en-GB', {
@@ -52,6 +52,7 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
     const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : today
     const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : date.slice(0, 7)
     const sport = sp.sport || undefined
+    const list: 'main' | 'other' = sp.list === 'other' ? 'other' : 'main'
     const [sports, days, prevDay, nextDay] = await Promise.all([
       getPayloadClient().then((p) =>
         p.find({ collection: 'sports', limit: 50, sort: 'name', depth: 0 }),
@@ -60,7 +61,7 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
       adjacentMatchDay(date, 'prev', sport),
       adjacentMatchDay(date, 'next', sport),
     ])
-    const href = (d: string, s?: string) => `/livescores?date=${d}${s ? `&sport=${s}` : ''}`
+    const href = (d: string, s?: string) => `/livescores?date=${d}${s ? `&sport=${s}` : ''}${list === 'other' ? '&list=other' : ''}`
     const pill = (on: boolean) =>
       `kicker whitespace-nowrap border border-ink px-3 py-2 ${on ? 'bg-ink text-white' : 'hover:bg-neutral-100'}`
     const step = 'kicker border border-ink px-3 py-2'
@@ -69,6 +70,12 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
     main = (
       <div>
         <h1 className="headline mb-4 border-b border-ink pb-3 text-5xl md:text-6xl">Livescores</h1>
+
+        <nav className="mb-4 flex gap-1 overflow-x-auto" aria-label="Livescore views">
+          <Link href={`/livescores?date=${date}${sport ? `&sport=${sport}` : ''}`} className={`kicker whitespace-nowrap border-b-4 px-3 py-3 ${list === 'main' ? 'border-accent font-bold' : 'border-transparent hover:border-rule'}`}>Main leagues</Link>
+          <Link href={`/livescores?date=${date}&list=other${sport ? `&sport=${sport}` : ''}`} className={`kicker whitespace-nowrap border-b-4 px-3 py-3 ${list === 'other' ? 'border-accent font-bold' : 'border-transparent hover:border-rule'}`}>Other leagues</Link>
+          <Link href="/livescores/calendar" className="kicker whitespace-nowrap border-b-4 border-transparent px-3 py-3 hover:border-rule">Calendar</Link>
+        </nav>
 
         {/* filters on the left, Jump to date on the right */}
         <div className="mb-4 flex items-start justify-between gap-3">
@@ -117,7 +124,7 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
           )}
         </div>
 
-        <Livescore date={date} sport={sport} title="Matches" showAllLink={false} />
+        <Livescore date={date} sport={sport} list={list} title="Matches" showAllLink={false} />
       </div>
     )
   }
@@ -131,3 +138,4 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
     </div>
   )
 }
+

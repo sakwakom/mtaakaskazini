@@ -28,13 +28,17 @@ const COLUMNS = [
       { href: '/livescores', label: 'Livescore' },
       { href: '/gate-tracker', label: 'Club gate collection tracker' },
       { href: '/quiz', label: 'Quiz' },
-      { label: 'Football Gate Collection', href: '/gate-tracker' },
       { label: 'Pata Grao', href: '/sports/pata-grao' },
       { label: 'Stadiums', href: '/sports/stadiums' },
       { label: 'Teams', href: '/sports/teams' },
       { label: 'Jerseys', href: '/sports/jerseys' },
       { label: 'Players', href: '/sports/players' },
       { label: 'Referees', href: '/sports/referees' },
+      { label: 'Coaches', href: '/sports/coaches' },
+      { label: 'Coach licences', href: '/sports/coach-licences' },
+      { label: 'Venue spend', href: '/sports/venue-spend' },
+      { label: 'Ticket offers', href: '/sports/ticket-offers' },
+      { label: 'Ticket platforms', href: '/sports/ticket-platforms' },
     ],
   },
   {
@@ -57,6 +61,7 @@ const COLUMNS = [
     title: 'Opportunities',
     links: [
       { href: '/jobs', label: 'Jobs in tech and sports' },
+      { href: '/jobs/analysis', label: 'Jobs analysis' },
       { href: '/jobs/post', label: 'Post a job' },
       { href: '/events', label: 'Events' },
       { href: '/events/submit', label: 'Add your event' },
@@ -100,7 +105,7 @@ export function Footer() {
               aria-label={`${SITE_NAME} home`}
               className="inline-block hover:opacity-80"
             >
-              <Wordmark className="text-3xl" />
+              <Wordmark className="text-3xl" tone="light" tagline={false} />
             </Link>
           </p>
           <p className="kicker mb-4 mt-1 text-center text-white/80">{TAGLINE}</p>
@@ -159,3 +164,4 @@ export function Footer() {
     </>
   )
 }
+

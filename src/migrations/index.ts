@@ -1,15 +1,25 @@
-import * as migration_20261019_171125 from './20261019_171125'
-import * as migration_20261020_141142_add_gender from './20261020_141142_add_gender'
-import * as migration_20261022_061946_add_team_gender from './20261022_061946_add_team_gender'
-import * as migration_20261022_113920 from './20261022_113920'
-import * as migration_20261022_113952_add_cointy_and_stadium_ownership from './20261022_113952_add_cointy_and_stadium_ownership'
-import * as migration_20261024_031733 from './20261024_031733'
-import * as migration_20261025_084321 from './20261025_084321'
-import * as migration_20261026_024051_add_hire_cost_promos_clicks from './20261026_024051_add_hire_cost_promos_clicks'
-import * as migration_20261027_173617_add_coach_licences from './20261027_173617_add_coach_licences'
-import * as migration_20261029_034754_add_lineup_complete from './20261029_034754_add_lineup_complete'
-import * as migration_20261029_093109_add_competition_organiser from './20261029_093109_add_competition_organiser'
-import * as migration_20261029_131833_add_events_organiser from './20261029_131833_add_events_organiser'
+import * as migration_20261019_171125 from './20261019_171125';
+import * as migration_20261020_141142_add_gender from './20261020_141142_add_gender';
+import * as migration_20261022_061946_add_team_gender from './20261022_061946_add_team_gender';
+import * as migration_20261022_113920 from './20261022_113920';
+import * as migration_20261022_113952_add_cointy_and_stadium_ownership from './20261022_113952_add_cointy_and_stadium_ownership';
+import * as migration_20261024_031733 from './20261024_031733';
+import * as migration_20261025_084321 from './20261025_084321';
+import * as migration_20261026_024051_add_hire_cost_promos_clicks from './20261026_024051_add_hire_cost_promos_clicks';
+import * as migration_20261027_173617_add_coach_licences from './20261027_173617_add_coach_licences';
+import * as migration_20261029_034754_add_lineup_complete from './20261029_034754_add_lineup_complete';
+import * as migration_20261029_093109_add_competition_organiser from './20261029_093109_add_competition_organiser';
+import * as migration_20261029_131833_add_events_organiser from './20261029_131833_add_events_organiser';
+import * as migration_20261101_111005_add_squad_nationality_history from './20261101_111005_add_squad_nationality_history';
+import * as migration_20261101_113334_add_ownership_constituency_free_use from './20261101_113334_add_ownership_constituency_free_use';
+import * as migration_20261101_161042_add_livescore_order_tags from './20261101_161042_add_livescore_order_tags';
+import * as migration_20261101_161401_add_competition_logo_parent_relegation from './20261101_161401_add_competition_logo_parent_relegation';
+import * as migration_20261101_161745_add_competition_zone_fields from './20261101_161745_add_competition_zone_fields';
+import * as migration_20261102_063236_add_lineup_format from './20261102_063236_add_lineup_format';
+import * as migration_20261102_161029_add_lineup_format_more from './20261102_161029_add_lineup_format_more';
+import * as migration_20261103_030954_add_competition_scope_participants_charts_promoted from './20261103_030954_add_competition_scope_participants_charts_promoted';
+import * as migration_20261103_111237_add_national_team_fields from './20261103_111237_add_national_team_fields';
+import * as migration_20261104_055604_add_lineup_new_player from './20261104_055604_add_lineup_new_player';
 
 export const migrations = [
   {
@@ -52,7 +62,6 @@ export const migrations = [
     down: migration_20261026_024051_add_hire_cost_promos_clicks.down,
     name: '20261026_024051_add_hire_cost_promos_clicks',
   },
-
   {
     up: migration_20261027_173617_add_coach_licences.up,
     down: migration_20261027_173617_add_coach_licences.down,
@@ -73,4 +82,54 @@ export const migrations = [
     down: migration_20261029_131833_add_events_organiser.down,
     name: '20261029_131833_add_events_organiser',
   },
-]
+  {
+    up: migration_20261101_111005_add_squad_nationality_history.up,
+    down: migration_20261101_111005_add_squad_nationality_history.down,
+    name: '20261101_111005_add_squad_nationality_history',
+  },
+  {
+    up: migration_20261101_113334_add_ownership_constituency_free_use.up,
+    down: migration_20261101_113334_add_ownership_constituency_free_use.down,
+    name: '20261101_113334_add_ownership_constituency_free_use',
+  },
+  {
+    up: migration_20261101_161042_add_livescore_order_tags.up,
+    down: migration_20261101_161042_add_livescore_order_tags.down,
+    name: '20261101_161042_add_livescore_order_tags',
+  },
+  {
+    up: migration_20261101_161401_add_competition_logo_parent_relegation.up,
+    down: migration_20261101_161401_add_competition_logo_parent_relegation.down,
+    name: '20261101_161401_add_competition_logo_parent_relegation',
+  },
+  {
+    up: migration_20261101_161745_add_competition_zone_fields.up,
+    down: migration_20261101_161745_add_competition_zone_fields.down,
+    name: '20261101_161745_add_competition_zone_fields',
+  },
+  {
+    up: migration_20261102_063236_add_lineup_format.up,
+    down: migration_20261102_063236_add_lineup_format.down,
+    name: '20261102_063236_add_lineup_format',
+  },
+  {
+    up: migration_20261102_161029_add_lineup_format_more.up,
+    down: migration_20261102_161029_add_lineup_format_more.down,
+    name: '20261102_161029_add_lineup_format_more',
+  },
+  {
+    up: migration_20261103_030954_add_competition_scope_participants_charts_promoted.up,
+    down: migration_20261103_030954_add_competition_scope_participants_charts_promoted.down,
+    name: '20261103_030954_add_competition_scope_participants_charts_promoted',
+  },
+  {
+    up: migration_20261103_111237_add_national_team_fields.up,
+    down: migration_20261103_111237_add_national_team_fields.down,
+    name: '20261103_111237_add_national_team_fields',
+  },
+  {
+    up: migration_20261104_055604_add_lineup_new_player.up,
+    down: migration_20261104_055604_add_lineup_new_player.down,
+    name: '20261104_055604_add_lineup_new_player'
+  },
+];
