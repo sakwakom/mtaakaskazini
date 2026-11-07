@@ -13,6 +13,7 @@
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin } from '../access/roles'
 import { FORMATS } from '../lib/lineupFormats'
+import { SEASON_OPTIONS } from '../lib/fixedLists'
 import { COMPETITION_FORMATS } from '../lib/matchLists'
 import { COMPETITION_COUNTRY_OPTIONS, matchCountry } from '../lib/countries'
 
@@ -92,7 +93,8 @@ export const Competitions: CollectionConfig = {
     },
     {
       name: 'season',
-      type: 'text',
+      type: 'select',
+      options: SEASON_OPTIONS,
       index: true,
       admin: { description: 'e.g. 2026/27. Used on gate reports and for filtering by season.' },
     },

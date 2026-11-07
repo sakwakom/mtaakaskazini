@@ -17,6 +17,8 @@ import { ChartCard } from '@/components/ChartCard'
 import { Donut } from '@/components/Donut'
 import { KpiStrip } from '@/components/KpiStrip'
 import { Scatter } from '@/components/Scatter'
+import { Treemap } from '@/components/Treemap'
+import { matchNationality } from '@/lib/countries'
 import { shortComp } from '@/lib/abbrev'
 import { getPayloadClient } from '@/lib/articles'
 import { formatByValue } from '@/lib/lineupFormats'
@@ -132,7 +134,7 @@ export default async function Page({
   const views: [string, string][] = [
     ['players', 'Players'],
     ['top', rugby ? 'Top try scorers' : 'Top scorers'],
-    ['charts', 'Charts'],
+    ['charts', 'Charts'], ['nationality', 'Nationality'],
     ...(level === 'national' ? ([['career', 'Career for country']] as [string, string][]) : []),
   ]
   const view = views.some(([v]) => v === sp.view) ? (sp.view as string) : 'players'

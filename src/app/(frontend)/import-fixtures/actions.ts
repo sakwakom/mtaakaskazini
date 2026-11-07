@@ -5,6 +5,7 @@ import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
 import { isEditorOrAdmin } from '@/access/roles'
 import { parseCsv } from '@/lib/csv'
+import type { Match } from '@/payload-types'
 
 export type ImportState = { message?: string; errors?: string[] }
 
@@ -46,6 +47,17 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
   if (data.length > MAX_ROWS) return { message: `Too many rows (max ${MAX_ROWS} per file).` }
 
   const payload = await getPayloadClient()
+
+  // the `round` field is a dropdown (Payload select); read its allowed values from the collection
+  // config so CSV rows can be validated against the same list the admin UI uses.
+  const matchesCollection = (payload as any).config?.collections?.find(
+    (c: any) => c.slug === 'matches',
+  )
+  const roundField = matchesCollection?.fields?.find((f: any) => f?.name === 'round')
+  const roundOptions = (roundField?.options ?? []) as Array<string | { value: string }>
+  const allowedRounds = new Set(
+    roundOptions.map((o) => (typeof o === 'string' ? o : o.value)).filter(Boolean),
+  )
 
   // sports, competitions, stadiums and teams by lower-case name
   const sports = await payload.find({
@@ -160,6 +172,13 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
       )
       continue
     }
+    // `round` is a dropdown in Matches — the CSV must use one of its exact values
+    if (round && allowedRounds.size > 0 && !allowedRounds.has(round)) {
+      errors.push(
+        `Row ${line}: round "${round}" is not one of the allowed values. It must match the dropdown in Matches (e.g. ${[...allowedRounds].slice(0, 3).join(', ')}).`,
+      )
+      continue
+    }
 
     // the stadium must already exist (it is needed to track stadium usage)
     const stadium = stadiumByName.get(key(get('stadium')))
@@ -265,7 +284,8 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
             kickoff: kickoff.toISOString(),
             status: 'scheduled',
             stadium: stadium.id,
-            ...(round ? { round } : {}),
+            // validated above against the dropdown options, so this cast is safe
+            ...(round ? { round: round as Match['round'] } : {}),
             ...(get('group') ? { group: get('group') } : {}),
             freeEntry,
             ...prices,

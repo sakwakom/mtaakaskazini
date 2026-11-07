@@ -41,7 +41,7 @@ export function MatchCalendar({
   ]
   while (cells.length % 7) cells.push(null)
 
-  const sportQ = sport ? `&sport=${sport}` : ''
+  const sportQ = sport ? `&sport=${sport}` : '&sport=all'
   const dayHref = (d: string) => `/livescores?date=${d}${sportQ}`
   const monthHref = (mo: string) => `/livescores?date=${date}&month=${mo}${sportQ}`
   const label = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', {

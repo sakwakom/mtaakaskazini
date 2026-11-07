@@ -97,5 +97,17 @@ export function childActive(c: AnalystLink, path: string, view: string | null): 
   if (c.deep) return path === p || path.startsWith(`${p}/`)
   if (path !== p) return false
   if (!q) return true
-  return new URLSearchParams(q).get('view') === (view ?? 'usage')
+  return new URLSearchParams(q).get('view') === (view ?? (p === '/sports/injuries' ? 'current' : 'usage'))
 }
+
+ANALYST.push({
+  key: 'injuries',
+  label: 'Injuries',
+  href: '/sports/injuries',
+  match: ['/sports/injuries'],
+  children: [
+    { label: 'Currently out', href: '/sports/injuries?view=current' },
+    { label: 'Duration out', href: '/sports/injuries?view=duration' },
+    { label: 'Injury types', href: '/sports/injuries?view=types' },
+  ],
+})

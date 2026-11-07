@@ -627,7 +627,71 @@ export interface Match {
   /**
    * e.g. "Gameweek 7", "Round of 16", "Quarter-final". Optional only for friendlies.
    */
-  round?: string | null;
+  round?:
+    | (
+        | 'Gameweek 1'
+        | 'Gameweek 2'
+        | 'Gameweek 3'
+        | 'Gameweek 4'
+        | 'Gameweek 5'
+        | 'Gameweek 6'
+        | 'Gameweek 7'
+        | 'Gameweek 8'
+        | 'Gameweek 9'
+        | 'Gameweek 10'
+        | 'Gameweek 11'
+        | 'Gameweek 12'
+        | 'Gameweek 13'
+        | 'Gameweek 14'
+        | 'Gameweek 15'
+        | 'Gameweek 16'
+        | 'Gameweek 17'
+        | 'Gameweek 18'
+        | 'Gameweek 19'
+        | 'Gameweek 20'
+        | 'Gameweek 21'
+        | 'Gameweek 22'
+        | 'Gameweek 23'
+        | 'Gameweek 24'
+        | 'Gameweek 25'
+        | 'Gameweek 26'
+        | 'Gameweek 27'
+        | 'Gameweek 28'
+        | 'Gameweek 29'
+        | 'Gameweek 30'
+        | 'Gameweek 31'
+        | 'Gameweek 32'
+        | 'Gameweek 33'
+        | 'Gameweek 34'
+        | 'Gameweek 35'
+        | 'Gameweek 36'
+        | 'Gameweek 37'
+        | 'Gameweek 38'
+        | 'Gameweek 39'
+        | 'Gameweek 40'
+        | 'Preliminary round'
+        | 'First round'
+        | 'Second round'
+        | 'Third round'
+        | 'Fourth round'
+        | 'Round of 64'
+        | 'Round of 32'
+        | 'Round of 16'
+        | 'Quarter-final'
+        | 'Semi-final'
+        | 'Third-place play-off'
+        | 'Final'
+        | 'Play-off'
+        | 'Promotion play-off'
+        | 'Relegation play-off'
+        | 'Group stage, matchday 1'
+        | 'Group stage, matchday 2'
+        | 'Group stage, matchday 3'
+        | 'Group stage, matchday 4'
+        | 'Group stage, matchday 5'
+        | 'Group stage, matchday 6'
+      )
+    | null;
   /**
    * Pick the competition first. Only teams of the competition's sport and gender are offered (men's teams for a men's competition, women's teams for a women's one). Use Create new to add a team.
    */
@@ -1055,7 +1119,48 @@ export interface Competition {
   /**
    * e.g. 2026/27. Used on gate reports and for filtering by season.
    */
-  season?: string | null;
+  season?:
+    | (
+        | '2036/37'
+        | '2036'
+        | '2035/36'
+        | '2035'
+        | '2034/35'
+        | '2034'
+        | '2033/34'
+        | '2033'
+        | '2032/33'
+        | '2032'
+        | '2031/32'
+        | '2031'
+        | '2030/31'
+        | '2030'
+        | '2029/30'
+        | '2029'
+        | '2028/29'
+        | '2028'
+        | '2027/28'
+        | '2027'
+        | '2026/27'
+        | '2026'
+        | '2025/26'
+        | '2025'
+        | '2024/25'
+        | '2024'
+        | '2023/24'
+        | '2023'
+        | '2022/23'
+        | '2022'
+        | '2021/22'
+        | '2021'
+        | '2020/21'
+        | '2020'
+        | '2019/20'
+        | '2019'
+        | '2018/19'
+        | '2018'
+      )
+    | null;
   source?: ('manual' | 'api') | null;
   /**
    * Premier League = 39, Champions League = 2. Confirm IDs in your API-Football dashboard.
@@ -1131,9 +1236,207 @@ export interface Team {
    */
   gender?: ('men' | 'women') | null;
   /**
-   * Type Kenya to choose the team's county from the list.
+   * Pick the country. Choose Kenya to pick the team’s county from the list.
    */
-  country?: string | null;
+  country?:
+    | (
+        | 'Kenya'
+        | 'Uganda'
+        | 'Tanzania'
+        | 'Afghanistan'
+        | 'Albania'
+        | 'Algeria'
+        | 'Andorra'
+        | 'Angola'
+        | 'Antigua and Barbuda'
+        | 'Argentina'
+        | 'Armenia'
+        | 'Australia'
+        | 'Austria'
+        | 'Azerbaijan'
+        | 'Bahamas'
+        | 'Bahrain'
+        | 'Bangladesh'
+        | 'Barbados'
+        | 'Belarus'
+        | 'Belgium'
+        | 'Belize'
+        | 'Benin'
+        | 'Bhutan'
+        | 'Bolivia'
+        | 'Bosnia and Herzegovina'
+        | 'Botswana'
+        | 'Brazil'
+        | 'Brunei'
+        | 'Bulgaria'
+        | 'Burkina Faso'
+        | 'Burundi'
+        | 'Cambodia'
+        | 'Cameroon'
+        | 'Canada'
+        | 'Cape Verde'
+        | 'Central African Republic'
+        | 'Chad'
+        | 'Chile'
+        | 'China'
+        | 'Colombia'
+        | 'Comoros'
+        | 'Congo'
+        | 'Costa Rica'
+        | "Côte d'Ivoire"
+        | 'Croatia'
+        | 'Cuba'
+        | 'Cyprus'
+        | 'Czech Republic'
+        | 'Denmark'
+        | 'Djibouti'
+        | 'Dominican Republic'
+        | 'DR Congo'
+        | 'Ecuador'
+        | 'Egypt'
+        | 'El Salvador'
+        | 'England'
+        | 'Equatorial Guinea'
+        | 'Eritrea'
+        | 'Estonia'
+        | 'Eswatini'
+        | 'Ethiopia'
+        | 'Fiji'
+        | 'Finland'
+        | 'France'
+        | 'Gabon'
+        | 'Gambia'
+        | 'Georgia'
+        | 'Germany'
+        | 'Ghana'
+        | 'Greece'
+        | 'Grenada'
+        | 'Guatemala'
+        | 'Guinea'
+        | 'Guinea-Bissau'
+        | 'Guyana'
+        | 'Haiti'
+        | 'Honduras'
+        | 'Hungary'
+        | 'Iceland'
+        | 'India'
+        | 'Indonesia'
+        | 'Iran'
+        | 'Iraq'
+        | 'Ireland'
+        | 'Israel'
+        | 'Italy'
+        | 'Jamaica'
+        | 'Japan'
+        | 'Jordan'
+        | 'Kazakhstan'
+        | 'Kiribati'
+        | 'Kosovo'
+        | 'Kuwait'
+        | 'Kyrgyzstan'
+        | 'Laos'
+        | 'Latvia'
+        | 'Lebanon'
+        | 'Lesotho'
+        | 'Liberia'
+        | 'Libya'
+        | 'Liechtenstein'
+        | 'Lithuania'
+        | 'Luxembourg'
+        | 'Madagascar'
+        | 'Malawi'
+        | 'Malaysia'
+        | 'Maldives'
+        | 'Mali'
+        | 'Malta'
+        | 'Marshall Islands'
+        | 'Mauritania'
+        | 'Mauritius'
+        | 'Mexico'
+        | 'Micronesia'
+        | 'Moldova'
+        | 'Monaco'
+        | 'Mongolia'
+        | 'Montenegro'
+        | 'Morocco'
+        | 'Mozambique'
+        | 'Myanmar'
+        | 'Namibia'
+        | 'Nauru'
+        | 'Nepal'
+        | 'Netherlands'
+        | 'New Zealand'
+        | 'Nicaragua'
+        | 'Niger'
+        | 'Nigeria'
+        | 'North Korea'
+        | 'North Macedonia'
+        | 'Northern Ireland'
+        | 'Norway'
+        | 'Oman'
+        | 'Pakistan'
+        | 'Palau'
+        | 'Palestine'
+        | 'Panama'
+        | 'Papua New Guinea'
+        | 'Paraguay'
+        | 'Peru'
+        | 'Philippines'
+        | 'Poland'
+        | 'Portugal'
+        | 'Qatar'
+        | 'Romania'
+        | 'Russia'
+        | 'Rwanda'
+        | 'Saint Lucia'
+        | 'Samoa'
+        | 'San Marino'
+        | 'Sao Tome and Principe'
+        | 'Saudi Arabia'
+        | 'Scotland'
+        | 'Senegal'
+        | 'Serbia'
+        | 'Seychelles'
+        | 'Sierra Leone'
+        | 'Singapore'
+        | 'Slovakia'
+        | 'Slovenia'
+        | 'Solomon Islands'
+        | 'Somalia'
+        | 'South Africa'
+        | 'South Korea'
+        | 'South Sudan'
+        | 'Spain'
+        | 'Sri Lanka'
+        | 'Sudan'
+        | 'Suriname'
+        | 'Sweden'
+        | 'Switzerland'
+        | 'Syria'
+        | 'Tajikistan'
+        | 'Thailand'
+        | 'Timor-Leste'
+        | 'Togo'
+        | 'Tonga'
+        | 'Trinidad and Tobago'
+        | 'Tunisia'
+        | 'Turkey'
+        | 'Turkmenistan'
+        | 'Tuvalu'
+        | 'Ukraine'
+        | 'United Arab Emirates'
+        | 'United States'
+        | 'Uruguay'
+        | 'Uzbekistan'
+        | 'Vanuatu'
+        | 'Venezuela'
+        | 'Vietnam'
+        | 'Wales'
+        | 'Yemen'
+        | 'Zambia'
+        | 'Zimbabwe'
+      )
+    | null;
   /**
    * The county the team is based in. Used to count teams per county in each league and tournament.
    */
@@ -1708,7 +2011,7 @@ export interface TicketClick {
   createdAt: string;
 }
 /**
- * One lineup per side per match. Pick the match and the side first. Players come from that team’s squad, or type a new name on a row to add the player to the squad. Football has exactly 11 starters (the first is the goalkeeper). Saving with no players copies the team’s last played line-up as a draft.
+ * One lineup per side per match. Pick the match and the side first. Football: the Goalkeeper box plus 10 starting players is exactly 11. Players come from that team’s squad, or type a new name to add the player to the squad. Saving with no players copies the team’s last played line-up as a draft.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "lineups".
@@ -1731,7 +2034,15 @@ export interface Lineup {
    */
   complete?: boolean | null;
   /**
-   * Up to 11, from this side’s squad, or type a new name. Players already in the sheet are hidden from the list.
+   * Lists only this team’s goalkeepers and players with no position yet. Leave empty for sports with no goalkeeper box.
+   */
+  goalkeeper?: (number | null) | SquadPlayer;
+  /**
+   * Added to this team’s squad as a goalkeeper when you save.
+   */
+  goalkeeperNew?: string | null;
+  /**
+   * Up to 10, from this side’s squad, or type a new name. With the goalkeeper this makes the 11. Players already in the sheet are hidden from the list.
    */
   starting?:
     | {
@@ -1759,7 +2070,7 @@ export interface Lineup {
       }[]
     | null;
   /**
-   * Players on the bench, from the same squad, or type a new name.
+   * Players on the bench, from the same squad, or type a new name. Goalkeepers are allowed here.
    */
   substitutes?:
     | {
@@ -4708,6 +5019,8 @@ export interface LineupsSelect<T extends boolean = true> {
   format?: T;
   formation?: T;
   complete?: T;
+  goalkeeper?: T;
+  goalkeeperNew?: T;
   starting?:
     | T
     | {

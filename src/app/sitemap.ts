@@ -45,6 +45,7 @@ const STATIC = [
   '/sports/teams/performance',
   '/sports/national-teams',
   '/sports/coaches',
+  '/sports/injuries',
   '/sports/coaches/analysis',
   '/sports/coaches/records',
   '/sports/coach-licences',

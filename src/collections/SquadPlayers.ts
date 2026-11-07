@@ -64,7 +64,8 @@ export const SquadPlayers: CollectionConfig = {
       async ({ data, originalDoc, req }) => {
         if (!data) return data
         if (data.name) data.name = String(data.name).trim()
-        if (data.nationality) data.nationality = matchNationality(data.nationality) ?? data.nationality
+        if (data.nationality)
+          data.nationality = matchNationality(data.nationality) ?? data.nationality
         // no gender typed: take it from the team
         const gender = data.gender ?? originalDoc?.gender
         const teamId = idOf(data.team ?? originalDoc?.team)
@@ -187,7 +188,12 @@ export const SquadPlayers: CollectionConfig = {
       },
       fields: [
         { name: 'clubName', type: 'text', required: true, label: 'Club' },
-        { name: 'team', type: 'relationship', relationTo: 'teams', label: 'Team record (optional)' },
+        {
+          name: 'team',
+          type: 'relationship',
+          relationTo: 'teams',
+          label: 'Team record (optional)',
+        },
         {
           name: 'moveType',
           type: 'select',
@@ -202,14 +208,21 @@ export const SquadPlayers: CollectionConfig = {
         {
           type: 'row',
           fields: [
-            { name: 'fromDate', type: 'date', label: 'From', admin: { date: { pickerAppearance: 'dayOnly' } } },
+            {
+              name: 'fromDate',
+              type: 'date',
+              label: 'From',
+              admin: { date: { pickerAppearance: 'dayOnly' } },
+            },
             {
               name: 'toDate',
               type: 'date',
               label: 'To (empty if still there)',
               admin: { date: { pickerAppearance: 'dayOnly' } },
               validate: ((v: unknown, { siblingData }: any) =>
-                !v || !siblingData?.fromDate || new Date(String(v)) >= new Date(String(siblingData.fromDate))
+                !v ||
+                !siblingData?.fromDate ||
+                new Date(String(v)) >= new Date(String(siblingData.fromDate))
                   ? true
                   : 'The end date cannot be before the start date.') as any,
             },
@@ -217,8 +230,18 @@ export const SquadPlayers: CollectionConfig = {
         },
       ],
     },
-{ name: 'samePerson', type: 'relationship', relationTo: 'squad-players', label: 'Same person as (another squad record)', filterOptions: ({ id }: any) => (id ? { id: { not_equals: id } } : true), admin: { description: 'For a player in two squads, e.g. a rugby player in both the 15s and the 7s national sides. Link the second record to the first so their careers can be combined.' } },
-        {
+    {
+      name: 'samePerson',
+      type: 'relationship',
+      relationTo: 'squad-players',
+      label: 'Same person as (another squad record)',
+      filterOptions: ({ id }: any) => (id ? { id: { not_equals: id } } : true),
+      admin: {
+        description:
+          'For a player in two squads, e.g. a rugby player in both the 15s and the 7s national sides. Link the second record to the first so their careers can be combined.',
+      },
+    },
+    {
       name: 'apiPlayerId',
       type: 'number',
       index: true,
@@ -226,4 +249,3 @@ export const SquadPlayers: CollectionConfig = {
     },
   ],
 }
-

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Teams.ts
  * Clubs and national sides: name, short name, sport, gender (men's or women's team), country,
  * county, logo and the optional API-Football team ID. The SPORT is required (checked on save, so
@@ -20,6 +20,7 @@
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { COUNTY_OPTIONS, isKenya } from '../lib/counties'
+import { COUNTRY_OPTIONS, matchCountry } from '../lib/countries' // <-- ADDED THIS LINE
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 
@@ -157,8 +158,16 @@ export const Teams: CollectionConfig = {
     },
     {
       name: 'country',
-      type: 'text',
-      admin: { description: "Type Kenya to choose the team's county from the list." },
+      type: 'select',
+      options: COUNTRY_OPTIONS,
+      hooks: {
+        beforeValidate: [
+          ({ value }: { value?: unknown }) => (value ? (matchCountry(value) ?? value) : value),
+        ],
+      },
+      admin: {
+        description: 'Pick the country. Choose Kenya to pick the team\u2019s county from the list.',
+      },
     },
     {
       name: 'county',
@@ -178,7 +187,17 @@ export const Teams: CollectionConfig = {
       label: 'Team logo',
       admin: { description: 'Square image, transparent background works best.' },
     },
-    { name: 'isNational', type: 'checkbox', defaultValue: false, index: true, label: 'National team', admin: { description: 'Tick for a national team (e.g. Harambee Stars). Its fixtures appear above the leagues on Livescores.' } },
+    {
+      name: 'isNational',
+      type: 'checkbox',
+      defaultValue: false,
+      index: true,
+      label: 'National team',
+      admin: {
+        description:
+          'Tick for a national team (e.g. Harambee Stars). Its fixtures appear above the leagues on Livescores.',
+      },
+    },
     { name: 'apiTeamId', type: 'number', index: true, label: 'API-Football team ID (optional)' },
     {
       name: 'owner',
@@ -188,4 +207,3 @@ export const Teams: CollectionConfig = {
     },
   ],
 }
-

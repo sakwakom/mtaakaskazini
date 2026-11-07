@@ -42,6 +42,7 @@ import { syncGateReport } from '../lib/gateSync'
 import { EVENT_TYPES, OFFICIAL_ROLES } from '../lib/matchLists'
 import { formatMoney, parseMoney } from '../lib/money'
 import { promoFields } from '../lib/promoFields'
+import { ROUND_OPTIONS, ROUND_VALUES } from '../lib/fixedLists'
 import { draftLineups } from '../lib/lineupCopy'
 
 const staffOnly = {
@@ -179,7 +180,8 @@ async function roundRule(
   v: unknown,
   { siblingData, req, id, operation }: any,
 ): Promise<string | true> {
-  if (String(v ?? '').trim()) return true
+  if (String(v ?? '').trim())
+    return siblingData?.apiFixtureId || req?.context?.skipStadiumCheck || ROUND_VALUES.includes(String(v)) ? true : 'Pick the round or gameweek from the list.'
   if (siblingData?.apiFixtureId || req?.context?.skipStadiumCheck) return true
   let competition = idOf(siblingData?.competition)
   if (operation === 'update' && id) {
@@ -752,7 +754,8 @@ export const Matches: CollectionConfig = {
             },
             {
               name: 'round',
-              type: 'text',
+              type: 'select',
+              options: ROUND_OPTIONS,
               label: 'Round or gameweek (required for leagues, cups and tournaments)',
               admin: {
                 description:

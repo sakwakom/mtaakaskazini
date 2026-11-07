@@ -47,7 +47,6 @@ export default async function Page({
   const players = (
     await payload.find({
       collection: 'squad-players',
-      where: { 'injuries.reportedOn': { exists: true } } as any,
       limit: 5000,
       pagination: false,
       depth: 2,

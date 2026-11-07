@@ -1,4 +1,4 @@
-﻿import { postgresAdapter } from '@payloadcms/db-postgres'
+import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -70,7 +70,7 @@ import { Referees } from './collections/Referees'
 import { Coaches } from './collections/Coaches'
 import { CoachStints } from './collections/CoachStints'
 import { TicketClicks } from './collections/TicketClicks'
-import { InjuryTypes } from './collections/InjuryTypes' // <-- ADDED
+import { InjuryTypes } from './collections/InjuryTypes'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -142,7 +142,7 @@ export default buildConfig({
     Coaches,
     CoachStints,
     TicketClicks,
-    InjuryTypes, // <-- ADDED
+    InjuryTypes,
   ],
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 

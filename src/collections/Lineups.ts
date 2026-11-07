@@ -1,16 +1,16 @@
-﻿/**
+/**
  * Lineups.ts
- * The team sheet for one side of one match: formation, starters and substitutes. One record per match
- * per side. The size follows the format (lib/lineupFormats.ts); the starting list holds at most 11,
- * Rugby 15s adds "Players 12 to 15". Each row is a squad player, picked from this side's squad, OR a
- * new name typed on the row: a new name is found in the team squad or added to it on save (with the
- * team's gender and the position chosen). Rules, checked on each player field and again on save: the
- * right team's squad only, nobody twice in the sheet, and in football the first starter is a
- * goalkeeper (GK or no position). The pickers hide players already chosen. If the team cannot be
- * worked out the picker offers every squad player and logs why ("Lineup picker: ..."). A COMPLETE
- * team sheet has the format's starters and at least 1 substitute (required once ticked, and once the
- * match is live or finished). A new line-up saved with no players copies the team's last played
- * line-up as a draft (lib/lineupCopy.ts).
+ * The team sheet for one side of one match. A football (and hockey) sheet has a GOALKEEPER box plus up
+ * to 10 starting players, so exactly 11 and never a 12th slot; Rugby 15s adds "Players 12 to 15" (5
+ * more); rugby 7s and basketball use the starting list and stop at their limit on save. The format
+ * (lib/lineupFormats.ts) comes from the competition when left empty. Pickers offer ONLY the squad of
+ * the team playing on the chosen side (both teams until a side is chosen; nobody when the team cannot
+ * be worked out, with a warning in the terminal), hide anyone already in the sheet, the Goalkeeper
+ * box lists only goalkeepers or players with no position yet, and the outfield list hides goalkeepers.
+ * A new name typed on a row (or the goalkeeper box) is found in the squad or added to it on save. The
+ * same rules are checked again on each field and on save. A COMPLETE sheet has the format's starters
+ * and at least 1 substitute (required once ticked, and once the match is live or finished). A new
+ * line-up saved with no players copies the team's last played line-up as a draft.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { APIError, type CollectionConfig, type Payload } from 'payload'
@@ -18,50 +18,64 @@ import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { FORMATS, defaultFormat, formatByValue } from '../lib/lineupFormats'
 import { lastLineup } from '../lib/lineupCopy'
 
-const idOf = (v: any) => (v && typeof v === 'object' ? v.id || v.value : v)
+const idOf = (v: any): any => (v && typeof v === 'object' ? (v.id ?? v.value) : v)
 const GK_MESSAGE = 'First player must be set as GoalKeeper'
 const KICKED_OFF = ['live', 'halftime', 'finished']
-const ids = (rows: any[]) => (rows ?? []).map((r) => idOf(r?.player)).filter(Boolean)
-const everyone = (d: any) => [...ids(d?.starting), ...ids(d?.startingMore), ...ids(d?.substitutes)]
+const asList = (v: any): any[] => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : [])
+const rowIds = (rows: any) => asList(rows).map((r: any) => idOf(r?.player)).filter(Boolean)
+const everyone = (d: any) =>
+  [
+    idOf(d?.goalkeeper),
+    ...rowIds(d?.starting),
+    ...rowIds(d?.startingMore),
+    ...rowIds(d?.substitutes),
+  ].filter(Boolean)
 const POSITIONS = ['GK', 'RB', 'CB', 'LB', 'MID', 'LW', 'RW', 'S'].map((p) => ({
   label: p,
   value: p,
 }))
+const norm = (s: unknown) =>
+  String(s ?? '')
+    .toLowerCase()
+    .replace(/\b(fc|sc|afc|f\.c|football club)\b/g, ' ')
+    .replace(/[^a-z0-9]/g, '')
+const gkShown = (d: any) => !d?.format || formatByValue(d.format)?.gk !== false
 
 async function matchOf(payload: Payload, matchId: unknown): Promise<any> {
   const id = idOf(matchId)
-  if (!id) return null
-  return payload
-    .findByID({ collection: 'matches', id, depth: 0, overrideAccess: true })
-    .catch(() => null)
+  return id
+    ? payload
+        .findByID({ collection: 'matches', id, depth: 0, overrideAccess: true })
+        .catch(() => null)
+    : null
 }
 
-/** The team playing on a side: the picked team, else found by the name on the match (name or shown name). */
-async function sideTeam(payload: Payload, m: any, side: unknown): Promise<number | string | null> {
+/** The team on a side: the picked team, else found by the name on the match ("Tusker FC" finds "Tusker"). */
+export async function sideTeam(
+  payload: Payload,
+  m: any,
+  side: unknown,
+): Promise<number | string | null> {
   if (!m) return null
   const picked = idOf(side === 'away' ? m.awayTeam : m.homeTeam)
   if (picked) return picked
   const name = String((side === 'away' ? m.away : m.home) ?? '').trim()
-  if (!name) return null
-  for (const field of ['name', 'displayName']) {
-    const r: any = await payload
-      .find({
-        collection: 'teams',
-        where: { [field]: { like: name } } as any,
-        limit: 5,
-        depth: 0,
-        overrideAccess: true,
-      })
-      .catch(() => null)
-    const hit = (r?.docs ?? []).find(
-      (t: any) =>
-        String(t[field] ?? '')
-          .trim()
-          .toLowerCase() === name.toLowerCase(),
-    )
-    if (hit) return hit.id
-  }
-  return null
+  const k = norm(name)
+  if (!k) return null
+  const word = name.split(/\s+/)[0]
+  const r: any = await payload
+    .find({
+      collection: 'teams',
+      where: { or: [{ name: { like: word } }, { displayName: { like: word } }] } as any,
+      limit: 50,
+      depth: 0,
+      overrideAccess: true,
+    })
+    .catch(() => null)
+  return (
+    ((r?.docs ?? []) as any[]).find((t) => norm(t.name) === k || norm(t.displayName) === k)?.id ??
+    null
+  )
 }
 
 async function formatOf(payload: Payload, m: any, chosen?: unknown) {
@@ -77,112 +91,50 @@ async function formatOf(payload: Payload, m: any, chosen?: unknown) {
   return formatByValue(comp?.lineupFormat) ?? defaultFormat(slug)
 }
 
-/** Dropdown: this side's squad, minus players already in the sheet. */
+type Kind = 'gk' | 'start' | 'bench'
+
 const picker =
-  (first: boolean) =>
+  (kind: Kind) =>
   async ({ data, siblingData, req }: any): Promise<any> => {
-    const matchId = idOf(data?.match)
-    if (!matchId) return true
-
+    const payload = req.payload as Payload
     try {
-      const payload = req?.payload as Payload
-      let m = null
-
-      // 1. Try to use native API, otherwise fallback to fetch (client-side admin UI)
-      if (payload?.findByID) {
-        m = await payload.findByID({
-          collection: 'matches',
-          id: matchId,
-          depth: 1,
-          overrideAccess: true,
-        })
-      } else {
-        const res = await fetch(`/api/matches/${matchId}?depth=1`, { credentials: 'include' })
-        if (res.ok) {
-          const json = await res.json()
-          m = json.doc || json
-        }
-      }
-
-      if (!m) return true
-
-      // 2. Resolve the team
+      const m = await matchOf(payload, data?.match)
       const teams: any[] = []
       for (const s of data?.side ? [data.side] : ['home', 'away']) {
-        let teamId = idOf(s === 'away' ? m.awayTeam : m.homeTeam)
-        if (!teamId) {
-          const name = String((s === 'away' ? m.away : m.home) ?? '').trim()
-          if (name) {
-            if (payload?.find) {
-              const r = await payload.find({
-                collection: 'teams',
-                where: { name: { equals: name } },
-                limit: 1,
-                overrideAccess: true,
-              })
-              teamId = r?.docs?.[0]?.id
-            } else {
-              const teamRes = await fetch(
-                `/api/teams?where[name][equals]=${encodeURIComponent(name)}&limit=1`,
-                { credentials: 'include' },
-              )
-              if (teamRes.ok) {
-                const teamJson = await teamRes.json()
-                teamId = teamJson?.docs?.[0]?.id
-              }
-            }
-          }
-        }
-        if (teamId) teams.push(teamId)
+        const t = await sideTeam(payload, m, s)
+        if (t) teams.push(t)
       }
-
-      // 3. Build a FLAT query object (prevents Payload Admin from ignoring the filter)
-      const where: any = {}
-
-      if (teams.length) where.team = { in: teams }
-
-      const mine = idOf(siblingData?.player)
+      if (!teams.length) {
+        payload.logger.warn(
+          `Lineup picker: no team found for match ${idOf(data?.match) ?? '(not picked yet)'}, side ${data?.side ?? '(not picked yet)'}, so no players are offered. Pick the teams on the match, or type a new name.`,
+        )
+        return { id: { in: [0] } }
+      }
+      const mine = kind === 'gk' ? idOf(data?.goalkeeper) : idOf(siblingData?.player)
       const used = everyone(data).filter((id) => String(id) !== String(mine))
-      if (used.length) where.id = { not_in: used }
-
-      // 4. Goalkeeper lock
-      if (first) {
-        const f = await formatOf(payload || ({} as Payload), m, data?.format)
-        const rows: any[] = data?.starting ?? []
-        const isFirst = rows.length <= 1 || (mine && String(idOf(rows[0]?.player)) === String(mine))
-
-        if (f?.gk && isFirst) {
-          where.or = [
-            { position: { equals: 'GK' } },
-            { position: { equals: 'Goalkeeper' } },
-            { position: { equals: 'goalkeeper' } },
-            { position: { exists: false } },
-            { position: { equals: null } },
-          ]
-        }
+      const and: any[] = [{ team: { in: teams } }]
+      if (used.length) and.push({ id: { not_in: used } })
+      if (kind !== 'bench') {
+        const f = await formatOf(payload, m, data?.format)
+        if (f.gk && kind === 'gk')
+          and.push({ or: [{ position: { equals: 'GK' } }, { position: { exists: false } }] })
+        if (f.gk && kind === 'start')
+          and.push({ or: [{ position: { not_equals: 'GK' } }, { position: { exists: false } }] })
       }
-
-      return Object.keys(where).length ? where : true
+      return { and }
     } catch (e) {
-      // Prevent crashing the admin UI if something goes wrong
-      if (req?.payload?.logger) {
-        req.payload.logger.error(`Lineup picker: ${String(e)}`)
-      } else {
-        console.error(`Lineup picker: ${String(e)}`)
-      }
-      return true
+      payload.logger.error(`Lineup picker: ${String(e)}`)
+      return { id: { in: [0] } }
     }
   }
 
-/** Per-field check: a player or a new name; right team; not twice; goalkeeper first. */
-const playerRule =
-  (list: 'starting' | 'startingMore' | 'substitutes') =>
-  async (v: unknown, { data, siblingData, req, path }: any): Promise<string | true> => {
+const check =
+  (kind: Kind) =>
+  async (v: unknown, { data, siblingData, req }: any): Promise<string | true> => {
     const pid = idOf(v)
+    const typed = String((kind === 'gk' ? data?.goalkeeperNew : siblingData?.newName) ?? '').trim()
     if (!pid)
-      return String(siblingData?.newName ?? '').trim()
-        ? true
-        : 'Pick a player from the squad, or type a new name.'
+      return kind === 'gk' || typed ? true : 'Pick a player from the squad, or type a new name.'
     try {
       const payload = req.payload as Payload
       if (everyone(data).filter((id) => String(id) === String(pid)).length > 1)
@@ -195,29 +147,23 @@ const playerRule =
       const team = await sideTeam(payload, m, data?.side)
       if (team && String(idOf(p.team)) !== String(team))
         return `${p.name} is not in the squad of the ${data?.side === 'away' ? 'away' : 'home'} team.`
-      const key = Array.isArray(path) ? path.join('.') : String(path ?? '')
-
-      if (list === 'starting' && /^starting\.0\./.test(key)) {
-        const f = await formatOf(payload, m, data?.format)
-        if (f.gk && p.position) {
-          const pos = String(p.position).toLowerCase()
-          if (pos !== 'gk' && pos !== 'goalkeeper') return GK_MESSAGE
-        }
-      }
+      if (kind === 'gk' && p.position && p.position !== 'GK') return GK_MESSAGE
+      if (kind === 'start' && p.position === 'GK' && (await formatOf(payload, m, data?.format)).gk)
+        return `${p.name} is a goalkeeper: pick them in the Goalkeeper box.`
       return true
     } catch {
       return true
     }
   }
 
-const rowFields = (list: 'starting' | 'startingMore' | 'substitutes', first: boolean): any[] => [
+const rowFields = (kind: Kind): any[] => [
   {
     name: 'player',
     type: 'relationship',
     relationTo: 'squad-players',
     label: 'Player (from squad)',
-    filterOptions: picker(first) as any,
-    validate: playerRule(list) as any,
+    filterOptions: picker(kind) as any,
+    validate: check(kind) as any,
   },
   {
     type: 'row',
@@ -244,7 +190,7 @@ const rowFields = (list: 'starting' | 'startingMore' | 'substitutes', first: boo
 
 /** Turns typed names into squad players of this team (found by name, or created with the team's gender). */
 async function resolveNew(payload: Payload, team: unknown, rows: any[] | undefined) {
-  const todo = (rows ?? []).filter((r) => !idOf(r?.player) && String(r?.newName ?? '').trim())
+  const todo = asList(rows).filter((r) => !idOf(r?.player) && String(r?.newName ?? '').trim())
   if (!todo.length) return
   if (!team)
     throw new APIError(
@@ -294,7 +240,7 @@ export const Lineups: CollectionConfig = {
     defaultColumns: ['label', 'match', 'side', 'formation', 'complete'],
     group: 'Scores',
     description:
-      'One lineup per side per match. Pick the match and the side first. Players come from that team\u2019s squad, or type a new name on a row to add the player to the squad. Football has exactly 11 starters (the first is the goalkeeper). Saving with no players copies the team\u2019s last played line-up as a draft.',
+      'One lineup per side per match. Pick the match and the side first. Football: the Goalkeeper box plus 10 starting players is exactly 11. Players come from that team\u2019s squad, or type a new name to add the player to the squad. Saving with no players copies the team\u2019s last played line-up as a draft.',
   },
   access: {
     read: () => true,
@@ -315,14 +261,14 @@ export const Lineups: CollectionConfig = {
           if (
             operation === 'create' &&
             !req.context?.skipLineupCopy &&
-            !ids(data.starting).length &&
-            !ids(data.substitutes).length &&
-            !ids(data.startingMore).length &&
-            !(data.starting ?? []).some((r: any) => r?.newName) &&
+            !everyone(data).length &&
+            !asList(data.starting).some((r: any) => r?.newName) &&
+            !data.goalkeeperNew &&
             side
           ) {
             const copy = await lastLineup(payload, m, side)
             if (copy) {
+              data.goalkeeper = copy.goalkeeper
               data.starting = copy.starting
               data.startingMore = copy.startingMore
               data.substitutes = copy.substitutes
@@ -347,7 +293,17 @@ export const Lineups: CollectionConfig = {
         const fmt = await formatOf(payload, m, data?.format ?? originalDoc?.format)
         const team = await sideTeam(payload, m, side)
 
-        // typed names become squad players first
+        // typed names (goalkeeper box and rows) become squad players first
+        const gkRow: any = {
+          player: data?.goalkeeper,
+          newName: data?.goalkeeperNew,
+          newPosition: 'GK',
+        }
+        if (data && !idOf(gkRow.player) && String(gkRow.newName ?? '').trim()) {
+          await resolveNew(payload, team, [gkRow])
+          data.goalkeeper = gkRow.player
+        }
+        if (data) data.goalkeeperNew = null
         for (const k of ['starting', 'startingMore', 'substitutes'])
           if (Array.isArray(data?.[k])) await resolveNew(payload, team, data[k])
 
@@ -369,13 +325,19 @@ export const Lineups: CollectionConfig = {
         }
 
         const pick = (k: string) => (data?.[k] !== undefined ? data[k] : (originalDoc?.[k] ?? []))
-        const first = ids(pick('starting'))
-        const sIds = [...first, ...ids(pick('startingMore'))]
-        const bIds = ids(pick('substitutes'))
+        const gkId = idOf(
+          data?.goalkeeper !== undefined ? data.goalkeeper : originalDoc?.goalkeeper,
+        )
+        const sIds = [
+          ...(gkId ? [gkId] : []),
+          ...rowIds(pick('starting')),
+          ...rowIds(pick('startingMore')),
+        ]
+        const bIds = rowIds(pick('substitutes'))
 
         if (sIds.length > fmt.starters)
           throw new APIError(
-            `${fmt.label}: a team sheet has at most ${fmt.starters} starters, and ${sIds.length} were added.`,
+            `${fmt.label}: a team sheet has at most ${fmt.starters} starters (including the goalkeeper), and ${sIds.length} were added.`,
             400,
           )
         if (bIds.length > fmt.maxSubs)
@@ -392,9 +354,10 @@ export const Lineups: CollectionConfig = {
         const complete = data?.complete !== undefined ? data.complete : originalDoc?.complete
         if (complete === true || (m && KICKED_OFF.includes(String(m.status)))) {
           const problems: string[] = []
+          if (fmt.gk && !gkId) problems.push('no goalkeeper (pick one in the Goalkeeper box)')
           if (sIds.length !== fmt.starters)
             problems.push(
-              `${sIds.length} starter${sIds.length === 1 ? '' : 's'} (${fmt.label} needs exactly ${fmt.starters})`,
+              `${sIds.length} starter${sIds.length === 1 ? '' : 's'} (${fmt.label} needs exactly ${fmt.starters}, goalkeeper included)`,
             )
           if (bIds.length < 1) problems.push('no substitutes (at least 1 is needed)')
           if (problems.length)
@@ -423,13 +386,8 @@ export const Lineups: CollectionConfig = {
                 400,
               )
           }
-        if (fmt.gk && first.length) {
-          const f = byId.get(String(first[0]))
-          if (f && f.position) {
-            const pos = String(f.position).toLowerCase()
-            if (pos !== 'gk' && pos !== 'goalkeeper') throw new APIError(GK_MESSAGE, 400)
-          }
-        }
+        const g = gkId ? byId.get(String(gkId)) : null
+        if (g && g.position && g.position !== 'GK') throw new APIError(GK_MESSAGE, 400)
         return data
       },
     ],
@@ -474,33 +432,58 @@ export const Lineups: CollectionConfig = {
       },
     },
     {
+      name: 'goalkeeper',
+      type: 'relationship',
+      relationTo: 'squad-players',
+      label: 'Goalkeeper (football and hockey)',
+      filterOptions: picker('gk') as any,
+      validate: check('gk') as any,
+      admin: {
+        condition: gkShown,
+        description:
+          'Lists only this team\u2019s goalkeepers and players with no position yet. Leave empty for sports with no goalkeeper box.',
+      },
+    },
+    {
+      name: 'goalkeeperNew',
+      type: 'text',
+      label: 'Or type a new goalkeeper name',
+      admin: {
+        condition: gkShown,
+        description: 'Added to this team\u2019s squad as a goalkeeper when you save.',
+      },
+    },
+    {
       name: 'starting',
       type: 'array',
-      label: 'Starting players (first is the goalkeeper in football)',
-      maxRows: 11,
+      label: 'Starting players (outfield)',
+      maxRows: 10,
       admin: {
         description:
-          'Up to 11, from this side\u2019s squad, or type a new name. Players already in the sheet are hidden from the list.',
+          'Up to 10, from this side\u2019s squad, or type a new name. With the goalkeeper this makes the 11. Players already in the sheet are hidden from the list.',
       },
-      fields: rowFields('starting', true),
+      fields: rowFields('start'),
     },
     {
       name: 'startingMore',
       type: 'array',
       label: 'Players 12 to 15 (Rugby 15s)',
-      maxRows: 4,
+      maxRows: 5,
       admin: {
         condition: (d: any) => d?.format === 'rugby-15',
         description: 'The rest of a rugby 15s starting side.',
       },
-      fields: rowFields('startingMore', false),
+      fields: rowFields('start'),
     },
     {
       name: 'substitutes',
       type: 'array',
       label: 'Substitutes (at least 1 for a complete team sheet)',
-      admin: { description: 'Players on the bench, from the same squad, or type a new name.' },
-      fields: rowFields('substitutes', false),
+      admin: {
+        description:
+          'Players on the bench, from the same squad, or type a new name. Goalkeepers are allowed here.',
+      },
+      fields: rowFields('bench'),
     },
   ],
 }
