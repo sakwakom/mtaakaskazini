@@ -1,13 +1,14 @@
 'use client'
 /**
  * StandingsTabs.tsx
- * The Standings tab with six sub tabs: League, Home, Away, Form (last 5), Top scorers and
- * Goalkeepers. Every list has one table per group (zone), so zones never share a list. Tables show
- * club logos; the League table highlights relegation in red and promotion in green ("3" means the
- * bottom or top three places, "13-14" exact positions). Tables are worked out on the server.
+ * The Standings tab with six sub tabs: League, Home, Away, Form (last 5), Top scorers and Goalkeepers.
+ * Every list has one table per group (zone). Tables show club logos; the League table highlights
+ * relegation in red and promotion in green ("3" means the bottom or top three, "13-14" exact places).
+ * Click a club name to open its results: wins, draws and losses with date, opponent, venue and score.
  */
 import { useState } from 'react'
 import type { Keeper } from '@/lib/gkStats'
+import type { TeamRes } from '@/lib/teamResults'
 import { zonePositions, type Tables, type Views } from '@/lib/standingsViews'
 
 type Scorer = { name: string; team: string; count: number; group?: string }
@@ -40,6 +41,7 @@ export function StandingsTabs({
   promoted = '',
   scorers = [],
   keepers = [],
+  results = {},
 }: {
   views: Views
   logos: Record<string, string>
@@ -47,8 +49,10 @@ export function StandingsTabs({
   promoted?: string
   scorers?: Scorer[]
   keepers?: Keeper[]
+  results?: Record<string, TeamRes>
 }) {
   const [sub, setSub] = useState<Sub>('league')
+  const [open, setOpen] = useState<string | null>(null)
   if (!views.league.length && !scorers.length && !keepers.length)
     return <p className="kicker text-neutral-500">The table appears when matches have finished.</p>
   const tables: Tables = sub === 'scorers' || sub === 'keepers' ? [] : views[sub]
@@ -64,6 +68,7 @@ export function StandingsTabs({
     g && n > 1 ? (
       <h2 className="kicker mb-2 inline-block bg-ink px-2 py-1 text-white">{g}</h2>
     ) : null
+  const res = open ? results[open.trim().toLowerCase()] : undefined
 
   return (
     <div>
@@ -91,6 +96,52 @@ export function StandingsTabs({
         <p className="kicker mb-3 text-neutral-500">
           Ranked on each team&apos;s last 5 finished matches.
         </p>
+      )}
+      {tables.length > 0 && (
+        <p className="kicker mb-3 text-neutral-500">Click a club to see its results.</p>
+      )}
+
+      {open && res && (
+        <div
+          className="mb-6 rounded border p-4"
+          style={{ borderColor: 'var(--ki-border)', background: 'var(--ki-surface-field)' }}
+        >
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="headline text-2xl">{open}: results</h3>
+            <button type="button" onClick={() => setOpen(null)} className="kicker underline">
+              Close
+            </button>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {(
+              [
+                ['w', 'Wins'],
+                ['d', 'Draws'],
+                ['l', 'Losses'],
+              ] as const
+            ).map(([k, label]) => (
+              <section key={k}>
+                <h4 className="kicker mb-1 border-b border-ink pb-1">
+                  {label} ({res[k].length})
+                </h4>
+                {res[k].length === 0 ? (
+                  <p className="kicker text-neutral-500">None.</p>
+                ) : (
+                  <ul className="text-sm">
+                    {res[k].map((x, i) => (
+                      <li key={i} className="border-b border-rule py-1">
+                        {x.date} &middot; {x.home ? 'v' : 'at'} {x.opp} <strong>{x.score}</strong>
+                        {x.round ? (
+                          <span className="text-neutral-500"> &middot; {x.round}</span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
+          </div>
+        </div>
       )}
 
       {sub === 'scorers' &&
@@ -210,10 +261,15 @@ export function StandingsTabs({
                   >
                     <td className="py-2 pr-3">{i + 1}</td>
                     <td className="py-2 pr-3 font-bold">
-                      <span className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-expanded={open === r.team}
+                        onClick={() => setOpen(open === r.team ? null : r.team)}
+                        className="flex items-center gap-2 text-left hover:underline"
+                      >
                         <Logo team={r.team} />
                         {r.team}
-                      </span>
+                      </button>
                     </td>
                     {[
                       r.played,

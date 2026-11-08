@@ -9,7 +9,7 @@ import Link from 'next/link'
 import type { CompetitionLite } from '@/lib/competitionData'
 
 const rank = (s: string) =>
-  /^football$/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
+  /^football/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
 
 export function CompetitionSidebar({
   items,

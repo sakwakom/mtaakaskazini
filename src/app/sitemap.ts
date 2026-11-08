@@ -37,6 +37,7 @@ const STATIC = [
   '/sports/referees',
   '/sports/referees/analysis',
   '/sports/players',
+  '/sports/players/minutes',
   '/sports/stadiums',
   '/sports/stadiums/analysis',
   '/sports/stadiums/insights',

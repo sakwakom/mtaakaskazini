@@ -827,7 +827,7 @@ export interface Match {
    */
   events?:
     | {
-        type: 'goal' | 'penalty' | 'own-goal' | 'try' | 'penalty-missed' | 'yellow' | 'second-yellow' | 'red';
+        type: 'goal' | 'penalty' | 'own-goal' | 'try' | 'penalty-missed' | 'yellow' | 'second-yellow' | 'red' | 'sub';
         /**
          * Only the two teams of this match are offered. The team the player plays for. For an own goal, the team of the player who scored it (the point goes to the other side).
          */
@@ -841,6 +841,10 @@ export interface Match {
          * A new name is added to the chosen team squad automatically.
          */
         player?: string | null;
+        /**
+         * For a substitution: the player coming ON is "Player (from squad)" above, the player coming OFF is picked here. Both must be from the team chosen on this row.
+         */
+        offRef?: (number | null) | SquadPlayer;
         minute?: number | null;
         id?: string | null;
       }[]
@@ -4317,6 +4321,7 @@ export interface MatchesSelect<T extends boolean = true> {
         team?: T;
         playerRef?: T;
         player?: T;
+        offRef?: T;
         minute?: T;
         id?: T;
       };

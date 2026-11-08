@@ -28,7 +28,7 @@ export const metadata = pageMeta({
 
 type SP = { date?: string; sport?: string; c?: string; tab?: string; month?: string; list?: string }
 const rank = (s: string) =>
-  /^football$/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
+  /^football/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
 const longDate = (d: string) =>
   new Date(`${d}T12:00:00+03:00`).toLocaleDateString('en-GB', {
     weekday: 'long',
@@ -40,7 +40,9 @@ const longDate = (d: string) =>
 
 export default async function LivescoresPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams
-  const competitions = await listCompetitions()
+  const allCompetitions = await listCompetitions()
+  const picked = sp.sport === 'all' ? '' : sp.sport || (sp.c ? '' : 'football')
+  const competitions = allCompetitions.filter((c) => !picked || c.sportSlug === picked || (/^football/i.test(picked) && /^football/i.test(c.sportSlug ?? '')))
   const compId = Number(sp.c) || undefined
 
   let main: React.ReactNode
@@ -59,7 +61,7 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
     const sports = [...sportsRes.docs].sort(
       (a, b) => rank(a.slug) - rank(b.slug) || a.name.localeCompare(b.name),
     )
-    const football = sports.find((s) => /^football$/i.test(s.slug))
+    const football = sports.find((s) => /^football/i.test(s.slug))
     // football is the default; ?sport=all shows every sport
     const sport = sp.sport === 'all' ? undefined : sp.sport || football?.slug || undefined
     const [days, prevDay, nextDay] = await Promise.all([

@@ -22,6 +22,7 @@ import * as migration_20261103_111237_add_national_team_fields from './20261103_
 import * as migration_20261104_055604_add_lineup_new_player from './20261104_055604_add_lineup_new_player';
 import * as migration_20261105_074132_add_injury_types from './20261105_074132_add_injury_types';
 import * as migration_20261105_083134_add_lineup_goalkeeper from './20261105_083134_add_lineup_goalkeeper';
+import * as migration_20261108_035133_add_sub_off_player from './20261108_035133_add_sub_off_player';
 
 export const migrations = [
   {
@@ -142,6 +143,11 @@ export const migrations = [
   {
     up: migration_20261105_083134_add_lineup_goalkeeper.up,
     down: migration_20261105_083134_add_lineup_goalkeeper.down,
-    name: '20261105_083134_add_lineup_goalkeeper'
+    name: '20261105_083134_add_lineup_goalkeeper',
+  },
+  {
+    up: migration_20261108_035133_add_sub_off_player.up,
+    down: migration_20261108_035133_add_sub_off_player.down,
+    name: '20261108_035133_add_sub_off_player'
   },
 ];

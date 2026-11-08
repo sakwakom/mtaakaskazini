@@ -1032,6 +1032,26 @@ export const Matches: CollectionConfig = {
                       ? true
                       : 'Pick a squad player or type a name.',
                 },
+                {
+                  name: 'offRef',
+                  type: 'relationship',
+                  relationTo: 'squad-players',
+                  label: 'Player coming off (substitution)',
+                  filterOptions: teamSquad as any,
+                  admin: {
+                    condition: (_d: any, s: any) => s?.type === 'sub',
+                    description: 'For a substitution: the player coming ON is "Player (from squad)" above, the player coming OFF is picked here. Both must be from the team chosen on this row.',
+                  },
+                  validate: (async (v: unknown, { siblingData, req }: any) => {
+                    if (siblingData?.type !== 'sub') return true
+                    if (!v) return 'Pick the player coming off.'
+                    if (String(idOf(v)) === String(idOf(siblingData?.playerRef))) return 'The player coming off cannot be the player coming on.'
+                    if (siblingData?.minute === undefined || siblingData?.minute === null || siblingData?.minute === '') return 'Enter the minute of the substitution.'
+                    const p: any = await req.payload.findByID({ collection: 'squad-players', id: idOf(v), depth: 0, overrideAccess: true }).catch(() => null)
+                    if (p && siblingData?.teamRef && String(idOf(p.team)) !== String(idOf(siblingData.teamRef))) return `${p.name} is not in the squad of the team chosen on that event.`
+                    return true
+                  }) as any,
+                },
                 { name: 'minute', type: 'number', min: 0, max: 150 },
               ],
             },

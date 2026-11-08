@@ -49,7 +49,7 @@ const VIEWS: [string, string][] = [
   ['money', 'Gate collection'],
 ]
 const rank = (s: string) =>
-  /^football$/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
+  /^football/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
 const sportOf = (c: any) => (c.sport && typeof c.sport === 'object' ? c.sport : null)
 const th = 'py-2 pr-3 text-right'
 const k = (n: number | null) => (n === null ? '-' : kesText(n))

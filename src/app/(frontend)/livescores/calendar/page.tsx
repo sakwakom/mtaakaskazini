@@ -76,7 +76,7 @@ export default async function Page({
       depth: 1,
     }),
   ])
-  const sports = [...(sportsRes.docs as any[])].sort((a, b) => (/^football$/i.test(a.slug) ? 0 : /rugby/i.test(a.slug) ? 1 : /basket/i.test(a.slug) ? 2 : 3) - (/^football$/i.test(b.slug) ? 0 : /rugby/i.test(b.slug) ? 1 : /basket/i.test(b.slug) ? 2 : 3) || a.name.localeCompare(b.name))
+  const sports = [...(sportsRes.docs as any[])].sort((a, b) => (/^football/i.test(a.slug) ? 0 : /rugby/i.test(a.slug) ? 1 : /basket/i.test(a.slug) ? 2 : 3) - (/^football/i.test(b.slug) ? 0 : /rugby/i.test(b.slug) ? 1 : /basket/i.test(b.slug) ? 2 : 3) || a.name.localeCompare(b.name))
   const sport = sports.find((s) => s.slug === sp.sport)?.slug as string | undefined
 
   const list = (res.docs as any[]).filter((m) => {

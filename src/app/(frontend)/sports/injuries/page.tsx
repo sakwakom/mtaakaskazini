@@ -31,7 +31,7 @@ const VIEWS: [string, string, string][] = [
   ['types', 'Injury types', '/sports/injuries?view=types'],
 ]
 const rank = (s: string) =>
-  /^football$/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
+  /^football/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
 const th = 'py-2 pr-3 text-right'
 const tab = (on: boolean) =>
   `kicker whitespace-nowrap border-b-4 px-3 py-3 ${on ? 'ki-tab-on border-accent font-bold' : 'border-transparent hover:border-rule'}`

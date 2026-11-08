@@ -13,6 +13,7 @@ export const EVENT_TYPES = [
   { label: 'Yellow card', value: 'yellow' },
   { label: 'Second yellow (sent off)', value: 'second-yellow' },
   { label: 'Red card', value: 'red' },
+  { label: 'Substitution', value: 'sub' },
 ]
 
 export const OFFICIAL_ROLES = [

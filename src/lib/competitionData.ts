@@ -1,12 +1,10 @@
 /**
  * competitionData.ts
- * Queries for the Livescores competition pages: the active competitions (for the sidebar, with
- * sport and Livescore order), and everything one competition needs: its details, its visible
- * matches in date order, goal events, the lineups and a name to logo map. A competition WITH a
- * parent is shown together with its siblings (the other competitions under the same parent, e.g.
- * WNSL Zone A and Zone B), each zone becoming a group named from the end of its name. A competition
- * with no parent is shown alone: a parent league never pulls in its children. A scheduled match
- * whose kickoff has passed is reported as live, matching the daily livescore.
+ * Queries for the Livescores competition pages: the active competitions (for the sidebar, with sport,
+ * sport slug and Livescore order), and everything one competition needs: details, visible matches in
+ * date order, goal events, lineups and a name to logo map. A competition WITH a parent is shown with its
+ * siblings (e.g. WNSL Zone A and Zone B), each zone a group named from the end of its name. A
+ * competition with no parent is shown alone. A scheduled match whose kickoff has passed is live.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getPayloadClient } from './articles'
@@ -17,6 +15,7 @@ export type CompetitionLite = {
   name: string
   country: string | null
   sport: string
+  sportSlug?: string
   order?: number
 }
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
@@ -40,6 +39,7 @@ export async function listCompetitions(): Promise<CompetitionLite[]> {
     name: c.name,
     country: c.country ?? null,
     sport: typeof c.sport === 'object' && c.sport ? c.sport.name : 'Other',
+    sportSlug: typeof c.sport === 'object' && c.sport ? String(c.sport.slug ?? '') : '',
     order: typeof c.displayOrder === 'number' ? c.displayOrder : 9999,
   }))
 }
@@ -77,7 +77,6 @@ export async function loadCompetition(id: number) {
       depth: 1,
     })
   ).docs as any[]
-
   const matches = raw.map((m) => ({
     ...m,
     group:

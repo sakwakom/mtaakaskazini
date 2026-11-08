@@ -24,6 +24,7 @@ import { TeamStatsTab } from '@/components/TeamStatsTab'
 import { ScorelineCharts } from '@/components/ScorelineCharts'
 import { StandingsTabs } from '@/components/StandingsTabs'
 import { byGroup } from '@/lib/gkStats'
+import { teamResults } from '@/lib/teamResults'
 import { buildTables, parsePositions } from '@/lib/standingsViews'
 import { BuyTicketButton } from '@/components/BuyTicketButton'
 import { buildBracket } from '@/lib/bracket'
@@ -247,7 +248,7 @@ export function CompetitionView({
         ))}
       </div>
 
-      {current === 'standings' && (<StandingsTabs views={buildTables(matches, comp.pointsWin ?? 3, comp.pointsDraw ?? 1)} logos={data.logos ?? {}} scorers={byGroup(matches, lineups).scorers} keepers={byGroup(matches, lineups).keepers} relegated={String(comp.relegatedPositions ?? '')} promoted={String(comp.promotedPositions ?? '')} />)}
+      {current === 'standings' && (<StandingsTabs views={buildTables(matches, comp.pointsWin ?? 3, comp.pointsDraw ?? 1)} logos={data.logos ?? {}} scorers={byGroup(matches, lineups).scorers} keepers={byGroup(matches, lineups).keepers} results={teamResults(matches)} relegated={String(comp.relegatedPositions ?? '')} promoted={String(comp.promotedPositions ?? '')} />)}
 
       {current === 'scorers' && (
         <Counts rows={topScorers(events)} label="Goals" showTeam empty="No goals recorded yet." />
