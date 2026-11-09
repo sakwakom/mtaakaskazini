@@ -116,15 +116,13 @@ export interface Config {
     coaches: Coach;
     'coach-stints': CoachStint;
     'ticket-clicks': TicketClick;
+    'call-ups': CallUp;
     'injury-types': InjuryType;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
-    stadiums: {
-      matchesHere: 'matches';
-    };
     'ticket-platforms': {
       clicksList: 'ticket-clicks';
     };
@@ -194,6 +192,7 @@ export interface Config {
     coaches: CoachesSelect<false> | CoachesSelect<true>;
     'coach-stints': CoachStintsSelect<false> | CoachStintsSelect<true>;
     'ticket-clicks': TicketClicksSelect<false> | TicketClicksSelect<true>;
+    'call-ups': CallUpsSelect<false> | CallUpsSelect<true>;
     'injury-types': InjuryTypesSelect<false> | InjuryTypesSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -1517,17 +1516,8 @@ export interface Team {
  */
 export interface Stadium {
   id: number;
-  /**
-   * e.g. Dandora Stadium
-   */
   name: string;
-  /**
-   * Area or town
-   */
-  location: string;
-  /**
-   * Pick from the 290 constituencies (the county is shown in brackets). Used for the constituency charts.
-   */
+  county?: string | null;
   constituency?:
     | (
         | 'Ainabkoi'
@@ -1822,155 +1812,6 @@ export interface Stadium {
         | 'Yatta'
       )
     | null;
-  /**
-   * Pick one of the 47 counties.
-   */
-  county:
-    | 'Baringo'
-    | 'Bomet'
-    | 'Bungoma'
-    | 'Busia'
-    | 'Elgeyo-Marakwet'
-    | 'Embu'
-    | 'Garissa'
-    | 'Homa Bay'
-    | 'Isiolo'
-    | 'Kajiado'
-    | 'Kakamega'
-    | 'Kericho'
-    | 'Kiambu'
-    | 'Kilifi'
-    | 'Kirinyaga'
-    | 'Kisii'
-    | 'Kisumu'
-    | 'Kitui'
-    | 'Kwale'
-    | 'Laikipia'
-    | 'Lamu'
-    | 'Machakos'
-    | 'Makueni'
-    | 'Mandera'
-    | 'Marsabit'
-    | 'Meru'
-    | 'Migori'
-    | 'Mombasa'
-    | "Murang'a"
-    | 'Nairobi'
-    | 'Nakuru'
-    | 'Nandi'
-    | 'Narok'
-    | 'Nyamira'
-    | 'Nyandarua'
-    | 'Nyeri'
-    | 'Samburu'
-    | 'Siaya'
-    | 'Taita-Taveta'
-    | 'Tana River'
-    | 'Tharaka-Nithi'
-    | 'Trans-Nzoia'
-    | 'Turkana'
-    | 'Uasin Gishu'
-    | 'Vihiga'
-    | 'Wajir'
-    | 'West Pokot';
-  /**
-   * Total spectator capacity (seated and standing). Leave blank if it is not known.
-   */
-  capacity?: number | null;
-  /**
-   * What it costs a team to hire this ground for one match. It is a MINIMUM spend: security, generator, ambulance and other provisions are not included. It is copied onto each match when the match is saved, so changing it here does not change past matches. Leave blank if it is not known.
-   */
-  hireCost?: number | null;
-  mapUrl?: string | null;
-  /**
-   * Public or privately owned. Required for new stadiums; older stadiums can be filled in over time (filter the list by this field).
-   */
-  ownership?: ('public' | 'private') | null;
-  authorityType?:
-    | ('county-government' | 'national-government' | 'government-body' | 'public-school' | 'private-owner' | 'School')
-    | null;
-  /**
-   * One of the 47 counties. It fills the authority name below ("Kisumu County Government") if you leave that empty.
-   */
-  authorityCounty?:
-    | (
-        | 'Baringo'
-        | 'Bomet'
-        | 'Bungoma'
-        | 'Busia'
-        | 'Elgeyo-Marakwet'
-        | 'Embu'
-        | 'Garissa'
-        | 'Homa Bay'
-        | 'Isiolo'
-        | 'Kajiado'
-        | 'Kakamega'
-        | 'Kericho'
-        | 'Kiambu'
-        | 'Kilifi'
-        | 'Kirinyaga'
-        | 'Kisii'
-        | 'Kisumu'
-        | 'Kitui'
-        | 'Kwale'
-        | 'Laikipia'
-        | 'Lamu'
-        | 'Machakos'
-        | 'Makueni'
-        | 'Mandera'
-        | 'Marsabit'
-        | 'Meru'
-        | 'Migori'
-        | 'Mombasa'
-        | "Murang'a"
-        | 'Nairobi'
-        | 'Nakuru'
-        | 'Nandi'
-        | 'Narok'
-        | 'Nyamira'
-        | 'Nyandarua'
-        | 'Nyeri'
-        | 'Samburu'
-        | 'Siaya'
-        | 'Taita-Taveta'
-        | 'Tana River'
-        | 'Tharaka-Nithi'
-        | 'Trans-Nzoia'
-        | 'Turkana'
-        | 'Uasin Gishu'
-        | 'Vihiga'
-        | 'Wajir'
-        | 'West Pokot'
-      )
-    | null;
-  /**
-   * The name, e.g. Sports Kenya, Kenya Ports Authority, or the owner of the private ground. For a county government it is filled from the county above.
-   */
-  managingAuthority?: string | null;
-  /**
-   * Shown for private grounds. A private ground owned by a School counts as a school ground in the charts.
-   */
-  privateOwnerType?: ('individual' | 'corporate' | 'church' | 'school' | 'sports-club' | 'other') | null;
-  /**
-   * Add every team that owns the ground, youth and reserve sides too, e.g. Ulinzi Stars and Ulinzi Starlets for Ulinzi Sports Complex, or Police FC and Police Bullets. When any of them is the home team of a match here, the hire cost is saved as 0.
-   */
-  ownerTeams?: (number | Team)[] | null;
-  /**
-   * E.g. Ulinzi for Ulinzi Sports Complex, or a school team for its own ground. When the owner team is the home team of a match here, the hire cost is saved as 0. Leave empty if no team owns it.
-   */
-  ownerTeam?: (number | null) | Team;
-  /**
-   * Teams that use this ground as home. More than one is allowed, and a ground can host teams of different sports. Shown on the Pata Grao directory. Usage charts are worked out from the matches, not from this list.
-   */
-  homeTeams?: (number | Team)[] | null;
-  active?: boolean | null;
-  /**
-   * Read from the matches saved at this stadium, newest first. The home team of each match is the team using this ground as home.
-   */
-  matchesHere?: {
-    docs?: (number | Match)[] | null;
-    hasNextPage?: boolean | null;
-  } | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2023,6 +1864,10 @@ export interface TicketClick {
 export interface Lineup {
   id: number;
   label?: string | null;
+  /**
+   * Pick an earlier line-up of this team, choose the match and side above, then save: the players are copied as a draft. Change what differs, then tick complete.
+   */
+  copyFrom?: (number | null) | Lineup;
   match: number | Match;
   side: 'home' | 'away';
   /**
@@ -2098,6 +1943,7 @@ export interface Lineup {
  */
 export interface SquadPlayer {
   id: number;
+  displayLabel?: string | null;
   name: string;
   /**
    * The player's gender must match the team (men's or women's).
@@ -2331,7 +2177,39 @@ export interface SquadPlayer {
    * For a player in two squads, e.g. a rugby player in both the 15s and the 7s national sides. Link the second record to the first so their careers can be combined.
    */
   samePerson?: (number | null) | SquadPlayer;
+  /**
+   * If entered, the player’s age shows on the public Players page. If left empty, no age is shown.
+   */
+  dateOfBirth?: string | null;
+  /**
+   * Injuries the club has reported for this player. Only one can be open (no return date) at a time. This is club-reported data, so it is not complete.
+   */
+  injuries?:
+    | {
+        /**
+         * Pick from the list, or use the + button to add a new type. It joins the list for everyone.
+         */
+        type: number | InjuryType;
+        reportedOn: string;
+        returnedOn?: string | null;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   apiPlayerId?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * The list players’ injuries are chosen from. Add a new one from a player’s injury row with the + button.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "injury-types".
+ */
+export interface InjuryType {
+  id: number;
+  name: string;
+  active?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3603,15 +3481,38 @@ export interface CoachStint {
   createdAt: string;
 }
 /**
- * The list players’ injuries are chosen from. Add a new one from a player’s injury row with the + button.
+ * A national team squad announcement. A new one starts with the previous squad; remove the players who were dropped and add the new ones.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "injury-types".
+ * via the `definition` "call-ups".
  */
-export interface InjuryType {
+export interface CallUp {
   id: number;
-  name: string;
-  active?: boolean | null;
+  /**
+   * A national team (tick National team on the team first).
+   */
+  team: number | Team;
+  /**
+   * e.g. "AFCON qualifier v Ghana, November squad".
+   */
+  title: string;
+  /**
+   * The date the squad was announced.
+   */
+  date: string;
+  competition?: (number | null) | Competition;
+  match?: (number | null) | Match;
+  players?:
+    | {
+        /**
+         * The player’s squad record (their club or national record).
+         */
+        player: number | SquadPlayer;
+        status?: ('called' | 'withdrew-injury' | 'withdrew-other') | null;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3827,6 +3728,10 @@ export interface PayloadLockedDocument {
         value: number | TicketClick;
       } | null)
     | ({
+        relationTo: 'call-ups';
+        value: number | CallUp;
+      } | null)
+    | ({
         relationTo: 'injury-types';
         value: number | InjuryType;
       } | null);
@@ -4025,22 +3930,8 @@ export interface MatchEventsSelect<T extends boolean = true> {
  */
 export interface StadiumsSelect<T extends boolean = true> {
   name?: T;
-  location?: T;
-  constituency?: T;
   county?: T;
-  capacity?: T;
-  hireCost?: T;
-  mapUrl?: T;
-  ownership?: T;
-  authorityType?: T;
-  authorityCounty?: T;
-  managingAuthority?: T;
-  privateOwnerType?: T;
-  ownerTeams?: T;
-  ownerTeam?: T;
-  homeTeams?: T;
-  active?: T;
-  matchesHere?: T;
+  constituency?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4992,6 +4883,7 @@ export interface TeamsSelect<T extends boolean = true> {
  * via the `definition` "squad-players_select".
  */
 export interface SquadPlayersSelect<T extends boolean = true> {
+  displayLabel?: T;
   name?: T;
   team?: T;
   shirtNumber?: T;
@@ -5009,6 +4901,16 @@ export interface SquadPlayersSelect<T extends boolean = true> {
         id?: T;
       };
   samePerson?: T;
+  dateOfBirth?: T;
+  injuries?:
+    | T
+    | {
+        type?: T;
+        reportedOn?: T;
+        returnedOn?: T;
+        note?: T;
+        id?: T;
+      };
   apiPlayerId?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -5019,6 +4921,7 @@ export interface SquadPlayersSelect<T extends boolean = true> {
  */
 export interface LineupsSelect<T extends boolean = true> {
   label?: T;
+  copyFrom?: T;
   match?: T;
   side?: T;
   format?: T;
@@ -5113,6 +5016,27 @@ export interface TicketClicksSelect<T extends boolean = true> {
   platform?: T;
   host?: T;
   source?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "call-ups_select".
+ */
+export interface CallUpsSelect<T extends boolean = true> {
+  team?: T;
+  title?: T;
+  date?: T;
+  competition?: T;
+  match?: T;
+  players?:
+    | T
+    | {
+        player?: T;
+        status?: T;
+        note?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

@@ -17,8 +17,6 @@ import { ChartCard } from '@/components/ChartCard'
 import { Donut } from '@/components/Donut'
 import { KpiStrip } from '@/components/KpiStrip'
 import { Scatter } from '@/components/Scatter'
-import { Treemap } from '@/components/Treemap'
-import { matchNationality } from '@/lib/countries'
 import { shortComp } from '@/lib/abbrev'
 import { getPayloadClient } from '@/lib/articles'
 import { formatByValue } from '@/lib/lineupFormats'
@@ -57,7 +55,7 @@ const GROUP: Record<string, string> = {
   S: 'Forwards',
 }
 const rank = (s: string) =>
-  /^football/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
+  /^football$/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
 const sportOf = (c: any) => (c.sport && typeof c.sport === 'object' ? c.sport : null)
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 const tab = (on: boolean) =>
@@ -134,7 +132,7 @@ export default async function Page({
   const views: [string, string][] = [
     ['players', 'Players'],
     ['top', rugby ? 'Top try scorers' : 'Top scorers'],
-    ['charts', 'Charts'], ['nationality', 'Nationality'],
+    ['charts', 'Charts'],
     ...(level === 'national' ? ([['career', 'Career for country']] as [string, string][]) : []),
   ]
   const view = views.some(([v]) => v === sp.view) ? (sp.view as string) : 'players'
@@ -166,14 +164,12 @@ export default async function Page({
   const gender = sp.gender === 'male' || sp.gender === 'female' ? sp.gender : undefined
   const q = (sp.q ?? '').trim().slice(0, 60)
   const pos = POS.includes(sp.pos ?? '') ? sp.pos : undefined
-  const nat = (sp.nat ?? '').trim().slice(0, 40) || undefined
   const teamPick = teamIds.map(String).includes(sp.team ?? '') ? sp.team : undefined
   const and: Where[] = [{ team: { in: teamIds.length ? teamIds : [-1] } }]
   if (gender) and.push({ gender: { equals: gender } })
   if (pos) and.push({ position: { equals: pos } })
   if (teamPick) and.push({ team: { equals: teamPick } })
   if (q) and.push({ name: { like: q } })
-  if (nat) and.push({ nationality: { equals: nat } })
   const players = teamIds.length
     ? ((
         await payload.find({
@@ -199,7 +195,6 @@ export default async function Page({
       ).docs as any[])
     : []
 
-  const nats = teamIds.length ? [...new Set(((await payload.find({ collection: 'squad-players', where: { team: { in: teamIds } }, select: { nationality: true } as any, limit: 5000, pagination: false, depth: 0 })).docs as any[]).map((p) => String(p.nationality ?? '').trim()).filter(Boolean))].sort() : []
   const of = (id: number): S => stats.get(String(id)) ?? blank()
   const score = (s: S) => (rugby ? s.tries : s.goals)
   const cards = (s: S) => s.yellow + s.red
@@ -261,8 +256,6 @@ export default async function Page({
       GROUP[p.position] ?? 'Position not set',
       (mix.get(GROUP[p.position] ?? 'Position not set') ?? 0) + 1,
     )
-  const natCount = new Map<string, number>()
-  for (const p of sorted) { const n = String(p.nationality ?? '').trim() || 'Not set'; natCount.set(n, (natCount.get(n) ?? 0) + 1) }
   const cardRows = [...byTeam.entries()]
     .map(([label, v]) => ({ label, value: v.cards }))
     .filter((r) => r.value > 0)
@@ -298,7 +291,7 @@ export default async function Page({
     (a, b) => score(b.s) - score(a.s) || cards(b.s) - cards(a.s) || a.name.localeCompare(b.name),
   )
 
-  const filtered = Boolean(gender || teamPick || pos || q || nat)
+  const filtered = Boolean(gender || teamPick || pos || q)
   return (
     <div className="py-8">
       <h1 className="headline mb-3 border-b border-ink pb-4 text-5xl md:text-6xl">Players</h1>

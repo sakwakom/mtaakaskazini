@@ -252,6 +252,34 @@ export const Lineups: CollectionConfig = {
     beforeValidate: [
       async ({ data, originalDoc, req, operation }) => {
         if (!data) return data
+        if (operation === 'create' && data.copyFrom) {
+          const src: any = await req.payload.findByID({ collection: 'lineups', id: idOf(data.copyFrom), depth: 0, overrideAccess: true }).catch(() => null)
+          if (src) {
+            const clean = (rows: any) => (Array.isArray(rows) ? rows : []).map((r: any) => ({ player: idOf(r.player) })).filter((r: any) => r.player)
+            data.goalkeeper = idOf(src.goalkeeper) ?? undefined
+            data.starting = clean(src.starting)
+            data.startingMore = clean(src.startingMore)
+            data.substitutes = clean(src.substitutes)
+            data.formation = data.formation || src.formation
+            data.format = data.format || src.format
+            data.complete = false
+          }
+          data.copyFrom = null
+        }
+        if (operation === 'create' && data.copyFrom) {
+          const src: any = await req.payload.findByID({ collection: 'lineups', id: idOf(data.copyFrom), depth: 0, overrideAccess: true }).catch(() => null)
+          if (src) {
+            const clean = (rows: any) => (Array.isArray(rows) ? rows : []).map((r: any) => ({ player: idOf(r.player) })).filter((r: any) => r.player)
+            data.goalkeeper = idOf(src.goalkeeper) ?? undefined
+            data.starting = clean(src.starting)
+            data.startingMore = clean(src.startingMore)
+            data.substitutes = clean(src.substitutes)
+            data.formation = data.formation || src.formation
+            data.format = data.format || src.format
+            data.complete = false
+          }
+          data.copyFrom = null
+        }
         const payload = req.payload as Payload
         const matchId = data.match ?? originalDoc?.match
         const side = data.side ?? originalDoc?.side
@@ -394,6 +422,7 @@ export const Lineups: CollectionConfig = {
   },
   fields: [
     { name: 'label', type: 'text', admin: { hidden: true } },
+    { name: 'copyFrom', type: 'relationship', relationTo: 'lineups', label: 'Copy players from an earlier line-up (same team)', admin: { description: 'Pick an earlier line-up of this team, choose the match and side above, then save: the players are copied as a draft. Change what differs, then tick complete.' } },
     { name: 'match', type: 'relationship', relationTo: 'matches', required: true, index: true },
     {
       name: 'side',

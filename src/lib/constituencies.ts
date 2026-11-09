@@ -58,3 +58,5 @@ export const CONSTITUENCY_OPTIONS = Object.entries(BY_COUNTY)
     list.split(', ').map((c) => ({ label: `${c} (${county})`, value: c })),
   )
   .sort((a, b) => a.label.localeCompare(b.label))
+
+export const COUNTY_OF: Record<string, string> = Object.fromEntries(Object.entries(BY_COUNTY).flatMap(([county, list]) => list.split(', ').map((c) => [c, county])))

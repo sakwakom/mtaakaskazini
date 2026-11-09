@@ -46,7 +46,7 @@ export const SquadPlayers: CollectionConfig = {
   slug: 'squad-players',
   labels: { singular: 'Squad player', plural: 'Squad players' },
   admin: {
-    useAsTitle: 'name',
+    useAsTitle: 'displayLabel',
     defaultColumns: ['name', 'team', 'shirtNumber', 'position', 'gender'],
     listSearchableFields: ['name'],
     group: 'Scores',
@@ -64,6 +64,12 @@ export const SquadPlayers: CollectionConfig = {
       async ({ data, originalDoc, req }) => {
         if (!data) return data
         if (data.name) data.name = String(data.name).trim()
+
+        // Build the displayLabel for the admin UI title
+        const nm = String(data.name ?? originalDoc?.name ?? '')
+        const sh = data.shirtNumber ?? originalDoc?.shirtNumber
+        data.displayLabel = sh ? `${nm} (#${sh})` : nm
+
         if (data.nationality)
           data.nationality = matchNationality(data.nationality) ?? data.nationality
         // no gender typed: take it from the team
@@ -113,6 +119,7 @@ export const SquadPlayers: CollectionConfig = {
     ],
   },
   fields: [
+    { name: 'displayLabel', type: 'text', admin: { hidden: true } },
     { name: 'name', type: 'text', required: true, index: true },
     {
       name: 'team',
@@ -124,6 +131,7 @@ export const SquadPlayers: CollectionConfig = {
     },
     {
       name: 'shirtNumber',
+      hooks: { beforeDuplicate: [() => undefined] },
       type: 'number',
       min: 1,
       max: 99,
@@ -240,6 +248,80 @@ export const SquadPlayers: CollectionConfig = {
         description:
           'For a player in two squads, e.g. a rugby player in both the 15s and the 7s national sides. Link the second record to the first so their careers can be combined.',
       },
+    },
+    {
+      name: 'dateOfBirth',
+      type: 'date',
+      label: 'Date of birth (optional)',
+      admin: {
+        date: { pickerAppearance: 'dayOnly' },
+        description:
+          'If entered, the player\u2019s age shows on the public Players page. If left empty, no age is shown.',
+      },
+      validate: ((v: unknown) => {
+        if (!v) return true
+        const t = Date.parse(String(v))
+        if (Number.isNaN(t)) return 'Enter a valid date.'
+        if (t > Date.now()) return 'The date of birth cannot be in the future.'
+        if (new Date(t).getUTCFullYear() < 1950) return 'Check the year: it is before 1950.'
+        return true
+      }) as any,
+    },
+    {
+      name: 'injuries',
+      type: 'array',
+      label: 'Injuries (as reported by the club)',
+      labels: { singular: 'Injury', plural: 'Injuries' },
+      admin: {
+        description:
+          'Injuries the club has reported for this player. Only one can be open (no return date) at a time. This is club-reported data, so it is not complete.',
+      },
+      validate: ((rows: any) =>
+        Array.isArray(rows) && rows.filter((r: any) => !r?.returnedOn).length > 1
+          ? 'Only one injury can be open (no return date) at a time. Add the return date to the earlier one.'
+          : true) as any,
+      fields: [
+        {
+          name: 'type',
+          type: 'relationship',
+          relationTo: 'injury-types',
+          required: true,
+          label: 'Type of injury',
+          admin: {
+            description:
+              'Pick from the list, or use the + button to add a new type. It joins the list for everyone.',
+          },
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'reportedOn',
+              type: 'date',
+              required: true,
+              label: 'Date reported',
+              admin: { date: { pickerAppearance: 'dayOnly' } },
+              validate: ((v: unknown) =>
+                !v || Date.parse(String(v)) <= Date.now() + 86400000
+                  ? true
+                  : 'The report date cannot be in the future.') as any,
+            },
+            {
+              name: 'returnedOn',
+              type: 'date',
+              label: 'Date of return (empty while out)',
+              admin: { date: { pickerAppearance: 'dayOnly' } },
+              validate: ((v: unknown, { siblingData }: any) =>
+                !v ||
+                !siblingData?.reportedOn ||
+                String(v).slice(0, 10) >= String(siblingData.reportedOn).slice(0, 10)
+                  ? true
+                  : 'The return date cannot be before the date reported.') as any,
+            },
+          ],
+        },
+        { name: 'note', type: 'text', label: 'Note (optional)' },
+      ],
     },
     {
       name: 'apiPlayerId',

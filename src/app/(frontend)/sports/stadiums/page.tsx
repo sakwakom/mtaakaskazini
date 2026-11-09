@@ -263,7 +263,7 @@ export default async function StadiumsPage({
   const unused =
     stadiumId && !chosen
       ? ((await payload
-          .findByID({ collection: 'stadiums', id: stadiumId, depth: 0, joins: false })
+          .findByID({ collection: 'stadiums', id: stadiumId, depth: 0 })
           .catch(() => null)) as any)
       : null
 
@@ -538,19 +538,17 @@ export default async function StadiumsPage({
 
           <BarList
             title={`Matches played per stadium${totals.length > 20 ? ' (top 20)' : ''}`}
-            rows={totals
-              .slice(0, 20)
-              .map((s) => ({
-                label: s.name,
-                value: s.matches,
-                note: [
-                  cty(s.county) || 'County not set',
-                  labelOf(OWNERSHIP, s.ownership),
-                  s.neutral ? `${s.neutral} neutral` : '',
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-              }))}
+            rows={totals.slice(0, 20).map((s) => ({
+              label: s.name,
+              value: s.matches,
+              note: [
+                cty(s.county) || 'County not set',
+                labelOf(OWNERSHIP, s.ownership),
+                s.neutral ? `${s.neutral} neutral` : '',
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            }))}
           />
 
           <BarList

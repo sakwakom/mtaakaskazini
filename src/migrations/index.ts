@@ -23,6 +23,8 @@ import * as migration_20261104_055604_add_lineup_new_player from './20261104_055
 import * as migration_20261105_074132_add_injury_types from './20261105_074132_add_injury_types';
 import * as migration_20261105_083134_add_lineup_goalkeeper from './20261105_083134_add_lineup_goalkeeper';
 import * as migration_20261108_035133_add_sub_off_player from './20261108_035133_add_sub_off_player';
+import * as migration_20261108_092311_add_squad_players_injuries from './20261108_092311_add_squad_players_injuries';
+import * as migration_20261109_050305_add_display_label_and_call_ups from './20261109_050305_add_display_label_and_call_ups';
 
 export const migrations = [
   {
@@ -148,6 +150,16 @@ export const migrations = [
   {
     up: migration_20261108_035133_add_sub_off_player.up,
     down: migration_20261108_035133_add_sub_off_player.down,
-    name: '20261108_035133_add_sub_off_player'
+    name: '20261108_035133_add_sub_off_player',
+  },
+  {
+    up: migration_20261108_092311_add_squad_players_injuries.up,
+    down: migration_20261108_092311_add_squad_players_injuries.down,
+    name: '20261108_092311_add_squad_players_injuries',
+  },
+  {
+    up: migration_20261109_050305_add_display_label_and_call_ups.up,
+    down: migration_20261109_050305_add_display_label_and_call_ups.down,
+    name: '20261109_050305_add_display_label_and_call_ups'
   },
 ];
