@@ -8,6 +8,7 @@
  * describes a referee's matches; it is not a judgement of how well they referee.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { CardMatches } from '@/components/CardMatches'
 import { ChartCard } from '@/components/ChartCard'
 import { Donut } from '@/components/Donut'
 import { Heatmap } from '@/components/Heatmap'
@@ -246,6 +247,7 @@ export default async function Page() {
               unit="appointments"
             />
           </ChartCard>
+          <CardMatches />
         </>
       )}
     </div>

@@ -588,6 +588,15 @@ export interface Match {
   id: number;
   label?: string | null;
   /**
+   * For a walkover or an abandoned match, enter the scoreline awarded in the score fields.
+   */
+  resultType?: ('normal' | 'walkover' | 'abandoned') | null;
+  abandonedAt?: number | null;
+  /**
+   * e.g. Team withdrew, floodlight failure, crowd trouble.
+   */
+  resultReason?: string | null;
+  /**
    * A finished match needs both the home and the away score.
    */
   status: 'scheduled' | 'live' | 'halftime' | 'finished' | 'postponed';
@@ -4117,6 +4126,9 @@ export interface CompetitionsSelect<T extends boolean = true> {
  */
 export interface MatchesSelect<T extends boolean = true> {
   label?: T;
+  resultType?: T;
+  abandonedAt?: T;
+  resultReason?: T;
   status?: T;
   homeScore?: T;
   awayScore?: T;

@@ -126,7 +126,7 @@ export default async function RefereesPage({
       depth: 1,
     })
   ).docs as any[]
-  const withOfficials = all.filter((m) => (m.officials ?? []).length)
+  const withOfficials = all.map((m) => ({ ...m, officials: (m.officials ?? []).filter((o: any) => o.role === 'cr') })).filter((m) => (m.officials ?? []).length)
 
   const seasons = [...new Set(withOfficials.map((m) => seasonOf(m.kickoff)))].sort().reverse()
   const season = sp.season && seasons.includes(sp.season) ? sp.season : undefined

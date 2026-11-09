@@ -636,6 +636,32 @@ export const Matches: CollectionConfig = {
   fields: [
     { name: 'label', type: 'text', admin: { hidden: true } },
 
+    {
+      name: 'resultType',
+      type: 'select',
+      defaultValue: 'normal',
+      label: 'Result type',
+      options: [
+        { label: 'Normal', value: 'normal' },
+        { label: 'Walkover (a team did not show up)', value: 'walkover' },
+        { label: 'Abandoned (stopped before full time)', value: 'abandoned' },
+      ],
+      admin: { position: 'sidebar', condition: (d: any) => d?.status === 'finished', description: 'For a walkover or an abandoned match, enter the scoreline awarded in the score fields.' },
+    },
+    {
+      name: 'abandonedAt',
+      type: 'number',
+      min: 0,
+      max: 150,
+      label: 'Minute it was abandoned',
+      admin: { position: 'sidebar', condition: (d: any) => d?.status === 'finished' && d?.resultType === 'abandoned' },
+    },
+    {
+      name: 'resultReason',
+      type: 'text',
+      label: 'Reason (walkover or abandoned)',
+      admin: { position: 'sidebar', condition: (d: any) => d?.status === 'finished' && d?.resultType && d.resultType !== 'normal', description: 'e.g. Team withdrew, floodlight failure, crowd trouble.' },
+    },
     // sidebar: the live state of the match
     {
       name: 'status',

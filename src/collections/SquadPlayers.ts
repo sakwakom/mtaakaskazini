@@ -67,15 +67,15 @@ export const SquadPlayers: CollectionConfig = {
 
         // Build the displayLabel for the admin UI title
         const nm = String(data.name ?? originalDoc?.name ?? '')
-        const sh = data.shirtNumber ?? originalDoc?.shirtNumber
-        data.displayLabel = sh ? `${nm} (#${sh})` : nm
+        // Use !== undefined so that clearing the shirt number updates the label
+        const sh = data.shirtNumber !== undefined ? data.shirtNumber : originalDoc?.shirtNumber
+        data.displayLabel = nm ? (sh ? `${nm} (#${sh})` : nm) : 'Unnamed Player'
 
         if (data.nationality)
           data.nationality = matchNationality(data.nationality) ?? data.nationality
+
         // no gender typed: take it from the team
-        const gender = data.gender ?? originalDoc?.gender
         const teamId = idOf(data.team ?? originalDoc?.team)
-        void gender
         if (teamId) {
           const t: any = await req.payload
             .findByID({ collection: 'teams', id: teamId, depth: 0, overrideAccess: true })
@@ -84,6 +84,18 @@ export const SquadPlayers: CollectionConfig = {
           if (g) data.gender = g
         }
         return data
+      },
+    ],
+    // PERMANENT SOLUTION: If the database has old records without a displayLabel,
+    // dynamically generate it on read so the admin dropdowns never show "Untitled"
+    afterRead: [
+      ({ doc }) => {
+        if (!doc.displayLabel) {
+          const nm = String(doc.name ?? '')
+          const sh = doc.shirtNumber
+          doc.displayLabel = nm ? (sh ? `${nm} (#${sh})` : nm) : 'Unnamed Player'
+        }
+        return doc
       },
     ],
     beforeChange: [
