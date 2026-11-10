@@ -26,6 +26,8 @@ import * as migration_20261108_035133_add_sub_off_player from './20261108_035133
 import * as migration_20261108_092311_add_squad_players_injuries from './20261108_092311_add_squad_players_injuries';
 import * as migration_20261109_050305_add_display_label_and_call_ups from './20261109_050305_add_display_label_and_call_ups';
 import * as migration_20261109_102024_add_result_type from './20261109_102024_add_result_type';
+import * as migration_20261109_200126_add_paybill from './20261109_200126_add_paybill';
+import * as migration_20261110_095259_add_sponsorship_deals from './20261110_095259_add_sponsorship_deals';
 
 export const migrations = [
   {
@@ -166,6 +168,16 @@ export const migrations = [
   {
     up: migration_20261109_102024_add_result_type.up,
     down: migration_20261109_102024_add_result_type.down,
-    name: '20261109_102024_add_result_type'
+    name: '20261109_102024_add_result_type',
+  },
+  {
+    up: migration_20261109_200126_add_paybill.up,
+    down: migration_20261109_200126_add_paybill.down,
+    name: '20261109_200126_add_paybill',
+  },
+  {
+    up: migration_20261110_095259_add_sponsorship_deals.up,
+    down: migration_20261110_095259_add_sponsorship_deals.down,
+    name: '20261110_095259_add_sponsorship_deals'
   },
 ];

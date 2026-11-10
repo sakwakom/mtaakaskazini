@@ -186,3 +186,26 @@ export function specials(matches: any[]) {
 
 export const goalMinutes = (matches: any[]) =>
   matches.filter(played).flatMap((m) => goals(m).map((g) => g.minute))
+
+/**
+ * Groups the raw goal minutes by team into 15-minute intervals for the heatmap.
+ */
+export function toTeamGoals(items: { team: string; minute: number }[]) {
+  const map = new Map<string, { teamName: string; goalsByInterval: number[] }>()
+  for (const item of items) {
+    const teamName = String(item.team ?? 'Unknown').trim()
+    const e = map.get(teamName) ?? { teamName, goalsByInterval: [0, 0, 0, 0, 0, 0] }
+
+    // Calculate which of the 6 blocks the goal falls into
+    const idx = Math.min(Math.max(0, Math.floor((item.minute - 1) / 15)), 5)
+    e.goalsByInterval[idx]++
+
+    map.set(teamName, e)
+  }
+
+  return [...map.values()].sort((a, b) => {
+    const totalA = a.goalsByInterval.reduce((x, y) => x + y, 0)
+    const totalB = b.goalsByInterval.reduce((x, y) => x + y, 0)
+    return totalB - totalA
+  })
+}

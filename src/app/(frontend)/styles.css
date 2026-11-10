@@ -175,3 +175,37 @@ html.dark {
   --ki-a: #3be07a; --ki-b: #4aa8ff; --ki-c: #9ae6b4; --ki-d: #ffc247;
   --ki-hot: #4aa8ff; --ki-grid: #2f6b3c; --ki-glow: rgba(74, 168, 255, 0.35); --ki-text-inverse: #04140a;
 }
+
+/* Force the heatmap to perfectly match the standard ChartCard styling */
+.heatmap-card {
+  background-color: #ffffff !important;
+  color: #111111 !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+.dark .heatmap-card {
+  background-color: var(--color-surface-card) !important;
+  color: var(--color-text-primary) !important;
+  border-color: var(--color-surface-border) !important;
+}
+
+/* Ensure table text is black in light mode */
+.heatmap-card th,
+.heatmap-card td {
+  color: #111111 !important;
+}
+.dark .heatmap-card th,
+.dark .heatmap-card td {
+  color: var(--color-text-primary) !important;
+}
+
+/* Make sure the header background is transparent so the white card shows through */
+.heatmap-card thead th {
+  background-color: transparent !important;
+  border-bottom: 1px solid #e5e7eb !important;
+}
+.dark .heatmap-card thead th {
+  border-bottom: 1px solid var(--color-surface-border) !important;
+}

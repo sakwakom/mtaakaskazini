@@ -38,6 +38,7 @@ export const ANALYST: AnalystGroup[] = [
       { label: 'Minutes and subs', href: '/sports/players/minutes' },
       { label: 'Club gate collection tracker', href: '/gate-tracker' },
       { label: 'Jerseys', href: '/sports/jerseys' },
+      { label: 'Sponsors', href: '/sports/teams/sponsors' },
     ],
   },
   {

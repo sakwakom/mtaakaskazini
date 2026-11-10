@@ -116,6 +116,7 @@ export interface Config {
     coaches: Coach;
     'coach-stints': CoachStint;
     'ticket-clicks': TicketClick;
+    'sponsorship-deals': SponsorshipDeal;
     'call-ups': CallUp;
     'injury-types': InjuryType;
     'payload-locked-documents': PayloadLockedDocument;
@@ -123,6 +124,9 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    stadiums: {
+      matchesHere: 'matches';
+    };
     'ticket-platforms': {
       clicksList: 'ticket-clicks';
     };
@@ -192,6 +196,7 @@ export interface Config {
     coaches: CoachesSelect<false> | CoachesSelect<true>;
     'coach-stints': CoachStintsSelect<false> | CoachStintsSelect<true>;
     'ticket-clicks': TicketClicksSelect<false> | TicketClicksSelect<true>;
+    'sponsorship-deals': SponsorshipDealsSelect<false> | SponsorshipDealsSelect<true>;
     'call-ups': CallUpsSelect<false> | CallUpsSelect<true>;
     'injury-types': InjuryTypesSelect<false> | InjuryTypesSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -785,6 +790,11 @@ export interface Match {
    * The online platform used for this match.
    */
   ticketPlatform?: (number | null) | TicketPlatform;
+  /**
+   * If fans can pay at the gate by M-Pesa Paybill, enter the number (5 to 7 digits).
+   */
+  paybillNumber?: string | null;
+  paybillAccount?: string | null;
   ticketUrl?: string | null;
   /**
    * A discounted price for buying early. Give the price, how long it is open and, if limited, how many tickets.
@@ -1525,8 +1535,17 @@ export interface Team {
  */
 export interface Stadium {
   id: number;
+  /**
+   * e.g. Dandora Stadium
+   */
   name: string;
-  county?: string | null;
+  /**
+   * Area or town
+   */
+  location: string;
+  /**
+   * Pick from the 290 constituencies (the county is shown in brackets). Used for the constituency charts.
+   */
   constituency?:
     | (
         | 'Ainabkoi'
@@ -1821,6 +1840,155 @@ export interface Stadium {
         | 'Yatta'
       )
     | null;
+  /**
+   * Pick one of the 47 counties.
+   */
+  county:
+    | 'Baringo'
+    | 'Bomet'
+    | 'Bungoma'
+    | 'Busia'
+    | 'Elgeyo-Marakwet'
+    | 'Embu'
+    | 'Garissa'
+    | 'Homa Bay'
+    | 'Isiolo'
+    | 'Kajiado'
+    | 'Kakamega'
+    | 'Kericho'
+    | 'Kiambu'
+    | 'Kilifi'
+    | 'Kirinyaga'
+    | 'Kisii'
+    | 'Kisumu'
+    | 'Kitui'
+    | 'Kwale'
+    | 'Laikipia'
+    | 'Lamu'
+    | 'Machakos'
+    | 'Makueni'
+    | 'Mandera'
+    | 'Marsabit'
+    | 'Meru'
+    | 'Migori'
+    | 'Mombasa'
+    | "Murang'a"
+    | 'Nairobi'
+    | 'Nakuru'
+    | 'Nandi'
+    | 'Narok'
+    | 'Nyamira'
+    | 'Nyandarua'
+    | 'Nyeri'
+    | 'Samburu'
+    | 'Siaya'
+    | 'Taita-Taveta'
+    | 'Tana River'
+    | 'Tharaka-Nithi'
+    | 'Trans-Nzoia'
+    | 'Turkana'
+    | 'Uasin Gishu'
+    | 'Vihiga'
+    | 'Wajir'
+    | 'West Pokot';
+  /**
+   * Total spectator capacity (seated and standing). Leave blank if it is not known.
+   */
+  capacity?: number | null;
+  /**
+   * What it costs a team to hire this ground for one match. It is a MINIMUM spend: security, generator, ambulance and other provisions are not included. It is copied onto each match when the match is saved, so changing it here does not change past matches. Leave blank if it is not known.
+   */
+  hireCost?: number | null;
+  mapUrl?: string | null;
+  /**
+   * Public or privately owned. Required for new stadiums; older stadiums can be filled in over time (filter the list by this field).
+   */
+  ownership?: ('public' | 'private') | null;
+  authorityType?:
+    | ('county-government' | 'national-government' | 'government-body' | 'public-school' | 'private-owner' | 'School')
+    | null;
+  /**
+   * One of the 47 counties. It fills the authority name below ("Kisumu County Government") if you leave that empty.
+   */
+  authorityCounty?:
+    | (
+        | 'Baringo'
+        | 'Bomet'
+        | 'Bungoma'
+        | 'Busia'
+        | 'Elgeyo-Marakwet'
+        | 'Embu'
+        | 'Garissa'
+        | 'Homa Bay'
+        | 'Isiolo'
+        | 'Kajiado'
+        | 'Kakamega'
+        | 'Kericho'
+        | 'Kiambu'
+        | 'Kilifi'
+        | 'Kirinyaga'
+        | 'Kisii'
+        | 'Kisumu'
+        | 'Kitui'
+        | 'Kwale'
+        | 'Laikipia'
+        | 'Lamu'
+        | 'Machakos'
+        | 'Makueni'
+        | 'Mandera'
+        | 'Marsabit'
+        | 'Meru'
+        | 'Migori'
+        | 'Mombasa'
+        | "Murang'a"
+        | 'Nairobi'
+        | 'Nakuru'
+        | 'Nandi'
+        | 'Narok'
+        | 'Nyamira'
+        | 'Nyandarua'
+        | 'Nyeri'
+        | 'Samburu'
+        | 'Siaya'
+        | 'Taita-Taveta'
+        | 'Tana River'
+        | 'Tharaka-Nithi'
+        | 'Trans-Nzoia'
+        | 'Turkana'
+        | 'Uasin Gishu'
+        | 'Vihiga'
+        | 'Wajir'
+        | 'West Pokot'
+      )
+    | null;
+  /**
+   * The name, e.g. Sports Kenya, Kenya Ports Authority, or the owner of the private ground. For a county government it is filled from the county above.
+   */
+  managingAuthority?: string | null;
+  /**
+   * Shown for private grounds. A private ground owned by a School counts as a school ground in the charts.
+   */
+  privateOwnerType?: ('individual' | 'corporate' | 'church' | 'school' | 'sports-club' | 'other') | null;
+  /**
+   * Add every team that owns the ground, youth and reserve sides too, e.g. Ulinzi Stars and Ulinzi Starlets for Ulinzi Sports Complex, or Police FC and Police Bullets. When any of them is the home team of a match here, the hire cost is saved as 0.
+   */
+  ownerTeams?: (number | Team)[] | null;
+  /**
+   * E.g. Ulinzi for Ulinzi Sports Complex, or a school team for its own ground. When the owner team is the home team of a match here, the hire cost is saved as 0. Leave empty if no team owns it.
+   */
+  ownerTeam?: (number | null) | Team;
+  /**
+   * Teams that use this ground as home. More than one is allowed, and a ground can host teams of different sports. Shown on the Pata Grao directory. Usage charts are worked out from the matches, not from this list.
+   */
+  homeTeams?: (number | Team)[] | null;
+  active?: boolean | null;
+  /**
+   * Read from the matches saved at this stadium, newest first. The home team of each match is the team using this ground as home.
+   */
+  matchesHere?: {
+    docs?: (number | Match)[] | null;
+    hasNextPage?: boolean | null;
+  } | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2511,6 +2679,11 @@ export interface GateReport {
    * The online platform used for this match.
    */
   ticketPlatform?: (number | null) | TicketPlatform;
+  /**
+   * If fans can pay at the gate by M-Pesa Paybill, enter the number (5 to 7 digits).
+   */
+  paybillNumber?: string | null;
+  paybillAccount?: string | null;
   ticketUrl?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -3490,6 +3663,54 @@ export interface CoachStint {
   createdAt: string;
 }
 /**
+ * Deals clubs have made public. Every deal needs a source link. Leave the end date empty for an ongoing deal.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sponsorship-deals".
+ */
+export interface SponsorshipDeal {
+  id: number;
+  title?: string | null;
+  team: number | Team;
+  /**
+   * Spell it the same way every time, e.g. SportPesa.
+   */
+  sponsor: string;
+  category:
+    | 'betting'
+    | 'telecom'
+    | 'banking'
+    | 'security'
+    | 'beverage'
+    | 'media'
+    | 'government'
+    | 'education'
+    | 'kit-maker'
+    | 'other';
+  dealType:
+    | 'shirt-front'
+    | 'shirt-back'
+    | 'sleeve'
+    | 'kit-supplier'
+    | 'stadium-naming'
+    | 'competition-naming'
+    | 'club-partner';
+  startDate: string;
+  endDate?: string | null;
+  /**
+   * Only if the club or sponsor made it public. Leave empty otherwise.
+   */
+  valueKes?: number | null;
+  /**
+   * e.g. "Club announcement" or "Nation Sport".
+   */
+  sourceLabel: string;
+  sourceUrl: string;
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * A national team squad announcement. A new one starts with the previous squad; remove the players who were dropped and add the new ones.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3737,6 +3958,10 @@ export interface PayloadLockedDocument {
         value: number | TicketClick;
       } | null)
     | ({
+        relationTo: 'sponsorship-deals';
+        value: number | SponsorshipDeal;
+      } | null)
+    | ({
         relationTo: 'call-ups';
         value: number | CallUp;
       } | null)
@@ -3939,8 +4164,22 @@ export interface MatchEventsSelect<T extends boolean = true> {
  */
 export interface StadiumsSelect<T extends boolean = true> {
   name?: T;
-  county?: T;
+  location?: T;
   constituency?: T;
+  county?: T;
+  capacity?: T;
+  hireCost?: T;
+  mapUrl?: T;
+  ownership?: T;
+  authorityType?: T;
+  authorityCounty?: T;
+  managingAuthority?: T;
+  privateOwnerType?: T;
+  ownerTeams?: T;
+  ownerTeam?: T;
+  homeTeams?: T;
+  active?: T;
+  matchesHere?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4191,6 +4430,8 @@ export interface MatchesSelect<T extends boolean = true> {
   totalAttendance?: T;
   saleChannel?: T;
   ticketPlatform?: T;
+  paybillNumber?: T;
+  paybillAccount?: T;
   ticketUrl?: T;
   earlyBird?:
     | T
@@ -4311,6 +4552,8 @@ export interface GateReportsSelect<T extends boolean = true> {
   totalAttendance?: T;
   saleChannel?: T;
   ticketPlatform?: T;
+  paybillNumber?: T;
+  paybillAccount?: T;
   ticketUrl?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -5028,6 +5271,25 @@ export interface TicketClicksSelect<T extends boolean = true> {
   platform?: T;
   host?: T;
   source?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sponsorship-deals_select".
+ */
+export interface SponsorshipDealsSelect<T extends boolean = true> {
+  title?: T;
+  team?: T;
+  sponsor?: T;
+  category?: T;
+  dealType?: T;
+  startDate?: T;
+  endDate?: T;
+  valueKes?: T;
+  sourceLabel?: T;
+  sourceUrl?: T;
+  notes?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -1,12 +1,9 @@
 /**
  * SectionSubNav.tsx (client component)
- * The second-layer menu. On Sports, Tech and Our Stories pages (and the pages that belong to
- * them: /livescores, /startups, the section quiz lists) it shows a title bar with the section name
- * and the sub-section links, highlighting the active one from the address (usePathname). On Sports,
- * The Analyst opens two more rows: its groups (Teams, Stadiums, Referees, Coaches) and the sub tabs
- * of the current group. Active tabs are green with white text and a blue underline. The links wrap
- * onto extra lines on narrow screens, so every item is visible with no scroll bar. Article pages
- * render it with forceSection and the article's category as activeSlug.
+ * The second-layer menu. On Sports, Tech and Our Stories pages (and the pages that belong to them) it
+ * shows a title bar and the sub-section links. On Sports, hovering (or keyboard focus on) an item opens
+ * a dropdown of its pages, and The Analyst opens two more rows: its groups and the sub tabs of the
+ * current group. Active tabs are green with white text and a blue underline.
  */
 'use client'
 import Link from 'next/link'
@@ -16,6 +13,29 @@ import { ANALYST, ANALYST_BASE, analystGroup, childActive, inAnalyst } from '@/l
 import { SECTIONS, itemActive, sectionForPath, type SectionKey } from '@/lib/sections'
 
 type Props = { forceSection?: SectionKey; activeSlug?: string }
+type Drop = { label: string; href: string }[]
+
+const sportDrop = (slug: string, name: string): Drop => [
+  { label: `Latest ${name} stories`, href: `/sports/${slug}` },
+  { label: 'Livescores', href: `/livescores?sport=${slug}` },
+  { label: 'Calendar', href: '/livescores/calendar' },
+]
+const DROPS: Record<string, Drop> = {
+  'All sports': [
+    { label: 'Latest sports stories', href: '/sports' },
+    { label: 'Livescores', href: '/livescores?sport=all' },
+    { label: 'Calendar', href: '/livescores/calendar' },
+  ],
+  Football: sportDrop('football', 'football'),
+  Rugby: sportDrop('rugby', 'rugby'),
+  Basketball: sportDrop('basketball', 'basketball'),
+  'The Analyst': [
+    { label: 'Analyst home', href: ANALYST_BASE },
+    ...ANALYST.map((g) => ({ label: g.label, href: g.href })),
+  ],
+  Quizzes: [{ label: 'Sports quizzes', href: '/quiz?category=sports' }],
+  'The Sports Feature': [{ label: 'Latest features', href: '/sports/the-sports-feature' }],
+}
 
 const tab = (on: boolean, small = false) =>
   `kicker block border-b-4 ${small ? 'px-2 py-1.5 text-[11px] sm:px-3' : 'px-2 py-2 sm:px-3 sm:py-3'} ${on ? 'ki-tab-on border-accent font-bold' : 'border-transparent hover:border-rule'}`
@@ -46,11 +66,26 @@ function Bar({ forceSection, activeSlug }: Props) {
             const on = analyst
               ? it.slug === 'the-analyst'
               : itemActive(s, it, path, cat, activeSlug)
+            const drop = key === 'sports' ? DROPS[it.label] : undefined
             return (
-              <li key={it.label}>
+              <li key={it.label} className="group relative">
                 <Link href={it.href} aria-current={on ? 'page' : undefined} className={tab(on)}>
                   {it.label}
                 </Link>
+                {drop && (
+                  <ul className="invisible absolute left-0 top-full z-40 min-w-[14rem] border border-rule bg-white py-1 opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 dark:bg-black">
+                    {drop.map((d) => (
+                      <li key={d.href + d.label}>
+                        <Link
+                          href={d.href}
+                          className="kicker block px-3 py-2 hover:bg-accent hover:text-white"
+                        >
+                          {d.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             )
           })}
@@ -106,7 +141,6 @@ function Bar({ forceSection, activeSlug }: Props) {
   )
 }
 
-// useSearchParams needs a Suspense boundary
 export function SectionSubNav(props: Props) {
   return (
     <Suspense fallback={null}>

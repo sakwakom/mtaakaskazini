@@ -41,8 +41,10 @@ const longDate = (d: string) =>
 export default async function LivescoresPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams
   const allCompetitions = await listCompetitions()
-  const picked = sp.sport === 'all' ? '' : sp.sport || (sp.c ? '' : 'football')
-  const competitions = allCompetitions.filter((c) => !picked || c.sportSlug === picked || (/^football/i.test(picked) && /^football/i.test(c.sportSlug ?? '')))
+  const openComp = sp.c ? allCompetitions.find((c) => String(c.id) === sp.c) : undefined
+  const picked = sp.sport === 'all' ? '' : sp.sport || openComp?.sportSlug || 'football'
+  const sameSport = (a: string, b: string) => a === b || (/^football/i.test(a) && /^football/i.test(b))
+  const competitions = allCompetitions.filter((c) => !picked || sameSport(picked, c.sportSlug ?? ''))
   const compId = Number(sp.c) || undefined
 
   let main: React.ReactNode

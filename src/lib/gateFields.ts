@@ -103,6 +103,19 @@ export const gateDetailFieldsFor = (requireStadium: boolean): Field[] => [
     },
   },
   {
+    name: 'paybillNumber',
+    type: 'text',
+    label: 'Paybill number (optional)',
+    admin: { condition: (d: any) => d?.saleChannel === 'gate', description: 'If fans can pay at the gate by M-Pesa Paybill, enter the number (5 to 7 digits).' },
+    validate: ((v: unknown) => (!String(v ?? '').trim() || /^\d{5,7}$/.test(String(v).trim()) ? true : 'A Paybill number is 5 to 7 digits, with no spaces.')) as any,
+  },
+  {
+    name: 'paybillAccount',
+    type: 'text',
+    label: 'Paybill account name (optional)',
+    admin: { condition: (d: any) => d?.saleChannel === 'gate' },
+  },
+  {
     name: 'ticketUrl',
     type: 'text',
     label: 'Ticket link for this match',

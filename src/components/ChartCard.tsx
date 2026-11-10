@@ -46,22 +46,22 @@ export function ChartCard({
   return (
     <section
       id={id}
-      className="mb-6 scroll-mt-4 rounded-md border p-4 md:p-5"
+      className="mb-4 scroll-mt-4 rounded-md border p-3 md:p-4"
       style={{ background: T.field, borderColor: T.border, color: T.text }}
     >
       <p className={`mb-1 ${label}`} style={{ color: T.text3, fontFamily: T.mono }}>
         {kicker ?? (asLine ? 'Trend' : rows ? 'Ranking' : 'Table')}
       </p>
-      <h2 className="headline mb-2 text-2xl leading-tight">{title}</h2>
+      <h2 className="headline mb-1 text-xl leading-tight">{title}</h2>
       <p className="mb-1 text-[12.5px] leading-snug" style={{ color: T.text2 }}>
         <strong style={{ color: T.text }}>What this shows:</strong> {what}
       </p>
-      <p className="mb-3 text-[12.5px] leading-snug" style={{ color: T.text2 }}>
+      <p className="mb-2 text-[12px] leading-snug" style={{ color: T.text2 }}>
         <strong style={{ color: T.text }}>How to read it:</strong> {how}
       </p>
       {quick && (
         <p
-          className="mb-4 rounded border-l-4 px-3 py-2 text-sm font-bold"
+          className="mb-3 rounded border-l-4 px-3 py-1.5 text-[13px] font-bold"
           style={{ borderColor: T.hot, background: T.raised }}
         >
           <span className={`mr-2 ${label}`} style={{ color: T.hot, fontFamily: T.mono }}>

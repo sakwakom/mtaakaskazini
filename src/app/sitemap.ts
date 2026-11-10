@@ -44,6 +44,7 @@ const STATIC = [
   '/sports/stadiums/insights',
   '/sports/pata-grao',
   '/sports/teams',
+  '/sports/teams/sponsors',
   '/sports/teams/performance',
   '/sports/national-teams',
   '/sports/coaches',
