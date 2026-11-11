@@ -9,6 +9,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
 import { ChartCard } from '@/components/ChartCard'
+import { ChartGrid } from '@/components/ChartGrid'
 import { Donut } from '@/components/Donut'
 import { KpiStrip } from '@/components/KpiStrip'
 import { SubTabs } from '@/components/SubTabs'
@@ -160,6 +161,7 @@ export default async function Page({
           )}
           {view === 'duration' && (
             <>
+              <ChartGrid>
               <ChartCard
                 id="longest"
                 title="Longest absences"
@@ -181,6 +183,7 @@ export default async function Page({
                 rows={byType.map((t) => ({ label: t.label, value: t.avg, note: `${t.n} cases` }))}
                 empty="No injury type has 2 returned cases yet."
               />
+              </ChartGrid>
               <ChartCard
                 id="bins"
                 title="How long injuries took"
@@ -194,6 +197,7 @@ export default async function Page({
           )}
           {view === 'types' && (
             <>
+              <ChartGrid>
               <ChartCard
                 id="types-donut"
                 title="Which injuries are reported"
@@ -230,6 +234,7 @@ export default async function Page({
                 rows={types.map((t) => ({ label: t.label, value: t.n }))}
                 max={12}
               />
+              </ChartGrid>
               <ChartCard
                 id="monthly"
                 title="Injuries reported each month"
