@@ -11,6 +11,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
 import { ChartCard } from '@/components/ChartCard'
+import { ChartGrid } from '@/components/ChartGrid'
 import { Donut } from '@/components/Donut'
 import { DotRows } from '@/components/DotRows'
 import { KpiStrip } from '@/components/KpiStrip'
@@ -290,6 +291,7 @@ export default async function Page({
                   </table>
                 </div>
               </ChartCard>
+              <ChartGrid>
               <ChartCard
                 id="lines-date"
                 title="Regular ticket price across the season, all teams"
@@ -312,6 +314,7 @@ export default async function Page({
                   series={byMatch.series}
                 />
               </ChartCard>
+              </ChartGrid>
             </>
           )}
         </>
@@ -370,6 +373,7 @@ export default async function Page({
               },
             ]}
           />
+          <ChartGrid>
           <ChartCard
             id="rep-share"
             title="Share of reported gate collection"
@@ -406,6 +410,7 @@ export default async function Page({
             unit=" KES"
             empty="No team has reported a gate collection yet."
           />
+          </ChartGrid>
           <ChartCard
             id="rep-run"
             title="Gate collection building up through the season, all reporting teams"
