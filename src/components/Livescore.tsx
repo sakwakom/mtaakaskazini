@@ -65,7 +65,6 @@ function Row({ m }: { m: MatchRow }) {
   const showScore = !['scheduled', 'postponed'].includes(m.status) || m.homeScore !== null
   return (
     <div className="border-b border-rule py-3 text-sm">
-      {/* top: round or gameweek, then the date */}
       <p className="kicker mb-2 text-center text-neutral-500">
         {m.round ? `${m.round} · ` : ''}
         {shortDate(m.kickoff)}
@@ -83,13 +82,15 @@ function Row({ m }: { m: MatchRow }) {
           score={showScore ? String(m.awayScore ?? 0) : ''}
         />
       </div>
-      {(m.derby || m.relegation) && (<p className="kicker mt-1 text-center text-accent">{[m.derby && 'Derby', m.relegation && 'Relegation battle'].filter(Boolean).join(' � ')}</p>)}
-      {/* bottom: status (Full time stays here) */}
+      {(m.derby || m.relegation) && (
+        <p className="kicker mt-1 text-center text-accent">
+          {[m.derby && 'Derby', m.relegation && 'Relegation battle'].filter(Boolean).join(' · ')}
+        </p>
+      )}
       <p className="kicker mt-2 text-center text-neutral-500">
         <StatusLabel m={m} />
         {m.note ? ` · ${m.note}` : ''}
       </p>
-      {/* the rest is ticket information: it is null or empty once the kickoff time is reached */}
       {m.gate && <p className="kicker text-center text-neutral-400">{m.gate}</p>}
       {m.offers.map((o) => (
         <p key={o} className="kicker text-center text-accent">
@@ -148,7 +149,7 @@ export async function Livescore({
   }, {})
 
   return (
-    <aside>
+    <aside className="text-text">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="kicker inline-block bg-ink px-2 py-1 text-white">{title}</h3>
         {showAllLink && (
@@ -176,4 +177,3 @@ export async function Livescore({
     </aside>
   )
 }
-

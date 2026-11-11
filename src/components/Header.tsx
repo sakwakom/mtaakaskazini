@@ -42,7 +42,11 @@ export async function Header() {
                   |
                 </span>
               )}
-              <Link href={SECTIONS[k].base} className="hover:text-accent transition-colors">
+              <Link
+                href={SECTIONS[k].base}
+                prefetch={false}
+                className="hover:text-accent transition-colors"
+              >
                 {SECTIONS[k].title}
               </Link>
             </li>
@@ -61,6 +65,7 @@ export async function Header() {
             <Link
               key={l.href}
               href={l.href}
+              prefetch={false}
               className="px-3 py-1.5 text-sm font-bold text-neutral-700 dark:text-neutral-300 hover:text-text hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded transition-all"
             >
               {l.label}
@@ -71,18 +76,21 @@ export async function Header() {
         <div className="ml-auto flex items-center gap-2 md:gap-4">
           <Link
             href="/#newsletter"
+            prefetch={false}
             className="font-mono text-xs uppercase text-neutral-500 hover:text-accent transition-colors hidden md:inline"
           >
             Newsletter
           </Link>
           <Link
             href="/subscribe"
+            prefetch={false}
             className="font-mono text-xs uppercase text-white bg-accent hover:opacity-90 px-3 py-1.5 rounded transition-colors hidden sm:inline"
           >
             Subscribe
           </Link>
           <Link
             href="/search"
+            prefetch={false}
             aria-label="Search"
             className="flex h-8 w-8 items-center justify-center border border-rule bg-paper rounded hover:border-accent text-neutral-500 hover:text-accent transition-all"
           >
@@ -125,43 +133,43 @@ export async function Header() {
                     {user.name}
                   </p>
                   {isStaff(user) && (
-                    <Link href="/admin" className={menuLink}>
+                    <Link href="/admin" prefetch={false} className={menuLink}>
                       Admin panel
                     </Link>
                   )}
                   {isEditorOrAdmin(user) && (
                     <>
-                      <Link href="/stats" className={menuLink}>
+                      <Link href="/stats" prefetch={false} className={menuLink}>
                         Site statistics
                       </Link>
-                      <Link href="/gate-analysis" className={menuLink}>
+                      <Link href="/gate-analysis" prefetch={false} className={menuLink}>
                         Gate analysis
                       </Link>
                     </>
                   )}
                   {isEditorOrAdmin(user) && (
-                    <Link href="/sports/teams-sync" className={menuLink}>
+                    <Link href="/sports/teams-sync" prefetch={false} className={menuLink}>
                       Sync teams
                     </Link>
                   )}
                   {isStaff(user) && (
                     <>
-                      <Link href="/match-desk" className={menuLink}>
+                      <Link href="/match-desk" prefetch={false} className={menuLink}>
                         Match desk
                       </Link>
                     </>
                   )}
                   {isEditorOrAdmin(user) && (
                     <>
-                      <Link href="/import-fixtures" className={menuLink}>
+                      <Link href="/import-fixtures" prefetch={false} className={menuLink}>
                         Import fixtures
                       </Link>
-                      <Link href="/import-raises" className={menuLink}>
+                      <Link href="/import-raises" prefetch={false} className={menuLink}>
                         Import raises
                       </Link>
                     </>
                   )}
-                  <Link href="/quiz/profile" className={menuLink}>
+                  <Link href="/quiz/profile" prefetch={false} className={menuLink}>
                     Quiz profile
                   </Link>
                   <div className="px-2 py-2">
@@ -170,10 +178,10 @@ export async function Header() {
                 </>
               ) : (
                 <>
-                  <Link href="/login" className={menuLink}>
+                  <Link href="/login" prefetch={false} className={menuLink}>
                     Log in
                   </Link>
-                  <Link href="/signup" className={menuLink}>
+                  <Link href="/signup" prefetch={false} className={menuLink}>
                     Create an account
                   </Link>
                 </>
@@ -188,7 +196,7 @@ export async function Header() {
             <ul className="absolute right-0 z-20 mt-2 max-h-[70vh] w-52 overflow-y-auto border border-rule bg-paper p-2 shadow-xl rounded-md">
               {mobile.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className={menuLink}>
+                  <Link href={l.href} prefetch={false} className={menuLink}>
                     {l.label}
                   </Link>
                 </li>

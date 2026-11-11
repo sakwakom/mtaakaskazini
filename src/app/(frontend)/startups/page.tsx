@@ -7,6 +7,7 @@ import { pageMeta } from '@/lib/seo'
  * filters and sorting. Niches with no raises are skipped. Editors also see import links.
  */
 import Link from 'next/link'
+import { unstable_cache } from 'next/cache'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
 import { isEditorOrAdmin } from '@/access/roles'
@@ -16,12 +17,65 @@ import { RaiseExplorer } from '@/components/RaiseExplorer'
 import { AdSlot } from '@/components/AdSlot'
 import { STARTUP_TABS, SubTabs } from '@/components/SubTabs'
 
-export const dynamic = 'force-dynamic'
+// Cache the page for 1 hour
+export const revalidate = 3600
+
 export const metadata = pageMeta({
   title: 'Startup raises',
   description: 'Funding rounds by niche, with investors and sources.',
   path: '/startups',
 })
+
+// THE CACHE MAGIC: Fetch all data and compute the base mapped array ONCE per hour
+const getCachedStartupData = unstable_cache(
+  async () => {
+    const payload = await getPayloadClient()
+
+    const [nichesRes, raisesRes, profilesRes] = await Promise.all([
+      payload.find({
+        collection: 'startup-niches',
+        where: { active: { not_equals: false } },
+        sort: 'order',
+        limit: 100,
+        depth: 0,
+      }),
+      payload.find({
+        collection: 'startup-raises',
+        where: { hidden: { not_equals: true } },
+        sort: 'date',
+        limit: 5000,
+        pagination: false,
+        depth: 1,
+      }),
+      payload.find({
+        collection: 'startups',
+        where: { status: { equals: 'live' } },
+        limit: 3000,
+        pagination: false,
+        depth: 0,
+        select: { name: true, slug: true },
+      }),
+    ])
+
+    const slugOf = new Map<string, string>()
+    for (const s of profilesRes.docs as any[]) {
+      if (s.slug) slugOf.set(String(s.name).trim().toLowerCase(), String(s.slug))
+    }
+
+    const activeSlugs = new Set(nichesRes.docs.map((n) => n.slug || String(n.id)))
+    const all = raisesRes.docs
+      .map(toRaiseRow)
+      .filter((r): r is RaiseRow => !!r && activeSlugs.has(r.nicheSlug))
+      .map((r) => ({ ...r, slug: slugOf.get(r.startup.trim().toLowerCase()) }))
+
+    const years = [...new Set(all.map((r) => new Date(r.t).getUTCFullYear()))].sort((a, b) => b - a)
+
+    return { niches: nichesRes.docs, all, years }
+  },
+  ['startup-raises-overview'],
+  { revalidate: 3600, tags: ['startup-raises'] },
+)
+
 export default async function StartupsPage({
   searchParams,
 }: {
@@ -29,49 +83,15 @@ export default async function StartupsPage({
 }) {
   const sp = await searchParams
   const user = await getCurrentUser()
-  const payload = await getPayloadClient()
 
-  const [nichesRes, raisesRes] = await Promise.all([
-    payload.find({
-      collection: 'startup-niches',
-      where: { active: { not_equals: false } },
-      sort: 'order',
-      limit: 100,
-      depth: 0,
-    }),
-    payload.find({
-      collection: 'startup-raises',
-      where: { hidden: { not_equals: true } },
-      sort: 'date',
-      limit: 5000,
-      pagination: false,
-      depth: 1,
-    }),
-  ])
+  // Fetch from cache (takes ~2ms if hit)
+  const { niches, all, years } = await getCachedStartupData()
 
-  const profiles = await payload.find({
-    collection: 'startups',
-    where: { status: { equals: 'live' } },
-    limit: 3000,
-    pagination: false,
-    depth: 0,
-  })
-  const slugOf = new Map<string, string>()
-  for (const s of profiles.docs as any[]) {
-    if (s.slug) slugOf.set(String(s.name).trim().toLowerCase(), String(s.slug))
-  }
-
-  const activeSlugs = new Set(nichesRes.docs.map((n) => n.slug || String(n.id)))
-  const all = raisesRes.docs
-    .map(toRaiseRow)
-    .filter((r): r is RaiseRow => !!r && activeSlugs.has(r.nicheSlug))
-    .map((r) => ({ ...r, slug: slugOf.get(r.startup.trim().toLowerCase()) }))
-
-  const years = [...new Set(all.map((r) => new Date(r.t).getUTCFullYear()))].sort((a, b) => b - a)
+  // All the filtering below is done in memory and is virtually instant
   const year = years.includes(Number(sp.year)) ? Number(sp.year) : null
   const rows = year ? all.filter((r) => new Date(r.t).getUTCFullYear() === year) : all
 
-  const sections = nichesRes.docs
+  const sections = niches
     .map((n) => ({
       n,
       slug: n.slug || String(n.id),
@@ -112,7 +132,8 @@ export default async function StartupsPage({
         </p>
       )}
 
-      <SubTabs tabs={STARTUP_TABS} current="overview" label="Startup pages" />`n      <AdSlot slot="category-top" />
+      <SubTabs tabs={STARTUP_TABS} current="overview" label="Startup pages" />
+      <AdSlot slot="category-top" />
 
       {years.length > 1 && (
         <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
@@ -176,4 +197,3 @@ export default async function StartupsPage({
     </div>
   )
 }
-

@@ -1,14 +1,14 @@
 /**
  * competitionData.ts
- * Queries for the Livescores competition pages: the active competitions (for the sidebar, with sport,
- * sport slug and Livescore order), and everything one competition needs: details, visible matches in
- * date order, goal events, lineups and a name to logo map. A competition WITH a parent is shown with its
- * siblings (e.g. WNSL Zone A and Zone B), each zone a group named from the end of its name. A
- * competition with no parent is shown alone. A scheduled match whose kickoff has passed is live.
+ * Queries for the Livescores competition pages.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { unstable_cache } from 'next/cache'
 import { getPayloadClient } from './articles'
-import { eventsOf } from './standings'
+import { eventsOf, standings, topScorers, cleanSheets, goalkeeperCleanSheets } from './standings'
+import { byGroup } from './gkStats'
+import { teamResults } from './teamResults'
+import { buildTables } from './standingsViews'
 
 export type CompetitionLite = {
   id: number
@@ -25,25 +25,32 @@ const zoneOf = (name: string) =>
     .pop()!
     .trim()
 
-export async function listCompetitions(): Promise<CompetitionLite[]> {
-  const payload = await getPayloadClient()
-  const res = await payload.find({
-    collection: 'competitions',
-    where: { active: { not_equals: false } },
-    sort: 'name',
-    limit: 200,
-    depth: 1,
-  })
-  return (res.docs as any[]).map((c) => ({
-    id: c.id,
-    name: c.name,
-    country: c.country ?? null,
-    sport: typeof c.sport === 'object' && c.sport ? c.sport.name : 'Other',
-    sportSlug: typeof c.sport === 'object' && c.sport ? String(c.sport.slug ?? '') : '',
-    order: typeof c.displayOrder === 'number' ? c.displayOrder : 9999,
-  }))
-}
+// CACHE 1: The Sidebar List (Small payload, safe to cache)
+export const listCompetitions = unstable_cache(
+  async (): Promise<CompetitionLite[]> => {
+    const payload = await getPayloadClient()
+    const res = await payload.find({
+      collection: 'competitions',
+      where: { active: { not_equals: false } },
+      sort: 'name',
+      limit: 200,
+      depth: 1,
+      select: { name: true, country: true, sport: true, displayOrder: true },
+    })
+    return (res.docs as any[]).map((c) => ({
+      id: c.id,
+      name: c.name,
+      country: c.country ?? null,
+      sport: typeof c.sport === 'object' && c.sport ? c.sport.name : 'Other',
+      sportSlug: typeof c.sport === 'object' && c.sport ? String(c.sport.slug ?? '') : '',
+      order: typeof c.displayOrder === 'number' ? c.displayOrder : 9999,
+    }))
+  },
+  ['list-competitions'],
+  { revalidate: 300, tags: ['competitions'] },
+)
 
+// CACHE 2: The Full Competition Data (No longer wrapped in unstable_cache to prevent 2MB limit error)
 export async function loadCompetition(id: number) {
   const payload = await getPayloadClient()
   const comp: any = await payload
@@ -74,9 +81,27 @@ export async function loadCompetition(id: number) {
       sort: 'kickoff',
       limit: 2000,
       pagination: false,
-      depth: 1,
+      depth: 0, // <-- CRITICAL: Prevents 5.9MB payload
+      select: {
+        kickoff: true,
+        status: true,
+        homeScore: true,
+        awayScore: true,
+        home: true,
+        away: true,
+        homeTeam: true,
+        awayTeam: true,
+        group: true,
+        round: true,
+        events: true,
+        isNeutral: true,
+        label: true,
+        note: true,
+        resultType: true,
+      },
     })
   ).docs as any[]
+
   const matches = raw.map((m) => ({
     ...m,
     group:
@@ -84,7 +109,14 @@ export async function loadCompetition(id: number) {
       (ids.length > 1 ? zones.get(String(idOf(m.competition))) : m.group),
     status: m.status === 'scheduled' && new Date(m.kickoff).getTime() <= now ? 'live' : m.status,
   }))
+
   const matchIds = matches.map((m) => m.id)
+
+  const teamIds = new Set<number>()
+  for (const m of matches) {
+    if (idOf(m.homeTeam)) teamIds.add(Number(idOf(m.homeTeam)))
+    if (idOf(m.awayTeam)) teamIds.add(Number(idOf(m.awayTeam)))
+  }
 
   const [lineups, teams] = await Promise.all([
     matchIds.length
@@ -98,16 +130,43 @@ export async function loadCompetition(id: number) {
           })
           .then((r) => r.docs)
       : Promise.resolve([] as any[]),
-    payload.find({ collection: 'teams', limit: 3000, pagination: false, depth: 1 }),
+    teamIds.size
+      ? payload.find({
+          collection: 'teams',
+          where: { id: { in: Array.from(teamIds) } },
+          limit: teamIds.size,
+          pagination: false,
+          depth: 1,
+          select: { name: true, displayName: true, logo: true },
+        })
+      : Promise.resolve({ docs: [] as any[] }),
   ])
+
   const logos: Record<string, string> = {}
   for (const t of teams.docs as any[])
-    if (t.logo?.url)
+    if (t.logo?.url) {
       logos[
         String(t.displayName || t.name)
           .trim()
           .toLowerCase()
       ] = t.logo.url
+    }
 
-  return { comp, matches, events: eventsOf(matches), lineups: lineups as any[], logos }
+  const events = eventsOf(matches)
+  const tables = buildTables(matches, comp.pointsWin ?? 3, comp.pointsDraw ?? 1)
+  const groups = byGroup(matches, lineups)
+
+  return {
+    comp,
+    matches,
+    events,
+    lineups: lineups as any[],
+    logos,
+    precomputed: {
+      tables,
+      scorers: groups.scorers,
+      keepers: groups.keepers,
+      results: teamResults(matches),
+    },
+  }
 }

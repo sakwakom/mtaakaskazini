@@ -2,6 +2,7 @@
  * sports/stadiums/page.tsx
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { unstable_cache } from 'next/cache'
 import Link from 'next/link'
 import type { Where } from 'payload'
 import { BarList } from '@/components/BarList'
@@ -34,7 +35,8 @@ import {
   usageRows,
 } from '@/lib/stadiumUsage'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 300 // 5-minute cache for the page HTML
+
 export const metadata = pageMeta({
   title: 'Stadiums',
   description:
@@ -43,7 +45,7 @@ export const metadata = pageMeta({
 })
 
 const sel =
-  'w-full border border-rule bg-paper p-2 text-sm rounded focus:border-accent focus:outline-none transition-colors'
+  'w-full border border-rule bg-paper p-2 text-sm rounded-sm focus:border-accent focus:outline-none transition-colors'
 const PLAYED = ['finished', 'live', 'halftime']
 const GENDERS = [
   { label: 'Men', value: 'men' },
@@ -88,7 +90,7 @@ function RoleTable({ title, list }: { title: string; list: Appearance[] }) {
     'Clean sheets',
   ]
   return (
-    <div className="mb-6 bg-paper border border-rule rounded-md shadow-sm overflow-hidden">
+    <div className="mb-6 bg-paper border border-rule rounded-sm shadow-sm overflow-hidden">
       <h3 className="kicker p-4 bg-neutral-50 dark:bg-neutral-900 border-b border-rule">{title}</h3>
       <div className="overflow-x-auto">
         <table className="w-full text-[13px] border-collapse whitespace-nowrap">
@@ -163,6 +165,76 @@ function RoleTable({ title, list }: { title: string; list: Appearance[] }) {
   )
 }
 
+// THE CACHE MAGIC: This fetches up to 10,000 rows and merges them. We cache it for 5 mins.
+const getCachedStadiumRows = unstable_cache(
+  async (compId?: number, gender?: string) => {
+    const payload = await getPayloadClient()
+    const comps = (
+      await payload.find({ collection: 'competitions', sort: 'name', limit: 500, depth: 0 })
+    ).docs as any[]
+    const scopeIds = compId
+      ? [compId]
+      : gender
+        ? comps.filter((c) => c.gender === gender).map((c) => c.id)
+        : null
+    const scope: Where[] = scopeIds
+      ? [{ competition: { in: scopeIds.length ? scopeIds : [-1] } }]
+      : []
+
+    const [matchesRes, reportsRes] = await Promise.all([
+      payload.find({
+        collection: 'matches',
+        where: {
+          and: [
+            { status: { in: PLAYED } },
+            { stadium: { exists: true } },
+            { hidden: { not_equals: true } },
+            ...scope,
+          ],
+        },
+        select: {
+          stadium: true,
+          homeTeam: true,
+          awayTeam: true,
+          home: true,
+          away: true,
+          kickoff: true,
+          competition: true,
+          isNeutral: true,
+          status: true,
+          homeScore: true,
+          awayScore: true,
+          totalAttendance: true,
+        },
+        limit: 5000,
+        pagination: false,
+        depth: 1,
+      }),
+      payload.find({
+        collection: 'gate-reports',
+        where: { and: [{ match: { exists: false } }, { stadium: { exists: true } }, ...scope] },
+        select: {
+          stadium: true,
+          club: true,
+          opponent: true,
+          homeAway: true,
+          date: true,
+          season: true,
+          competition: true,
+          totalAttendance: true,
+        },
+        limit: 5000,
+        pagination: false,
+        depth: 1,
+      }),
+    ])
+
+    return usageRows(matchesRes.docs as any[], reportsRes.docs as any[])
+  },
+  ['stadium-usage-rows'],
+  { revalidate: 300, tags: ['stadiums'] },
+)
+
 export default async function StadiumsPage({
   searchParams,
 }: {
@@ -189,64 +261,10 @@ export default async function StadiumsPage({
   const gender = GENDERS.find((g) => g.value === sp.gender)?.value
   const from = sp.from && DAY.test(sp.from) ? sp.from : undefined
   const to = sp.to && DAY.test(sp.to) ? sp.to : undefined
-  const scopeIds = compId
-    ? [compId]
-    : gender
-      ? comps.filter((c) => c.gender === gender).map((c) => c.id)
-      : null
-  const scope: Where[] = scopeIds
-    ? [{ competition: { in: scopeIds.length ? scopeIds : [-1] } }]
-    : []
 
-  const [matchesRes, reportsRes] = await Promise.all([
-    payload.find({
-      collection: 'matches',
-      where: {
-        and: [
-          { status: { in: PLAYED } },
-          { stadium: { exists: true } },
-          { hidden: { not_equals: true } },
-          ...scope,
-        ],
-      },
-      select: {
-        stadium: true,
-        homeTeam: true,
-        awayTeam: true,
-        home: true,
-        away: true,
-        kickoff: true,
-        competition: true,
-        isNeutral: true,
-        status: true,
-        homeScore: true,
-        awayScore: true,
-        totalAttendance: true,
-      },
-      limit: 5000,
-      pagination: false,
-      depth: 1,
-    }),
-    payload.find({
-      collection: 'gate-reports',
-      where: { and: [{ match: { exists: false } }, { stadium: { exists: true } }, ...scope] },
-      select: {
-        stadium: true,
-        club: true,
-        opponent: true,
-        homeAway: true,
-        date: true,
-        season: true,
-        competition: true,
-        totalAttendance: true,
-      },
-      limit: 5000,
-      pagination: false,
-      depth: 1,
-    }),
-  ])
+  // Fetch the heavy, cached data
+  const all = await getCachedStadiumRows(compId, gender)
 
-  const all = usageRows(matchesRes.docs as any[], reportsRes.docs as any[])
   const seasons = [...new Set(all.map((r) => r.season))].sort().reverse()
   const season = sp.season && seasons.includes(sp.season) ? sp.season : undefined
   const inPeriod = all.filter(
@@ -256,6 +274,8 @@ export default async function StadiumsPage({
   const county = sp.county && counties.includes(sp.county) ? sp.county : undefined
   const ownership = OWNERSHIP.find((o) => o.value === sp.ownership)?.value
   const authority = AUTHORITY_TYPES.find((a) => a.value === sp.authority)?.value
+
+  // Now filter the lightweight cached data in memory (this is instant)
   const rows = inPeriod.filter(
     (r) =>
       (!county || cty(r.county) === county) &&
@@ -263,8 +283,8 @@ export default async function StadiumsPage({
       (!authority || r.authorityType === authority),
   )
   const apps = appearances(rows)
-
   const totals = stadiumTotals(rows)
+
   const stadiumId = Number(sp.stadium) || undefined
   const chosen = totals.find((s) => s.id === stadiumId)
   const chosenMeta = chosen ? rows.find((r) => r.stadiumId === chosen.id) : undefined
@@ -360,7 +380,7 @@ export default async function StadiumsPage({
 
       <form
         action="/sports/stadiums"
-        className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 bg-paper border border-rule p-4 rounded-md shadow-sm"
+        className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 bg-paper border border-rule p-4 rounded-sm shadow-sm"
       >
         {chosen && <input type="hidden" name="stadium" value={chosen.id} />}
         <select
@@ -443,7 +463,7 @@ export default async function StadiumsPage({
           ))}
         </select>
         <div className="flex items-center gap-4">
-          <button className="font-mono text-xs uppercase bg-accent text-white px-5 py-2.5 rounded hover:opacity-90 transition-opacity">
+          <button className="font-mono text-xs uppercase bg-accent text-white px-5 py-2.5 rounded-sm hover:opacity-90 transition-opacity">
             Filter
           </button>
           {filtered && (
@@ -461,7 +481,7 @@ export default async function StadiumsPage({
         <p className="kicker">No played matches with a stadium match these filters.</p>
       ) : (
         <div className="space-y-8">
-          <section className="bg-paper border border-rule rounded-md overflow-hidden shadow-sm">
+          <section className="bg-paper border border-rule rounded-sm overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-[13px] border-collapse whitespace-nowrap">
                 <thead>
@@ -546,19 +566,20 @@ export default async function StadiumsPage({
 
           <BarList
             title={`Matches played per stadium${totals.length > 20 ? ' (top 20)' : ''}`}
-            rows={totals.slice(0, 20).map((s) => ({
-              label: s.name,
-              value: s.matches,
-              note: [
-                cty(s.county) || 'County not set',
-                labelOf(OWNERSHIP, s.ownership),
-                s.neutral ? `${s.neutral} neutral` : '',
-              ]
-                .filter(Boolean)
-                .join(' · '),
-            }))}
+            rows={totals
+              .slice(0, 20)
+              .map((s) => ({
+                label: s.name,
+                value: s.matches,
+                note: [
+                  cty(s.county) || 'County not set',
+                  labelOf(OWNERSHIP, s.ownership),
+                  s.neutral ? `${s.neutral} neutral` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              }))}
           />
-
           <BarList
             title="Matches by managing authority"
             rows={authorityRows.map((a) => ({
@@ -614,7 +635,7 @@ export default async function StadiumsPage({
                   Only neutral-venue matches have been played here, so it has no home team yet.
                 </p>
               ) : (
-                <div className="mb-8 overflow-x-auto bg-paper border border-rule rounded-md shadow-sm">
+                <div className="mb-8 overflow-x-auto bg-paper border border-rule rounded-sm shadow-sm">
                   <table className="w-full text-[13px] border-collapse whitespace-nowrap">
                     <thead>
                       <tr className={tableHeaderRow}>
@@ -653,7 +674,7 @@ export default async function StadiumsPage({
               )}
 
               <h3 className="kicker mb-3">How teams perform at this ground</h3>
-              <div className="mb-8 overflow-x-auto bg-paper border border-rule rounded-md shadow-sm">
+              <div className="mb-8 overflow-x-auto bg-paper border border-rule rounded-sm shadow-sm">
                 <table className="w-full text-[13px] border-collapse whitespace-nowrap">
                   <thead>
                     <tr className={tableHeaderRow}>
@@ -702,7 +723,6 @@ export default async function StadiumsPage({
                   </tbody>
                 </table>
               </div>
-
               <BarList
                 title="Matches here per month"
                 rows={monthlyUse(rows, chosen.id).map((m) => ({
@@ -740,12 +760,10 @@ export default async function StadiumsPage({
                     ? '. The filters above apply: clear them to see all competitions and seasons.'
                     : ''}
                 </p>
-
                 <RoleTable title={`${team.name}: home, away and neutral compared`} list={teamAll} />
                 {chosen && (
                   <RoleTable title={`${team.name} at ${chosen.name} only`} list={teamAtChosen} />
                 )}
-
                 <BarList
                   title="Matches per ground (home, away and neutral)"
                   rows={grounds.map((g) => ({
@@ -754,9 +772,8 @@ export default async function StadiumsPage({
                     note: `${g.home} home, ${g.away} away, ${g.neutral} neutral · ${cty(g.county) || 'County not set'} · ${compText(g.byComp)}`,
                   }))}
                 />
-
                 <h3 className="kicker mb-3 mt-8">How {team.name} performs on each pitch</h3>
-                <div className="mb-8 overflow-x-auto bg-paper border border-rule rounded-md shadow-sm">
+                <div className="mb-8 overflow-x-auto bg-paper border border-rule rounded-sm shadow-sm">
                   <table className="w-full text-[13px] border-collapse whitespace-nowrap">
                     <thead>
                       <tr className={tableHeaderRow}>
@@ -817,7 +834,6 @@ export default async function StadiumsPage({
                     </tbody>
                   </table>
                 </div>
-
                 <BarList
                   title={`Points per game by ground (${team.name})`}
                   rows={groundPerf
@@ -831,7 +847,6 @@ export default async function StadiumsPage({
                       note: `${g.all.p} played${g.all.small ? ' (small sample)' : ''} · ${wdl(g.all)}`,
                     }))}
                 />
-
                 <BarList
                   title="Matches per competition"
                   rows={teamComps.map((c) => ({ label: c.name, value: c.matches }))}

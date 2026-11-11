@@ -37,7 +37,7 @@ export function CompetitionSidebar({
       aria-label="Competitions"
       className="max-h-80 overflow-y-auto lg:max-h-none lg:overflow-visible"
     >
-      <Link href="/livescores" className={row(!activeId)}>
+      <Link href="/livescores" prefetch={false} className={row(!activeId)}>
         All matches
       </Link>
       {Object.entries(bySport).map(([sport, list]) => (
@@ -47,6 +47,7 @@ export function CompetitionSidebar({
             <Link
               key={c.id}
               href={`/livescores?c=${c.id}`}
+              prefetch={false}
               aria-current={c.id === activeId ? 'page' : undefined}
               className={row(c.id === activeId)}
             >

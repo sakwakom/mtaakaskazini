@@ -1,31 +1,14 @@
 /**
  * CompetitionView.tsx
- * One competition: header (name, country) and tabs for Standings, Top scorers, Clean sheets (teams),
- * Goalkeeper clean sheets, Fixtures and Results. Standings split by group when matches have groups.
- * The scorers and clean sheet tabs show for football only. All tables are worked out from the
- * matches, goal events and lineups passed in (see lib/standings.ts). Under each result the goal
- * scorers are listed by the side that got the goal, with minutes; a penalty shows "(pen)" and an
- * own goal shows "(OG)" under the side that benefited (the scorer's opponents). Own goals never
- * count towards the Top scorers tab. A fixture that has not kicked off also shows any open early
- * bird or flash sale offer, its fixture note and a Buy ticket button that leads to an external
- * site; all of it disappears when the kickoff time is reached.
+ * One competition: header (name, country) and tabs.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
-import {
-  cleanSheets,
-  goalkeeperCleanSheets,
-  standings,
-  topScorers,
-  type CountRow,
-} from '@/lib/standings'
+import { cleanSheets, goalkeeperCleanSheets, topScorers, type CountRow } from '@/lib/standings'
 import { Bracket } from '@/components/Bracket'
 import { TeamStatsTab } from '@/components/TeamStatsTab'
 import { ScorelineCharts } from '@/components/ScorelineCharts'
 import { StandingsTabs } from '@/components/StandingsTabs'
-import { byGroup } from '@/lib/gkStats'
-import { teamResults } from '@/lib/teamResults'
-import { buildTables, parsePositions } from '@/lib/standingsViews'
 import { BuyTicketButton } from '@/components/BuyTicketButton'
 import { buildBracket } from '@/lib/bracket'
 import { buyTicket, fixtureNoteOf, openOffers } from '@/lib/ticketInfo'
@@ -56,7 +39,6 @@ const when = (iso: string) =>
   })
 const th = 'py-2 pr-3 text-right'
 
-/** Goals of a match grouped by the side that got them. An own goal counts for the other side. */
 function scorersBySide(m: any): { home: string[]; away: string[] } {
   const out: Record<'home' | 'away', { text: string; minute: number }[]> = { home: [], away: [] }
   for (const e of m.events ?? []) {
@@ -75,7 +57,6 @@ function scorersBySide(m: any): { home: string[]; away: string[] } {
   return { home: list('home'), away: list('away') }
 }
 
-/** Cards of a match by side, with minutes: (Y) yellow, (2Y) second yellow, (R) red. */
 const CARD_TAG: Record<string, string> = { yellow: '🟨', 'second-yellow': '🟨🟥', red: '🟥' }
 function cardsBySide(m: any): { home: string[]; away: string[] } {
   const out: Record<'home' | 'away', { text: string; minute: number }[]> = { home: [], away: [] }
@@ -90,6 +71,7 @@ function cardsBySide(m: any): { home: string[]; away: string[] } {
   const list = (s: 'home' | 'away') => out[s].sort((a, b) => a.minute - b.minute).map((x) => x.text)
   return { home: list('home'), away: list('away') }
 }
+
 function Counts({
   rows,
   label,
@@ -136,7 +118,6 @@ function Games({ list }: { list: any[] }) {
     <ul>
       {list.map((m) => {
         const sc = scorersBySide(m)
-        // ticket information: all of it is empty once the kickoff time is reached
         const note = fixtureNoteOf(m, now)
         const offers = openOffers(m, now)
         const buy = buyTicket(m, now)
@@ -172,9 +153,17 @@ function Games({ list }: { list: any[] }) {
               const cd = cardsBySide(m)
               return cd.home.length > 0 || cd.away.length > 0 ? (
                 <div className="mt-1 flex justify-center gap-3 text-xs text-neutral-500">
-                  <ul className="min-w-0 flex-1 text-right">{cd.home.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                  <ul className="min-w-0 flex-1 text-right">
+                    {cd.home.map((x, i) => (
+                      <li key={i}>{x}</li>
+                    ))}
+                  </ul>
                   <span className="w-24 shrink-0" aria-hidden="true" />
-                  <ul className="min-w-0 flex-1 text-left">{cd.away.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                  <ul className="min-w-0 flex-1 text-left">
+                    {cd.away.map((x, i) => (
+                      <li key={i}>{x}</li>
+                    ))}
+                  </ul>
                 </div>
               ) : null
             })()}
@@ -209,7 +198,14 @@ export function CompetitionView({
   data,
   tab,
 }: {
-  data: { comp: any; matches: any[]; events: any[]; lineups: any[]; logos?: Record<string, string> }
+  data: {
+    comp: any
+    matches: any[]
+    events: any[]
+    lineups: any[]
+    logos?: Record<string, string>
+    precomputed?: any
+  }
   tab: Tab
 }) {
   const { comp, matches, events, lineups } = data
@@ -228,10 +224,20 @@ export function CompetitionView({
   )
   const missingLineups = finished.filter((m) => !withLineup.has(m.id)).length
 
+  const tables = data.precomputed?.tables || []
+  const scorers = data.precomputed?.scorers || topScorers(events)
+  const keepers = data.precomputed?.keepers || goalkeeperCleanSheets(matches, lineups)
+  const results = data.precomputed?.results || {}
+
   return (
     <div>
       <div className="mb-4 border-b border-ink pb-3">
-        <div className="flex items-center gap-3">{comp.logo && typeof comp.logo === 'object' && comp.logo.url ? <img src={comp.logo.url} alt="" className="h-10 w-10 object-contain md:h-12 md:w-12" /> : null}<h1 className="headline text-4xl md:text-5xl">{comp.name}</h1></div>
+        <div className="flex items-center gap-3">
+          {comp.logo && typeof comp.logo === 'object' && comp.logo.url ? (
+            <img src={comp.logo.url} alt="" className="h-10 w-10 object-contain md:h-12 md:w-12" />
+          ) : null}
+          <h1 className="headline text-4xl md:text-5xl">{comp.name}</h1>
+        </div>
         {comp.country && <p className="kicker text-neutral-500">{comp.country}</p>}
       </div>
 
@@ -248,10 +254,21 @@ export function CompetitionView({
         ))}
       </div>
 
-      {current === 'standings' && (<StandingsTabs views={buildTables(matches, comp.pointsWin ?? 3, comp.pointsDraw ?? 1)} logos={data.logos ?? {}} scorers={byGroup(matches, lineups).scorers} keepers={byGroup(matches, lineups).keepers} results={teamResults(matches)} relegated={String(comp.relegatedPositions ?? '')} promoted={String(comp.promotedPositions ?? '')} />)}
+      {current === 'standings' && (
+        <StandingsTabs
+          views={tables}
+          logos={data.logos ?? {}}
+          scorers={scorers}
+          keepers={keepers}
+          results={results}
+          matches={matches} // <-- Ensure this is passed
+          relegated={String(comp.relegatedPositions ?? '')}
+          promoted={String(comp.promotedPositions ?? '')}
+        />
+      )}
 
       {current === 'scorers' && (
-        <Counts rows={topScorers(events)} label="Goals" showTeam empty="No goals recorded yet." />
+        <Counts rows={scorers} label="Goals" showTeam empty="No goals recorded yet." />
       )}
       {current === 'cleansheets' && (
         <Counts
@@ -264,7 +281,7 @@ export function CompetitionView({
       {current === 'gkcleansheets' && (
         <>
           <Counts
-            rows={goalkeeperCleanSheets(matches, lineups)}
+            rows={keepers}
             label="Clean sheets"
             showTeam
             empty="No goalkeeper clean sheets yet."
@@ -289,7 +306,3 @@ export function CompetitionView({
     </div>
   )
 }
-
-
-
-

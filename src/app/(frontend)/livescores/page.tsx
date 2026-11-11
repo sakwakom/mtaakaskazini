@@ -15,7 +15,9 @@ import { listCompetitions, loadCompetition } from '@/lib/competitionData'
 import { adjacentMatchDay, matchDays, todayNairobi } from '@/lib/livescore'
 import { pageMeta } from '@/lib/seo'
 
-export const dynamic = 'force-dynamic'
+// Rule #2: Use ISR Caching. 60 seconds is a good balance for live data.
+export const revalidate = 60
+
 export const metadata = pageMeta({
   title: 'Livescores',
   description:
@@ -71,10 +73,9 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
       adjacentMatchDay(date, 'next', sport),
     ])
 
-    // Rule #14: Standardized radius
-    // Rule #15: High contrast active/inactive states
     const q = (d: string, s: string | undefined, l: 'main' | 'other' = list) =>
       `/livescores?date=${d}&sport=${s ?? 'all'}${l === 'other' ? '&list=other' : ''}`
+
     const pill = (on: boolean) =>
       `kicker whitespace-nowrap rounded-sm border px-4 py-2 transition-colors ${
         on
@@ -87,19 +88,18 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
           ? 'border-accent font-bold text-text'
           : 'border-transparent text-neutral-500 hover:border-ink hover:text-text dark:hover:border-emerald-600'
       }`
+
     const step =
-      'kicker border border-rule px-4 py-2 rounded-sm text-text hover:bg-neutral-50 dark:hover:bg-neutral-900 transition-colors'
+      'kicker border border-rule px-4 py-2 rounded-sm text-text hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors'
     const stepOff =
-      'kicker border border-rule px-4 py-2 rounded-sm text-neutral-300 dark:text-neutral-700 bg-neutral-50/50 dark:bg-neutral-900/20'
+      'kicker border border-transparent px-4 py-2 rounded-sm text-neutral-400 dark:text-neutral-600'
 
     main = (
       <div>
-        {/* Rule #9: Specific headline */}
         <h1 className="headline mb-6 border-b border-rule pb-4 text-5xl md:text-6xl text-text">
           Livescores
         </h1>
 
-        {/* Navigation Tabs */}
         <nav
           className="mb-6 flex gap-2 overflow-x-auto border-b border-rule"
           aria-label="Livescore views"
@@ -115,7 +115,6 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
           </Link>
         </nav>
 
-        {/* Sport Filters + Calendar Button */}
         <div className="mb-8 flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-2">
             {sports.map((s) => (
@@ -137,8 +136,8 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
           />
         </div>
 
-        {/* Date Navigation (Rule #8: Group with spacing, Rule #17: Align by eye) */}
-        <div className="mb-6 flex items-center justify-between gap-4 rounded-sm border border-rule bg-paper p-3 shadow-sm dark:bg-neutral-900/50">
+        {/* Date Navigation - Cleaned up, no grey background */}
+        <div className="mb-6 flex items-center justify-between gap-4 py-2">
           {prevDay ? (
             <Link href={q(prevDay, sport)} className={step}>
               &larr; Earlier

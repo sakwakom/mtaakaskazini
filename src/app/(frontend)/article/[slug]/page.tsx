@@ -20,15 +20,16 @@ import { CommentSection } from '@/components/CommentSection'
 import { Livescore } from '@/components/Livescore'
 import { SectionSubNav } from '@/components/SectionSubNav'
 
-// --- FIXED HELPER FUNCTIONS ---
+// --- ISR CACHING ---
+// Cache the article page for 1 hour. It will rebuild in the background if someone visits after an hour.
+export const revalidate = 3600
 
-// 1. Local absUrl helper (was imported from @/lib/seo)
+// Local helper functions
 const absUrl = (path: string) => {
   const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaskazini.co.ke'
   return `${base.replace(/\/$/, '')}${path.startsWith('/') ? path : `/${path}`}`
 }
 
-// 2. Local block parser (was imported from @/lib/visualData)
 function collectBlockVisualIds(content: any): number[] {
   const ids: number[] = []
   const traverse = (nodes: any[]) => {
@@ -46,29 +47,37 @@ function collectBlockVisualIds(content: any): number[] {
   return ids
 }
 
-// 3. Local populatedVisuals helper (was imported from @/lib/visualData)
 function populatedVisuals(article: Article): Visual[] {
   const visuals: Visual[] = []
   if (article.visuals && Array.isArray(article.visuals)) {
     for (const v of article.visuals) {
-      if (typeof v === 'object' && v !== null) {
-        visuals.push(v as Visual)
-      }
+      if (typeof v === 'object' && v !== null) visuals.push(v as Visual)
     }
   }
   return visuals
 }
 
-// --- END HELPER FUNCTIONS ---
-
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayloadClient()
+
+  // OPTIMIZATION: Only select the fields needed for metadata
   const a = (
     await payload.find({
       collection: 'articles',
       where: publishedWhere([{ slug: { equals: slug } }]),
+      limit: 1,
       depth: 1,
+      select: {
+        title: true,
+        excerpt: true,
+        subtitle: true,
+        slug: true,
+        publishedAt: true,
+        updatedAt: true,
+        heroImage: true,
+        author: true,
+      },
     })
   ).docs[0]
 
@@ -90,15 +99,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayloadClient()
+
   const { docs } = await payload.find({
     collection: 'articles',
     where: publishedWhere([{ slug: { equals: slug } }]),
-    depth: 2,
+    depth: 2, // We need depth 2 here for related content, authors, etc.
     limit: 1,
   })
 
   const article = docs[0]
   if (!article) {
+    // an old link? send the reader to the article's current address
     const moved = await payload.find({
       collection: 'articles',
       where: publishedWhere([{ 'slugHistory.slug': { equals: slug } }]),

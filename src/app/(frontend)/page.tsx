@@ -151,7 +151,8 @@ export default async function Home() {
               <TextRow key={a.id} a={a} />
             ))}
           </div>
-          <div className="rounded-sm border border-rule bg-paper p-4 shadow-sm dark:bg-neutral-900/50">
+          {/* FIXED: Removed the grey background and border wrapper */}
+          <div className="pt-4 border-t border-rule">
             <Livescore scroll />
           </div>
           <AdSlot slot="sidebar" />
