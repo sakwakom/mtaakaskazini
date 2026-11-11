@@ -12,7 +12,7 @@ export default function Loading() {
         {[...Array(4)].map((_, i) => (
           <div
             key={i}
-            className="h-24 rounded-md border border-rule bg-neutral-50 dark:bg-neutral-900/50 p-4"
+            className="h-24 rounded-sm border border-rule bg-neutral-50 dark:bg-neutral-900/50 p-4"
           />
         ))}
       </div>
@@ -22,7 +22,7 @@ export default function Loading() {
         {[...Array(4)].map((_, i) => (
           <div
             key={i}
-            className="h-64 rounded-md border border-rule bg-neutral-50 dark:bg-neutral-900/50 p-4"
+            className="h-64 rounded-sm border border-rule bg-neutral-50 dark:bg-neutral-900/50 p-4"
           />
         ))}
       </div>
