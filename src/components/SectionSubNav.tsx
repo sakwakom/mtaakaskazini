@@ -73,12 +73,12 @@ function Bar({ forceSection, activeSlug }: Props) {
                   {it.label}
                 </Link>
                 {drop && (
-                  <ul className="invisible absolute left-0 top-full z-40 min-w-[14rem] rounded-sm border border-rule bg-ink py-1 opacity-0 shadow-sm transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                  <ul className="invisible absolute left-0 top-full z-40 min-w-[14rem] rounded-sm border border-rule ki-drop py-1 opacity-0 shadow-sm transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
                     {drop.map((d) => (
                       <li key={d.href + d.label}>
                         <Link
                           href={d.href}
-                          className="kicker block border-b border-white/10 px-3 py-2 text-white transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                          className="kicker block px-3 py-2 transition-colors"
                         >
                           {d.label}
                         </Link>

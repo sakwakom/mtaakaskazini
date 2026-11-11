@@ -175,3 +175,7 @@ html.dark {
   --ki-a: #3be07a; --ki-b: #4aa8ff; --ki-c: #9ae6b4; --ki-d: #ffc247;
   --ki-hot: #4aa8ff; --ki-grid: #2f6b3c; --ki-glow: rgba(74, 168, 255, 0.35); --ki-text-inverse: #04140a;
 }
+/* Sports menu dropdowns: fixed dark panel, readable in light and dark mode */
+header .ki-drop { background-color: #002d04 !important; border-color: rgba(255, 255, 255, 0.15) !important; }
+header .ki-drop a { color: #ffffff !important; background-color: transparent !important; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+header .ki-drop a:hover, header .ki-drop a:focus-visible { color: #ffffff !important; background-color: #0a7cff !important; outline: none; }
