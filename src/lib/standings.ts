@@ -61,17 +61,19 @@ function getH2H(
   let gfA = 0,
     gfB = 0
 
-  const h2h = groupMatches.filter(
-    (m) =>
-      done(m) &&
-      ((key(m.home) === key(teamA) && key(m.away) === key(teamB)) ||
-        (key(m.away) === key(teamA) && key(m.home) === key(teamB))),
-  )
+  const h2h = groupMatches
+    .filter(done) // Ensures types are narrowed to numbers for the compiler
+    .filter(
+      (m) =>
+        (key(m.home) === key(teamA) && key(m.away) === key(teamB)) ||
+        (key(m.away) === key(teamA) && key(m.home) === key(teamB)),
+    )
 
   for (const m of h2h) {
     const isHomeA = key(m.home) === key(teamA)
-    const scoreA = isHomeA ? m.homeScore : m.awayScore
-    const scoreB = isHomeA ? m.awayScore : m.homeScore
+    // Using non-null assertion (!) because we know done() checked it
+    const scoreA = (isHomeA ? m.homeScore : m.awayScore)!
+    const scoreB = (isHomeA ? m.awayScore : m.homeScore)!
 
     if (scoreA > scoreB) ptsA += win
     else if (scoreB > scoreA) ptsB += win

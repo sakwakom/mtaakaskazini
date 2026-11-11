@@ -29,6 +29,7 @@ export type RaiseInvestor = { name: string; amount: number | null; lead: boolean
 export type RaiseRow = {
   id: number
   startup: string
+  slug?: string
   niche: string
   nicheSlug: string
   t: number // date as milliseconds

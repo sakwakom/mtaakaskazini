@@ -6,6 +6,7 @@
  * or expands a startup in the explorer.
  */
 import { roundOf, usd, type RaiseRow } from '@/lib/raises'
+import Link from 'next/link'
 
 const when = (t: number) =>
   new Date(t).toLocaleDateString('en-GB', {
@@ -27,7 +28,15 @@ export function RaiseDetails({ row }: { row: RaiseRow }) {
       aria-label={`${row.startup} raise details`}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="headline text-2xl">{row.startup}</h4>
+        <h4 className="headline text-2xl">
+          {row.slug ? (
+            <Link href={`/startups/${row.slug}`} className="transition-colors hover:text-accent hover:underline">
+              {row.startup}
+            </Link>
+          ) : (
+            row.startup
+          )}
+        </h4>
         <span className="kicker px-2 py-1 text-white" style={{ background: r.color }}>
           {r.label}
         </span>

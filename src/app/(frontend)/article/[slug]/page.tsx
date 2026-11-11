@@ -1,15 +1,7 @@
-/**
- * article/[slug]/page.tsx
- * The public article page: breadcrumbs, byline, share buttons, hero image, ad slot, live
- * blog feed, attached data visuals, the body (embeds, tables, visuals), sources,
- * corrections, TAGS, the AUTHOR BOX (bio and socials), RELATED STORIES with similar tags,
- * newsletter box, comments, and the livescore sidebar for sports categories.
- */
 import Link from 'next/link'
 import Image from 'next/image'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
-import { absUrl } from '@/lib/seo'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 import { sectionOf, SECTIONS } from '@/lib/sections'
 import type { Article, Tag, User, Visual } from '@/payload-types'
@@ -27,7 +19,47 @@ import { NewsletterForm } from '@/components/NewsletterForm'
 import { CommentSection } from '@/components/CommentSection'
 import { Livescore } from '@/components/Livescore'
 import { SectionSubNav } from '@/components/SectionSubNav'
-import { collectBlockVisualIds, populatedVisuals } from '@/lib/visualData'
+
+// --- FIXED HELPER FUNCTIONS ---
+
+// 1. Local absUrl helper (was imported from @/lib/seo)
+const absUrl = (path: string) => {
+  const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaskazini.co.ke'
+  return `${base.replace(/\/$/, '')}${path.startsWith('/') ? path : `/${path}`}`
+}
+
+// 2. Local block parser (was imported from @/lib/visualData)
+function collectBlockVisualIds(content: any): number[] {
+  const ids: number[] = []
+  const traverse = (nodes: any[]) => {
+    for (const n of nodes) {
+      if (n.type === 'block' && n.fields?.blockType === 'visual') {
+        const id = Number(
+          typeof n.fields.visual === 'object' ? n.fields.visual?.id : n.fields.visual,
+        )
+        if (id) ids.push(id)
+      }
+      if (n.children) traverse(n.children)
+    }
+  }
+  if (content?.root?.children) traverse(content.root.children)
+  return ids
+}
+
+// 3. Local populatedVisuals helper (was imported from @/lib/visualData)
+function populatedVisuals(article: Article): Visual[] {
+  const visuals: Visual[] = []
+  if (article.visuals && Array.isArray(article.visuals)) {
+    for (const v of article.visuals) {
+      if (typeof v === 'object' && v !== null) {
+        visuals.push(v as Visual)
+      }
+    }
+  }
+  return visuals
+}
+
+// --- END HELPER FUNCTIONS ---
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -165,7 +197,6 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           <ViewTracker id={article.id} />
           <JsonLd data={ld} />
 
-          {/* Rule #15: Improved contrast and separators */}
           <nav className="kicker mb-6 flex items-center gap-2 text-neutral-500">
             <Link href="/" className="hover:text-accent transition-colors">
               Home
@@ -210,7 +241,6 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             )}
           </div>
 
-          {/* Rule #7 & #16: Enlarge feature, wrap headlines properly */}
           <h1 className="headline text-5xl md:text-7xl leading-[0.95] text-balance">
             {article.title}
           </h1>
@@ -309,7 +339,6 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </section>
           )}
 
-          {/* Rule #14: Inner radius, Rule #2: Drop heavy black boxes */}
           {tags.length > 0 && (
             <section className="mt-12" aria-label="Tags">
               <h3 className="kicker mb-3 text-neutral-500">Tags</h3>

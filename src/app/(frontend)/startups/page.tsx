@@ -49,10 +49,23 @@ export default async function StartupsPage({
     }),
   ])
 
+  const profiles = await payload.find({
+    collection: 'startups',
+    where: { status: { equals: 'live' } },
+    limit: 3000,
+    pagination: false,
+    depth: 0,
+  })
+  const slugOf = new Map<string, string>()
+  for (const s of profiles.docs as any[]) {
+    if (s.slug) slugOf.set(String(s.name).trim().toLowerCase(), String(s.slug))
+  }
+
   const activeSlugs = new Set(nichesRes.docs.map((n) => n.slug || String(n.id)))
   const all = raisesRes.docs
     .map(toRaiseRow)
     .filter((r): r is RaiseRow => !!r && activeSlugs.has(r.nicheSlug))
+    .map((r) => ({ ...r, slug: slugOf.get(r.startup.trim().toLowerCase()) }))
 
   const years = [...new Set(all.map((r) => new Date(r.t).getUTCFullYear()))].sort((a, b) => b - a)
   const year = years.includes(Number(sp.year)) ? Number(sp.year) : null
