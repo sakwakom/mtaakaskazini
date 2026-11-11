@@ -151,7 +151,7 @@ export function Footer() {
                       target="_blank"
                       rel="noopener noreferrer me"
                       aria-label={s.label}
-                      className="kicker flex h-9 min-w-9 items-center justify-center border border-white/40 px-2 hover:bg-white hover:text-brand"
+                      className="kicker flex h-9 min-w-9 items-center justify-center rounded-sm border border-white/60 px-2 text-white! transition-colors hover:border-accent hover:bg-accent hover:text-white!"
                     >
                       {s.short}
                     </a>
