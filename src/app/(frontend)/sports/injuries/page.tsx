@@ -10,6 +10,7 @@
 import Link from 'next/link'
 import { ChartCard } from '@/components/ChartCard'
 import { ChartGrid } from '@/components/ChartGrid'
+import { ChartGrid } from '@/components/ChartGrid'
 import { Donut } from '@/components/Donut'
 import { KpiStrip } from '@/components/KpiStrip'
 import { SubTabs } from '@/components/SubTabs'
@@ -160,6 +161,7 @@ export default async function Page({
             </>
           )}
           {view === 'duration' && (
+              <ChartGrid>
             <>
               <ChartGrid>
               <ChartCard
@@ -181,6 +183,7 @@ export default async function Page({
                 what="How long each type of injury has kept players out, from injuries with a return date. A type needs 2 returned cases."
                 how="A longer bar means a longer recovery on average. Small samples move a lot, so read the case count in the note."
                 rows={byType.map((t) => ({ label: t.label, value: t.avg, note: `${t.n} cases` }))}
+              </ChartGrid>
                 empty="No injury type has 2 returned cases yet."
               />
               </ChartGrid>
@@ -194,6 +197,7 @@ export default async function Page({
                 <Donut name="Days out" unit="injuries" segments={bins(rows)} />
               </ChartCard>
             </>
+              <ChartGrid>
           )}
           {view === 'types' && (
             <>
@@ -230,6 +234,7 @@ export default async function Page({
                 id="types-bars"
                 title="Number of incidences, by type"
                 what="How many times each type of injury was reported."
+              </ChartGrid>
                 how="A longer bar means more incidences. Use the sort buttons to reorder."
                 rows={types.map((t) => ({ label: t.label, value: t.n }))}
                 max={12}
