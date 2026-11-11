@@ -78,6 +78,7 @@ const COLUMNS = [
       { href: '/login', label: 'Log in' },
       { href: '/feed.xml', label: 'RSS feed' },
       { href: '/contact', label: 'Contact us' },
+      { href: '/privacy', label: 'Privacy' },
     ],
   },
 ]

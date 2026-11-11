@@ -23,6 +23,7 @@ const STATIC = [
   '/startups',
   '/startups/directory',
   '/startups/list-yours',
+  '/privacy',
   '/startups/analysis',
   '/jobs/analysis',
   '/livescores',
