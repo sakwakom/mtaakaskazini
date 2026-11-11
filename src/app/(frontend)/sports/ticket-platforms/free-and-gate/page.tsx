@@ -10,6 +10,7 @@
  * is charged to no team. Every chart has its own card. See lib/ticketPlatformStats.ts for the rules.
  */
 import { ChartCard } from '@/components/ChartCard'
+import { ChartGrid } from '@/components/ChartGrid'
 import { PlatformShell } from '@/components/PlatformShell'
 import { kesText } from '@/lib/money'
 import { pageMeta } from '@/lib/seo'
@@ -100,6 +101,7 @@ export default async function Page({
 
           <h2 className="headline mb-4 border-b border-ink pb-2 text-3xl">Free entry</h2>
 
+          <ChartGrid>
           <ChartCard
             id="free-comps"
             title="Free-entry matches per competition"
@@ -135,6 +137,7 @@ export default async function Page({
             }))}
             empty="No team has a free-entry home match in view."
           />
+          </ChartGrid>
 
           <ChartCard
             id="free-opponent"
@@ -238,6 +241,7 @@ export default async function Page({
 
           <h2 className="headline mb-4 border-b border-ink pb-2 text-3xl">Gate only</h2>
 
+          <ChartGrid>
           <ChartCard
             id="gate-comps"
             title="Gate-only matches per competition"
@@ -273,6 +277,7 @@ export default async function Page({
             }))}
             empty="No team has a gate-only home match in view."
           />
+          </ChartGrid>
 
           <ChartCard
             id="gate-opponent"
@@ -298,6 +303,7 @@ export default async function Page({
             Gate-only against a ticket platform
           </h2>
 
+          <ChartGrid>
           <ChartCard
             id="mixed"
             title="Teams that use both gate-only sales and a ticket platform"
@@ -331,6 +337,7 @@ export default async function Page({
             unit="%"
             empty="No team mixes both ways yet."
           />
+          </ChartGrid>
 
           <ChartCard
             id="only-one"
