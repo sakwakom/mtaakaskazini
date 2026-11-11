@@ -70,7 +70,6 @@ export interface Config {
     categories: Category;
     articles: Article;
     ads: Ad;
-    'match-events': MatchEvent;
     stadiums: Stadium;
     'ticket-platforms': TicketPlatform;
     'jersey-brands': JerseyBrand;
@@ -151,7 +150,6 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
     ads: AdsSelect<false> | AdsSelect<true>;
-    'match-events': MatchEventsSelect<false> | MatchEventsSelect<true>;
     stadiums: StadiumsSelect<false> | StadiumsSelect<true>;
     'ticket-platforms': TicketPlatformsSelect<false> | TicketPlatformsSelect<true>;
     'jersey-brands': JerseyBrandsSelect<false> | JerseyBrandsSelect<true>;
@@ -556,978 +554,6 @@ export interface Ad {
   active?: boolean | null;
   startDate?: string | null;
   endDate?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "match-events".
- */
-export interface MatchEvent {
-  id: number;
-  match: number | Match;
-  type: 'goal' | 'penalty' | 'own-goal';
-  /**
-   * The side the player plays for. For an own goal the point goes to the other side.
-   */
-  team: 'home' | 'away';
-  /**
-   * Spell the name the same way every time.
-   */
-  player: string;
-  /**
-   * Link to the squad player who scored, so the goal is credited to the right person.
-   */
-  playerRef?: (number | null) | SquadPlayer;
-  minute?: number | null;
-  /**
-   * Filled in from the match.
-   */
-  competition?: (number | null) | Competition;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "matches".
- */
-export interface Match {
-  id: number;
-  label?: string | null;
-  /**
-   * For a walkover or an abandoned match, enter the scoreline awarded in the score fields.
-   */
-  resultType?: ('normal' | 'walkover' | 'abandoned') | null;
-  abandonedAt?: number | null;
-  /**
-   * e.g. Team withdrew, floodlight failure, crowd trouble.
-   */
-  resultReason?: string | null;
-  /**
-   * A finished match needs both the home and the away score.
-   */
-  status: 'scheduled' | 'live' | 'halftime' | 'finished' | 'postponed';
-  homeScore?: number | null;
-  awayScore?: number | null;
-  /**
-   * Shown while live, e.g. 67' or Q3 or Set 2
-   */
-  minute?: string | null;
-  /**
-   * Tick to stop the API overwriting your manual edits to this match.
-   */
-  lockScore?: boolean | null;
-  /**
-   * Set by the API job once the events were fetched.
-   */
-  eventsSynced?: boolean | null;
-  /**
-   * Hide from the public livescore.
-   */
-  hidden?: boolean | null;
-  apiFixtureId?: number | null;
-  /**
-   * Copied from the competition every time the match is saved. Use it in Filters to list the matches of one sport.
-   */
-  sport?: (number | null) | Sport;
-  /**
-   * Who created the match. Editors and admins can edit any match; other staff can edit the matches they created (and older matches that have no creator).
-   */
-  createdBy?: (number | null) | User;
-  competition: number | Competition;
-  /**
-   * Optional, for tournaments with groups, e.g. "Group A". Each group gets its own table.
-   */
-  group?: string | null;
-  /**
-   * e.g. "Gameweek 7", "Round of 16", "Quarter-final". Optional only for friendlies.
-   */
-  round?:
-    | (
-        | 'Gameweek 1'
-        | 'Gameweek 2'
-        | 'Gameweek 3'
-        | 'Gameweek 4'
-        | 'Gameweek 5'
-        | 'Gameweek 6'
-        | 'Gameweek 7'
-        | 'Gameweek 8'
-        | 'Gameweek 9'
-        | 'Gameweek 10'
-        | 'Gameweek 11'
-        | 'Gameweek 12'
-        | 'Gameweek 13'
-        | 'Gameweek 14'
-        | 'Gameweek 15'
-        | 'Gameweek 16'
-        | 'Gameweek 17'
-        | 'Gameweek 18'
-        | 'Gameweek 19'
-        | 'Gameweek 20'
-        | 'Gameweek 21'
-        | 'Gameweek 22'
-        | 'Gameweek 23'
-        | 'Gameweek 24'
-        | 'Gameweek 25'
-        | 'Gameweek 26'
-        | 'Gameweek 27'
-        | 'Gameweek 28'
-        | 'Gameweek 29'
-        | 'Gameweek 30'
-        | 'Gameweek 31'
-        | 'Gameweek 32'
-        | 'Gameweek 33'
-        | 'Gameweek 34'
-        | 'Gameweek 35'
-        | 'Gameweek 36'
-        | 'Gameweek 37'
-        | 'Gameweek 38'
-        | 'Gameweek 39'
-        | 'Gameweek 40'
-        | 'Preliminary round'
-        | 'First round'
-        | 'Second round'
-        | 'Third round'
-        | 'Fourth round'
-        | 'Round of 64'
-        | 'Round of 32'
-        | 'Round of 16'
-        | 'Quarter-final'
-        | 'Semi-final'
-        | 'Third-place play-off'
-        | 'Final'
-        | 'Play-off'
-        | 'Promotion play-off'
-        | 'Relegation play-off'
-        | 'Group stage, matchday 1'
-        | 'Group stage, matchday 2'
-        | 'Group stage, matchday 3'
-        | 'Group stage, matchday 4'
-        | 'Group stage, matchday 5'
-        | 'Group stage, matchday 6'
-      )
-    | null;
-  /**
-   * Pick the competition first. Only teams of the competition's sport and gender are offered (men's teams for a men's competition, women's teams for a women's one). Use Create new to add a team.
-   */
-  homeTeam?: (number | null) | Team;
-  awayTeam?: (number | null) | Team;
-  home?: string | null;
-  away?: string | null;
-  /**
-   * A stadium cannot host two matches at the same kickoff time.
-   */
-  kickoff: string;
-  /**
-   * Tick when the match is played at neither team's own ground. Home and away stay as listed. A neutral match counts as use of the stadium, but not as the home team's home ground.
-   */
-  isNeutral?: boolean | null;
-  /**
-   * 1 or 2 for a two-legged tie. Leave empty for single matches.
-   */
-  leg?: number | null;
-  /**
-   * Tick to mark this match as a derby. Shown on the calendar and Livescores.
-   */
-  isDerby?: boolean | null;
-  /**
-   * Tick when both teams are fighting against relegation.
-   */
-  isRelegationBattle?: boolean | null;
-  /**
-   * Information for fans before the match, e.g. "Gates open at 1pm. Bring a valid ID." It disappears from the fixture when the kickoff time is reached. Use the Note below for the result.
-   */
-  fixtureNote?: string | null;
-  /**
-   * Optional, e.g. "Pens 4-3" or "Sets 6-4, 3-6, 7-5"
-   */
-  note?: string | null;
-  /**
-   * The venue name as given by the API or an older entry. Pick the Stadium on the Gate and tickets tab.
-   */
-  venue?: string | null;
-  /**
-   * Tick if there is no gate charge.
-   */
-  freeEntry?: boolean | null;
-  tickets?:
-    | {
-        tier?: string | null;
-        customName?: string | null;
-        price?: number | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Pick one, or use Create new to add a stadium.
-   */
-  stadium?: (number | null) | Stadium;
-  /**
-   * Copied from the stadium's hire cost when the match is saved; change it if this match cost something different. It is a MINIMUM spend: security, generator, ambulance and other provisions are not included. The home team is counted as paying it; a neutral match is not counted against any team.
-   */
-  venueHireCost?: number | null;
-  /**
-   * Tick when the home team uses this ground free of charge without owning it. The hire cost is then saved as 0. A ground owned by the home team (the stadium’s Owner team) is free automatically.
-   */
-  freeVenueUse?: boolean | null;
-  vvip?: {
-    price?: number | null;
-    sold?: number | null;
-    attended?: number | null;
-  };
-  vip?: {
-    price?: number | null;
-    sold?: number | null;
-    attended?: number | null;
-  };
-  regular?: {
-    price?: number | null;
-    sold?: number | null;
-    attended?: number | null;
-  };
-  totalTicketsSold?: number | null;
-  totalAttendance?: number | null;
-  saleChannel?: ('online' | 'gate' | 'both') | null;
-  /**
-   * The online platform used for this match.
-   */
-  ticketPlatform?: (number | null) | TicketPlatform;
-  /**
-   * If fans can pay at the gate by M-Pesa Paybill, enter the number (5 to 7 digits).
-   */
-  paybillNumber?: string | null;
-  paybillAccount?: string | null;
-  ticketUrl?: string | null;
-  /**
-   * A discounted price for buying early. Give the price, how long it is open and, if limited, how many tickets.
-   */
-  earlyBird?: {
-    price?: number | null;
-    /**
-     * Leave empty for Regular. The offer price is compared with this tier.
-     */
-    appliesTo?: ('regular' | 'vip' | 'vvip') | null;
-    opensAt?: string | null;
-    closesAt?: string | null;
-    quantity?: number | null;
-    sold?: number | null;
-  };
-  /**
-   * A short, sharp discount, such as 24 or 48 hours. Give the price, how long it is open and, if limited, how many tickets.
-   */
-  flashSale?: {
-    price?: number | null;
-    /**
-     * Leave empty for Regular. The offer price is compared with this tier.
-     */
-    appliesTo?: ('regular' | 'vip' | 'vvip') | null;
-    opensAt?: string | null;
-    closesAt?: string | null;
-    quantity?: number | null;
-    sold?: number | null;
-  };
-  /**
-   * Type it with or without commas, e.g. 1,250,000. Never shown publicly. Saving a finished match with a collection creates its Gate report.
-   */
-  gateCollectionInput?: string | null;
-  gateCollection?: number | null;
-  /**
-   * e.g. "Reported by club treasurer, 25 Oct".
-   */
-  gateNote?: string | null;
-  /**
-   * Save the match first, then add one line-up for each side: 11 starters (the first is the goalkeeper) and at least 1 substitute. Players can only be picked from that side’s squad.
-   */
-  lineupsHere?: {
-    docs?: (number | Lineup)[] | null;
-    hasNextPage?: boolean | null;
-  } | null;
-  /**
-   * Add a row per event. Pick the team, then the player from that squad, or type a new name to add the player to that squad.
-   */
-  events?:
-    | {
-        type: 'goal' | 'penalty' | 'own-goal' | 'try' | 'penalty-missed' | 'yellow' | 'second-yellow' | 'red' | 'sub';
-        /**
-         * Only the two teams of this match are offered. The team the player plays for. For an own goal, the team of the player who scored it (the point goes to the other side).
-         */
-        teamRef?: (number | null) | Team;
-        team?: ('home' | 'away') | null;
-        /**
-         * Lists the squad of the team chosen above. For an own goal, the player who scored it.
-         */
-        playerRef?: (number | null) | SquadPlayer;
-        /**
-         * A new name is added to the chosen team squad automatically.
-         */
-        player?: string | null;
-        /**
-         * For a substitution: the player coming ON is "Player (from squad)" above, the player coming OFF is picked here. Both must be from the team chosen on this row.
-         */
-        offRef?: (number | null) | SquadPlayer;
-        minute?: number | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * As on the match roster: commissioner, referee, assistants, reserve. Use Create new in the picker to add a referee.
-   */
-  officials?:
-    | {
-        role: 'mc' | 'cr' | 'ar1' | 'ar2' | 'rr' | 'fourth' | 'var' | 'avar';
-        person: number | Referee;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sports".
- */
-export interface Sport {
-  id: number;
-  name: string;
-  /**
-   * e.g. football, basketball, rugby
-   */
-  slug: string;
-  /**
-   * Every competition of this sport. Use the add button to create one.
-   */
-  competitionsList?: {
-    docs?: (number | Competition)[] | null;
-    hasNextPage?: boolean | null;
-  } | null;
-  /**
-   * Every team of this sport. Use the add button to create one.
-   */
-  teamsList?: {
-    docs?: (number | Team)[] | null;
-    hasNextPage?: boolean | null;
-  } | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "competitions".
- */
-export interface Competition {
-  id: number;
-  /**
-   * e.g. Premier League 2026/27, Nairobi County Cup
-   */
-  name: string;
-  sport: number | Sport;
-  /**
-   * The country that runs it (Kenya, Tanzania...), or a region for continental and world events (Africa, World).
-   */
-  country?:
-    | (
-        | 'Africa'
-        | 'East Africa'
-        | 'World'
-        | 'Europe'
-        | 'Asia'
-        | 'South America'
-        | 'North America'
-        | 'Oceania'
-        | 'Kenya'
-        | 'Uganda'
-        | 'Tanzania'
-        | 'Afghanistan'
-        | 'Albania'
-        | 'Algeria'
-        | 'Andorra'
-        | 'Angola'
-        | 'Antigua and Barbuda'
-        | 'Argentina'
-        | 'Armenia'
-        | 'Australia'
-        | 'Austria'
-        | 'Azerbaijan'
-        | 'Bahamas'
-        | 'Bahrain'
-        | 'Bangladesh'
-        | 'Barbados'
-        | 'Belarus'
-        | 'Belgium'
-        | 'Belize'
-        | 'Benin'
-        | 'Bhutan'
-        | 'Bolivia'
-        | 'Bosnia and Herzegovina'
-        | 'Botswana'
-        | 'Brazil'
-        | 'Brunei'
-        | 'Bulgaria'
-        | 'Burkina Faso'
-        | 'Burundi'
-        | 'Cambodia'
-        | 'Cameroon'
-        | 'Canada'
-        | 'Cape Verde'
-        | 'Central African Republic'
-        | 'Chad'
-        | 'Chile'
-        | 'China'
-        | 'Colombia'
-        | 'Comoros'
-        | 'Congo'
-        | 'Costa Rica'
-        | "Côte d'Ivoire"
-        | 'Croatia'
-        | 'Cuba'
-        | 'Cyprus'
-        | 'Czech Republic'
-        | 'Denmark'
-        | 'Djibouti'
-        | 'Dominican Republic'
-        | 'DR Congo'
-        | 'Ecuador'
-        | 'Egypt'
-        | 'El Salvador'
-        | 'England'
-        | 'Equatorial Guinea'
-        | 'Eritrea'
-        | 'Estonia'
-        | 'Eswatini'
-        | 'Ethiopia'
-        | 'Fiji'
-        | 'Finland'
-        | 'France'
-        | 'Gabon'
-        | 'Gambia'
-        | 'Georgia'
-        | 'Germany'
-        | 'Ghana'
-        | 'Greece'
-        | 'Grenada'
-        | 'Guatemala'
-        | 'Guinea'
-        | 'Guinea-Bissau'
-        | 'Guyana'
-        | 'Haiti'
-        | 'Honduras'
-        | 'Hungary'
-        | 'Iceland'
-        | 'India'
-        | 'Indonesia'
-        | 'Iran'
-        | 'Iraq'
-        | 'Ireland'
-        | 'Israel'
-        | 'Italy'
-        | 'Jamaica'
-        | 'Japan'
-        | 'Jordan'
-        | 'Kazakhstan'
-        | 'Kiribati'
-        | 'Kosovo'
-        | 'Kuwait'
-        | 'Kyrgyzstan'
-        | 'Laos'
-        | 'Latvia'
-        | 'Lebanon'
-        | 'Lesotho'
-        | 'Liberia'
-        | 'Libya'
-        | 'Liechtenstein'
-        | 'Lithuania'
-        | 'Luxembourg'
-        | 'Madagascar'
-        | 'Malawi'
-        | 'Malaysia'
-        | 'Maldives'
-        | 'Mali'
-        | 'Malta'
-        | 'Marshall Islands'
-        | 'Mauritania'
-        | 'Mauritius'
-        | 'Mexico'
-        | 'Micronesia'
-        | 'Moldova'
-        | 'Monaco'
-        | 'Mongolia'
-        | 'Montenegro'
-        | 'Morocco'
-        | 'Mozambique'
-        | 'Myanmar'
-        | 'Namibia'
-        | 'Nauru'
-        | 'Nepal'
-        | 'Netherlands'
-        | 'New Zealand'
-        | 'Nicaragua'
-        | 'Niger'
-        | 'Nigeria'
-        | 'North Korea'
-        | 'North Macedonia'
-        | 'Northern Ireland'
-        | 'Norway'
-        | 'Oman'
-        | 'Pakistan'
-        | 'Palau'
-        | 'Palestine'
-        | 'Panama'
-        | 'Papua New Guinea'
-        | 'Paraguay'
-        | 'Peru'
-        | 'Philippines'
-        | 'Poland'
-        | 'Portugal'
-        | 'Qatar'
-        | 'Romania'
-        | 'Russia'
-        | 'Rwanda'
-        | 'Saint Lucia'
-        | 'Samoa'
-        | 'San Marino'
-        | 'Sao Tome and Principe'
-        | 'Saudi Arabia'
-        | 'Scotland'
-        | 'Senegal'
-        | 'Serbia'
-        | 'Seychelles'
-        | 'Sierra Leone'
-        | 'Singapore'
-        | 'Slovakia'
-        | 'Slovenia'
-        | 'Solomon Islands'
-        | 'Somalia'
-        | 'South Africa'
-        | 'South Korea'
-        | 'South Sudan'
-        | 'Spain'
-        | 'Sri Lanka'
-        | 'Sudan'
-        | 'Suriname'
-        | 'Sweden'
-        | 'Switzerland'
-        | 'Syria'
-        | 'Tajikistan'
-        | 'Thailand'
-        | 'Timor-Leste'
-        | 'Togo'
-        | 'Tonga'
-        | 'Trinidad and Tobago'
-        | 'Tunisia'
-        | 'Turkey'
-        | 'Turkmenistan'
-        | 'Tuvalu'
-        | 'Ukraine'
-        | 'United Arab Emirates'
-        | 'United States'
-        | 'Uruguay'
-        | 'Uzbekistan'
-        | 'Vanuatu'
-        | 'Venezuela'
-        | 'Vietnam'
-        | 'Wales'
-        | 'Yemen'
-        | 'Zambia'
-        | 'Zimbabwe'
-      )
-    | null;
-  /**
-   * Who runs the competition, e.g. FKF, KRU, KBF. Used to group similar competitions together (all FKF leagues, for example). Spell it the same way every time. Optional.
-   */
-  organiser?: string | null;
-  format?: ('league' | 'cup' | 'tournament' | 'friendly') | null;
-  /**
-   * Players typed into match events inherit this (men = male, women = female). Mixed leaves gender blank. A match offers only teams of this gender (both for Mixed).
-   */
-  gender?: ('men' | 'women' | 'mixed') | null;
-  /**
-   * e.g. 2026/27. Used on gate reports and for filtering by season.
-   */
-  season?:
-    | (
-        | '2036/37'
-        | '2036'
-        | '2035/36'
-        | '2035'
-        | '2034/35'
-        | '2034'
-        | '2033/34'
-        | '2033'
-        | '2032/33'
-        | '2032'
-        | '2031/32'
-        | '2031'
-        | '2030/31'
-        | '2030'
-        | '2029/30'
-        | '2029'
-        | '2028/29'
-        | '2028'
-        | '2027/28'
-        | '2027'
-        | '2026/27'
-        | '2026'
-        | '2025/26'
-        | '2025'
-        | '2024/25'
-        | '2024'
-        | '2023/24'
-        | '2023'
-        | '2022/23'
-        | '2022'
-        | '2021/22'
-        | '2021'
-        | '2020/21'
-        | '2020'
-        | '2019/20'
-        | '2019'
-        | '2018/19'
-        | '2018'
-      )
-    | null;
-  source?: ('manual' | 'api') | null;
-  /**
-   * Premier League = 39, Champions League = 2. Confirm IDs in your API-Football dashboard.
-   */
-  apiLeagueId?: number | null;
-  /**
-   * e.g. 2026 for the 2026/27 season. Required so only this season is fetched.
-   */
-  apiSeason?: number | null;
-  pointsWin?: number | null;
-  pointsDraw?: number | null;
-  /**
-   * Where this competition sits on Livescores. e.g. KPL 1, FKF WPL 2, NSL 3, WNSL 4, then the divisions. Shared across sports, so Kenya Cup could be 10. Empty goes last.
-   */
-  displayOrder?: number | null;
-  /**
-   * Other leagues appear on their own tab on Livescores.
-   */
-  listing?: ('main' | 'other') | null;
-  /**
-   * Shown next to the competition title on the standings page.
-   */
-  logo?: (number | null) | Media;
-  /**
-   * For a league split into zones that are separate competitions here (e.g. WNSL Zone A and Zone B), pick the same parent for each zone. Their tables then show together, one per zone. Leave empty otherwise.
-   */
-  parent?: (number | null) | Competition;
-  /**
-   * How many teams go down: 3 means the bottom three. Or exact positions, e.g. 13-14. Highlighted in red on the standings. Set it on each zone separately. Leave empty if none.
-   */
-  relegatedPositions?: string | null;
-  /**
-   * How many starters a lineup has. Leave empty to use the sport’s usual format (football 11, rugby 15s, basketball, hockey). Set Rugby 7s or Football 5-a-side here.
-   */
-  lineupFormat?: ('football-11' | 'football-5' | 'rugby-15' | 'rugby-7' | 'basketball' | 'hockey') | null;
-  active?: boolean | null;
-  /**
-   * Continental and world events stay out of the Kenyan county and domestic pages. Set the Country for a domestic competition (Kenya, Tanzania...).
-   */
-  scope?: ('national' | 'continental' | 'world') | null;
-  participants?: ('clubs' | 'national-teams') | null;
-  /**
-   * Untick to leave this competition out of the team performance and other analysis pages.
-   */
-  showInCharts?: boolean | null;
-  /**
-   * How many teams go up: 2 means the top two. Or exact positions, e.g. 1-2. Shown in green on the standings. Set it on each zone separately. Leave empty if none.
-   */
-  promotedPositions?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "teams".
- */
-export interface Team {
-  id: number;
-  /**
-   * The name as it appears in fixtures, e.g. "Gor Mahia". Names are unique across all sports: a women's side, or the same club in another sport, needs its own name, e.g. "Gor Mahia Women" or "KCB Rugby".
-   */
-  name: string;
-  /**
-   * Optional, e.g. GOR
-   */
-  shortName?: string | null;
-  /**
-   * The sport the team plays, e.g. Football, Rugby, Basketball. It decides which competitions the team can enter: a Basketball team can never be picked in a Rugby competition.
-   */
-  sport?: (number | null) | Sport;
-  /**
-   * Only male players can join a men's team and only female players a women's team. Filter the Teams list by this field.
-   */
-  gender?: ('men' | 'women') | null;
-  /**
-   * Pick the country. Choose Kenya to pick the team’s county from the list.
-   */
-  country?:
-    | (
-        | 'Kenya'
-        | 'Uganda'
-        | 'Tanzania'
-        | 'Afghanistan'
-        | 'Albania'
-        | 'Algeria'
-        | 'Andorra'
-        | 'Angola'
-        | 'Antigua and Barbuda'
-        | 'Argentina'
-        | 'Armenia'
-        | 'Australia'
-        | 'Austria'
-        | 'Azerbaijan'
-        | 'Bahamas'
-        | 'Bahrain'
-        | 'Bangladesh'
-        | 'Barbados'
-        | 'Belarus'
-        | 'Belgium'
-        | 'Belize'
-        | 'Benin'
-        | 'Bhutan'
-        | 'Bolivia'
-        | 'Bosnia and Herzegovina'
-        | 'Botswana'
-        | 'Brazil'
-        | 'Brunei'
-        | 'Bulgaria'
-        | 'Burkina Faso'
-        | 'Burundi'
-        | 'Cambodia'
-        | 'Cameroon'
-        | 'Canada'
-        | 'Cape Verde'
-        | 'Central African Republic'
-        | 'Chad'
-        | 'Chile'
-        | 'China'
-        | 'Colombia'
-        | 'Comoros'
-        | 'Congo'
-        | 'Costa Rica'
-        | "Côte d'Ivoire"
-        | 'Croatia'
-        | 'Cuba'
-        | 'Cyprus'
-        | 'Czech Republic'
-        | 'Denmark'
-        | 'Djibouti'
-        | 'Dominican Republic'
-        | 'DR Congo'
-        | 'Ecuador'
-        | 'Egypt'
-        | 'El Salvador'
-        | 'England'
-        | 'Equatorial Guinea'
-        | 'Eritrea'
-        | 'Estonia'
-        | 'Eswatini'
-        | 'Ethiopia'
-        | 'Fiji'
-        | 'Finland'
-        | 'France'
-        | 'Gabon'
-        | 'Gambia'
-        | 'Georgia'
-        | 'Germany'
-        | 'Ghana'
-        | 'Greece'
-        | 'Grenada'
-        | 'Guatemala'
-        | 'Guinea'
-        | 'Guinea-Bissau'
-        | 'Guyana'
-        | 'Haiti'
-        | 'Honduras'
-        | 'Hungary'
-        | 'Iceland'
-        | 'India'
-        | 'Indonesia'
-        | 'Iran'
-        | 'Iraq'
-        | 'Ireland'
-        | 'Israel'
-        | 'Italy'
-        | 'Jamaica'
-        | 'Japan'
-        | 'Jordan'
-        | 'Kazakhstan'
-        | 'Kiribati'
-        | 'Kosovo'
-        | 'Kuwait'
-        | 'Kyrgyzstan'
-        | 'Laos'
-        | 'Latvia'
-        | 'Lebanon'
-        | 'Lesotho'
-        | 'Liberia'
-        | 'Libya'
-        | 'Liechtenstein'
-        | 'Lithuania'
-        | 'Luxembourg'
-        | 'Madagascar'
-        | 'Malawi'
-        | 'Malaysia'
-        | 'Maldives'
-        | 'Mali'
-        | 'Malta'
-        | 'Marshall Islands'
-        | 'Mauritania'
-        | 'Mauritius'
-        | 'Mexico'
-        | 'Micronesia'
-        | 'Moldova'
-        | 'Monaco'
-        | 'Mongolia'
-        | 'Montenegro'
-        | 'Morocco'
-        | 'Mozambique'
-        | 'Myanmar'
-        | 'Namibia'
-        | 'Nauru'
-        | 'Nepal'
-        | 'Netherlands'
-        | 'New Zealand'
-        | 'Nicaragua'
-        | 'Niger'
-        | 'Nigeria'
-        | 'North Korea'
-        | 'North Macedonia'
-        | 'Northern Ireland'
-        | 'Norway'
-        | 'Oman'
-        | 'Pakistan'
-        | 'Palau'
-        | 'Palestine'
-        | 'Panama'
-        | 'Papua New Guinea'
-        | 'Paraguay'
-        | 'Peru'
-        | 'Philippines'
-        | 'Poland'
-        | 'Portugal'
-        | 'Qatar'
-        | 'Romania'
-        | 'Russia'
-        | 'Rwanda'
-        | 'Saint Lucia'
-        | 'Samoa'
-        | 'San Marino'
-        | 'Sao Tome and Principe'
-        | 'Saudi Arabia'
-        | 'Scotland'
-        | 'Senegal'
-        | 'Serbia'
-        | 'Seychelles'
-        | 'Sierra Leone'
-        | 'Singapore'
-        | 'Slovakia'
-        | 'Slovenia'
-        | 'Solomon Islands'
-        | 'Somalia'
-        | 'South Africa'
-        | 'South Korea'
-        | 'South Sudan'
-        | 'Spain'
-        | 'Sri Lanka'
-        | 'Sudan'
-        | 'Suriname'
-        | 'Sweden'
-        | 'Switzerland'
-        | 'Syria'
-        | 'Tajikistan'
-        | 'Thailand'
-        | 'Timor-Leste'
-        | 'Togo'
-        | 'Tonga'
-        | 'Trinidad and Tobago'
-        | 'Tunisia'
-        | 'Turkey'
-        | 'Turkmenistan'
-        | 'Tuvalu'
-        | 'Ukraine'
-        | 'United Arab Emirates'
-        | 'United States'
-        | 'Uruguay'
-        | 'Uzbekistan'
-        | 'Vanuatu'
-        | 'Venezuela'
-        | 'Vietnam'
-        | 'Wales'
-        | 'Yemen'
-        | 'Zambia'
-        | 'Zimbabwe'
-      )
-    | null;
-  /**
-   * The county the team is based in. Used to count teams per county in each league and tournament.
-   */
-  county?:
-    | (
-        | 'Baringo'
-        | 'Bomet'
-        | 'Bungoma'
-        | 'Busia'
-        | 'Elgeyo-Marakwet'
-        | 'Embu'
-        | 'Garissa'
-        | 'Homa Bay'
-        | 'Isiolo'
-        | 'Kajiado'
-        | 'Kakamega'
-        | 'Kericho'
-        | 'Kiambu'
-        | 'Kilifi'
-        | 'Kirinyaga'
-        | 'Kisii'
-        | 'Kisumu'
-        | 'Kitui'
-        | 'Kwale'
-        | 'Laikipia'
-        | 'Lamu'
-        | 'Machakos'
-        | 'Makueni'
-        | 'Mandera'
-        | 'Marsabit'
-        | 'Meru'
-        | 'Migori'
-        | 'Mombasa'
-        | "Murang'a"
-        | 'Nairobi'
-        | 'Nakuru'
-        | 'Nandi'
-        | 'Narok'
-        | 'Nyamira'
-        | 'Nyandarua'
-        | 'Nyeri'
-        | 'Samburu'
-        | 'Siaya'
-        | 'Taita-Taveta'
-        | 'Tana River'
-        | 'Tharaka-Nithi'
-        | 'Trans-Nzoia'
-        | 'Turkana'
-        | 'Uasin Gishu'
-        | 'Vihiga'
-        | 'Wajir'
-        | 'West Pokot'
-      )
-    | null;
-  /**
-   * Square image, transparent background works best.
-   */
-  logo?: (number | null) | Media;
-  /**
-   * Tick for a national team (e.g. Harambee Stars). Its fixtures appear above the leagues on Livescores.
-   */
-  isNational?: boolean | null;
-  apiTeamId?: number | null;
-  /**
-   * Who registered the team, if a user did.
-   */
-  owner?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1998,6 +1024,950 @@ export interface Stadium {
     docs?: (number | Match)[] | null;
     hasNextPage?: boolean | null;
   } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "teams".
+ */
+export interface Team {
+  id: number;
+  /**
+   * The name as it appears in fixtures, e.g. "Gor Mahia". Names are unique across all sports: a women's side, or the same club in another sport, needs its own name, e.g. "Gor Mahia Women" or "KCB Rugby".
+   */
+  name: string;
+  /**
+   * Optional, e.g. GOR
+   */
+  shortName?: string | null;
+  /**
+   * The sport the team plays, e.g. Football, Rugby, Basketball. It decides which competitions the team can enter: a Basketball team can never be picked in a Rugby competition.
+   */
+  sport?: (number | null) | Sport;
+  /**
+   * Only male players can join a men's team and only female players a women's team. Filter the Teams list by this field.
+   */
+  gender?: ('men' | 'women') | null;
+  /**
+   * Pick the country. Choose Kenya to pick the team’s county from the list.
+   */
+  country?:
+    | (
+        | 'Kenya'
+        | 'Uganda'
+        | 'Tanzania'
+        | 'Afghanistan'
+        | 'Albania'
+        | 'Algeria'
+        | 'Andorra'
+        | 'Angola'
+        | 'Antigua and Barbuda'
+        | 'Argentina'
+        | 'Armenia'
+        | 'Australia'
+        | 'Austria'
+        | 'Azerbaijan'
+        | 'Bahamas'
+        | 'Bahrain'
+        | 'Bangladesh'
+        | 'Barbados'
+        | 'Belarus'
+        | 'Belgium'
+        | 'Belize'
+        | 'Benin'
+        | 'Bhutan'
+        | 'Bolivia'
+        | 'Bosnia and Herzegovina'
+        | 'Botswana'
+        | 'Brazil'
+        | 'Brunei'
+        | 'Bulgaria'
+        | 'Burkina Faso'
+        | 'Burundi'
+        | 'Cambodia'
+        | 'Cameroon'
+        | 'Canada'
+        | 'Cape Verde'
+        | 'Central African Republic'
+        | 'Chad'
+        | 'Chile'
+        | 'China'
+        | 'Colombia'
+        | 'Comoros'
+        | 'Congo'
+        | 'Costa Rica'
+        | "Côte d'Ivoire"
+        | 'Croatia'
+        | 'Cuba'
+        | 'Cyprus'
+        | 'Czech Republic'
+        | 'Denmark'
+        | 'Djibouti'
+        | 'Dominican Republic'
+        | 'DR Congo'
+        | 'Ecuador'
+        | 'Egypt'
+        | 'El Salvador'
+        | 'England'
+        | 'Equatorial Guinea'
+        | 'Eritrea'
+        | 'Estonia'
+        | 'Eswatini'
+        | 'Ethiopia'
+        | 'Fiji'
+        | 'Finland'
+        | 'France'
+        | 'Gabon'
+        | 'Gambia'
+        | 'Georgia'
+        | 'Germany'
+        | 'Ghana'
+        | 'Greece'
+        | 'Grenada'
+        | 'Guatemala'
+        | 'Guinea'
+        | 'Guinea-Bissau'
+        | 'Guyana'
+        | 'Haiti'
+        | 'Honduras'
+        | 'Hungary'
+        | 'Iceland'
+        | 'India'
+        | 'Indonesia'
+        | 'Iran'
+        | 'Iraq'
+        | 'Ireland'
+        | 'Israel'
+        | 'Italy'
+        | 'Jamaica'
+        | 'Japan'
+        | 'Jordan'
+        | 'Kazakhstan'
+        | 'Kiribati'
+        | 'Kosovo'
+        | 'Kuwait'
+        | 'Kyrgyzstan'
+        | 'Laos'
+        | 'Latvia'
+        | 'Lebanon'
+        | 'Lesotho'
+        | 'Liberia'
+        | 'Libya'
+        | 'Liechtenstein'
+        | 'Lithuania'
+        | 'Luxembourg'
+        | 'Madagascar'
+        | 'Malawi'
+        | 'Malaysia'
+        | 'Maldives'
+        | 'Mali'
+        | 'Malta'
+        | 'Marshall Islands'
+        | 'Mauritania'
+        | 'Mauritius'
+        | 'Mexico'
+        | 'Micronesia'
+        | 'Moldova'
+        | 'Monaco'
+        | 'Mongolia'
+        | 'Montenegro'
+        | 'Morocco'
+        | 'Mozambique'
+        | 'Myanmar'
+        | 'Namibia'
+        | 'Nauru'
+        | 'Nepal'
+        | 'Netherlands'
+        | 'New Zealand'
+        | 'Nicaragua'
+        | 'Niger'
+        | 'Nigeria'
+        | 'North Korea'
+        | 'North Macedonia'
+        | 'Northern Ireland'
+        | 'Norway'
+        | 'Oman'
+        | 'Pakistan'
+        | 'Palau'
+        | 'Palestine'
+        | 'Panama'
+        | 'Papua New Guinea'
+        | 'Paraguay'
+        | 'Peru'
+        | 'Philippines'
+        | 'Poland'
+        | 'Portugal'
+        | 'Qatar'
+        | 'Romania'
+        | 'Russia'
+        | 'Rwanda'
+        | 'Saint Lucia'
+        | 'Samoa'
+        | 'San Marino'
+        | 'Sao Tome and Principe'
+        | 'Saudi Arabia'
+        | 'Scotland'
+        | 'Senegal'
+        | 'Serbia'
+        | 'Seychelles'
+        | 'Sierra Leone'
+        | 'Singapore'
+        | 'Slovakia'
+        | 'Slovenia'
+        | 'Solomon Islands'
+        | 'Somalia'
+        | 'South Africa'
+        | 'South Korea'
+        | 'South Sudan'
+        | 'Spain'
+        | 'Sri Lanka'
+        | 'Sudan'
+        | 'Suriname'
+        | 'Sweden'
+        | 'Switzerland'
+        | 'Syria'
+        | 'Tajikistan'
+        | 'Thailand'
+        | 'Timor-Leste'
+        | 'Togo'
+        | 'Tonga'
+        | 'Trinidad and Tobago'
+        | 'Tunisia'
+        | 'Turkey'
+        | 'Turkmenistan'
+        | 'Tuvalu'
+        | 'Ukraine'
+        | 'United Arab Emirates'
+        | 'United States'
+        | 'Uruguay'
+        | 'Uzbekistan'
+        | 'Vanuatu'
+        | 'Venezuela'
+        | 'Vietnam'
+        | 'Wales'
+        | 'Yemen'
+        | 'Zambia'
+        | 'Zimbabwe'
+      )
+    | null;
+  /**
+   * The county the team is based in. Used to count teams per county in each league and tournament.
+   */
+  county?:
+    | (
+        | 'Baringo'
+        | 'Bomet'
+        | 'Bungoma'
+        | 'Busia'
+        | 'Elgeyo-Marakwet'
+        | 'Embu'
+        | 'Garissa'
+        | 'Homa Bay'
+        | 'Isiolo'
+        | 'Kajiado'
+        | 'Kakamega'
+        | 'Kericho'
+        | 'Kiambu'
+        | 'Kilifi'
+        | 'Kirinyaga'
+        | 'Kisii'
+        | 'Kisumu'
+        | 'Kitui'
+        | 'Kwale'
+        | 'Laikipia'
+        | 'Lamu'
+        | 'Machakos'
+        | 'Makueni'
+        | 'Mandera'
+        | 'Marsabit'
+        | 'Meru'
+        | 'Migori'
+        | 'Mombasa'
+        | "Murang'a"
+        | 'Nairobi'
+        | 'Nakuru'
+        | 'Nandi'
+        | 'Narok'
+        | 'Nyamira'
+        | 'Nyandarua'
+        | 'Nyeri'
+        | 'Samburu'
+        | 'Siaya'
+        | 'Taita-Taveta'
+        | 'Tana River'
+        | 'Tharaka-Nithi'
+        | 'Trans-Nzoia'
+        | 'Turkana'
+        | 'Uasin Gishu'
+        | 'Vihiga'
+        | 'Wajir'
+        | 'West Pokot'
+      )
+    | null;
+  /**
+   * Square image, transparent background works best.
+   */
+  logo?: (number | null) | Media;
+  /**
+   * Tick for a national team (e.g. Harambee Stars). Its fixtures appear above the leagues on Livescores.
+   */
+  isNational?: boolean | null;
+  apiTeamId?: number | null;
+  /**
+   * Who registered the team, if a user did.
+   */
+  owner?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sports".
+ */
+export interface Sport {
+  id: number;
+  name: string;
+  /**
+   * e.g. football, basketball, rugby
+   */
+  slug: string;
+  /**
+   * Every competition of this sport. Use the add button to create one.
+   */
+  competitionsList?: {
+    docs?: (number | Competition)[] | null;
+    hasNextPage?: boolean | null;
+  } | null;
+  /**
+   * Every team of this sport. Use the add button to create one.
+   */
+  teamsList?: {
+    docs?: (number | Team)[] | null;
+    hasNextPage?: boolean | null;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "competitions".
+ */
+export interface Competition {
+  id: number;
+  /**
+   * e.g. Premier League 2026/27, Nairobi County Cup
+   */
+  name: string;
+  sport: number | Sport;
+  /**
+   * The country that runs it (Kenya, Tanzania...), or a region for continental and world events (Africa, World).
+   */
+  country?:
+    | (
+        | 'Africa'
+        | 'East Africa'
+        | 'World'
+        | 'Europe'
+        | 'Asia'
+        | 'South America'
+        | 'North America'
+        | 'Oceania'
+        | 'Kenya'
+        | 'Uganda'
+        | 'Tanzania'
+        | 'Afghanistan'
+        | 'Albania'
+        | 'Algeria'
+        | 'Andorra'
+        | 'Angola'
+        | 'Antigua and Barbuda'
+        | 'Argentina'
+        | 'Armenia'
+        | 'Australia'
+        | 'Austria'
+        | 'Azerbaijan'
+        | 'Bahamas'
+        | 'Bahrain'
+        | 'Bangladesh'
+        | 'Barbados'
+        | 'Belarus'
+        | 'Belgium'
+        | 'Belize'
+        | 'Benin'
+        | 'Bhutan'
+        | 'Bolivia'
+        | 'Bosnia and Herzegovina'
+        | 'Botswana'
+        | 'Brazil'
+        | 'Brunei'
+        | 'Bulgaria'
+        | 'Burkina Faso'
+        | 'Burundi'
+        | 'Cambodia'
+        | 'Cameroon'
+        | 'Canada'
+        | 'Cape Verde'
+        | 'Central African Republic'
+        | 'Chad'
+        | 'Chile'
+        | 'China'
+        | 'Colombia'
+        | 'Comoros'
+        | 'Congo'
+        | 'Costa Rica'
+        | "Côte d'Ivoire"
+        | 'Croatia'
+        | 'Cuba'
+        | 'Cyprus'
+        | 'Czech Republic'
+        | 'Denmark'
+        | 'Djibouti'
+        | 'Dominican Republic'
+        | 'DR Congo'
+        | 'Ecuador'
+        | 'Egypt'
+        | 'El Salvador'
+        | 'England'
+        | 'Equatorial Guinea'
+        | 'Eritrea'
+        | 'Estonia'
+        | 'Eswatini'
+        | 'Ethiopia'
+        | 'Fiji'
+        | 'Finland'
+        | 'France'
+        | 'Gabon'
+        | 'Gambia'
+        | 'Georgia'
+        | 'Germany'
+        | 'Ghana'
+        | 'Greece'
+        | 'Grenada'
+        | 'Guatemala'
+        | 'Guinea'
+        | 'Guinea-Bissau'
+        | 'Guyana'
+        | 'Haiti'
+        | 'Honduras'
+        | 'Hungary'
+        | 'Iceland'
+        | 'India'
+        | 'Indonesia'
+        | 'Iran'
+        | 'Iraq'
+        | 'Ireland'
+        | 'Israel'
+        | 'Italy'
+        | 'Jamaica'
+        | 'Japan'
+        | 'Jordan'
+        | 'Kazakhstan'
+        | 'Kiribati'
+        | 'Kosovo'
+        | 'Kuwait'
+        | 'Kyrgyzstan'
+        | 'Laos'
+        | 'Latvia'
+        | 'Lebanon'
+        | 'Lesotho'
+        | 'Liberia'
+        | 'Libya'
+        | 'Liechtenstein'
+        | 'Lithuania'
+        | 'Luxembourg'
+        | 'Madagascar'
+        | 'Malawi'
+        | 'Malaysia'
+        | 'Maldives'
+        | 'Mali'
+        | 'Malta'
+        | 'Marshall Islands'
+        | 'Mauritania'
+        | 'Mauritius'
+        | 'Mexico'
+        | 'Micronesia'
+        | 'Moldova'
+        | 'Monaco'
+        | 'Mongolia'
+        | 'Montenegro'
+        | 'Morocco'
+        | 'Mozambique'
+        | 'Myanmar'
+        | 'Namibia'
+        | 'Nauru'
+        | 'Nepal'
+        | 'Netherlands'
+        | 'New Zealand'
+        | 'Nicaragua'
+        | 'Niger'
+        | 'Nigeria'
+        | 'North Korea'
+        | 'North Macedonia'
+        | 'Northern Ireland'
+        | 'Norway'
+        | 'Oman'
+        | 'Pakistan'
+        | 'Palau'
+        | 'Palestine'
+        | 'Panama'
+        | 'Papua New Guinea'
+        | 'Paraguay'
+        | 'Peru'
+        | 'Philippines'
+        | 'Poland'
+        | 'Portugal'
+        | 'Qatar'
+        | 'Romania'
+        | 'Russia'
+        | 'Rwanda'
+        | 'Saint Lucia'
+        | 'Samoa'
+        | 'San Marino'
+        | 'Sao Tome and Principe'
+        | 'Saudi Arabia'
+        | 'Scotland'
+        | 'Senegal'
+        | 'Serbia'
+        | 'Seychelles'
+        | 'Sierra Leone'
+        | 'Singapore'
+        | 'Slovakia'
+        | 'Slovenia'
+        | 'Solomon Islands'
+        | 'Somalia'
+        | 'South Africa'
+        | 'South Korea'
+        | 'South Sudan'
+        | 'Spain'
+        | 'Sri Lanka'
+        | 'Sudan'
+        | 'Suriname'
+        | 'Sweden'
+        | 'Switzerland'
+        | 'Syria'
+        | 'Tajikistan'
+        | 'Thailand'
+        | 'Timor-Leste'
+        | 'Togo'
+        | 'Tonga'
+        | 'Trinidad and Tobago'
+        | 'Tunisia'
+        | 'Turkey'
+        | 'Turkmenistan'
+        | 'Tuvalu'
+        | 'Ukraine'
+        | 'United Arab Emirates'
+        | 'United States'
+        | 'Uruguay'
+        | 'Uzbekistan'
+        | 'Vanuatu'
+        | 'Venezuela'
+        | 'Vietnam'
+        | 'Wales'
+        | 'Yemen'
+        | 'Zambia'
+        | 'Zimbabwe'
+      )
+    | null;
+  /**
+   * Who runs the competition, e.g. FKF, KRU, KBF. Used to group similar competitions together (all FKF leagues, for example). Spell it the same way every time. Optional.
+   */
+  organiser?: string | null;
+  format?: ('league' | 'cup' | 'tournament' | 'friendly') | null;
+  /**
+   * Players typed into match events inherit this (men = male, women = female). Mixed leaves gender blank. A match offers only teams of this gender (both for Mixed).
+   */
+  gender?: ('men' | 'women' | 'mixed') | null;
+  /**
+   * e.g. 2026/27. Used on gate reports and for filtering by season.
+   */
+  season?:
+    | (
+        | '2036/37'
+        | '2036'
+        | '2035/36'
+        | '2035'
+        | '2034/35'
+        | '2034'
+        | '2033/34'
+        | '2033'
+        | '2032/33'
+        | '2032'
+        | '2031/32'
+        | '2031'
+        | '2030/31'
+        | '2030'
+        | '2029/30'
+        | '2029'
+        | '2028/29'
+        | '2028'
+        | '2027/28'
+        | '2027'
+        | '2026/27'
+        | '2026'
+        | '2025/26'
+        | '2025'
+        | '2024/25'
+        | '2024'
+        | '2023/24'
+        | '2023'
+        | '2022/23'
+        | '2022'
+        | '2021/22'
+        | '2021'
+        | '2020/21'
+        | '2020'
+        | '2019/20'
+        | '2019'
+        | '2018/19'
+        | '2018'
+      )
+    | null;
+  source?: ('manual' | 'api') | null;
+  /**
+   * Premier League = 39, Champions League = 2. Confirm IDs in your API-Football dashboard.
+   */
+  apiLeagueId?: number | null;
+  /**
+   * e.g. 2026 for the 2026/27 season. Required so only this season is fetched.
+   */
+  apiSeason?: number | null;
+  pointsWin?: number | null;
+  pointsDraw?: number | null;
+  /**
+   * Where this competition sits on Livescores. e.g. KPL 1, FKF WPL 2, NSL 3, WNSL 4, then the divisions. Shared across sports, so Kenya Cup could be 10. Empty goes last.
+   */
+  displayOrder?: number | null;
+  /**
+   * Other leagues appear on their own tab on Livescores.
+   */
+  listing?: ('main' | 'other') | null;
+  /**
+   * Shown next to the competition title on the standings page.
+   */
+  logo?: (number | null) | Media;
+  /**
+   * For a league split into zones that are separate competitions here (e.g. WNSL Zone A and Zone B), pick the same parent for each zone. Their tables then show together, one per zone. Leave empty otherwise.
+   */
+  parent?: (number | null) | Competition;
+  /**
+   * How many teams go down: 3 means the bottom three. Or exact positions, e.g. 13-14. Highlighted in red on the standings. Set it on each zone separately. Leave empty if none.
+   */
+  relegatedPositions?: string | null;
+  /**
+   * How many starters a lineup has. Leave empty to use the sport’s usual format (football 11, rugby 15s, basketball, hockey). Set Rugby 7s or Football 5-a-side here.
+   */
+  lineupFormat?: ('football-11' | 'football-5' | 'rugby-15' | 'rugby-7' | 'basketball' | 'hockey') | null;
+  active?: boolean | null;
+  /**
+   * Continental and world events stay out of the Kenyan county and domestic pages. Set the Country for a domestic competition (Kenya, Tanzania...).
+   */
+  scope?: ('national' | 'continental' | 'world') | null;
+  participants?: ('clubs' | 'national-teams') | null;
+  /**
+   * Untick to leave this competition out of the team performance and other analysis pages.
+   */
+  showInCharts?: boolean | null;
+  /**
+   * How many teams go up: 2 means the top two. Or exact positions, e.g. 1-2. Shown in green on the standings. Set it on each zone separately. Leave empty if none.
+   */
+  promotedPositions?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matches".
+ */
+export interface Match {
+  id: number;
+  label?: string | null;
+  /**
+   * For a walkover or an abandoned match, enter the scoreline awarded in the score fields.
+   */
+  resultType?: ('normal' | 'walkover' | 'abandoned') | null;
+  abandonedAt?: number | null;
+  /**
+   * e.g. Team withdrew, floodlight failure, crowd trouble.
+   */
+  resultReason?: string | null;
+  /**
+   * A finished match needs both the home and the away score.
+   */
+  status: 'scheduled' | 'live' | 'halftime' | 'finished' | 'postponed';
+  homeScore?: number | null;
+  awayScore?: number | null;
+  /**
+   * Shown while live, e.g. 67' or Q3 or Set 2
+   */
+  minute?: string | null;
+  /**
+   * Tick to stop the API overwriting your manual edits to this match.
+   */
+  lockScore?: boolean | null;
+  /**
+   * Set by the API job once the events were fetched.
+   */
+  eventsSynced?: boolean | null;
+  /**
+   * Hide from the public livescore.
+   */
+  hidden?: boolean | null;
+  apiFixtureId?: number | null;
+  /**
+   * Copied from the competition every time the match is saved. Use it in Filters to list the matches of one sport.
+   */
+  sport?: (number | null) | Sport;
+  /**
+   * Who created the match. Editors and admins can edit any match; other staff can edit the matches they created (and older matches that have no creator).
+   */
+  createdBy?: (number | null) | User;
+  competition: number | Competition;
+  /**
+   * Optional, for tournaments with groups, e.g. "Group A". Each group gets its own table.
+   */
+  group?: string | null;
+  /**
+   * e.g. "Gameweek 7", "Round of 16", "Quarter-final". Optional only for friendlies.
+   */
+  round?:
+    | (
+        | 'Gameweek 1'
+        | 'Gameweek 2'
+        | 'Gameweek 3'
+        | 'Gameweek 4'
+        | 'Gameweek 5'
+        | 'Gameweek 6'
+        | 'Gameweek 7'
+        | 'Gameweek 8'
+        | 'Gameweek 9'
+        | 'Gameweek 10'
+        | 'Gameweek 11'
+        | 'Gameweek 12'
+        | 'Gameweek 13'
+        | 'Gameweek 14'
+        | 'Gameweek 15'
+        | 'Gameweek 16'
+        | 'Gameweek 17'
+        | 'Gameweek 18'
+        | 'Gameweek 19'
+        | 'Gameweek 20'
+        | 'Gameweek 21'
+        | 'Gameweek 22'
+        | 'Gameweek 23'
+        | 'Gameweek 24'
+        | 'Gameweek 25'
+        | 'Gameweek 26'
+        | 'Gameweek 27'
+        | 'Gameweek 28'
+        | 'Gameweek 29'
+        | 'Gameweek 30'
+        | 'Gameweek 31'
+        | 'Gameweek 32'
+        | 'Gameweek 33'
+        | 'Gameweek 34'
+        | 'Gameweek 35'
+        | 'Gameweek 36'
+        | 'Gameweek 37'
+        | 'Gameweek 38'
+        | 'Gameweek 39'
+        | 'Gameweek 40'
+        | 'Preliminary round'
+        | 'First round'
+        | 'Second round'
+        | 'Third round'
+        | 'Fourth round'
+        | 'Round of 64'
+        | 'Round of 32'
+        | 'Round of 16'
+        | 'Quarter-final'
+        | 'Semi-final'
+        | 'Third-place play-off'
+        | 'Final'
+        | 'Play-off'
+        | 'Promotion play-off'
+        | 'Relegation play-off'
+        | 'Group stage, matchday 1'
+        | 'Group stage, matchday 2'
+        | 'Group stage, matchday 3'
+        | 'Group stage, matchday 4'
+        | 'Group stage, matchday 5'
+        | 'Group stage, matchday 6'
+      )
+    | null;
+  /**
+   * Pick the competition first. Only teams of the competition's sport and gender are offered (men's teams for a men's competition, women's teams for a women's one). Use Create new to add a team.
+   */
+  homeTeam?: (number | null) | Team;
+  awayTeam?: (number | null) | Team;
+  home?: string | null;
+  away?: string | null;
+  /**
+   * A stadium cannot host two matches at the same kickoff time.
+   */
+  kickoff: string;
+  /**
+   * Tick when the match is played at neither team's own ground. Home and away stay as listed. A neutral match counts as use of the stadium, but not as the home team's home ground.
+   */
+  isNeutral?: boolean | null;
+  /**
+   * 1 or 2 for a two-legged tie. Leave empty for single matches.
+   */
+  leg?: number | null;
+  /**
+   * Tick to mark this match as a derby. Shown on the calendar and Livescores.
+   */
+  isDerby?: boolean | null;
+  /**
+   * Tick when both teams are fighting against relegation.
+   */
+  isRelegationBattle?: boolean | null;
+  /**
+   * Information for fans before the match, e.g. "Gates open at 1pm. Bring a valid ID." It disappears from the fixture when the kickoff time is reached. Use the Note below for the result.
+   */
+  fixtureNote?: string | null;
+  /**
+   * Optional, e.g. "Pens 4-3" or "Sets 6-4, 3-6, 7-5"
+   */
+  note?: string | null;
+  /**
+   * The venue name as given by the API or an older entry. Pick the Stadium on the Gate and tickets tab.
+   */
+  venue?: string | null;
+  /**
+   * Tick if there is no gate charge.
+   */
+  freeEntry?: boolean | null;
+  tickets?:
+    | {
+        tier?: string | null;
+        customName?: string | null;
+        price?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Pick one, or use Create new to add a stadium.
+   */
+  stadium?: (number | null) | Stadium;
+  /**
+   * Copied from the stadium's hire cost when the match is saved; change it if this match cost something different. It is a MINIMUM spend: security, generator, ambulance and other provisions are not included. The home team is counted as paying it; a neutral match is not counted against any team.
+   */
+  venueHireCost?: number | null;
+  /**
+   * Tick when the home team uses this ground free of charge without owning it. The hire cost is then saved as 0. A ground owned by the home team (the stadium’s Owner team) is free automatically.
+   */
+  freeVenueUse?: boolean | null;
+  vvip?: {
+    price?: number | null;
+    sold?: number | null;
+    attended?: number | null;
+  };
+  vip?: {
+    price?: number | null;
+    sold?: number | null;
+    attended?: number | null;
+  };
+  regular?: {
+    price?: number | null;
+    sold?: number | null;
+    attended?: number | null;
+  };
+  totalTicketsSold?: number | null;
+  totalAttendance?: number | null;
+  saleChannel?: ('online' | 'gate' | 'both') | null;
+  /**
+   * The online platform used for this match.
+   */
+  ticketPlatform?: (number | null) | TicketPlatform;
+  /**
+   * If fans can pay at the gate by M-Pesa Paybill, enter the number (5 to 7 digits).
+   */
+  paybillNumber?: string | null;
+  paybillAccount?: string | null;
+  ticketUrl?: string | null;
+  /**
+   * A discounted price for buying early. Give the price, how long it is open and, if limited, how many tickets.
+   */
+  earlyBird?: {
+    price?: number | null;
+    /**
+     * Leave empty for Regular. The offer price is compared with this tier.
+     */
+    appliesTo?: ('regular' | 'vip' | 'vvip') | null;
+    opensAt?: string | null;
+    closesAt?: string | null;
+    quantity?: number | null;
+    sold?: number | null;
+  };
+  /**
+   * A short, sharp discount, such as 24 or 48 hours. Give the price, how long it is open and, if limited, how many tickets.
+   */
+  flashSale?: {
+    price?: number | null;
+    /**
+     * Leave empty for Regular. The offer price is compared with this tier.
+     */
+    appliesTo?: ('regular' | 'vip' | 'vvip') | null;
+    opensAt?: string | null;
+    closesAt?: string | null;
+    quantity?: number | null;
+    sold?: number | null;
+  };
+  /**
+   * Type it with or without commas, e.g. 1,250,000. Never shown publicly. Saving a finished match with a collection creates its Gate report.
+   */
+  gateCollectionInput?: string | null;
+  gateCollection?: number | null;
+  /**
+   * e.g. "Reported by club treasurer, 25 Oct".
+   */
+  gateNote?: string | null;
+  /**
+   * Save the match first, then add one line-up for each side: 11 starters (the first is the goalkeeper) and at least 1 substitute. Players can only be picked from that side’s squad.
+   */
+  lineupsHere?: {
+    docs?: (number | Lineup)[] | null;
+    hasNextPage?: boolean | null;
+  } | null;
+  /**
+   * Add a row per event. Pick the team, then the player from that squad, or type a new name to add the player to that squad.
+   */
+  events?:
+    | {
+        type: 'goal' | 'penalty' | 'own-goal' | 'try' | 'penalty-missed' | 'yellow' | 'second-yellow' | 'red' | 'sub';
+        /**
+         * Only the two teams of this match are offered. The team the player plays for. For an own goal, the team of the player who scored it (the point goes to the other side).
+         */
+        teamRef?: (number | null) | Team;
+        team?: ('home' | 'away') | null;
+        /**
+         * Lists the squad of the team chosen above. For an own goal, the player who scored it.
+         */
+        playerRef?: (number | null) | SquadPlayer;
+        /**
+         * A new name is added to the chosen team squad automatically.
+         */
+        player?: string | null;
+        /**
+         * For a substitution: the player coming ON is "Player (from squad)" above, the player coming OFF is picked here. Both must be from the team chosen on this row.
+         */
+        offRef?: (number | null) | SquadPlayer;
+        minute?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * As on the match roster: commissioner, referee, assistants, reserve. Use Create new in the picker to add a referee.
+   */
+  officials?:
+    | {
+        role: 'mc' | 'cr' | 'ar1' | 'ar2' | 'rr' | 'fourth' | 'var' | 'avar';
+        person: number | Referee;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4067,10 +4037,6 @@ export interface PayloadLockedDocument {
         value: number | Ad;
       } | null)
     | ({
-        relationTo: 'match-events';
-        value: number | MatchEvent;
-      } | null)
-    | ({
         relationTo: 'stadiums';
         value: number | Stadium;
       } | null)
@@ -4437,21 +4403,6 @@ export interface AdsSelect<T extends boolean = true> {
   active?: T;
   startDate?: T;
   endDate?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "match-events_select".
- */
-export interface MatchEventsSelect<T extends boolean = true> {
-  match?: T;
-  type?: T;
-  team?: T;
-  player?: T;
-  playerRef?: T;
-  minute?: T;
-  competition?: T;
   updatedAt?: T;
   createdAt?: T;
 }

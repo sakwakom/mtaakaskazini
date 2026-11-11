@@ -20,7 +20,6 @@ import { Comments } from './collections/Comments'
 import { Sports } from './collections/Sports'
 import { Competitions } from './collections/Competitions'
 import { Matches } from './collections/Matches'
-import { MatchEvents } from './collections/MatchEvents'
 import { FetchWindows } from './collections/FetchWindows'
 import { LiveEntries } from './collections/LiveEntries'
 import { LivescoreSettings } from './globals/LivescoreSettings'
@@ -99,7 +98,6 @@ export default buildConfig({
     Categories,
     Articles,
     Ads,
-    MatchEvents,
     Stadiums,
     TicketPlatforms,
     JerseyBrands,
