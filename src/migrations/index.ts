@@ -28,6 +28,7 @@ import * as migration_20261109_050305_add_display_label_and_call_ups from './202
 import * as migration_20261109_102024_add_result_type from './20261109_102024_add_result_type';
 import * as migration_20261109_200126_add_paybill from './20261109_200126_add_paybill';
 import * as migration_20261110_095259_add_sponsorship_deals from './20261110_095259_add_sponsorship_deals';
+import * as migration_20261110_110419_add_startups from './20261110_110419_add_startups';
 
 export const migrations = [
   {
@@ -178,6 +179,11 @@ export const migrations = [
   {
     up: migration_20261110_095259_add_sponsorship_deals.up,
     down: migration_20261110_095259_add_sponsorship_deals.down,
-    name: '20261110_095259_add_sponsorship_deals'
+    name: '20261110_095259_add_sponsorship_deals',
+  },
+  {
+    up: migration_20261110_110419_add_startups.up,
+    down: migration_20261110_110419_add_startups.down,
+    name: '20261110_110419_add_startups'
   },
 ];

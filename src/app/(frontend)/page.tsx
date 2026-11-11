@@ -1,8 +1,6 @@
 /**
  * page.tsx (homepage)
- * The Wired-style homepage: ad banner; three columns (most read, latest news, top picks
- * plus scrolling livescore); quick strip; feature of the week; DATA STORY OF THE WEEK;
- * Our People; category columns; sponsored stories.
+ * The Wired-style homepage.
  */
 import Link from 'next/link'
 import { ArticleCard } from '@/components/ArticleCard'
@@ -88,7 +86,6 @@ export default async function Home() {
     }),
   ])
 
-  // one query per category column (includes sub-categories like Football under Sports)
   const columns = await Promise.all(
     cats.docs.map(async (c) => {
       const kids = await payload.find({
@@ -113,24 +110,28 @@ export default async function Home() {
   const strip = others.slice(2, 6)
 
   return (
-    <div>
+    <div className="pb-12">
       <AdSlot slot="home-top" />
 
       {/* Band 1: three columns */}
-      <div className="grid gap-8 py-8 lg:grid-cols-[260px_1fr_280px]">
+      <div className="grid gap-8 py-10 lg:grid-cols-[240px_1fr_280px] lg:gap-10">
+        {/* Left Sidebar: Most Read */}
         <aside className="order-2 lg:order-1">
           <Label>Most read this week</Label>
-          {mostRead.docs.map((a) => (
-            <ThumbRow key={a.id} a={a} />
-          ))}
+          <div className="flex flex-col gap-2">
+            {mostRead.docs.map((a) => (
+              <ThumbRow key={a.id} a={a} />
+            ))}
+          </div>
         </aside>
 
-        <section className="order-1 lg:order-2 lg:border-x lg:border-rule lg:px-8">
+        {/* Center: Hero & Main Feed */}
+        <section className="order-1 lg:order-2 lg:border-x lg:border-rule lg:px-10">
           {lead ? (
             <>
               <ArticleCard article={lead} variant="lead" />
               {twoUp.length > 0 && (
-                <div className="grid gap-6 border-t border-rule pt-5 sm:grid-cols-2">
+                <div className="grid gap-8 border-t border-rule pt-8 sm:grid-cols-2">
                   {twoUp.map((a) => (
                     <MidCard key={a.id} a={a} />
                   ))}
@@ -142,12 +143,15 @@ export default async function Home() {
           )}
         </section>
 
-        <aside className="order-3">
-          <Label>Top picks</Label>
-          {picks.docs.map((a) => (
-            <TextRow key={a.id} a={a} />
-          ))}
-          <div className="mt-8">
+        {/* Right Sidebar: Picks & Livescores */}
+        <aside className="order-3 flex flex-col gap-8">
+          <div>
+            <Label>Top picks</Label>
+            {picks.docs.map((a) => (
+              <TextRow key={a.id} a={a} />
+            ))}
+          </div>
+          <div className="rounded-sm border border-rule bg-paper p-4 shadow-sm dark:bg-neutral-900/50">
             <Livescore scroll />
           </div>
           <AdSlot slot="sidebar" />
@@ -169,8 +173,8 @@ export default async function Home() {
       <AdSlot slot="home-middle" />
 
       {/* Band 6: category columns */}
-      <section className="border-t-4 border-ink py-8">
-        <div className="grid gap-8 md:grid-cols-3">
+      <section className="border-t border-rule py-10 md:py-14">
+        <div className="grid gap-10 md:grid-cols-3 lg:gap-12">
           {columns.map(({ cat, articles }) => (
             <CategoryColumn key={cat.id} slug={cat.slug} title={cat.title} articles={articles} />
           ))}
@@ -179,22 +183,26 @@ export default async function Home() {
 
       {/* Sponsored */}
       {sponsored.docs.length > 0 && (
-        <section className="border-t border-rule py-8">
-          <div className="mb-4 flex items-baseline justify-between">
-            <h3 className="kicker bg-neutral-200 px-2 py-1">Sponsored stories</h3>
-            <Link href="/section/sponsored" className="kicker hover:underline">
-              More →
-            </Link>
-          </div>
-          <div className="grid gap-x-8 md:grid-cols-3">
-            {sponsored.docs.map((a) => (
-              <div key={a.id}>
-                <p className="kicker pt-3 text-neutral-500">
-                  Sponsored{a.sponsor?.name ? ` by ${a.sponsor.name}` : ''}
-                </p>
-                <ArticleCard article={a} />
-              </div>
-            ))}
+        <section className="border-t border-rule py-8 md:py-12 bg-neutral-50 dark:bg-neutral-900/30 -mx-4 px-4 md:-mx-8 md:px-8">
+          <div className="mx-auto max-w-[1400px]">
+            <div className="mb-6 flex items-baseline justify-between">
+              <h3 className="kicker font-bold text-neutral-500 uppercase tracking-widest">
+                Sponsored stories
+              </h3>
+              <Link href="/section/sponsored" className="kicker text-accent hover:underline">
+                View all &rarr;
+              </Link>
+            </div>
+            <div className="grid gap-8 md:grid-cols-3">
+              {sponsored.docs.map((a) => (
+                <div key={a.id} className="rounded-sm border border-rule bg-paper p-4 shadow-sm">
+                  <p className="kicker mb-2 text-[10px] text-neutral-400">
+                    Sponsored{a.sponsor?.name ? ` by ${a.sponsor.name}` : ''}
+                  </p>
+                  <ArticleCard article={a} />
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       )}

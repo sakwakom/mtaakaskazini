@@ -1,19 +1,16 @@
 'use client'
 /**
  * Heatmap.tsx
- * Activity heatmap: rows by columns (for example weekday by month), each cell shaded by its count.
- * Hover, tap or Tab to a cell to read its exact count and share of the total in the strip below.
- * Cells with no activity stay at the track colour.
+ * A full-width grid heatmap for appointments or density.
  */
 import { useState } from 'react'
-import { T, fmt } from '@/lib/chartTheme'
 
 export function Heatmap({
   rows,
   cols,
   values,
   name,
-  unit = 'matches',
+  unit = '',
 }: {
   rows: string[]
   cols: string[]
@@ -21,85 +18,60 @@ export function Heatmap({
   name: string
   unit?: string
 }) {
-  const [on, setOn] = useState<[number, number] | null>(null)
-  const max = Math.max(1, ...values.flat())
-  const total = values.flat().reduce((a, b) => a + b, 0)
-  if (!total) return <p className="text-sm">Not enough data yet to draw this.</p>
+  const max = Math.max(0, ...values.flat())
+
+  const getColor = (v: number) => {
+    if (v === 0) return 'bg-transparent'
+    const t = max > 0 ? v / max : 0
+    if (t > 0.75) return 'bg-[#002d04] text-white dark:bg-emerald-600'
+    if (t > 0.5) return 'bg-[#1a7f2e] text-white dark:bg-emerald-500'
+    if (t > 0.25) return 'bg-[#9fd0a3] text-[#002d04] dark:bg-emerald-800 dark:text-emerald-100'
+    return 'bg-[#eef2ee] text-[#5b6b5d] dark:bg-emerald-950/50 dark:text-emerald-300'
+  }
+
   return (
-    <div>
-      <div className="overflow-x-auto">
-        <div
-          role="grid"
-          aria-label={name}
-          className="grid min-w-[520px] gap-1"
-          style={{ gridTemplateColumns: `minmax(7rem,11rem) repeat(${cols.length}, minmax(0, 1fr))` }}
-        >
-          <span />
-          {cols.map((c) => (
-            <span
-              key={c}
-              className="text-center text-[10px] uppercase"
-              style={{ color: T.text3, fontFamily: T.mono }}
-            >
-              {c}
-            </span>
-          ))}
-          {rows.map((r, i) => (
-            <div key={r} className="contents">
-              <span
-                className="self-center truncate text-[10px] uppercase"
-                style={{ color: T.text3, fontFamily: T.mono }}
+    <div className="w-full overflow-x-auto pb-4">
+      <table className="w-full min-w-[34rem] border-collapse text-sm" aria-label={name}>
+        <thead>
+          <tr>
+            <th className="p-2"></th>
+            {cols.map((c) => (
+              <th
+                key={c}
+                className="p-2 text-center text-[10px] font-bold uppercase tracking-widest text-neutral-500"
               >
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, ri) => (
+            <tr key={r}>
+              <th className="whitespace-nowrap p-2 text-left text-[10px] font-bold uppercase tracking-widest text-neutral-500">
                 {r}
-              </span>
-              {cols.map((c, j) => {
-                const v = values[i]?.[j] ?? 0
-                const sel = on?.[0] === i && on?.[1] === j
+              </th>
+              {cols.map((c, ci) => {
+                const v = values[ri]?.[ci] ?? 0
                 return (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-label={`${r} ${c}: ${v} ${unit}`}
-                    onMouseEnter={() => setOn([i, j])}
-                    onMouseLeave={() => setOn(null)}
-                    onFocus={() => setOn([i, j])}
-                    onBlur={() => setOn(null)}
-                    onClick={() => setOn([i, j])}
-                    className="h-7 rounded-[3px]"
-                    style={{
-                      background: v
-                        ? `color-mix(in srgb, ${T.a} ${Math.round(18 + (v / max) * 82)}%, ${T.track})`
-                        : T.track,
-                      outline: sel ? `2px solid ${T.text}` : 'none',
-                    }}
-                  />
+                  <td key={c} className="group relative p-0.5 text-center cursor-default">
+                    <span
+                      className={`block rounded-sm px-2 py-2 font-semibold tabular-nums transition-transform group-hover:scale-110 ${getColor(v)}`}
+                    >
+                      {v > 0 ? v : ''}
+                    </span>
+                    {v > 0 && (
+                      <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-neutral-900 px-2 py-1 text-xs font-medium text-white shadow-lg group-hover:block dark:bg-white dark:text-black">
+                        {r}, {c}: {v} {unit}
+                      </div>
+                    )}
+                  </td>
                 )
               })}
-            </div>
+            </tr>
           ))}
-        </div>
-      </div>
-      <div
-        aria-live="polite"
-        className="mt-3 min-h-[2.5rem] rounded border px-3 py-2 text-[12.5px]"
-        style={{ borderColor: T.border, background: T.raised, color: T.text2 }}
-      >
-        {on ? (
-          <>
-            <strong style={{ color: T.text }}>
-              {rows[on[0]]} · {cols[on[1]]}
-            </strong>
-            :{' '}
-            <span style={{ color: T.hot, fontFamily: T.mono }}>
-              {fmt(values[on[0]]?.[on[1]] ?? 0)}
-            </span>{' '}
-            {unit} · {Math.round(((values[on[0]]?.[on[1]] ?? 0) / total) * 1000) / 10}% of{' '}
-            {fmt(total)}
-          </>
-        ) : (
-          'Hover, tap or press Tab on a cell. Darker means more.'
-        )}
-      </div>
+        </tbody>
+      </table>
     </div>
   )
 }

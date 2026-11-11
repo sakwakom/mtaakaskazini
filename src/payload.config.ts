@@ -70,6 +70,7 @@ import { Referees } from './collections/Referees'
 import { Coaches } from './collections/Coaches'
 import { CoachStints } from './collections/CoachStints'
 import { TicketClicks } from './collections/TicketClicks'
+import { Startups } from './collections/Startups'
 import { SponsorshipDeals } from './collections/SponsorshipDeals'
 import { CallUps } from './collections/CallUps'
 import { InjuryTypes } from './collections/InjuryTypes'
@@ -144,6 +145,7 @@ export default buildConfig({
     Coaches,
     CoachStints,
     TicketClicks,
+    Startups,
     SponsorshipDeals,
     CallUps,
     InjuryTypes,

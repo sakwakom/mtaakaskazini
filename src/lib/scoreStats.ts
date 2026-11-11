@@ -1,13 +1,6 @@
 /**
  * scoreStats.ts
- * Pure maths for the Scorelines tab, from a competition's matches. Walkovers are left out of every
- * scoreline figure (the awarded score is not a real result). scorelineList() groups finished matches by
- * score (winner first) with the fixtures behind each. topByKind() the 3 most common win or draw scores.
- * firstGoal() gives, per team, the share of wins, draws and losses when it scored first (from goal
- * events with a minute; own goals credit the other side). btts() the share of a team's matches where
- * both teams scored. dropped() points lost after leading at any moment (draw 2, loss 3). cumulative()
- * total goals by round in date order. teamGoals() goals for and against per team. specials() counts and
- * team tallies of walkovers and abandoned matches. goalMinutes() every timed goal.
+ * Pure maths for the Scorelines tab, from a competition's matches.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const key = (s: unknown) =>
@@ -28,7 +21,6 @@ const day = (iso: string) =>
   })
 const GOALS = ['goal', 'penalty', 'own-goal']
 
-/** Goals in order as [side credited, minute], timed goals only. */
 function goals(m: any): { side: 'home' | 'away'; minute: number }[] {
   const out: { side: 'home' | 'away'; minute: number }[] = []
   for (const e of Array.isArray(m.events) ? m.events : []) {
@@ -188,18 +180,22 @@ export const goalMinutes = (matches: any[]) =>
   matches.filter(played).flatMap((m) => goals(m).map((g) => g.minute))
 
 /**
- * Groups the raw goal minutes by team into 15-minute intervals for the heatmap.
+ * Groups the raw goal minutes by team into 4 quarters for the heatmap.
  */
 export function toTeamGoals(items: { team: string; minute: number }[]) {
   const map = new Map<string, { teamName: string; goalsByInterval: number[] }>()
   for (const item of items) {
     const teamName = String(item.team ?? 'Unknown').trim()
-    const e = map.get(teamName) ?? { teamName, goalsByInterval: [0, 0, 0, 0, 0, 0] }
 
-    // Calculate which of the 6 blocks the goal falls into
-    const idx = Math.min(Math.max(0, Math.floor((item.minute - 1) / 15)), 5)
+    // 4 intervals: 1-22, 23-45, 46-67, 68+
+    const e = map.get(teamName) ?? { teamName, goalsByInterval: [0, 0, 0, 0] }
+
+    let idx = 3
+    if (item.minute <= 22) idx = 0
+    else if (item.minute <= 45) idx = 1
+    else if (item.minute <= 67) idx = 2
+
     e.goalsByInterval[idx]++
-
     map.set(teamName, e)
   }
 

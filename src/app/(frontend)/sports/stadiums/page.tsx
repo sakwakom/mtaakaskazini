@@ -51,8 +51,14 @@ const GENDERS = [
   { label: 'Mixed', value: 'mixed' },
 ]
 const DAY = /^\d{4}-\d{2}-\d{2}$/
-const th = 'py-2 px-3 text-right font-mono text-xs uppercase tracking-wider text-neutral-500'
-const td = 'py-2 px-3 text-right font-mono'
+
+// Table Design System Classes
+const tableHeaderRow =
+  'border-b border-[#0b4a14] bg-[#0b4a14] text-white dark:border-[#031f06] dark:bg-[#031f06]'
+const th =
+  'py-2 px-2 text-right font-mono text-[10px] uppercase tracking-wider text-white/90 whitespace-nowrap'
+const td = 'py-2 px-2 text-right font-mono text-[13px] tabular-nums whitespace-nowrap'
+
 const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 1000) / 10}%` : '-')
 const n0 = (n: number) => n.toLocaleString('en-US')
 const cty = (c: string) => matchCounty(c) ?? String(c ?? '').trim()
@@ -85,10 +91,12 @@ function RoleTable({ title, list }: { title: string; list: Appearance[] }) {
     <div className="mb-6 bg-paper border border-rule rounded-md shadow-sm overflow-hidden">
       <h3 className="kicker p-4 bg-neutral-50 dark:bg-neutral-900 border-b border-rule">{title}</h3>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-[13px] border-collapse whitespace-nowrap">
           <thead>
-            <tr className="border-b border-rule text-left">
-              <th className="py-2 px-3 font-mono text-xs text-neutral-500">Role</th>
+            <tr className={tableHeaderRow}>
+              <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
+                Role
+              </th>
               {heads.map((h) => (
                 <th key={h} className={th}>
                   {h}
@@ -120,7 +128,7 @@ function RoleTable({ title, list }: { title: string; list: Appearance[] }) {
                   key={row.role}
                   className={`border-b border-rule hover:bg-neutral-50 dark:hover:bg-neutral-900 ${row.role === 'all' ? 'font-bold bg-neutral-50/50 dark:bg-neutral-900/50' : ''}`}
                 >
-                  <td className="py-2 px-3 font-bold text-text">{row.label}</td>
+                  <td className="py-2 px-2 font-bold text-text whitespace-nowrap">{row.label}</td>
                   {cells.map((v, i) => (
                     <td key={i} className={`${td} text-neutral-700 dark:text-neutral-300`}>
                       {v}
@@ -132,7 +140,7 @@ function RoleTable({ title, list }: { title: string; list: Appearance[] }) {
           </tbody>
         </table>
       </div>
-      <table className="w-full max-w-xl text-sm border-t border-rule">
+      <table className="w-full max-w-xl text-[13px] border-t border-rule whitespace-nowrap">
         <tbody>
           {[
             ['Home minus away (points per game)', gaps.homeVsAway],
@@ -143,8 +151,8 @@ function RoleTable({ title, list }: { title: string; list: Appearance[] }) {
               key={String(k)}
               className="border-b border-rule last:border-0 hover:bg-neutral-50 dark:hover:bg-neutral-900"
             >
-              <td className="py-2 px-3 text-neutral-700 dark:text-neutral-300">{String(k)}</td>
-              <td className="py-2 px-3 text-right font-mono font-bold text-text">
+              <td className="py-2 px-2 text-neutral-700 dark:text-neutral-300">{String(k)}</td>
+              <td className="py-2 px-2 text-right font-mono font-bold text-text tabular-nums">
                 {gapText(g as Gap)}
               </td>
             </tr>
@@ -455,25 +463,25 @@ export default async function StadiumsPage({
         <div className="space-y-8">
           <section className="bg-paper border border-rule rounded-md overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-[13px] border-collapse whitespace-nowrap">
                 <thead>
-                  <tr className="border-b border-rule text-left bg-neutral-50 dark:bg-neutral-900">
-                    <th className="py-3 px-3 font-mono text-xs uppercase text-neutral-500">
+                  <tr className={tableHeaderRow}>
+                    <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
                       Stadium
                     </th>
-                    <th className="py-3 px-3 font-mono text-xs uppercase text-neutral-500">
+                    <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
                       County
                     </th>
                     <th className={th}>Capacity</th>
-                    <th className="py-3 px-3 font-mono text-xs uppercase text-neutral-500">
+                    <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
                       Ownership
                     </th>
-                    <th className="py-3 px-3 font-mono text-xs uppercase text-neutral-500">
+                    <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
                       Managed by
                     </th>
                     <th className={th}>Matches</th>
                     <th className={th}>Of which neutral</th>
-                    <th className="py-3 px-3 font-mono text-xs uppercase text-neutral-500">
+                    <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
                       Most used by (home)
                     </th>
                     {SHOW_ATTENDANCE_PUBLICLY && (
@@ -482,7 +490,7 @@ export default async function StadiumsPage({
                         <th className={th}>Avg fill</th>
                       </>
                     )}
-                    <th className="py-3 px-3 font-mono text-xs uppercase text-neutral-500">
+                    <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
                       Last used
                     </th>
                   </tr>
@@ -493,7 +501,7 @@ export default async function StadiumsPage({
                       key={s.id}
                       className="border-b border-rule hover:bg-neutral-50 dark:hover:bg-neutral-900"
                     >
-                      <td className="py-3 px-3 font-bold text-text">
+                      <td className="py-2 px-2 font-bold text-text whitespace-nowrap">
                         <Link
                           href={link({ stadium: String(s.id) })}
                           className="text-accent hover:underline"
@@ -501,21 +509,21 @@ export default async function StadiumsPage({
                           {s.name}
                         </Link>
                       </td>
-                      <td className="py-3 px-3 text-neutral-700 dark:text-neutral-300">
+                      <td className="py-2 px-2 text-neutral-700 dark:text-neutral-300 whitespace-nowrap">
                         {cty(s.county) || '-'}
                       </td>
                       <td className={td}>{s.capacity ? n0(s.capacity) : '-'}</td>
-                      <td className="py-3 px-3 text-neutral-700 dark:text-neutral-300">
+                      <td className="py-2 px-2 text-neutral-700 dark:text-neutral-300 whitespace-nowrap">
                         {labelOf(OWNERSHIP, s.ownership) || '-'}
                       </td>
-                      <td className="py-3 px-3 text-neutral-500 text-xs">
+                      <td className="py-2 px-2 text-neutral-500 text-[11px] whitespace-nowrap">
                         {[labelOf(AUTHORITY_TYPES, s.authorityType), s.authority]
                           .filter(Boolean)
                           .join(' · ') || '-'}
                       </td>
                       <td className={td}>{s.matches}</td>
                       <td className={td}>{s.neutral}</td>
-                      <td className="py-3 px-3 text-neutral-700 dark:text-neutral-300">
+                      <td className="py-2 px-2 text-neutral-700 dark:text-neutral-300 whitespace-nowrap">
                         {s.topTeam ? `${s.topTeam} (${s.topCount})` : '-'}
                       </td>
                       {SHOW_ATTENDANCE_PUBLICLY && (
@@ -526,7 +534,7 @@ export default async function StadiumsPage({
                           <td className={td}>{s.avgPct != null ? `${s.avgPct}%` : '-'}</td>
                         </>
                       )}
-                      <td className="py-3 px-3 font-mono text-xs text-neutral-500">
+                      <td className="py-2 px-2 font-mono text-[11px] text-neutral-500 whitespace-nowrap">
                         {s.last || '-'}
                       </td>
                     </tr>
@@ -607,12 +615,16 @@ export default async function StadiumsPage({
                 </p>
               ) : (
                 <div className="mb-8 overflow-x-auto bg-paper border border-rule rounded-md shadow-sm">
-                  <table className="w-full text-sm">
+                  <table className="w-full text-[13px] border-collapse whitespace-nowrap">
                     <thead>
-                      <tr className="border-b border-rule text-left bg-neutral-50 dark:bg-neutral-900">
-                        <th className="py-2 px-3 font-mono text-xs text-neutral-500">Home team</th>
+                      <tr className={tableHeaderRow}>
+                        <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
+                          Home team
+                        </th>
                         <th className={th}>Home matches here</th>
-                        <th className="py-2 px-3 font-mono text-xs text-neutral-500">Last used</th>
+                        <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
+                          Last used
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -621,7 +633,7 @@ export default async function StadiumsPage({
                           key={t.key}
                           className="border-b border-rule hover:bg-neutral-50 dark:hover:bg-neutral-900"
                         >
-                          <td className="py-2 px-3 font-bold text-text">
+                          <td className="py-2 px-2 font-bold text-text">
                             <Link
                               href={link({ team: t.key })}
                               className="text-accent hover:underline"
@@ -630,7 +642,7 @@ export default async function StadiumsPage({
                             </Link>
                           </td>
                           <td className={td}>{t.matches}</td>
-                          <td className="py-2 px-3 font-mono text-xs text-neutral-500">
+                          <td className="py-2 px-2 font-mono text-[11px] text-neutral-500">
                             {t.last || '-'}
                           </td>
                         </tr>
@@ -642,10 +654,12 @@ export default async function StadiumsPage({
 
               <h3 className="kicker mb-3">How teams perform at this ground</h3>
               <div className="mb-8 overflow-x-auto bg-paper border border-rule rounded-md shadow-sm">
-                <table className="w-full text-sm">
+                <table className="w-full text-[13px] border-collapse whitespace-nowrap">
                   <thead>
-                    <tr className="border-b border-rule text-left bg-neutral-50 dark:bg-neutral-900">
-                      <th className="py-2 px-3 font-mono text-xs text-neutral-500">Team</th>
+                    <tr className={tableHeaderRow}>
+                      <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
+                        Team
+                      </th>
                       <th className={th}>Used</th>
                       <th className={th}>Home W-D-L (PPG)</th>
                       <th className={th}>Away W-D-L (PPG)</th>
@@ -663,7 +677,7 @@ export default async function StadiumsPage({
                         key={t.key}
                         className="border-b border-rule hover:bg-neutral-50 dark:hover:bg-neutral-900"
                       >
-                        <td className="py-2 px-3 font-bold text-text">
+                        <td className="py-2 px-2 font-bold text-text">
                           <Link
                             href={link({ team: t.key })}
                             className="text-accent hover:underline"
@@ -743,11 +757,15 @@ export default async function StadiumsPage({
 
                 <h3 className="kicker mb-3 mt-8">How {team.name} performs on each pitch</h3>
                 <div className="mb-8 overflow-x-auto bg-paper border border-rule rounded-md shadow-sm">
-                  <table className="w-full text-sm">
+                  <table className="w-full text-[13px] border-collapse whitespace-nowrap">
                     <thead>
-                      <tr className="border-b border-rule text-left bg-neutral-50 dark:bg-neutral-900">
-                        <th className="py-2 px-3 font-mono text-xs text-neutral-500">Ground</th>
-                        <th className="py-2 px-3 font-mono text-xs text-neutral-500">County</th>
+                      <tr className={tableHeaderRow}>
+                        <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
+                          Ground
+                        </th>
+                        <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
+                          County
+                        </th>
                         <th className={th}>Used</th>
                         <th className={th}>Home W-D-L (PPG)</th>
                         <th className={th}>Away W-D-L (PPG)</th>
@@ -757,7 +775,9 @@ export default async function StadiumsPage({
                         <th className={th}>Pts</th>
                         <th className={th}>PPG</th>
                         <th className={th}>Win %</th>
-                        <th className="py-2 px-3 font-mono text-xs text-neutral-500">Last used</th>
+                        <th className="py-2 px-2 font-mono text-[10px] uppercase tracking-wider text-white/90 text-left">
+                          Last used
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -766,7 +786,7 @@ export default async function StadiumsPage({
                           key={g.id}
                           className="border-b border-rule hover:bg-neutral-50 dark:hover:bg-neutral-900"
                         >
-                          <td className="py-2 px-3 font-bold text-text">
+                          <td className="py-2 px-2 font-bold text-text">
                             <Link
                               href={link({ stadium: String(g.id) })}
                               className="text-accent hover:underline"
@@ -774,7 +794,7 @@ export default async function StadiumsPage({
                               {g.name}
                             </Link>
                           </td>
-                          <td className="py-2 px-3 text-neutral-700 dark:text-neutral-300">
+                          <td className="py-2 px-2 text-neutral-700 dark:text-neutral-300">
                             {cty(g.county) || '-'}
                           </td>
                           <td className={td}>{g.all.used}</td>
@@ -789,7 +809,7 @@ export default async function StadiumsPage({
                           <td className={td}>{g.all.p ? g.all.pts : '-'}</td>
                           <td className={td}>{g.all.ppg ?? '-'}</td>
                           <td className={td}>{g.all.winPct == null ? '-' : `${g.all.winPct}%`}</td>
-                          <td className="py-2 px-3 font-mono text-xs text-neutral-500">
+                          <td className="py-2 px-2 font-mono text-[11px] text-neutral-500">
                             {g.last || '-'}
                           </td>
                         </tr>

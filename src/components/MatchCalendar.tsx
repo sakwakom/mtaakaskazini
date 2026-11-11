@@ -1,10 +1,6 @@
 /**
  * MatchCalendar.tsx
- * The "Jump to date" button and its month calendar pop-over for the livescores page. Days that had
- * (or have) matches are bold with a dot under the number; days with no matches are greyed; today
- * has a ring; the selected day is filled. Any day can be clicked to jump to it. The arrows move
- * between months (the pop-over stays open while browsing months and closes once a day is picked).
- * Weeks start on Monday. Plain links inside a <details>, so it needs no client code.
+ * The "Jump to date" button and its month calendar pop-over for the livescores page.
  */
 import Link from 'next/link'
 
@@ -52,7 +48,7 @@ export function MatchCalendar({
 
   return (
     <details open={open} className="relative shrink-0">
-      <summary className="kicker flex cursor-pointer list-none items-center gap-2 whitespace-nowrap rounded-full border border-accent px-4 py-2 text-accent hover:bg-neutral-100 dark:hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+      <summary className="kicker flex cursor-pointer list-none items-center gap-2 whitespace-nowrap rounded-sm border border-rule px-4 py-2 text-neutral-600 transition-colors hover:border-ink hover:text-text dark:text-neutral-300 dark:hover:border-emerald-600 dark:hover:text-white [&::-webkit-details-marker]:hidden">
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
@@ -69,11 +65,12 @@ export function MatchCalendar({
         Jump to date
       </summary>
 
-      <div className="absolute right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-ink bg-white p-3 text-neutral-900 shadow-lg dark:border-neutral-600 dark:bg-black dark:text-white">
-        <div className="mb-2 flex items-center justify-between">
+      {/* Using global theme tokens so it inherits dark mode perfectly */}
+      <div className="absolute right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-sm border border-rule bg-paper p-4 text-text shadow-xl dark:bg-[#0b1410]">
+        <div className="mb-4 flex items-center justify-between">
           <Link
             href={monthHref(shiftMonth(month, -1))}
-            className="px-2 py-1 text-lg leading-none hover:text-accent"
+            className="rounded-sm px-2 py-1 text-lg leading-none text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-accent dark:hover:bg-neutral-800"
             aria-label="Previous month"
           >
             ‹
@@ -81,16 +78,19 @@ export function MatchCalendar({
           <span className="text-sm font-bold">{label}</span>
           <Link
             href={monthHref(shiftMonth(month, 1))}
-            className="px-2 py-1 text-lg leading-none hover:text-accent"
+            className="rounded-sm px-2 py-1 text-lg leading-none text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-accent dark:hover:bg-neutral-800"
             aria-label="Next month"
           >
             ›
           </Link>
         </div>
 
-        <div className="grid grid-cols-7 text-center">
+        <div className="grid grid-cols-7 gap-y-1 text-center">
           {DOW.map((d) => (
-            <span key={d} className="kicker py-1 text-[10px] uppercase text-neutral-500">
+            <span
+              key={d}
+              className="kicker py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500"
+            >
               {d}
             </span>
           ))}
@@ -99,16 +99,19 @@ export function MatchCalendar({
             const has = days.has(d)
             const selected = d === date
             const isToday = d === today
+
+            // Rule #15: High contrast for selected vs hover states
             const cls = [
-              'relative mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm',
+              'relative mx-auto flex h-8 w-8 items-center justify-center rounded-sm text-[13px] transition-colors',
               selected
-                ? 'bg-accent font-bold text-white'
+                ? 'bg-accent font-bold text-white shadow-sm'
                 : isToday
-                  ? 'font-bold ring-1 ring-accent'
+                  ? 'font-bold text-accent ring-1 ring-accent'
                   : has
-                    ? 'font-bold hover:bg-neutral-100 dark:hover:bg-white/10'
-                    : 'text-neutral-400 dark:text-neutral-500 hover:bg-neutral-100 dark:hover:bg-white/10',
+                    ? 'font-bold text-text hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                    : 'text-neutral-400 hover:bg-neutral-100 dark:text-neutral-600 dark:hover:bg-neutral-800',
             ].join(' ')
+
             return (
               <Link
                 key={d}
@@ -129,12 +132,12 @@ export function MatchCalendar({
           })}
         </div>
 
-        <div className="mt-2 border-t border-rule pt-2 text-center">
+        <div className="mt-4 border-t border-rule pt-3 text-center">
           <Link
             href={`/livescores?date=${today}${sportQ}`}
-            className="kicker text-accent hover:underline"
+            className="kicker font-bold text-accent hover:underline"
           >
-            Today
+            Jump to today
           </Link>
         </div>
       </div>

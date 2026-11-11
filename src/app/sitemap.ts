@@ -21,6 +21,8 @@ const STATIC = [
   '/data-trove',
   '/data',
   '/startups',
+  '/startups/directory',
+  '/startups/list-yours',
   '/startups/analysis',
   '/jobs/analysis',
   '/livescores',

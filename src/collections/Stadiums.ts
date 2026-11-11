@@ -57,7 +57,8 @@ export const Stadiums: CollectionConfig = {
     beforeValidate: [
       ({ data, originalDoc }) => {
         if (!data) return data
-        if (data.constituency && COUNTY_OF[data.constituency]) data.county = COUNTY_OF[data.constituency]
+        if (data.constituency && COUNTY_OF[data.constituency])
+          data.county = COUNTY_OF[data.constituency]
         const type =
           data.authorityType !== undefined ? data.authorityType : originalDoc?.authorityType
         if (type !== 'county-government') {
@@ -85,7 +86,13 @@ export const Stadiums: CollectionConfig = {
       unique: true,
       admin: { description: 'e.g. Dandora Stadium' },
     },
-    { name: 'location', type: 'text', required: true, admin: { description: 'Area or town' } },
+    {
+      name: 'location',
+      type: 'text',
+      required: true,
+      defaultValue: 'Unknown', // Added to fix migration failure
+      admin: { description: 'Area or town' },
+    },
     {
       name: 'constituency',
       type: 'select',
@@ -96,7 +103,13 @@ export const Stadiums: CollectionConfig = {
           'Pick from the 290 constituencies (the county is shown in brackets). Used for the constituency charts.',
       },
     },
-    { name: 'county', type: 'select', required: true, options: COUNTY_OPTIONS, admin: { description: 'Pick one of the 47 counties.' } },
+    {
+      name: 'county',
+      type: 'select',
+      required: true,
+      options: COUNTY_OPTIONS,
+      admin: { description: 'Pick one of the 47 counties.' },
+    },
     {
       name: 'capacity',
       type: 'number',
@@ -167,8 +180,7 @@ export const Stadiums: CollectionConfig = {
         { label: 'Other government body (e.g. KPA)', value: 'government-body' },
         { label: 'Public school', value: 'public-school' },
         { label: 'Private owner', value: 'private-owner' },
-        { label: 'Public School', value: 'School' },
-        { label: 'Private School', value: 'School' },
+        { label: 'Private School', value: 'private-school' }, // Fixed duplicate value
       ],
       validate: (v: unknown, { siblingData }: { siblingData: Record<string, any> }) => {
         if (!v) return true
@@ -176,7 +188,7 @@ export const Stadiums: CollectionConfig = {
         const own = siblingData?.ownership
         if (own === 'public' && !PUBLIC_TYPES.includes(String(v)))
           return 'A public ground is managed by a county, the national government or another government body.'
-        if (own === 'private' && v !== 'private-owner')
+        if (own === 'private' && v !== 'private-owner' && v !== 'private-school')
           return 'A private ground has a private owner. Choose Private owner.'
         return true
       },
@@ -245,7 +257,8 @@ export const Stadiums: CollectionConfig = {
       type: 'relationship',
       relationTo: 'teams',
       label: 'Owner team (older single field: use Owner teams)',
-      admin: { hidden: true, // old owner field: use Owner teams
+      admin: {
+        hidden: true, // old owner field: use Owner teams
         description:
           'E.g. Ulinzi for Ulinzi Sports Complex, or a school team for its own ground. When the owner team is the home team of a match here, the hire cost is saved as 0. Leave empty if no team owns it.',
       },

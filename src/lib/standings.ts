@@ -1,9 +1,9 @@
 /**
  * standings.ts
  * Pure table maths, no database access. standings() builds tables from finished matches (points,
- * then goal difference, goals for, then name; one table per group). topScorers() counts goals per
- * player: a goal linked to a squad player is credited to that player, otherwise to the typed name;
- * own goals never count for the scorer. cleanSheets() counts team clean sheets from scores.
+ * wins, goal difference, goals for, then head-to-head; one table per group). topScorers() counts
+ * goals per player: a goal linked to a squad player is credited to that player, otherwise to the
+ * typed name; own goals never count for the scorer. cleanSheets() counts team clean sheets from scores.
  * goalkeeperCleanSheets() counts a clean sheet for the goalkeeper who STARTED a match the side kept
  * a clean sheet in; matches with no lineup for that side are skipped, never guessed.
  */
@@ -42,6 +42,59 @@ export type Lineup = { match: any; side: 'home' | 'away'; starting: { player: an
 const key = (s: string) => s.trim().toLowerCase()
 const done = (m: M): m is M & { homeScore: number; awayScore: number } =>
   m.status === 'finished' && m.homeScore != null && m.awayScore != null
+
+/**
+ * Calculates Head-to-Head between two teams.
+ * Returns negative if Team A wins, positive if Team B wins, 0 if tied.
+ */
+function getH2H(
+  teamA: string,
+  teamB: string,
+  groupMatches: M[],
+  win: number,
+  draw: number,
+): number {
+  let ptsA = 0,
+    ptsB = 0
+  let gdA = 0,
+    gdB = 0
+  let gfA = 0,
+    gfB = 0
+
+  const h2h = groupMatches.filter(
+    (m) =>
+      done(m) &&
+      ((key(m.home) === key(teamA) && key(m.away) === key(teamB)) ||
+        (key(m.away) === key(teamA) && key(m.home) === key(teamB))),
+  )
+
+  for (const m of h2h) {
+    const isHomeA = key(m.home) === key(teamA)
+    const scoreA = isHomeA ? m.homeScore : m.awayScore
+    const scoreB = isHomeA ? m.awayScore : m.homeScore
+
+    if (scoreA > scoreB) ptsA += win
+    else if (scoreB > scoreA) ptsB += win
+    else {
+      ptsA += draw
+      ptsB += draw
+    }
+
+    gdA += scoreA - scoreB
+    gdB += scoreB - scoreA
+    gfA += scoreA
+    gfB += scoreB
+  }
+
+  // 1. Head-to-head points
+  if (ptsA !== ptsB) return ptsB - ptsA
+  // 2. Head-to-head goal difference
+  if (gdA !== gdB) return gdB - gdA
+  // 3. Head-to-head goals scored
+  if (gfA !== gfB) return gfB - gfA
+
+  return 0
+}
 
 export function standings(
   matches: M[],
@@ -88,12 +141,31 @@ export function standings(
 
   return [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([group, t]) => ({
-      group,
-      rows: [...t.values()].sort(
-        (a, b) => b.points - a.points || b.gd - a.gd || b.gf - a.gf || a.team.localeCompare(b.team),
-      ),
-    }))
+    .map(([group, t]) => {
+      // Filter matches to only this group for the H2H tiebreaker
+      const groupMatches = matches.filter((m) => (m.group?.trim() ?? '') === group)
+
+      return {
+        group,
+        rows: [...t.values()].sort((a, b) => {
+          // 1. Points
+          if (b.points !== a.points) return b.points - a.points
+          // 2. Wins
+          if (b.won !== a.won) return b.won - a.won
+          // 3. Goal Difference
+          if (b.gd !== a.gd) return b.gd - a.gd
+          // 4. Goals For
+          if (b.gf !== a.gf) return b.gf - a.gf
+
+          // 5. Head-to-Head
+          const h2h = getH2H(a.team, b.team, groupMatches, win, draw)
+          if (h2h !== 0) return h2h
+
+          // 6. Alphabetical
+          return a.team.localeCompare(b.team)
+        }),
+      }
+    })
 }
 
 /** Goals per player. A linked squad player is credited by id; otherwise by the typed name. */

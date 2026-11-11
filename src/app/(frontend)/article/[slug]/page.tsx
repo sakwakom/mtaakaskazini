@@ -8,45 +8,39 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { notFound, permanentRedirect } from 'next/navigation'
-import type { Article, Tag, User, Visual } from '@/payload-types'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
-import { populatedVisuals } from '@/lib/visualData'
-import { collectBlockVisualIds } from '@/lib/richtext'
-import { ViewTracker } from '@/components/ViewTracker'
+import { absUrl } from '@/lib/seo'
+import { SITE_NAME, SITE_URL } from '@/lib/site'
+import { sectionOf, SECTIONS } from '@/lib/sections'
+import type { Article, Tag, User, Visual } from '@/payload-types'
+import { pageMeta } from '@/lib/seo'
+import { JsonLd } from '@/components/JsonLd'
 import { AdSlot } from '@/components/AdSlot'
 import { ShareButtons } from '@/components/ShareButtons'
-import { CommentSection } from '@/components/CommentSection'
-import { NewsletterForm } from '@/components/NewsletterForm'
+import { ViewTracker } from '@/components/ViewTracker'
 import { LiveFeed } from '@/components/LiveFeed'
-import { Livescore } from '@/components/Livescore'
 import { VisualBlock } from '@/components/VisualBlock'
 import { RichBody } from '@/components/RichBody'
 import { AuthorBox } from '@/components/AuthorBox'
 import { ArticleCard } from '@/components/ArticleCard'
+import { NewsletterForm } from '@/components/NewsletterForm'
+import { CommentSection } from '@/components/CommentSection'
+import { Livescore } from '@/components/Livescore'
 import { SectionSubNav } from '@/components/SectionSubNav'
-import { SECTIONS, sectionOf } from '@/lib/sections'
-import type { Metadata } from 'next'
-import { JsonLd } from '@/components/JsonLd'
-import { pageMeta } from '@/lib/seo'
-import { SITE_NAME, SITE_URL, absUrl } from '@/lib/site'
+import { collectBlockVisualIds, populatedVisuals } from '@/lib/visualData'
 
-export const dynamic = 'force-dynamic'
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayloadClient()
-  const a: any = (
+  const a = (
     await payload.find({
       collection: 'articles',
       where: publishedWhere([{ slug: { equals: slug } }]),
-      limit: 1,
       depth: 1,
     })
   ).docs[0]
-  if (!a) return {} // an old link: the page redirects, or shows the 404
+
+  if (!a) return {}
   const hero = typeof a.heroImage === 'object' && a.heroImage ? a.heroImage.url : null
   const author = typeof a.author === 'object' && a.author ? a.author.name : null
   return pageMeta({
@@ -60,6 +54,7 @@ export async function generateMetadata({
     authors: author ? [author] : undefined,
   })
 }
+
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayloadClient()
@@ -72,7 +67,6 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
   const article = docs[0]
   if (!article) {
-    // an old link? send the reader to the article's current address
     const moved = await payload.find({
       collection: 'articles',
       where: publishedWhere([{ 'slugHistory.slug': { equals: slug } }]),
@@ -91,6 +85,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const secKey = sectionOf([cat?.slug, parent?.slug])
   const activeSub = secKey && cat && cat.slug !== SECTIONS[secKey].root ? cat.slug : undefined
   const tags = (article.tags ?? []).filter((t): t is Tag => typeof t === 'object' && t !== null)
+
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
@@ -106,13 +101,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     mainEntityOfPage: absUrl(`/article/${article.slug}`),
   }
 
-  // visuals placed inside the text with the "Data visual" block: load them in one query
   const inlineIds = collectBlockVisualIds(article.content)
-
   const inlineVisualsPromise = (async () => {
     const visualMap = new Map<number, Visual>()
     if (!inlineIds.length) return visualMap
-
     const res = await payload.find({
       collection: 'visuals',
       where: { id: { in: inlineIds } },
@@ -123,11 +115,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     return visualMap
   })()
 
-  // related stories: published articles that share tags, most shared tags first
   const relatedArticlesPromise = (async () => {
     if (!tags.length) return []
     const tagIds = new Set(tags.map((t) => t.id))
-
     const r = await payload.find({
       collection: 'articles',
       where: publishedWhere([
@@ -138,13 +128,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       limit: 20,
       depth: 1,
     })
-
     const countOverlap = (a: Article) =>
       (a.tags ?? []).reduce<number>((acc, t) => {
         const id = typeof t === 'object' && t ? t.id : (t as number)
         return tagIds.has(id) ? acc + 1 : acc
       }, 0)
-
     return r.docs
       .map((a, i) => ({ a, i, n: countOverlap(a) }))
       .sort((x, y) => y.n - x.n || x.i - y.i)
@@ -153,13 +141,12 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   })()
 
   const [inlineVisuals, related] = await Promise.all([inlineVisualsPromise, relatedArticlesPromise])
-
-  // visuals attached to the article: data stories show them above the text, others after
   const visuals = populatedVisuals(article)
   const visualsFirst = article.type === 'data-story'
+
   const visualsEl =
     visuals.length > 0 ? (
-      <section aria-label="Data and visuals">
+      <section aria-label="Data and visuals" className="my-10">
         {visuals.map((v) => (
           <VisualBlock key={v.id} visual={v} />
         ))}
@@ -174,72 +161,100 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           withScores ? 'mx-auto grid max-w-6xl gap-8 lg:grid-cols-[minmax(0,1fr)_300px]' : ''
         }
       >
-        <article className="mx-auto w-full max-w-3xl py-10">
+        <article className="mx-auto w-full max-w-3xl py-10 px-4 sm:px-0">
           <ViewTracker id={article.id} />
           <JsonLd data={ld} />
-          <nav className="kicker mb-4 text-neutral-500">
-            <Link href="/" className="hover:underline">
+
+          {/* Rule #15: Improved contrast and separators */}
+          <nav className="kicker mb-6 flex items-center gap-2 text-neutral-500">
+            <Link href="/" className="hover:text-accent transition-colors">
               Home
             </Link>
             {parent && (
               <>
-                {' '}
-                ›{' '}
-                <Link href={`/category/${parent.slug}`} className="hover:underline">
+                <span className="text-neutral-300 dark:text-neutral-700">/</span>
+                <Link
+                  href={`/category/${parent.slug}`}
+                  className="hover:text-accent transition-colors"
+                >
                   {parent.title}
                 </Link>
               </>
             )}
             {cat && (
               <>
-                {' '}
-                ›{' '}
-                <Link href={`/category/${cat.slug}`} className="hover:underline">
+                <span className="text-neutral-300 dark:text-neutral-700">/</span>
+                <Link
+                  href={`/category/${cat.slug}`}
+                  className="hover:text-accent transition-colors"
+                >
                   {cat.title}
                 </Link>
               </>
             )}
           </nav>
 
-          {article.type === 'sponsored' && (
-            <p className="kicker mb-2 bg-neutral-100 px-2 py-1">
-              Sponsored{article.sponsor?.name ? ` by ${article.sponsor.name}` : ''}
+          <div className="mb-4 flex flex-wrap gap-2">
+            {article.type === 'sponsored' && (
+              <p className="kicker rounded-sm bg-neutral-100 px-2 py-1 dark:bg-neutral-800">
+                Sponsored{article.sponsor?.name ? ` by ${article.sponsor.name}` : ''}
+              </p>
+            )}
+            {article.type === 'data-story' && (
+              <p className="kicker rounded-sm bg-accent px-2 py-1 text-white shadow-sm">
+                Data story
+              </p>
+            )}
+            {article.isLive && (
+              <p className="kicker rounded-sm bg-red-600 px-2 py-1 text-white shadow-sm">● Live</p>
+            )}
+          </div>
+
+          {/* Rule #7 & #16: Enlarge feature, wrap headlines properly */}
+          <h1 className="headline text-5xl md:text-7xl leading-[0.95] text-balance">
+            {article.title}
+          </h1>
+
+          {article.subtitle && (
+            <p className="mt-4 text-xl md:text-2xl leading-snug text-neutral-600 dark:text-neutral-300 text-balance">
+              {article.subtitle}
             </p>
           )}
-          {article.type === 'data-story' && (
-            <p className="kicker mb-2 inline-block bg-accent px-2 py-1 text-white">Data story</p>
-          )}
-          {article.isLive && (
-            <p className="kicker mb-2 inline-block bg-red-600 px-2 py-1 text-white">● Live</p>
-          )}
 
-          <h1 className="headline text-5xl md:text-7xl">{article.title}</h1>
-          {article.subtitle && <p className="mt-4 text-xl text-neutral-700">{article.subtitle}</p>}
-
-          <p className="kicker mt-4 border-y border-rule py-3">
+          <div className="kicker mt-6 flex flex-wrap items-center gap-2 border-y border-rule py-4 text-neutral-500">
             {author && (
               <>
-                By{' '}
-                <Link href={`/author/${author.id}`} className="underline">
-                  {author.name}
-                </Link>{' '}
-                ·{' '}
+                <span>
+                  By{' '}
+                  <Link
+                    href={`/author/${author.id}`}
+                    className="text-text hover:text-accent underline decoration-rule underline-offset-4"
+                  >
+                    {author.name}
+                  </Link>
+                </span>
+                <span>·</span>
               </>
             )}
-            {article.publishedAt &&
-              new Date(article.publishedAt).toLocaleDateString('en-KE', { dateStyle: 'long' })}
-          </p>
+            {article.publishedAt && (
+              <span>
+                {new Date(article.publishedAt).toLocaleDateString('en-KE', { dateStyle: 'long' })}
+              </span>
+            )}
+          </div>
 
-          <ShareButtons
-            url={`${process.env.NEXT_PUBLIC_SITE_URL}/article/${article.slug}`}
-            title={article.title}
-          />
+          <div className="my-6">
+            <ShareButtons
+              url={`${process.env.NEXT_PUBLIC_SITE_URL}/article/${article.slug}`}
+              title={article.title}
+            />
+          </div>
 
           {img?.url && (
-            <figure className="relative my-6 aspect-video w-full overflow-hidden">
+            <figure className="relative my-8 aspect-video w-full overflow-hidden rounded-sm border border-rule bg-neutral-100 dark:bg-neutral-900">
               <Image src={img.url} alt={article.title} fill priority className="object-cover" />
               {article.imageCredit && (
-                <figcaption className="kicker mt-1 text-neutral-500">
+                <figcaption className="kicker absolute bottom-2 right-2 rounded-sm bg-black/70 px-2 py-1 text-white backdrop-blur-sm">
                   {article.imageCredit}
                 </figcaption>
               )}
@@ -249,25 +264,24 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           <AdSlot slot="article-inline" />
 
           {article.isLive && <LiveFeed articleId={article.id} />}
-
           {visualsFirst && visualsEl}
 
-          <div className="prose-article">
+          <div className="prose-article mt-8">
             <RichBody data={article.content} visuals={inlineVisuals} />
           </div>
 
           {!visualsFirst && visualsEl}
 
           {(article.sources ?? []).length > 0 && (
-            <section className="mt-10 border-t border-rule pt-4">
-              <h3 className="kicker mb-2">Sources</h3>
-              <ul className="list-disc pl-5 text-sm">
+            <section className="mt-12 rounded-sm border border-rule bg-neutral-50 p-6 dark:bg-neutral-900/50">
+              <h3 className="kicker mb-3 font-bold text-text">Sources</h3>
+              <ul className="list-disc pl-5 text-[15px] leading-relaxed text-neutral-600 dark:text-neutral-400">
                 {article.sources!.map((s) => (
                   <li key={s.id}>
                     {s.url ? (
                       <a
                         href={s.url}
-                        className="underline"
+                        className="text-accent hover:underline"
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -283,26 +297,28 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           )}
 
           {(article.corrections ?? []).length > 0 && (
-            <section className="mt-6 border-l-4 border-accent bg-neutral-50 p-4">
-              <h3 className="kicker mb-2">Corrections</h3>
+            <section className="mt-6 rounded-sm border-l-4 border-accent bg-blue-50 p-4 dark:bg-blue-900/20">
+              <h3 className="kicker mb-2 font-bold text-blue-900 dark:text-blue-100">
+                Corrections
+              </h3>
               {article.corrections!.map((c) => (
-                <p key={c.id} className="text-sm">
+                <p key={c.id} className="text-[15px] text-blue-800 dark:text-blue-200">
                   <strong>{new Date(c.date).toLocaleDateString('en-KE')}:</strong> {c.note}
                 </p>
               ))}
             </section>
           )}
 
-          {/* tags, then the author box */}
+          {/* Rule #14: Inner radius, Rule #2: Drop heavy black boxes */}
           {tags.length > 0 && (
-            <section className="mt-10" aria-label="Tags">
-              <h3 className="kicker mb-2 text-neutral-500">Tags</h3>
+            <section className="mt-12" aria-label="Tags">
+              <h3 className="kicker mb-3 text-neutral-500">Tags</h3>
               <ul className="flex flex-wrap gap-2">
                 {tags.map((t) => (
                   <li key={t.id}>
                     <Link
                       href={`/tag/${t.slug}`}
-                      className="kicker block border border-ink px-3 py-2 hover:bg-ink hover:text-white"
+                      className="kicker block rounded-sm border border-rule px-3 py-1.5 text-neutral-600 transition-colors hover:border-ink hover:text-text dark:text-neutral-300 dark:hover:border-emerald-600 dark:hover:text-white"
                     >
                       {t.title}
                     </Link>
@@ -314,13 +330,12 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
           {author && <AuthorBox author={author} />}
 
-          {/* similar stories */}
           {related.length > 0 && (
-            <section className="mt-10 border-t-4 border-ink pt-4" aria-label="Related stories">
-              <h3 className="kicker mb-3 inline-block bg-ink px-2 py-1 text-white">
+            <section className="mt-12 border-t border-rule pt-8" aria-label="Related stories">
+              <h3 className="kicker mb-6 border-b border-rule pb-2 font-bold text-text">
                 You might also like
               </h3>
-              <div className="grid gap-x-8 sm:grid-cols-2">
+              <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
                 {related.map((a) => (
                   <ArticleCard key={a.id} article={a} />
                 ))}
@@ -328,9 +343,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </section>
           )}
 
-          <section className="mt-10 bg-neutral-50 p-6">
-            <h3 className="headline mb-2 text-2xl">
-              Enjoyed this? <strong>Subscribe to Our Newsletter</strong>.
+          <section className="mt-12 rounded-sm bg-neutral-50 p-6 dark:bg-neutral-900 md:p-8">
+            <h3 className="headline mb-4 text-3xl">
+              Enjoyed this? <br className="hidden sm:block" />
+              <span className="text-accent">Subscribe to our newsletter.</span>
             </h3>
             <NewsletterForm />
           </section>
@@ -339,7 +355,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         </article>
 
         {withScores && (
-          <aside className="pb-10 lg:sticky lg:top-4 lg:self-start lg:py-10">
+          <aside className="pb-10 lg:sticky lg:top-24 lg:self-start lg:py-10">
             <Livescore scroll />
           </aside>
         )}

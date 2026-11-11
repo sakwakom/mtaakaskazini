@@ -1,8 +1,6 @@
 /**
  * RichBody.tsx
- * Renders an article's rich text, including the custom blocks: Media embed (click to
- * load), Data visual (from Data > Visuals), Table (sortable) and Pull quote. Everything
- * else (headings, lists, links, images) uses Payload's standard rendering.
+ * Renders an article's rich text.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { RichText, type JSXConvertersFunction } from '@payloadcms/richtext-lexical/react'
@@ -29,7 +27,7 @@ export function RichBody({ data, visuals }: Props) {
           const r = resolveEmbed(String(f.url ?? ''))
           if (!r) return null
           return (
-            <figure className="not-prose my-8">
+            <figure className="my-10">
               <EmbedFrame
                 src={r.src}
                 height={Number(f.height) || r.height}
@@ -38,7 +36,9 @@ export function RichBody({ data, visuals }: Props) {
                 title={f.caption || `${r.provider} content`}
               />
               {f.caption && (
-                <figcaption className="kicker mt-2 text-neutral-500">{f.caption}</figcaption>
+                <figcaption className="kicker mt-3 border-l-2 border-rule pl-3 text-neutral-500">
+                  {f.caption}
+                </figcaption>
               )}
             </figure>
           )
@@ -56,7 +56,7 @@ export function RichBody({ data, visuals }: Props) {
           const t = parseTable(String(f.data ?? ''))
           if (!t.ok) return null
           return (
-            <figure className="not-prose my-8">
+            <figure className="my-10">
               <DataTable
                 rows={t.rows}
                 headerRow={f.headerRow !== false}
@@ -67,17 +67,23 @@ export function RichBody({ data, visuals }: Props) {
                 caption={f.caption}
               />
               {f.source && (
-                <figcaption className="kicker mt-2 text-neutral-500">Source: {f.source}</figcaption>
+                <figcaption className="kicker mt-3 text-right text-neutral-500">
+                  Source: {f.source}
+                </figcaption>
               )}
             </figure>
           )
         },
 
         pullQuote: ({ node }: { node: { fields: any } }) => (
-          <blockquote className="my-8 border-y-4 border-ink py-5">
-            <p className="headline text-3xl md:text-4xl">“{node.fields.quote}”</p>
+          <blockquote className="my-12 border-l-4 border-accent pl-6 py-2">
+            <p className="headline text-3xl md:text-4xl leading-[1.1] text-balance">
+              “{node.fields.quote}”
+            </p>
             {node.fields.attribution && (
-              <footer className="kicker mt-3 text-neutral-500">{node.fields.attribution}</footer>
+              <footer className="kicker mt-4 text-neutral-500 font-bold tracking-widest">
+                {node.fields.attribution}
+              </footer>
             )}
           </blockquote>
         ),

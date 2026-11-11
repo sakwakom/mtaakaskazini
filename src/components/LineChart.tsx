@@ -1,12 +1,7 @@
 'use client'
 /**
  * LineChart.tsx
- * Interactive line and area chart for values over time (months, seasons). Smooth curves that never
- * overshoot the data, dotted gridlines, a point for every value, a soft gradient under each line,
- * a line that draws left to right on load, a crosshair and tooltip on hover, tap or the left and
- * right arrow keys (Home, End and Escape too), legend buttons to hide or show a series when there
- * are several, and a hidden data table for screen readers. It measures its own width, so it is
- * sharp at any screen size. A null value leaves a gap in the line.
+ * Interactive line and area chart for values over time.
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
@@ -23,7 +18,6 @@ function niceMax(v: number) {
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p
 }
 
-/** A smooth path through the points (monotone cubic: it never dips or rises beyond the data). */
 function curve(pts: Pt[]): string {
   const n = pts.length
   if (n === 0) return ''
@@ -90,7 +84,7 @@ export function LineChart({
   }, [])
 
   const n = x.length
-  if (n === 0) return <p className="text-sm">Not enough data yet to draw this.</p>
+  if (n === 0) return <p className="text-sm text-neutral-500">Not enough data yet to draw this.</p>
 
   const W = Math.max(280, width)
   const iw = W - PAD.l - PAD.r
@@ -148,8 +142,8 @@ export function LineChart({
                 type="button"
                 aria-pressed={!off}
                 onClick={() => setHidden((h) => (off ? h.filter((k) => k !== i) : [...h, i]))}
-                className="flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.08em]"
-                style={{ borderColor: T.strong, color: off ? T.text3 : T.text, fontFamily: T.mono }}
+                className="flex items-center gap-2 rounded-sm border border-rule bg-paper px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-text transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                style={{ opacity: off ? 0.5 : 1 }}
               >
                 <span
                   aria-hidden="true"
@@ -175,7 +169,7 @@ export function LineChart({
           onPointerLeave={() => setActive(null)}
           onKeyDown={onKey}
           onBlur={() => setActive(null)}
-          className="block touch-pan-y outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ki-a,#00e5ff)]"
+          className="block touch-pan-y outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           <defs>
             {series.map((_, i) => (
@@ -203,6 +197,7 @@ export function LineChart({
                   y={y + 3}
                   textAnchor="end"
                   fontSize="10"
+                  className="tabular-nums"
                   style={{ fill: T.text3, fontFamily: T.mono }}
                 >
                   {axis((top * k) / 4)}
@@ -270,20 +265,14 @@ export function LineChart({
 
         {active !== null && (
           <div
-            className="pointer-events-none absolute z-10 min-w-[9rem] rounded border px-3 py-2 text-xs shadow-lg"
+            className="pointer-events-none absolute z-10 min-w-[9rem] rounded-sm border border-rule bg-paper px-3 py-2 text-xs shadow-lg dark:bg-neutral-900"
             style={{
               top: PAD.t,
               left: flip ? undefined : ax + 12,
               right: flip ? W - ax + 12 : undefined,
-              background: T.raised,
-              borderColor: T.strong,
-              color: T.text,
             }}
           >
-            <p
-              className="mb-1 text-[10px] uppercase tracking-[0.08em]"
-              style={{ color: T.text3, fontFamily: T.mono }}
-            >
+            <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-neutral-500">
               {x[active]}
             </p>
             {live.map(({ s, i }) => (
@@ -293,23 +282,22 @@ export function LineChart({
                   className="h-2 w-2 rounded-full"
                   style={{ background: SERIES[i % 4] }}
                 />
-                {series.length > 1 && <span style={{ color: T.text2 }}>{s.name}</span>}
-                <strong className="ml-auto tabular-nums" style={{ fontFamily: T.mono }}>
+                {series.length > 1 && (
+                  <span className="text-neutral-600 dark:text-neutral-300">{s.name}</span>
+                )}
+                <strong className="ml-auto font-mono tabular-nums text-text">
                   {s.values[active] === null ? '-' : `${fmt(s.values[active] as number)}${unit}`}
                 </strong>
               </p>
             ))}
             {notes?.[active] && (
-              <p className="mt-1" style={{ color: T.text2 }}>
-                {notes[active]}
-              </p>
+              <p className="mt-1 text-neutral-500 dark:text-neutral-400">{notes[active]}</p>
             )}
           </div>
         )}
       </div>
 
-      <table className="sr-only">
-        <caption>{name}</caption>
+      <table className="sr-only" aria-label={name}>
         <thead>
           <tr>
             <th />
@@ -329,7 +317,7 @@ export function LineChart({
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-[12px]" style={{ color: T.text3 }}>
+      <p className="mt-2 text-[11px] text-neutral-500 dark:text-neutral-400">
         Hover, tap, or use the left and right arrow keys on the chart to read each point.
       </p>
     </div>

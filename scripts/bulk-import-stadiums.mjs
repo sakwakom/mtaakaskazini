@@ -1,0 +1,140 @@
+﻿import 'dotenv/config'
+import { getPayload } from 'payload'
+import config from '../src/payload.config.ts'
+
+const payload = await getPayload({ config })
+
+// Parsed directly from the provided Markdown table
+const stadiumsData = [
+  { name: '81 Tank Battalion Lanet', county: 'Nakuru', constituency: 'Bahati', location: 'Lanet', ownership: 'public', authorityType: 'government-body', managingAuthority: 'Kenya Defence Forces (KDF)', mapUrl: 'https://www.google.com/maps/search/?api=1&query=81+Tank+Battalion+Lanet+Nakuru' },
+  { name: 'Afraha Stadium', county: 'Nakuru', constituency: 'Nakuru Town East', location: 'Nakuru Town', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Nakuru', managingAuthority: 'Nakuru County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Afraha+Stadium+Nakuru' },
+  { name: 'Alexander Sports Complex Stadium', county: 'Taita Taveta', constituency: 'Mwatate', location: 'Voi / Teita Sisal', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'corporate', managingAuthority: 'Teita Sisal Estate', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Teita+Sisal+Estate+Mwatate' },
+  { name: 'Bishop Delaney Grounds', county: 'Uasin Gishu', constituency: 'Ainabkoi', location: 'Eldoret', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Bishop Delaney Primary School', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Bishop+Delaney+Primary+School+Eldoret' },
+  { name: 'BTL Grounds', county: 'Kiambu', constituency: 'Ruiru', location: 'Ruiru', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'corporate', managingAuthority: 'Bible Translation & Literacy (BTL)', mapUrl: 'https://www.google.com/maps/search/?api=1&query=BTL+Grounds+Ruiru' },
+  { name: 'Bukhungu Stadium', county: 'Kakamega', constituency: 'Lurambi', location: 'Kakamega Town', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kakamega', managingAuthority: 'Kakamega County Government', hireCost: 20000, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Bukhungu+Stadium+Kakamega' },
+  { name: 'Bulls Ring', county: 'Kakamega', constituency: 'Lurambi', location: 'Kakamega Town', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kakamega', managingAuthority: 'Kakamega County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Bulls+Ring+Kakamega' },
+  { name: 'Bungoma High School Grounds', county: 'Bungoma', constituency: 'Kanduyi', location: 'Bungoma Town', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Bungoma High School', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Bungoma+High+School' },
+  { name: 'Dandora Stadium', county: 'Nairobi', constituency: 'Embakasi West', location: 'Dandora', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Nairobi', managingAuthority: 'Nairobi County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Dandora+Stadium+Nairobi' },
+  { name: 'Drive-in Primary School Grounds', county: 'Nairobi', constituency: 'Ruaraka', location: 'Korogocho / Ruaraka', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Drive-in Primary School', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Drive+in+Primary+School+Nairobi' },
+  { name: 'Eldoret ASK Showground Pitch', county: 'Uasin Gishu', constituency: 'Ainabkoi', location: 'Eldoret', ownership: 'public', authorityType: 'government-body', managingAuthority: 'Agricultural Society of Kenya (ASK)', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Eldoret+ASK+Showground' },
+  { name: 'Embakkasi Girls Secondary School', county: 'Nairobi', constituency: 'Embakasi East', location: 'Embakasi', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Embakkasi Girls Secondary School', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Embakkasi+Girls+Secondary+School+Nairobi' },
+  { name: 'GEMS Cambridge International School', county: 'Kiambu', constituency: 'Ruiru', location: 'Tatu City / Ruiru', ownership: 'private', authorityType: 'private-school', privateOwnerType: 'school', managingAuthority: 'GEMS Cambridge International School', mapUrl: 'https://www.google.com/maps/search/?api=1&query=GEMS+Cambridge+International+School+Nairobi' },
+  { name: 'Githiga High School Grounds', county: 'Kiambu', constituency: 'Githunguri', location: 'Githiga', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Githiga High School', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Githiga+High+School+Kiambu' },
+  { name: 'Green Stadium Awendo', county: 'Migori', constituency: 'Awendo', location: 'Awendo', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Migori', managingAuthority: 'Migori County Government / Sony Sugar', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Awendo+Green+Stadium' },
+  { name: 'GSU Headquarters', county: 'Nairobi', constituency: 'Ruaraka', location: 'Ruaraka', ownership: 'public', authorityType: 'government-body', managingAuthority: 'National Police Service (GSU)', mapUrl: 'https://www.google.com/maps/search/?api=1&query=GSU+Headquarters+Ruaraka+Nairobi' },
+  { name: 'Gusii Stadium', county: 'Kisii', constituency: 'Nyaribari Chache', location: 'Kisii Town', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kisii', managingAuthority: 'Kisii County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Gusii+Stadium+Kisii' },
+  { name: 'Hamisi Grounds', county: 'Vihiga', constituency: 'Hamisi', location: 'Hamisi', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Vihiga', managingAuthority: 'Vihiga County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Hamisi+Grounds+Vihiga' },
+  { name: 'Imani Grounds', county: 'Kiambu', constituency: 'Ruiru', location: 'Ruiru', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'other', managingAuthority: 'Private Management', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Imani+Grounds+Ruiru' },
+  { name: 'Impala Grounds', county: 'Nairobi', constituency: 'Kibra', location: 'Ngong Road', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'sports-club', managingAuthority: 'Impala Rugby Club Board', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Impala+Grounds+Nairobi' },
+  { name: 'Kahawa Barracks', county: 'Nairobi', constituency: 'Roysambu', location: 'Kahawa', ownership: 'public', authorityType: 'government-body', managingAuthority: 'Kenya Defence Forces (KDF)', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kahawa+Barracks+Nairobi' },
+  { name: 'Kariobangi North Primary School', county: 'Nairobi', constituency: 'Embakasi North', location: 'Kariobangi North', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Kariobangi North Primary School', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kariobangi+North+Primary+School' },
+  { name: 'Kasarani Annex Stadium', county: 'Nairobi', constituency: 'Kasarani', location: 'Kasarani', ownership: 'public', authorityType: 'national-government', managingAuthority: 'Sports Kenya', hireCost: 29000, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kasarani+Annex+Stadium+Nairobi' },
+  { name: 'Kericho Teachers Training College', county: 'Kericho', constituency: 'Ainamoi', location: 'Kericho', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Kericho Teachers Training College', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kericho+Teachers+Training+College' },
+  { name: 'Kiandege Grounds', county: 'Nakuru', constituency: 'Naivasha', location: 'Naivasha', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Nakuru', managingAuthority: 'Nakuru County Government / Local Admin', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kiandege+Grounds+Naivasha' },
+  { name: 'Kibos Prisons Grounds', county: 'Kisumu', constituency: 'Kisumu East', location: 'Kibos', ownership: 'public', authorityType: 'government-body', managingAuthority: 'Kenya Prisons Service', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kibos+Prisons+Kisumu' },
+  { name: 'Kiganjo Training College Grounds', county: 'Nyeri', constituency: 'Nyeri Town', location: 'Kiganjo', ownership: 'public', authorityType: 'public-school', managingAuthority: 'National Police College (Kiganjo)', mapUrl: 'https://www.google.com/maps/search/?api=1&query=National+Police+College+Kiganjo' },
+  { name: 'Kinoru Stadium', county: 'Meru', constituency: 'North Imenti', location: 'Meru Town', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Meru', managingAuthority: 'Meru County Government', hireCost: 29100, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kinoru+Stadium+Meru' },
+  { name: 'Kiriti Stadium', county: 'Nyeri', constituency: 'Mukurwe-ini', location: 'Mukurwe-ini', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Nyeri', managingAuthority: 'Nyeri County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kiriti+Stadium+Mukurweini' },
+  { name: 'Kitale Primary School', county: 'Trans Nzoia', constituency: 'Saboti', location: 'Kitale', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Kitale Primary School', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kitale+Primary+School' },
+  { name: 'Kombani Grounds', county: 'Kwale', constituency: 'Matuga', location: 'Kombani', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kwale', managingAuthority: 'Kwale County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kombani+Grounds+Kwale' },
+  { name: 'Kunya Grounds', county: 'Kisumu', constituency: 'Seme', location: 'Seme', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kisumu', managingAuthority: 'Kisumu County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kunya+Grounds+Kisumu' },
+  { name: 'Ligi Ndogo S.C', county: 'Nairobi', constituency: 'Dagoretti North', location: 'Lenana / Ngong Road', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'sports-club', managingAuthority: 'Ligi Ndogo Academy', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Ligi+Ndogo+Nairobi' },
+  { name: 'Lodwar Mixed Primary School', county: 'Turkana', constituency: 'Turkana Central', location: 'Lodwar', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Lodwar Mixed Primary School', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Lodwar+Mixed+Primary+School' },
+  { name: 'M-PESA Foundation Academy Grounds', county: 'Kiambu', constituency: 'Thika Town', location: 'Mangu / Thika', ownership: 'private', authorityType: 'private-school', privateOwnerType: 'school', managingAuthority: 'M-PESA Foundation Academy', mapUrl: 'https://www.google.com/maps/search/?api=1&query=MPESA+Foundation+Academy' },
+  { name: 'Machakos Stadium (Kenyatta)', county: 'Machakos', constituency: 'Machakos Town', location: 'Machakos Town', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Machakos', managingAuthority: 'Machakos County Government', hireCost: 25000, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kenyatta+Stadium+Machakos' },
+  { name: 'Madira Grounds', county: 'Vihiga', constituency: 'Emuhaya', location: 'Emuhaya', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Madira Girls High School', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Madira+Girls+High+School' },
+  { name: 'Mamboleo Stadium (Jomo Kenyatta)', county: 'Kisumu', constituency: 'Kisumu Central', location: 'Mamboleo', ownership: 'public', authorityType: 'national-government', managingAuthority: 'Sports Kenya / Kisumu County', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Jomo+Kenyatta+Stadium+Mamboleo+Kisumu' },
+  { name: 'Masinde Muliro Stadium', county: 'Bungoma', constituency: 'Kanduyi', location: 'Bungoma Town', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Bungoma', managingAuthority: 'Bungoma County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Masinde+Muliro+Stadium+Bungoma' },
+  { name: 'Matete Stadium', county: 'Kakamega', constituency: 'Lugari', location: 'Matete', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kakamega', managingAuthority: 'Kakamega County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Matete+Stadium+Kakamega' },
+  { name: 'Mau Mau Stadium (Githunguri)', county: 'Kiambu', constituency: 'Githunguri', location: 'Githunguri', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kiambu', managingAuthority: 'Kiambu County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Mau+Mau+Stadium+Githunguri' },
+  { name: 'Mbaraki Sports Grounds (KPA Sports Club)', county: 'Mombasa', constituency: 'Mvita', location: 'Mbaraki', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'corporate', managingAuthority: 'Kenya Ports Authority (Bandari FC)', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Mbaraki+Sports+Grounds+Mombasa' },
+  { name: 'Migori Teachers College', county: 'Migori', constituency: 'Suna East', location: 'Migori Town', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Migori Teachers Training College', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Migori+Teachers+Training+College' },
+  { name: 'MMUST Sports Complex', county: 'Kakamega', constituency: 'Lurambi', location: 'Kakamega Town', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Masinde Muliro University', mapUrl: 'https://www.google.com/maps/search/?api=1&query=MMUST+Sports+Complex+Kakamega' },
+  { name: 'Moi Air Base', county: 'Nairobi', constituency: 'Embakasi', location: 'Eastleigh / Airbase', ownership: 'public', authorityType: 'government-body', managingAuthority: 'Kenya Defence Forces (KDF)', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Moi+Air+Base+Nairobi' },
+  { name: 'Moi International Sports Center Kasarani', county: 'Nairobi', constituency: 'Kasarani', location: 'Kasarani', ownership: 'public', authorityType: 'national-government', managingAuthority: 'Sports Kenya', capacity: 60000, hireCost: 40600, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Moi+International+Sports+Centre+Kasarani' },
+  { name: 'Moi Sports Stadium Embu', county: 'Embu', constituency: 'Manyatta', location: 'Embu Town', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Embu', managingAuthority: 'Embu County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Moi+Sports+Stadium+Embu' },
+  { name: 'Mombasa Sports Club', county: 'Mombasa', constituency: 'Mvita', location: 'Mombasa Island', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'sports-club', managingAuthority: 'Mombasa Sports Club', hireCost: 40000, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Mombasa+Sports+Club' },
+  { name: 'MTG Grounds', county: 'Kilifi', constituency: 'Ganze', location: 'Kilifi / Ganze', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'corporate', managingAuthority: 'Moving The Goalposts (MTG)', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Moving+The+Goalposts+Kilifi' },
+  { name: 'Muhoroni Stadium', county: 'Kisumu', constituency: 'Muhoroni', location: 'Muhoroni', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kisumu', managingAuthority: 'Kisumu County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Muhoroni+Stadium' },
+  { name: 'Mumboha Sports Grounds', county: 'Vihiga', constituency: 'Luanda', location: 'Luanda', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Vihiga', managingAuthority: 'Vihiga County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Mumboha+Sports+Grounds+Vihiga' },
+  { name: 'Mumias Sports Complex', county: 'Kakamega', constituency: 'Mumias West', location: 'Mumias', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kakamega', managingAuthority: 'Mumias Sugar Company / County', hireCost: 20000, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Mumias+Sports+Complex' },
+  { name: 'Nairobi Men\'s Prisons Grounds', county: 'Nairobi', constituency: 'Industrial Area', location: 'Industrial Area', ownership: 'public', authorityType: 'government-body', managingAuthority: 'Kenya Prisons Service', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Nairobi+West+Prisons+Grounds' },
+  { name: 'Nakuru ASK Showground', county: 'Nakuru', constituency: 'Nakuru Town West', location: 'Nakuru Town', ownership: 'public', authorityType: 'government-body', managingAuthority: 'Agricultural Society of Kenya (ASK)', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Nakuru+ASK+Showground' },
+  { name: 'NCC Grounds (City Stadium)', county: 'Nairobi', constituency: 'Starehe', location: 'Makadara / City Stadium', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Nairobi', managingAuthority: 'Nairobi County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Nairobi+City+Stadium' },
+  { name: 'Ndura Sports Complex', county: 'Trans Nzoia', constituency: 'Kiminini', location: 'Kitale', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'corporate', managingAuthority: 'Ndura Sports Trust', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Ndura+Sports+Complex+Kitale' },
+  { name: 'Nyamache Grounds', county: 'Kisii', constituency: 'Bobasi', location: 'Nyamache', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kisii', managingAuthority: 'Kisii County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Nyamache+Grounds+Kisii' },
+  { name: 'Nyayo Estate Grounds', county: 'Nairobi', constituency: 'Embakasi East', location: 'Nyayo Estate', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'other', managingAuthority: 'Nyayo Estate Management', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Nyayo+Estate+Embakasi+Nairobi' },
+  { name: 'Nyayo Stadium', county: 'Nairobi', constituency: 'Lang\'ata', location: 'Lang\'ata / Mombasa Rd', ownership: 'public', authorityType: 'national-government', managingAuthority: 'Sports Kenya', capacity: 30000, hireCost: 40600, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Nyayo+National+Stadium+Nairobi' },
+  { name: 'NYS Grounds', county: 'Nairobi', constituency: 'Ruaraka', location: 'Ruaraka', ownership: 'public', authorityType: 'government-body', managingAuthority: 'National Youth Service (NYS)', mapUrl: 'https://www.google.com/maps/search/?api=1&query=NYS+Headquarters+Ruaraka+Nairobi' },
+  { name: 'Police Sacco Stadium', county: 'Nairobi', constituency: 'Lang\'ata', location: 'South C', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'corporate', managingAuthority: 'Kenya Police Sacco', hireCost: 50000, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Police+Sacco+Stadium+Nairobi' },
+  { name: 'Radar Grounds', county: 'Machakos', constituency: 'Athi River', location: 'Athi River', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'other', managingAuthority: 'Private Management', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Radar+Grounds+Athi+River' },
+  { name: 'Raila Odinga Stadium', county: 'Homa Bay', constituency: 'Homa Bay Town', location: 'Homa Bay Town', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Homa Bay', managingAuthority: 'Homa Bay County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Raila+Odinga+Stadium+Homa+Bay' },
+  { name: 'RG Ngala Stadium', county: 'Kilifi', constituency: 'Kilifi North', location: 'Kilifi Town', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kilifi', managingAuthority: 'Kilifi County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=RG+Ngala+Stadium+Kilifi' },
+  { name: 'Rigoma Market Ground', county: 'Nyamira', constituency: 'Kitutu Masaba', location: 'Rigoma', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Nyamira', managingAuthority: 'Nyamira County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Rigoma+Market+Nyamira' },
+  { name: 'RVNP Sports Ground', county: 'Nakuru', constituency: 'Nakuru Town East', location: 'Nakuru Town', ownership: 'public', authorityType: 'government-body', managingAuthority: 'Rift Valley Sports Club', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Rift+Valley+Sports+Club+Nakuru' },
+  { name: 'Samitsi Boys High School Grounds', county: 'Kakamega', constituency: 'Malava', location: 'Samitsi', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Samitsi Boys High School', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Samitsi+Boys+High+School' },
+  { name: 'Santiago Grounds', county: 'Kiambu', constituency: 'Ruiru', location: 'Ruiru', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'other', managingAuthority: 'Private Management', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Santiago+Grounds+Kenya' },
+  { name: 'Sigalagala National Polytechnic', county: 'Kakamega', constituency: 'Ikolomani', location: 'Sigalagala', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Sigalagala National Polytechnic', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Sigalagala+National+Polytechnic' },
+  { name: 'Sportpesa Arena (St. Sebastian Park)', county: 'Murang\'a', constituency: 'Kiharu', location: 'Githuri / Gikuu', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'sports-club', managingAuthority: 'Murang\'a Seal FC / Sportpesa', hireCost: 30000, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Sportpesa+Arena+Muranga' },
+  { name: 'St. Joseph\'s Girls Grounds', county: 'Trans Nzoia', constituency: 'Saboti', location: 'Kitale', ownership: 'public', authorityType: 'public-school', managingAuthority: 'St. Joseph\'s Girls High School Kitale', mapUrl: 'https://www.google.com/maps/search/?api=1&query=St+Josephs+Girls+Kitale' },
+  { name: 'St. Patrick\'s Maringo Grounds', county: 'Nairobi', constituency: 'Makadara', location: 'Maringo', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'church', managingAuthority: 'Catholic Parish / Maringo', mapUrl: 'https://www.google.com/maps/search/?api=1&query=St+Patricks+Maringo+Nairobi' },
+  { name: 'Sudi Stadium', county: 'Bungoma', constituency: 'Bumula', location: 'Bungoma / Sudi', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Bungoma', managingAuthority: 'Nzoia Sugar Company / County', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Sudi+Stadium+Bungoma' },
+  { name: 'Tena Grounds', county: 'Nairobi', constituency: 'Embakasi West', location: 'Tena Estate', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'other', managingAuthority: 'Tena Estate Management / Welfare', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Tena+Grounds+Nairobi' },
+  { name: 'Thika Stadium', county: 'Kiambu', constituency: 'Thika Town', location: 'Thika', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kiambu', managingAuthority: 'Kiambu County Government', hireCost: 30000, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Thika+Stadium' },
+  { name: 'TUK Sports Center (South C)', county: 'Nairobi', constituency: 'Lang\'ata', location: 'South C', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Technical University of Kenya', mapUrl: 'https://www.google.com/maps/search/?api=1&query=TUK+Sports+Center+Nairobi' },
+  { name: 'Ukunda Showground', county: 'Kwale', constituency: 'Msambweni', location: 'Ukunda', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Kwale', managingAuthority: 'Kwale County Government', hireCost: 20000, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Ukunda+Showground+Kwale' },
+  { name: 'Ulinzi Sports Complex', county: 'Nairobi', constituency: 'Lang\'ata', location: 'Lang\'ata', ownership: 'public', authorityType: 'government-body', managingAuthority: 'Kenya Defence Forces (KDF)', hireCost: 40000, mapUrl: 'https://www.google.com/maps/search/?api=1&query=Ulinzi+Sports+Complex+Langata' },
+  { name: 'Vapor Grounds', county: 'Nairobi', constituency: 'Dagoretti North', location: 'Ngando / Dagoretti', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'corporate', managingAuthority: 'Vapor Ministries', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Vapor+Grounds+Nairobi' },
+  { name: 'Vision Grounds', county: 'Nairobi', constituency: 'Embakasi West', location: 'Umoja / Embakasi', ownership: 'private', authorityType: 'private-owner', privateOwnerType: 'other', managingAuthority: 'Private Management', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Vision+Grounds+Nairobi' },
+  { name: 'Wundanyi Stadium', county: 'Taita Taveta', constituency: 'Mwatate', location: 'Wundanyi', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Taita Taveta', managingAuthority: 'Taita Taveta County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Wundanyi+Stadium+Taita+Taveta' },
+  { name: 'Wang\'uru Stadium', county: 'Kirinyaga', constituency: 'Mwea', location: 'Wang\'uru', ownership: 'public', authorityType: 'national-government', managingAuthority: 'Sports Kenya / Kirinyaga County', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Wanguru+Stadium+Kirinyaga' },
+  { name: 'Wareng High School', county: 'Uasin Gishu', constituency: 'Kapseret', location: 'Eldoret', ownership: 'public', authorityType: 'public-school', managingAuthority: 'Wareng High School', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Wareng+High+School+Eldoret' },
+  { name: 'William Ole Ntimama Stadium', county: 'Narok', constituency: 'Narok North', location: 'Narok Town', ownership: 'public', authorityType: 'county-government', authorityCounty: 'Narok', managingAuthority: 'Narok County Government', mapUrl: 'https://www.google.com/maps/search/?api=1&query=William+Ole+Ntimama+Stadium+Narok' },
+]
+
+async function run() {
+  console.log(`Starting bulk import/update for ${stadiumsData.length} stadiums...`)
+  let created = 0, updated = 0, errors = 0
+
+  for (const s of stadiumsData) {
+    try {
+      // Find if the stadium already exists by exact name
+      const existing = await payload.find({
+        collection: 'stadiums',
+        where: { name: { equals: s.name } },
+        limit: 1,
+      })
+
+      if (existing.docs.length > 0) {
+        // Update existing
+        await payload.update({
+          collection: 'stadiums',
+          id: existing.docs[0].id,
+          data: s,
+          overrideAccess: true,
+          context: { skipHooks: true } // Skip auto-fill hook so our specific data is saved perfectly
+        })
+        console.log(`✅ Updated: ${s.name}`)
+        updated++
+      } else {
+        // Create new
+        await payload.create({
+          collection: 'stadiums',
+          data: s,
+          overrideAccess: true,
+          context: { skipHooks: true }
+        })
+        console.log(`✨ Created: ${s.name}`)
+        created++
+      }
+    } catch (err) {
+      console.error(`❌ Failed for ${s.name}:`, err.message)
+      errors++
+    }
+  }
+
+  console.log(`\n🎉 Done! Created ${created}, Updated ${updated}, Errors ${errors}.`)
+  process.exit(0)
+}
+
+run()

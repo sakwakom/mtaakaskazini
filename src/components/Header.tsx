@@ -52,7 +52,9 @@ export async function Header() {
 
       <div className="mx-auto flex max-w-[1400px] items-center gap-4 px-4 py-3 md:gap-6 md:px-8">
         {/* Logo and Brand Name */}
-        <Link href="/" aria-label="Kaskazini Intel home" className="hover:opacity-80"><Wordmark className="text-lg" /></Link>
+        <Link href="/" aria-label="Kaskazini Intel home" className="hover:opacity-80">
+          <Wordmark className="text-lg" />
+        </Link>
 
         <nav className="hidden items-center gap-1 xl:flex ml-4">
           {EXTRA.filter((l) => l.desktop).map((l) => (
@@ -142,8 +144,23 @@ export async function Header() {
                       Sync teams
                     </Link>
                   )}
-                  {isStaff(user) && (<><Link href="/match-desk" className={menuLink}>Match desk</Link></>)}
-                  {isEditorOrAdmin(user) && (<><Link href="/import-fixtures" className={menuLink}>Import fixtures</Link><Link href="/import-raises" className={menuLink}>Import raises</Link></>)}
+                  {isStaff(user) && (
+                    <>
+                      <Link href="/match-desk" className={menuLink}>
+                        Match desk
+                      </Link>
+                    </>
+                  )}
+                  {isEditorOrAdmin(user) && (
+                    <>
+                      <Link href="/import-fixtures" className={menuLink}>
+                        Import fixtures
+                      </Link>
+                      <Link href="/import-raises" className={menuLink}>
+                        Import raises
+                      </Link>
+                    </>
+                  )}
                   <Link href="/quiz/profile" className={menuLink}>
                     Quiz profile
                   </Link>
@@ -184,5 +201,3 @@ export async function Header() {
     </header>
   )
 }
-
-

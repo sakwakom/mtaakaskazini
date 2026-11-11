@@ -116,6 +116,7 @@ export interface Config {
     coaches: Coach;
     'coach-stints': CoachStint;
     'ticket-clicks': TicketClick;
+    startups: Startup;
     'sponsorship-deals': SponsorshipDeal;
     'call-ups': CallUp;
     'injury-types': InjuryType;
@@ -196,6 +197,7 @@ export interface Config {
     coaches: CoachesSelect<false> | CoachesSelect<true>;
     'coach-stints': CoachStintsSelect<false> | CoachStintsSelect<true>;
     'ticket-clicks': TicketClicksSelect<false> | TicketClicksSelect<true>;
+    startups: StartupsSelect<false> | StartupsSelect<true>;
     'sponsorship-deals': SponsorshipDealsSelect<false> | SponsorshipDealsSelect<true>;
     'call-ups': CallUpsSelect<false> | CallUpsSelect<true>;
     'injury-types': InjuryTypesSelect<false> | InjuryTypesSelect<true>;
@@ -1905,7 +1907,14 @@ export interface Stadium {
    */
   ownership?: ('public' | 'private') | null;
   authorityType?:
-    | ('county-government' | 'national-government' | 'government-body' | 'public-school' | 'private-owner' | 'School')
+    | (
+        | 'county-government'
+        | 'national-government'
+        | 'government-body'
+        | 'public-school'
+        | 'private-owner'
+        | 'private-school'
+      )
     | null;
   /**
    * One of the 47 counties. It fills the authority name below ("Kisumu County Government") if you leave that empty.
@@ -3663,6 +3672,290 @@ export interface CoachStint {
   createdAt: string;
 }
 /**
+ * Startup profiles. Public submissions arrive as Pending: review them, then set Live. Funding rounds come from Startup raises with the same name.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "startups".
+ */
+export interface Startup {
+  id: number;
+  /**
+   * Spell it exactly as in Startup raises so the funding history links up.
+   */
+  name: string;
+  slug?: string | null;
+  status: 'pending' | 'live' | 'rejected';
+  tagline: string;
+  description?: string | null;
+  logo?: (number | null) | Media;
+  niche: number | StartupNich;
+  country?:
+    | (
+        | 'Kenya'
+        | 'Uganda'
+        | 'Tanzania'
+        | 'Afghanistan'
+        | 'Albania'
+        | 'Algeria'
+        | 'Andorra'
+        | 'Angola'
+        | 'Antigua and Barbuda'
+        | 'Argentina'
+        | 'Armenia'
+        | 'Australia'
+        | 'Austria'
+        | 'Azerbaijan'
+        | 'Bahamas'
+        | 'Bahrain'
+        | 'Bangladesh'
+        | 'Barbados'
+        | 'Belarus'
+        | 'Belgium'
+        | 'Belize'
+        | 'Benin'
+        | 'Bhutan'
+        | 'Bolivia'
+        | 'Bosnia and Herzegovina'
+        | 'Botswana'
+        | 'Brazil'
+        | 'Brunei'
+        | 'Bulgaria'
+        | 'Burkina Faso'
+        | 'Burundi'
+        | 'Cambodia'
+        | 'Cameroon'
+        | 'Canada'
+        | 'Cape Verde'
+        | 'Central African Republic'
+        | 'Chad'
+        | 'Chile'
+        | 'China'
+        | 'Colombia'
+        | 'Comoros'
+        | 'Congo'
+        | 'Costa Rica'
+        | "Côte d'Ivoire"
+        | 'Croatia'
+        | 'Cuba'
+        | 'Cyprus'
+        | 'Czech Republic'
+        | 'Denmark'
+        | 'Djibouti'
+        | 'Dominican Republic'
+        | 'DR Congo'
+        | 'Ecuador'
+        | 'Egypt'
+        | 'El Salvador'
+        | 'England'
+        | 'Equatorial Guinea'
+        | 'Eritrea'
+        | 'Estonia'
+        | 'Eswatini'
+        | 'Ethiopia'
+        | 'Fiji'
+        | 'Finland'
+        | 'France'
+        | 'Gabon'
+        | 'Gambia'
+        | 'Georgia'
+        | 'Germany'
+        | 'Ghana'
+        | 'Greece'
+        | 'Grenada'
+        | 'Guatemala'
+        | 'Guinea'
+        | 'Guinea-Bissau'
+        | 'Guyana'
+        | 'Haiti'
+        | 'Honduras'
+        | 'Hungary'
+        | 'Iceland'
+        | 'India'
+        | 'Indonesia'
+        | 'Iran'
+        | 'Iraq'
+        | 'Ireland'
+        | 'Israel'
+        | 'Italy'
+        | 'Jamaica'
+        | 'Japan'
+        | 'Jordan'
+        | 'Kazakhstan'
+        | 'Kiribati'
+        | 'Kosovo'
+        | 'Kuwait'
+        | 'Kyrgyzstan'
+        | 'Laos'
+        | 'Latvia'
+        | 'Lebanon'
+        | 'Lesotho'
+        | 'Liberia'
+        | 'Libya'
+        | 'Liechtenstein'
+        | 'Lithuania'
+        | 'Luxembourg'
+        | 'Madagascar'
+        | 'Malawi'
+        | 'Malaysia'
+        | 'Maldives'
+        | 'Mali'
+        | 'Malta'
+        | 'Marshall Islands'
+        | 'Mauritania'
+        | 'Mauritius'
+        | 'Mexico'
+        | 'Micronesia'
+        | 'Moldova'
+        | 'Monaco'
+        | 'Mongolia'
+        | 'Montenegro'
+        | 'Morocco'
+        | 'Mozambique'
+        | 'Myanmar'
+        | 'Namibia'
+        | 'Nauru'
+        | 'Nepal'
+        | 'Netherlands'
+        | 'New Zealand'
+        | 'Nicaragua'
+        | 'Niger'
+        | 'Nigeria'
+        | 'North Korea'
+        | 'North Macedonia'
+        | 'Northern Ireland'
+        | 'Norway'
+        | 'Oman'
+        | 'Pakistan'
+        | 'Palau'
+        | 'Palestine'
+        | 'Panama'
+        | 'Papua New Guinea'
+        | 'Paraguay'
+        | 'Peru'
+        | 'Philippines'
+        | 'Poland'
+        | 'Portugal'
+        | 'Qatar'
+        | 'Romania'
+        | 'Russia'
+        | 'Rwanda'
+        | 'Saint Lucia'
+        | 'Samoa'
+        | 'San Marino'
+        | 'Sao Tome and Principe'
+        | 'Saudi Arabia'
+        | 'Scotland'
+        | 'Senegal'
+        | 'Serbia'
+        | 'Seychelles'
+        | 'Sierra Leone'
+        | 'Singapore'
+        | 'Slovakia'
+        | 'Slovenia'
+        | 'Solomon Islands'
+        | 'Somalia'
+        | 'South Africa'
+        | 'South Korea'
+        | 'South Sudan'
+        | 'Spain'
+        | 'Sri Lanka'
+        | 'Sudan'
+        | 'Suriname'
+        | 'Sweden'
+        | 'Switzerland'
+        | 'Syria'
+        | 'Tajikistan'
+        | 'Thailand'
+        | 'Timor-Leste'
+        | 'Togo'
+        | 'Tonga'
+        | 'Trinidad and Tobago'
+        | 'Tunisia'
+        | 'Turkey'
+        | 'Turkmenistan'
+        | 'Tuvalu'
+        | 'Ukraine'
+        | 'United Arab Emirates'
+        | 'United States'
+        | 'Uruguay'
+        | 'Uzbekistan'
+        | 'Vanuatu'
+        | 'Venezuela'
+        | 'Vietnam'
+        | 'Wales'
+        | 'Yemen'
+        | 'Zambia'
+        | 'Zimbabwe'
+      )
+    | null;
+  city?: string | null;
+  website?: string | null;
+  linkedin?: string | null;
+  xHandle?: string | null;
+  foundedYear?: number | null;
+  teamSize?: ('1-10' | '11-50' | '51-200' | '201-500' | '501-1000' | '1000+') | null;
+  stage?:
+    | (
+        | 'pre-seed'
+        | 'seed'
+        | 'series-a'
+        | 'series-b'
+        | 'series-c'
+        | 'series-d-plus'
+        | 'bridge'
+        | 'debt'
+        | 'grant'
+        | 'other'
+      )
+    | null;
+  bootstrapped?: boolean | null;
+  founders?:
+    | {
+        name: string;
+        /**
+         * e.g. CEO and co-founder
+         */
+        role?: string | null;
+        bio?: string | null;
+        linkedin?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Up to 6, e.g. 3M+ users, KES 40M monthly volume. Only figures the startup has made public.
+   */
+  metrics?:
+    | {
+        value: string;
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  seeking?: boolean | null;
+  seekingStage?:
+    | (
+        | 'pre-seed'
+        | 'seed'
+        | 'series-a'
+        | 'series-b'
+        | 'series-c'
+        | 'series-d-plus'
+        | 'bridge'
+        | 'debt'
+        | 'grant'
+        | 'other'
+      )
+    | null;
+  seekingAmount?: number | null;
+  seekingNote?: string | null;
+  /**
+   * Private: only staff see it.
+   */
+  contactEmail?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Deals clubs have made public. Every deal needs a source link. Leave the end date empty for an ongoing deal.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3956,6 +4249,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ticket-clicks';
         value: number | TicketClick;
+      } | null)
+    | ({
+        relationTo: 'startups';
+        value: number | Startup;
       } | null)
     | ({
         relationTo: 'sponsorship-deals';
@@ -5271,6 +5568,51 @@ export interface TicketClicksSelect<T extends boolean = true> {
   platform?: T;
   host?: T;
   source?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "startups_select".
+ */
+export interface StartupsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  status?: T;
+  tagline?: T;
+  description?: T;
+  logo?: T;
+  niche?: T;
+  country?: T;
+  city?: T;
+  website?: T;
+  linkedin?: T;
+  xHandle?: T;
+  foundedYear?: T;
+  teamSize?: T;
+  stage?: T;
+  bootstrapped?: T;
+  founders?:
+    | T
+    | {
+        name?: T;
+        role?: T;
+        bio?: T;
+        linkedin?: T;
+        id?: T;
+      };
+  metrics?:
+    | T
+    | {
+        value?: T;
+        label?: T;
+        id?: T;
+      };
+  seeking?: T;
+  seekingStage?: T;
+  seekingAmount?: T;
+  seekingNote?: T;
+  contactEmail?: T;
   updatedAt?: T;
   createdAt?: T;
 }

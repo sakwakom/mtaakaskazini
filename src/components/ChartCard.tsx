@@ -2,19 +2,13 @@
  * ChartCard.tsx
  * The one panel every analysis chart uses, in the Kaskazini Intel dashboard style: a small mono
  * kicker (Ranking, Trend or Table), the title in the display font, "What this shows", "How to read
- * it", a highlighted "Quick read" sentence, then the chart and any table passed as children. Give
- * it `rows` for an interactive ranking (BarChart), add `asLine` to draw the same rows as an
- * interactive line chart (rows must then be in time order), or leave `rows` out for a table-only
- * card. Percent charts (unit "%") scale to 100. Server component; the charts are client components.
+ * it", a highlighted "Quick read" sentence, then the chart and any table passed as children.
  */
 import type { ReactNode } from 'react'
 import { BarChart, type Bar } from '@/components/BarChart'
 import { LineChart } from '@/components/LineChart'
-import { T } from '@/lib/chartTheme'
 
 export type { Bar }
-
-const label = 'text-[10px] font-semibold uppercase tracking-[0.08em]'
 
 export function ChartCard({
   id,
@@ -46,35 +40,35 @@ export function ChartCard({
   return (
     <section
       id={id}
-      className="mb-4 scroll-mt-4 rounded-md border p-3 md:p-4"
-      style={{ background: T.field, borderColor: T.border, color: T.text }}
+      className="mb-6 scroll-mt-4 rounded-sm border border-rule bg-paper p-4 shadow-sm md:p-6"
     >
-      <p className={`mb-1 ${label}`} style={{ color: T.text3, fontFamily: T.mono }}>
+      <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-neutral-500">
         {kicker ?? (asLine ? 'Trend' : rows ? 'Ranking' : 'Table')}
       </p>
-      <h2 className="headline mb-1 text-xl leading-tight">{title}</h2>
-      <p className="mb-1 text-[12.5px] leading-snug" style={{ color: T.text2 }}>
-        <strong style={{ color: T.text }}>What this shows:</strong> {what}
-      </p>
-      <p className="mb-2 text-[12px] leading-snug" style={{ color: T.text2 }}>
-        <strong style={{ color: T.text }}>How to read it:</strong> {how}
-      </p>
+
+      <h2 className="headline mb-3 text-2xl leading-tight text-text md:text-3xl">{title}</h2>
+
+      <div className="mb-4 space-y-1.5 text-[13px] leading-relaxed text-neutral-600 dark:text-neutral-300">
+        <p>
+          <strong className="font-bold text-text">What this shows:</strong> {what}
+        </p>
+        <p>
+          <strong className="font-bold text-text">How to read it:</strong> {how}
+        </p>
+      </div>
+
       {quick && (
-        <p
-          className="mb-3 rounded border-l-4 px-3 py-1.5 text-[13px] font-bold"
-          style={{ borderColor: T.hot, background: T.raised }}
-        >
-          <span className={`mr-2 ${label}`} style={{ color: T.hot, fontFamily: T.mono }}>
+        <p className="mb-5 rounded-sm border-l-4 border-accent bg-blue-50 px-4 py-2 text-[13px] font-bold text-blue-900 dark:bg-blue-900/20 dark:text-blue-100">
+          <span className="mr-2 font-mono text-[10px] uppercase tracking-widest text-accent">
             Quick read
           </span>
           {quick}
         </p>
       )}
+
       {rows &&
         (rows.length === 0 ? (
-          <p className="text-sm" style={{ color: T.text3 }}>
-            {empty}
-          </p>
+          <p className="py-4 text-sm text-neutral-500">{empty}</p>
         ) : asLine ? (
           <LineChart
             name={title}

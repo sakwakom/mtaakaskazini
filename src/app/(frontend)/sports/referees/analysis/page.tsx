@@ -1,11 +1,6 @@
 /**
  * sports/referees/analysis/page.tsx
- * Referee analysis, for centre referees (CR) in finished matches. SCATTER with quadrants: matches
- * officiated against cards per match. BULLET: each referee's cards per match against the overall
- * average. SPARKLINE CARDS: the 12 busiest referees by month. DONUT: appointments by referee
- * gender. HEATMAP: appointments by weekday and month. Cards are yellow, second yellow and red
- * events. A referee needs 3 matches to appear on the scatter and bullet charts. Cards per match
- * describes a referee's matches; it is not a judgement of how well they referee.
+ * Referee analysis, for centre referees (CR) in finished matches.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { CardMatches } from '@/components/CardMatches'
@@ -109,11 +104,11 @@ export default async function Page() {
 
   return (
     <div className="py-8">
-      <h1 className="headline mb-3 border-b border-ink pb-4 text-5xl md:text-6xl">
+      <h1 className="headline mb-3 border-b border-rule pb-4 text-5xl md:text-6xl text-text">
         Referee analysis
       </h1>
       <SubTabs tabs={REF_TABS} current="analysis" label="Referee pages" />
-      <p className="mb-4 max-w-2xl text-sm text-neutral-600">
+      <p className="mb-8 max-w-2xl text-[15px] leading-relaxed text-neutral-600 dark:text-neutral-300">
         Centre referees in finished matches. Cards per match describes a referee&apos;s matches: it
         is not a judgement of how well they referee.
       </p>
@@ -133,6 +128,7 @@ export default async function Page() {
               { label: `With ${MIN}+ matches`, value: enough.length },
             ]}
           />
+
           <ChartCard
             id="scatter"
             title="Experience against cards per match"
@@ -159,6 +155,7 @@ export default async function Page() {
               }))}
             />
           </ChartCard>
+
           <ChartCard
             id="bullet"
             title="Cards per match against the overall average"
@@ -168,34 +165,33 @@ export default async function Page() {
             empty={`A referee needs ${MIN} matches to appear.`}
           >
             {enough.length > 0 && (
-              <ul className="space-y-3">
+              <ul className="space-y-4 mt-2">
                 {[...enough]
                   .sort((a, b) => b.cpm - a.cpm)
                   .slice(0, 25)
                   .map((r) => (
                     <li key={r.name}>
-                      <div className="mb-1 flex justify-between text-sm">
-                        <strong>{r.name}</strong>
-                        <span style={{ fontFamily: T.mono }}>
+                      <div className="mb-1.5 flex justify-between text-[13px]">
+                        <strong className="text-text">{r.name}</strong>
+                        <span className="font-mono text-neutral-500 tabular-nums">
                           {r.cpm} · {r.matches} matches
                         </span>
                       </div>
                       <div
-                        className="relative h-4 rounded-sm"
-                        style={{ background: T.track }}
+                        className="relative h-3 rounded-sm bg-neutral-100 dark:bg-neutral-800"
                         role="img"
                         aria-label={`${r.name}: ${r.cpm} cards per match against an average of ${avg}`}
                       >
                         <div
-                          className="h-4 rounded-sm"
+                          className="h-3 rounded-sm transition-all duration-500"
                           style={{
                             width: `${(r.cpm / maxCpm) * 100}%`,
                             background: r.cpm > avg ? T.d : T.a,
                           }}
                         />
                         <div
-                          className="absolute -top-1 h-6 w-0.5"
-                          style={{ left: `${(avg / maxCpm) * 100}%`, background: T.text }}
+                          className="absolute -top-1 h-5 w-0.5 bg-text"
+                          style={{ left: `${(avg / maxCpm) * 100}%` }}
                         />
                       </div>
                     </li>
@@ -203,6 +199,7 @@ export default async function Page() {
               </ul>
             )}
           </ChartCard>
+
           <ChartCard
             id="sparks"
             title="The 12 busiest referees, month by month"
@@ -220,6 +217,7 @@ export default async function Page() {
               }))}
             />
           </ChartCard>
+
           <ChartCard
             id="gender"
             title="Appointments by referee gender"
@@ -232,6 +230,7 @@ export default async function Page() {
               segments={[...gender.entries()].map(([label, value]) => ({ label, value }))}
             />
           </ChartCard>
+
           <ChartCard
             id="heatmap"
             title="When referees are appointed: weekday by month"
@@ -247,10 +246,10 @@ export default async function Page() {
               unit="appointments"
             />
           </ChartCard>
+
           <CardMatches />
         </>
       )}
     </div>
   )
 }
-

@@ -20,7 +20,7 @@
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { COUNTY_OPTIONS, isKenya } from '../lib/counties'
-import { COUNTRY_OPTIONS, matchCountry } from '../lib/countries' // <-- ADDED THIS LINE
+import { COUNTRY_OPTIONS, matchCountry } from '../lib/countries'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 
@@ -110,6 +110,55 @@ export const Teams: CollectionConfig = {
           if (fid) data.sport = fid
         }
         return data
+      },
+    ],
+    afterChange: [
+      async ({ doc, previousDoc, req, operation }) => {
+        // If the team was updated and the name actually changed...
+        if (operation === 'update' && doc.name !== previousDoc.name) {
+          const oldName = previousDoc.name
+          const newName = doc.name
+
+          try {
+            // Find all historical matches where this team used the old name
+            const matches = await req.payload.find({
+              collection: 'matches',
+              where: {
+                or: [{ home: { equals: oldName } }, { away: { equals: oldName } }],
+              },
+              limit: 10000,
+              depth: 0,
+              overrideAccess: true,
+            })
+
+            // Update the text fields on those matches to match the new name
+            for (const m of matches.docs) {
+              const updateData: any = {}
+              if (m.home === oldName) updateData.home = newName
+              if (m.away === oldName) updateData.away = newName
+
+              if (Object.keys(updateData).length > 0) {
+                await req.payload.update({
+                  collection: 'matches',
+                  id: m.id,
+                  data: updateData,
+                  overrideAccess: true,
+                  // Skip the heavy draft-lineup hooks to prevent DB timeouts
+                  context: { skipHooks: true, skipDraftLineups: true },
+                })
+              }
+            }
+
+            req.payload.logger.info(
+              `✅ Team renamed from "${oldName}" to "${newName}". Automatically updated ${matches.docs.length} historical matches.`,
+            )
+          } catch (err) {
+            req.payload.logger.error(
+              `❌ Failed to update historical match names from "${oldName}" to "${newName}": ${String(err)}`,
+            )
+          }
+        }
+        return doc
       },
     ],
   },

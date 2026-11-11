@@ -9,7 +9,7 @@ const BY_COUNTY: Record<string, string> = {
   Kilifi: `Kilifi North, Kilifi South, Kaloleni, Rabai, Ganze, Malindi, Magarini`,
   'Tana River': `Garsen, Galole, Bura`,
   Lamu: `Lamu East, Lamu West`,
-  'Taita Taveta': `Taveta, Wundanyi, Mwatate, Voi`,
+  'Taita-Taveta': `Taveta, Wundanyi, Mwatate, Voi`,
   Garissa: `Garissa Township, Balambala, Lagdera, Dadaab, Fafi, Ijara`,
   Wajir: `Wajir North, Wajir East, Tarbaj, Wajir West, Eldas, Wajir South`,
   Mandera: `Mandera West, Banissa, Mandera North, Mandera South, Mandera East, Lafey`,
@@ -29,7 +29,7 @@ const BY_COUNTY: Record<string, string> = {
   Turkana: `Turkana North, Turkana West, Turkana Central, Loima, Turkana South, Turkana East`,
   'West Pokot': `Kapenguria, Sigor, Kacheliba, Pokot South`,
   Samburu: `Samburu West, Samburu North, Samburu East`,
-  'Trans Nzoia': `Kwanza, Endebess, Saboti, Kiminini, Cherangany`,
+  'Trans-Nzoia': `Kwanza, Endebess, Saboti, Kiminini, Cherangany`,
   'Uasin Gishu': `Soy, Turbo, Moiben, Ainabkoi, Kapseret, Kesses`,
   'Elgeyo-Marakwet': `Marakwet East, Marakwet West, Keiyo North, Keiyo South`,
   Nandi: `Tinderet, Aldai, Nandi Hills, Chesumei, Emgwen, Mosop`,
@@ -59,4 +59,6 @@ export const CONSTITUENCY_OPTIONS = Object.entries(BY_COUNTY)
   )
   .sort((a, b) => a.label.localeCompare(b.label))
 
-export const COUNTY_OF: Record<string, string> = Object.fromEntries(Object.entries(BY_COUNTY).flatMap(([county, list]) => list.split(', ').map((c) => [c, county])))
+export const COUNTY_OF: Record<string, string> = Object.fromEntries(
+  Object.entries(BY_COUNTY).flatMap(([county, list]) => list.split(', ').map((c) => [c, county])),
+)

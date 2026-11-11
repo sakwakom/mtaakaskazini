@@ -1,12 +1,3 @@
-/**
- * layout.tsx
- * The root layout of the public site: fonts, site-wide metadata (name, tagline, canonical base,
- * default link preview, RSS link), dark mode by default (a small script applies the reader's
- * saved choice before the page paints), a "skip to content" link, header, scrolling ticker,
- * offer drop-down, the main content area, the paid event banner and ad banner above the footer,
- * the footer, the built-in page tracker, and Google Analytics, Plausible, Clarity and Meta
- * Pixel (after consent) using the IDs from Admin > Data > Analytics settings.
- */
 import React from 'react'
 import type { Metadata } from 'next'
 import Script from 'next/script'
@@ -51,12 +42,10 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 }
 
-// runs before the page paints: dark is the default, light only if the reader chose it
 const THEME_SCRIPT = `try{if(localStorage.getItem('mk_theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}`
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const payload = await getPayloadClient()
-  // the .catch keeps the site working before the settings table exists
   const s = await payload
     .findGlobal({ slug: 'analytics-settings', overrideAccess: true })
     .catch(() => null)
@@ -67,7 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`dark ${anton.variable} ${serif.variable} ${mono.variable}`}
       suppressHydrationWarning
     >
-      <body suppressHydrationWarning>
+      <body suppressHydrationWarning className="flex min-h-screen flex-col">
         <Script id="theme-init" strategy="beforeInteractive">
           {THEME_SCRIPT}
         </Script>
@@ -77,13 +66,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           Skip to content
         </a>
+
         <Header />
         <TickerTape />
         <OfferTicker />
-        <main id="main" tabIndex={-1} className="mx-auto max-w-[1400px] px-4 outline-none md:px-8">
+
+        {/* Rule #8: Group with Spacing. Added py to push content away from header/footer */}
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-8 outline-none md:px-8 md:py-12"
+        >
           {children}
         </main>
-        <div className="mx-auto max-w-[1400px] px-4 md:px-8">
+
+        <div className="mx-auto max-w-[1400px] px-4 md:px-8 mt-auto">
           <EventBanner />
           <AdSlot slot="above-footer" />
         </div>

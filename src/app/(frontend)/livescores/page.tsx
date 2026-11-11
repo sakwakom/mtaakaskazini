@@ -2,10 +2,7 @@
  * livescores/page.tsx
  * /livescores: a sidebar listing every competition covered, and a main area that shows either one
  * competition (?c=ID, tabs for standings, scorers, fixtures and results) or, with none selected, the
- * matches of a chosen day. The sport pills run Football, Rugby, Basketball, then the rest, with All
- * sports last; Football is the default (?sport=all shows every sport). Tabs: Main leagues, Other
- * leagues and Calendar. "Jump to date" highlights match days; Earlier / Later jump to the nearest day
- * that has matches.
+ * matches of a chosen day.
  */
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -43,8 +40,11 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
   const allCompetitions = await listCompetitions()
   const openComp = sp.c ? allCompetitions.find((c) => String(c.id) === sp.c) : undefined
   const picked = sp.sport === 'all' ? '' : sp.sport || openComp?.sportSlug || 'football'
-  const sameSport = (a: string, b: string) => a === b || (/^football/i.test(a) && /^football/i.test(b))
-  const competitions = allCompetitions.filter((c) => !picked || sameSport(picked, c.sportSlug ?? ''))
+  const sameSport = (a: string, b: string) =>
+    a === b || (/^football/i.test(a) && /^football/i.test(b))
+  const competitions = allCompetitions.filter(
+    (c) => !picked || sameSport(picked, c.sportSlug ?? ''),
+  )
   const compId = Number(sp.c) || undefined
 
   let main: React.ReactNode
@@ -64,26 +64,46 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
       (a, b) => rank(a.slug) - rank(b.slug) || a.name.localeCompare(b.name),
     )
     const football = sports.find((s) => /^football/i.test(s.slug))
-    // football is the default; ?sport=all shows every sport
     const sport = sp.sport === 'all' ? undefined : sp.sport || football?.slug || undefined
     const [days, prevDay, nextDay] = await Promise.all([
       matchDays(month, sport),
       adjacentMatchDay(date, 'prev', sport),
       adjacentMatchDay(date, 'next', sport),
     ])
+
+    // Rule #14: Standardized radius
+    // Rule #15: High contrast active/inactive states
     const q = (d: string, s: string | undefined, l: 'main' | 'other' = list) =>
       `/livescores?date=${d}&sport=${s ?? 'all'}${l === 'other' ? '&list=other' : ''}`
     const pill = (on: boolean) =>
-      `kicker whitespace-nowrap border border-ink px-3 py-2 ${on ? 'bg-ink text-white' : 'hover:bg-neutral-100'}`
+      `kicker whitespace-nowrap rounded-sm border px-4 py-2 transition-colors ${
+        on
+          ? 'border-ink bg-ink text-white shadow-sm'
+          : 'border-rule text-neutral-600 hover:border-ink hover:text-text dark:hover:border-emerald-600'
+      }`
     const view = (on: boolean) =>
-      `kicker whitespace-nowrap border-b-4 px-3 py-3 ${on ? 'ki-tab-on border-accent font-bold' : 'border-transparent hover:border-rule'}`
-    const step = 'kicker border border-ink px-3 py-2'
-    const stepOff = 'kicker border border-rule px-3 py-2 text-neutral-400'
+      `kicker whitespace-nowrap border-b-2 px-4 py-3 transition-colors ${
+        on
+          ? 'border-accent font-bold text-text'
+          : 'border-transparent text-neutral-500 hover:border-ink hover:text-text dark:hover:border-emerald-600'
+      }`
+    const step =
+      'kicker border border-rule px-4 py-2 rounded-sm text-text hover:bg-neutral-50 dark:hover:bg-neutral-900 transition-colors'
+    const stepOff =
+      'kicker border border-rule px-4 py-2 rounded-sm text-neutral-300 dark:text-neutral-700 bg-neutral-50/50 dark:bg-neutral-900/20'
 
     main = (
       <div>
-        <h1 className="headline mb-4 border-b border-ink pb-3 text-5xl md:text-6xl">Livescores</h1>
-        <nav className="mb-4 flex gap-1 overflow-x-auto" aria-label="Livescore views">
+        {/* Rule #9: Specific headline */}
+        <h1 className="headline mb-6 border-b border-rule pb-4 text-5xl md:text-6xl text-text">
+          Livescores
+        </h1>
+
+        {/* Navigation Tabs */}
+        <nav
+          className="mb-6 flex gap-2 overflow-x-auto border-b border-rule"
+          aria-label="Livescore views"
+        >
           <Link href={q(date, sport, 'main')} className={view(list === 'main')}>
             Main leagues
           </Link>
@@ -94,8 +114,10 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
             Calendar
           </Link>
         </nav>
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
+
+        {/* Sport Filters + Calendar Button */}
+        <div className="mb-8 flex items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-2">
             {sports.map((s) => (
               <Link key={s.id} href={q(date, s.slug)} className={pill(sport === s.slug)}>
                 {s.name}
@@ -114,38 +136,48 @@ export default async function LivescoresPage({ searchParams }: { searchParams: P
             open={Boolean(sp.month)}
           />
         </div>
-        <div className="mb-6 flex items-center justify-between gap-2">
+
+        {/* Date Navigation (Rule #8: Group with spacing, Rule #17: Align by eye) */}
+        <div className="mb-6 flex items-center justify-between gap-4 rounded-sm border border-rule bg-paper p-3 shadow-sm dark:bg-neutral-900/50">
           {prevDay ? (
             <Link href={q(prevDay, sport)} className={step}>
-              &larr; Earlier matches
+              &larr; Earlier
             </Link>
           ) : (
-            <span className={stepOff}>&larr; Earlier matches</span>
+            <span className={stepOff}>&larr; Earlier</span>
           )}
+
           <div className="text-center">
-            <span className="kicker block">{date === today ? 'Today' : longDate(date)}</span>
+            <span className="kicker block text-neutral-500">
+              {date === today ? 'Today' : longDate(date)}
+            </span>
             {date !== today && (
-              <Link href={q(today, sport)} className="kicker underline">
-                Back to today
+              <Link
+                href={q(today, sport)}
+                className="mt-1 inline-block font-mono text-[10px] font-bold uppercase tracking-widest text-accent hover:underline"
+              >
+                Jump to today
               </Link>
             )}
           </div>
+
           {nextDay ? (
             <Link href={q(nextDay, sport)} className={step}>
-              Later matches &rarr;
+              Later &rarr;
             </Link>
           ) : (
-            <span className={stepOff}>Later matches &rarr;</span>
+            <span className={stepOff}>Later &rarr;</span>
           )}
         </div>
+
         <Livescore date={date} sport={sport} list={list} title="Matches" showAllLink={false} />
       </div>
     )
   }
 
   return (
-    <div className="grid gap-8 py-10 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="lg:border-r lg:border-rule lg:pr-4">
+    <div className="grid gap-8 py-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <aside className="lg:border-r lg:border-rule lg:pr-6">
         <CompetitionSidebar items={competitions} activeId={compId} />
       </aside>
       <div className="min-w-0">{main}</div>
