@@ -10,6 +10,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
 import { ChartCard } from '@/components/ChartCard'
+import { ChartGrid } from '@/components/ChartGrid'
 import { Donut } from '@/components/Donut'
 import { KpiStrip } from '@/components/KpiStrip'
 import { getPayloadClient } from '@/lib/articles'
@@ -230,6 +231,7 @@ export default async function Page({
                   <p className="kicker">No finished matches yet.</p>
                 ) : (
                   <>
+                    <ChartGrid>
                     <ChartCard
                       id={`${c.id}-gf`}
                       title={`Top 5 teams for ${word} scored`}
@@ -275,6 +277,7 @@ export default async function Page({
                         rows={tries.map((t) => ({ label: t.team, value: t.n }))}
                       />
                     )}
+                    </ChartGrid>
                   </>
                 )}
               </section>
