@@ -95,6 +95,8 @@ export default async function PataGraoPage({
   const stats = new Map<number, ReturnType<typeof stadiumTotals>[number]>()
   if (SHOW_ATTENDANCE_PUBLICLY)
     for (const s of stadiumTotals(usageRows(matchesRes.docs as any[], []))) stats.set(s.id, s)
+  const usage = new Map<number, number>() // matches per ground, for the ordering
+  for (const s of stadiumTotals(usageRows(matchesRes.docs as any[], []))) usage.set(s.id, s.matches)
 
   const counties = [...new Set(all.map((s) => cty(s.county)).filter(Boolean))].sort()
   const teams = new Map<string, string>()
@@ -118,6 +120,7 @@ export default async function PataGraoPage({
     }
     return true
   })
+  list.sort((a, b) => (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0) || String(a.name).localeCompare(String(b.name))) // busiest grounds first
 
   const pages = Math.max(1, Math.ceil(list.length / PAGE))
   const page = Math.min(Math.max(Number(sp.page) || 1, 1), pages)
@@ -228,6 +231,7 @@ export default async function PataGraoPage({
               return (
                 <article key={s.id} className="flex flex-col gap-3">
                   <StadiumMapCard name={s.name} place={place} query={query} href={href} />
+                  <p className="kicker tabular-nums text-neutral-500">{usage.get(s.id) ?? 0} match{(usage.get(s.id) ?? 0) === 1 ? '' : 'es'} played</p>
                   <div className="flex flex-wrap items-center gap-2">
                     {labelOf(OWNERSHIP, s.ownership) && (
                       <span className="kicker border border-ink px-2 py-1">
