@@ -13,12 +13,12 @@ import { Wordmark } from './Wordmark'
 
 // Fill in your accounts. Entries with an empty address are hidden.
 const SOCIALS = [
-  { label: 'X', short: 'X', href: '' },
-  { label: 'Facebook', short: 'f', href: '' },
+  { label: 'X', short: 'X', href: 'https://x.com/KaskaziniIntel' },
+  { label: 'Facebook', short: 'f', href: 'https://www.facebook.com/kaskaziniIntel' },
   { label: 'Instagram', short: 'ig', href: '' },
   { label: 'YouTube', short: 'yt', href: '' },
   { label: 'TikTok', short: 'tt', href: '' },
-  { label: 'LinkedIn', short: 'in', href: '' },
+  { label: 'LinkedIn', short: 'in', href: 'https://www.linkedin.com/company/kaskazini-intel/' },
 ]
 
 const COLUMNS = [
