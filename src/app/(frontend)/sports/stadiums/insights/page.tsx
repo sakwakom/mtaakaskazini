@@ -11,6 +11,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
 import { ChartCard } from '@/components/ChartCard'
+import { ChartGrid } from '@/components/ChartGrid'
 import { KpiStrip } from '@/components/KpiStrip'
 import { getPayloadClient } from '@/lib/articles'
 import {
@@ -218,6 +219,7 @@ export default async function Page({
               { label: 'Public / private matches', value: `${publicN} / ${privateN}` },
             ]}
           />
+          <ChartGrid cols={3}>
           <ChartCard
             id="public-private"
             title="Public grounds against private grounds"
@@ -256,6 +258,8 @@ export default async function Page({
               hot: c.label.includes('school'),
             }))}
           />
+          </ChartGrid>
+          <ChartGrid>
           <ChartCard
             id="private-types"
             title="Private grounds by type of owner"
@@ -301,6 +305,7 @@ export default async function Page({
             rows={schoolBySport.map((c) => ({ label: c.label, value: c.n }))}
             empty="No school grounds have matches yet."
           />
+          </ChartGrid>
         </>
       ) : (
         <>
@@ -315,6 +320,7 @@ export default async function Page({
               { label: 'Matches with no constituency', value: unset },
             ]}
           />
+          <ChartGrid cols={3}>
           <ChartCard
             id="cons-matches"
             title="Matches per constituency"
@@ -359,6 +365,7 @@ export default async function Page({
             }))}
             max={15}
           />
+          </ChartGrid>
           <ChartCard
             id="cons-table"
             title="Every constituency"
