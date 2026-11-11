@@ -11,9 +11,10 @@ import { ImportFixturesForm } from '@/components/ImportFixturesForm'
 
 export const dynamic = 'force-dynamic'
 
-const EXAMPLE = `competition,date,time,home,away,stadium,round,group,free,regular,vip,vvip
-Kenya Premier League 2026/27,2026-11-07,15:00,Gor Mahia,Tusker FC,Nyayo Stadium,Gameweek 9,,,300,1000,2000
-Kenya Premier League 2026/27,2026-11-07,17:00,AFC Leopards,KCB FC,Kasarani Stadium,Gameweek 9,,yes,,,`
+const EXAMPLE = `competition,date,time,home,away,stadium,round,group,free,regular,vip,vvip,neutral,leg,hire
+Kenya Premier League 2026/27,2026-11-07,15:00,Gor Mahia,Tusker FC,Nyayo Stadium,Gameweek 9,,,300,1000,2000,,,
+Kenya Premier League 2026/27,2026-11-08,15:00,Bandari FC,Sofapaka FC,Kasarani Stadium,Gameweek 9,,,300,,,yes,1,150000
+Kenya Premier League 2026/27,2026-11-07,17:00,AFC Leopards,KCB FC,Kasarani Stadium,Gameweek 9,,yes,,,,,,`
 
 export default async function ImportFixturesPage() {
   const user = await getCurrentUser()
@@ -26,7 +27,7 @@ export default async function ImportFixturesPage() {
       <p className="mb-3 text-neutral-700">
         Upload a CSV saved as UTF-8, one row per match, for a whole season or tournament. Required
         columns: <code>competition, date, time, home, away, stadium</code>. Optional:{' '}
-        <code>round, group, free, regular, vip, vvip</code>.
+        <code>round, group, free, regular, vip, vvip, neutral, leg, hire</code>.
       </p>
       <ul className="mb-4 list-disc pl-5 text-sm text-neutral-700">
         <li>
@@ -55,6 +56,12 @@ export default async function ImportFixturesPage() {
           Prices are in KES. A blank price means that ticket tier does not exist for the match. Put
           yes in <code>free</code> for a free-entry match. The older column name <code>normal</code>{' '}
           still works for <code>regular</code>.
+        </li>
+        <li>
+          Optional <code>neutral</code> (yes for a match on a neutral ground, which charges no team),{' '}
+          <code>leg</code> (1 or 2 for a two-legged tie) and <code>hire</code> (whole KES for this
+          match). Leave <code>hire</code> blank to copy the stadium&apos;s cost. A match with free use,
+          or at the home team&apos;s own ground, is set to 0 automatically.
         </li>
         <li>
           Duplicates (same competition, teams and kickoff) are skipped, so re-uploading a corrected

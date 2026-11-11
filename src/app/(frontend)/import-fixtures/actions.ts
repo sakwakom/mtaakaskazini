@@ -234,6 +234,21 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
         const v = priceOf(t.cols)
         if (v !== '') prices[t.field] = { price: Number(v) }
       }
+    // optional columns: neutral venue, leg of a two-legged tie, hire cost for this match
+    const isNeutral = ['yes', 'true', '1', 'y'].includes(get('neutral').toLowerCase())
+    const legRaw = get('leg')
+    if (legRaw !== '' && legRaw !== '1' && legRaw !== '2') {
+      errors.push(`Row ${line}: leg "${legRaw}" must be 1 or 2, or blank.`)
+      continue
+    }
+    const hireRaw = get('hire').replace(/,/g, '')
+    if (
+      hireRaw !== '' &&
+      !(Number.isInteger(Number(hireRaw)) && Number(hireRaw) >= 0 && Number(hireRaw) <= 100000000)
+    ) {
+      errors.push(`Row ${line}: hire "${get('hire')}" must be a whole number of KES, 0 or more.`)
+      continue
+    }
 
     const kickoff = new Date(`${date}T${time.padStart(5, '0')}:00+03:00`)
     if (Number.isNaN(kickoff.getTime())) {
@@ -288,6 +303,9 @@ export async function importFixtures(_prev: ImportState, form: FormData): Promis
             ...(round ? { round: round as Match['round'] } : {}),
             ...(get('group') ? { group: get('group') } : {}),
             freeEntry,
+            ...(isNeutral ? { isNeutral: true } : {}),
+            ...(legRaw ? { leg: Number(legRaw) } : {}),
+            ...(hireRaw !== '' ? { venueHireCost: Number(hireRaw) } : {}),
             ...prices,
           },
           overrideAccess: true,
