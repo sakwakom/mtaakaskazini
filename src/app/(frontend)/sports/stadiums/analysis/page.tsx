@@ -10,6 +10,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
 import { ChartCard } from '@/components/ChartCard'
+import { ChartGrid } from '@/components/ChartGrid'
 import { Donut } from '@/components/Donut'
 import { Heatmap } from '@/components/Heatmap'
 import { KpiStrip } from '@/components/KpiStrip'
@@ -286,6 +287,7 @@ export default async function Page({
                     ))}
                 </ul>
               </ChartCard>
+              <ChartGrid>
               <ChartCard
                 id="scatter-use"
                 title="Busy and full: usage against fill"
@@ -333,6 +335,7 @@ export default async function Page({
                   />
                 </ChartCard>
               )}
+              </ChartGrid>
             </>
           )}
         </>
@@ -352,6 +355,7 @@ export default async function Page({
               },
             ]}
           />
+          <ChartGrid cols={3}>
           <ChartCard
             id="d-authority"
             title="Matches by managing authority"
@@ -379,6 +383,7 @@ export default async function Page({
           >
             <Donut segments={byRole} name="Home against neutral" />
           </ChartCard>
+          </ChartGrid>
         </>
       )}
     </div>
