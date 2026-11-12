@@ -2138,7 +2138,20 @@ export interface Match {
    */
   events?:
     | {
-        type: 'goal' | 'penalty' | 'own-goal' | 'try' | 'penalty-missed' | 'yellow' | 'second-yellow' | 'red' | 'sub';
+        type:
+          | 'goal'
+          | 'penalty'
+          | 'own-goal'
+          | 'try'
+          | 'conversion'
+          | 'conversion-missed'
+          | 'drop-goal'
+          | 'drop-goal-missed'
+          | 'penalty-missed'
+          | 'yellow'
+          | 'second-yellow'
+          | 'red'
+          | 'sub';
         /**
          * Only the two teams of this match are offered. The team the player plays for. For an own goal, the team of the player who scored it (the point goes to the other side).
          */

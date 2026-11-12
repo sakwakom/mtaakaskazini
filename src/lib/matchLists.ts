@@ -9,12 +9,25 @@ export const EVENT_TYPES = [
   { label: 'Penalty goal', value: 'penalty' },
   { label: 'Own goal', value: 'own-goal' },
   { label: 'Try (rugby)', value: 'try' },
+  { label: 'Conversion', value: 'conversion' },
+  { label: 'Missed conversion', value: 'conversion-missed' },
+  { label: 'Drop goal', value: 'drop-goal' },
+  { label: 'Missed drop goal', value: 'drop-goal-missed' },
   { label: 'Penalty missed', value: 'penalty-missed' },
   { label: 'Yellow card', value: 'yellow' },
   { label: 'Second yellow (sent off)', value: 'second-yellow' },
   { label: 'Red card', value: 'red' },
   { label: 'Substitution', value: 'sub' },
 ]
+
+/** Which event types each kind of sport may use. Other sports get cards and substitutions only. */
+export const EVENTS_FOR_SPORT: Record<'football' | 'rugby' | 'other', string[]> = {
+  football: ['goal', 'penalty', 'own-goal', 'penalty-missed', 'yellow', 'second-yellow', 'red', 'sub'],
+  rugby: ['try', 'conversion', 'conversion-missed', 'penalty', 'penalty-missed', 'drop-goal', 'drop-goal-missed', 'yellow', 'second-yellow', 'red', 'sub'],
+  other: ['yellow', 'second-yellow', 'red', 'sub'],
+}
+export const sportKind = (slug: string): 'football' | 'rugby' | 'other' =>
+  /^football/i.test(slug) ? 'football' : /^rugby/i.test(slug) ? 'rugby' : 'other'
 
 export const OFFICIAL_ROLES = [
   { label: 'Match commissioner (MC)', value: 'mc' },

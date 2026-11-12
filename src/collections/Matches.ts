@@ -39,7 +39,7 @@ import { APIError, type CollectionConfig, type Payload, type Where } from 'paylo
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { gateDetailFieldsFor } from '../lib/gateFields'
 import { syncGateReport } from '../lib/gateSync'
-import { EVENT_TYPES, OFFICIAL_ROLES } from '../lib/matchLists'
+import { EVENT_TYPES, EVENTS_FOR_SPORT, OFFICIAL_ROLES, sportKind } from '../lib/matchLists'
 import { formatMoney, parseMoney } from '../lib/money'
 import { promoFields } from '../lib/promoFields'
 import { ROUND_OPTIONS, ROUND_VALUES } from '../lib/fixedLists'
@@ -580,6 +580,24 @@ export const Matches: CollectionConfig = {
           if (same(team, homeTeam)) r.team = 'home'
           else if (same(team, awayTeam)) r.team = 'away'
           else throw new APIError('An event team must be one of the two teams of this match.', 400)
+        }
+
+        // 1b) the event types must suit the sport of the competition
+        {
+          const sportId = idOf(comp?.sport)
+          const sportDoc: any = sportId
+            ? await payload.findByID({ collection: 'sports', id: sportId, depth: 0, overrideAccess: true }).catch(() => null)
+            : null
+          if (sportDoc) {
+            const allowed = EVENTS_FOR_SPORT[sportKind(String(sportDoc.slug ?? ''))]
+            for (const r of rows) {
+              if (!allowed.includes(String(r.type)))
+                throw new APIError(
+                  `"${r.type}" is not an event type for ${sportDoc.name ?? 'this sport'}. Remove or change that event.`,
+                  400,
+                )
+            }
+          }
         }
 
         // 2) a squad player picked on a row must belong to that row's team; fill in the name
