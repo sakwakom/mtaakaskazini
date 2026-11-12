@@ -111,10 +111,10 @@ export const Stadiums: CollectionConfig = {
       type: 'text',
       required: false, // Changed to false for foreign stadiums
       defaultValue: 'Unknown',
-      validate: (val: string, { siblingData }: any) =>
+      validate: ((val: string, { siblingData }: any) =>
         siblingData?.country === 'Kenya' && !val
           ? 'Location is required for Kenyan stadiums'
-          : true,
+          : true) as any,
       admin: { description: 'Area or town' },
     },
     {
@@ -133,8 +133,8 @@ export const Stadiums: CollectionConfig = {
       type: 'select',
       required: false, // Changed to false for foreign stadiums
       options: COUNTY_OPTIONS,
-      validate: (val: string, { siblingData }: any) =>
-        siblingData?.country === 'Kenya' && !val ? 'County is required for Kenyan stadiums' : true,
+      validate: ((val: string, { siblingData }: any) =>
+        siblingData?.country === 'Kenya' && !val ? 'County is required for Kenyan stadiums' : true) as any,
       admin: {
         condition: (data) => data?.country === 'Kenya',
         description: 'Pick one of the 47 counties.',
