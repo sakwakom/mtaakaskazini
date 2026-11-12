@@ -63,7 +63,10 @@ export async function lastLineup(payload: Payload, match: any, side: string) {
     const l: any = (lineups.docs as any[]).find(
       (x) => String(idOf(x.match)) === String(m.id) && x.side === s,
     )
-    if (!l) continue
+
+    // NEW RULE: Only use this previous lineup if it is marked as COMPLETE
+    if (!l || l.complete !== true) continue
+
     let gk: any = idOf(l.goalkeeper)
     let start = ids(l.starting)
     const more = ids(l.startingMore)

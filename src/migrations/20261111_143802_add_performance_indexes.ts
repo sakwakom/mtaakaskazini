@@ -4,7 +4,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "match_events" DISABLE ROW LEVEL SECURITY;
   DROP TABLE "match_events" CASCADE;
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_match_events_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_match_events_fk";
   
   DROP INDEX IF EXISTS "payload_locked_documents_rels_match_events_id_idx";
   ALTER TABLE "stadiums" ALTER COLUMN "location" SET DEFAULT 'Unknown';

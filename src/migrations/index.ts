@@ -30,6 +30,7 @@ import * as migration_20261109_200126_add_paybill from './20261109_200126_add_pa
 import * as migration_20261110_095259_add_sponsorship_deals from './20261110_095259_add_sponsorship_deals';
 import * as migration_20261110_110419_add_startups from './20261110_110419_add_startups';
 import * as migration_20261111_143802_add_performance_indexes from './20261111_143802_add_performance_indexes';
+import * as migration_20261112_122025_add_stadium_country from './20261112_122025_add_stadium_country';
 
 export const migrations = [
   {
@@ -190,6 +191,11 @@ export const migrations = [
   {
     up: migration_20261111_143802_add_performance_indexes.up,
     down: migration_20261111_143802_add_performance_indexes.down,
-    name: '20261111_143802_add_performance_indexes'
+    name: '20261111_143802_add_performance_indexes',
+  },
+  {
+    up: migration_20261112_122025_add_stadium_country.up,
+    down: migration_20261112_122025_add_stadium_country.down,
+    name: '20261112_122025_add_stadium_country'
   },
 ];

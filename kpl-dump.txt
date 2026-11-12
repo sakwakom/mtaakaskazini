@@ -1,0 +1,694 @@
+=== KPL DATA DUMP ===
+Competition: Kenya Premier League | ID: 14
+Total Matches: 72
+
+
+======================================================
+TEAM: KCB FC
+======================================================
+DB Name: KCB RFC (ID: 52)
+
+--- MATCHES (6) ---
+Match ID: 17   | 2026-10-11 | AWAY vs Nairobi United | Status: finished
+Match ID: 23   | 2026-10-17 | HOME vs Mathare United | Status: finished
+Match ID: 33   | 2026-10-23 | AWAY vs Posta Rangers FC | Status: finished
+Match ID: 85   | 2026-10-28 | HOME vs Mombasa United | Status: finished
+Match ID: 98   | 2026-11-01 | AWAY vs Gor Mahia | Status: finished
+Match ID: 163  | 2026-11-06 | HOME vs APS Bomet | Status: finished
+
+--- SQUAD PLAYERS (0) ---
+
+======================================================
+TEAM: Gor Mahia
+======================================================
+DB Name: Gor Mahia Queens (ID: 59)
+
+--- MATCHES (11) ---
+Match ID: 20   | 2026-10-13 | HOME vs Murang'a Seal | Status: finished
+Match ID: 24   | 2026-10-17 | AWAY vs APS Bomet | Status: finished
+Match ID: 18   | 2026-10-24 | HOME vs Bandari FC | Status: finished
+Match ID: 88   | 2026-10-28 | AWAY vs Kakamega Homeboyz | Status: finished
+Match ID: 98   | 2026-11-01 | HOME vs KCB FC | Status: finished
+Match ID: 99   | 2026-11-08 | HOME vs Nairobi United | Status: finished
+Match ID: 100  | 2026-11-15 | AWAY vs 3K FC | Status: scheduled
+Match ID: 101  | 2026-11-21 | AWAY vs Posta Rangers FC | Status: scheduled
+Match ID: 102  | 2026-11-26 | HOME vs Mombasa United | Status: scheduled
+Match ID: 103  | 2026-11-29 | AWAY vs Mathare United | Status: scheduled
+Match ID: 104  | 2026-12-06 | HOME vs AFC Leopards | Status: scheduled
+
+--- SQUAD PLAYERS (18) ---
+Player ID: 661  | # 3 |     | Catherine Achieng
+Player ID: 662  | # 9 | [S] | Agnes Mwende Igumba
+Player ID: 571  | #10 | [MID] | Lucky Achando
+Player ID: 572  | #11 | [LW] | Dorine Obiero
+Player ID: 658  | #12 |     | Anne Onguge
+Player ID: 574  | #14 | [RW] | Jennifer Musembi
+Player ID: 575  | #15 | [S] | Rita Ojwang'
+Player ID: 567  | #16 | [RB] | Sharon Ochiri
+Player ID: 573  | #18 | [MID] | Florence Ogal
+Player ID: 568  | #20 | [CB] | Hellen Okumu
+Player ID: 569  | #21 | [LB] | Wendy Awino
+Player ID: 660  | #22 |     | Ruth
+Player ID: 566  | #23 | [GK] | Lorine Owiti
+Player ID: 659  | #24 |     | Mary Akeyo
+Player ID: 576  | #27 |     | Dedan Magavo
+Player ID: 656  | #30 |     | M Odato
+Player ID: 657  | #31 |     | Lizie Atieno
+Player ID: 570  | #33 | [MID] | Redempter Adhiambo
+
+======================================================
+TEAM: AFC Leopards
+======================================================
+DB Name: AFC Leopards (ID: 11)
+
+--- MATCHES (9) ---
+Match ID: 22   | 2026-10-14 | HOME vs Bandari FC | Status: finished
+Match ID: 26   | 2026-10-20 | AWAY vs Police FC | Status: finished
+Match ID: 37   | 2026-10-25 | HOME vs Shabana FC | Status: finished
+Match ID: 82   | 2026-10-28 | AWAY vs Mara Sugar FC | Status: finished
+Match ID: 109  | 2026-11-01 | HOME vs Kakamega Homeboyz | Status: finished
+Match ID: 165  | 2026-11-07 | AWAY vs 3K FC | Status: finished
+Match ID: 202  | 2026-11-15 | HOME vs Mombasa United | Status: scheduled
+Match ID: 148  | 2026-11-25 | AWAY vs Ulinzi Stars | Status: scheduled
+Match ID: 104  | 2026-12-06 | AWAY vs Gor Mahia | Status: scheduled
+
+--- SQUAD PLAYERS (27) ---
+Player ID: 743  | # 1 | [GK] | Samuel Ambale Kusindi
+Player ID: 147  | # 2 | [MID] | Emmanuel Lwangu
+Player ID: 672  | # 3 | [RB] | Fredrick Alushula
+Player ID: 152  | # 4 | [MID] | Taddeo Lwanga
+Player ID: 146  | # 5 | [MID] | Robinson Musungu
+Player ID: 135  | # 6 | [RW] | Musa Oundo
+Player ID: 139  | # 7 | [LW] | James Kinyanjui
+Player ID: 151  | #10 | [MID] | Tyson Otieno
+Player ID: 136  | #12 | [CB] | Kayci Odhiambo
+Player ID: 674  | #14 | [S] | Musa Ceesay
+Player ID: 551  | #15 | [LB] | Vincent Mahiga
+Player ID: 145  | #16 | [LW] | Elias Muriuki Mugane
+Player ID: 140  | #17 | [CB] | Samuel Mbaja Semo
+Player ID: 148  | #18 | [MID] | Bonface Kweyu Munyendo
+Player ID: 154  | #21 | [LW] | Samuel Ssenyonjo
+Player ID: 772  | #22 | [S] | Andrew Waswa
+Player ID: 137  | #23 | [GK] | Tom Ikara
+Player ID: 138  | #25 | [LB] | Kelvinluke Otiala
+Player ID: 144  | #27 | [MID] | Eric Naaman Balecho
+Player ID: 153  | #30 | [S] | Ronald Bebeto Sichenje
+Player ID: 150  | #31 | [GK] | Sebastian Wekesa
+Player ID: 744  | #40 | [CB] | Randy Bakari
+Player ID: 141  | #44 | [S] | Adama Kanteh
+Player ID: 149  | #50 | [S] | Victor Otieno
+Player ID: 366  | #66 | [RB] | Brian Ojok Nyongesa
+Player ID: 673  | #77 | [S] | Julius Masaba
+Player ID: 142  | #88 | [MID] | Kelly Okonji Madada
+
+======================================================
+TEAM: Police FC
+======================================================
+DB Name: Police Youth FC (ID: 113)
+
+--- MATCHES (8) ---
+Match ID: 16   | 2026-10-11 | AWAY vs Migori Youth FC | Status: finished
+Match ID: 26   | 2026-10-20 | HOME vs AFC Leopards | Status: finished
+Match ID: 36   | 2026-10-25 | AWAY vs Mombasa United | Status: finished
+Match ID: 90   | 2026-10-29 | HOME vs Ulinzi Stars | Status: finished
+Match ID: 111  | 2026-11-02 | AWAY vs Shabana FC | Status: finished
+Match ID: 168  | 2026-11-08 | AWAY vs Kakamega Homeboyz | Status: finished
+Match ID: 177  | 2026-11-21 | HOME vs APS Bomet | Status: scheduled
+Match ID: 96   | 2026-11-26 | AWAY vs Mara Sugar FC | Status: scheduled
+
+--- SQUAD PLAYERS (2) ---
+Player ID: 890  | #-- |     | Piento
+Player ID: 891  | #-- |     | Tyson
+
+======================================================
+TEAM: Shabana FC
+======================================================
+DB Name: Shabana FC (ID: 18)
+
+--- MATCHES (8) ---
+Match ID: 13   | 2026-10-10 | AWAY vs Posta Rangers FC | Status: finished
+Match ID: 27   | 2026-10-18 | HOME vs Nairobi United | Status: finished
+Match ID: 37   | 2026-10-25 | AWAY vs AFC Leopards | Status: finished
+Match ID: 83   | 2026-10-29 | HOME vs Migori Youth FC | Status: finished
+Match ID: 111  | 2026-11-02 | HOME vs Police FC | Status: finished
+Match ID: 164  | 2026-11-07 | AWAY vs Mombasa United | Status: finished
+Match ID: 95   | 2026-11-22 | HOME vs Mara Sugar FC | Status: scheduled
+Match ID: 149  | 2026-11-29 | HOME vs Ulinzi Stars | Status: scheduled
+
+--- SQUAD PLAYERS (41) ---
+Player ID: 265  | # 6 | [CB] | George Orako Onyango
+Player ID: 263  | # 7 | [RW] | Biron Otieno
+Player ID: 277  | # 8 | [MID] | Kevin Omundi
+Player ID: 704  | # 9 | [S] | Luis Ingavi
+Player ID: 266  | #10 | [MID] | Brian Michira
+Player ID: 503  | #14 |     | Derrick Otieno
+Player ID: 279  | #15 | [S] | Derrick Otanga
+Player ID: 272  | #16 |     | Justine Nyangwara Omwando
+Player ID: 274  | #17 |     | Dennis Wanjala
+Player ID: 278  | #18 |     | Brian Ogutu
+Player ID: 275  | #20 |     | Kiprono Danson
+Player ID: 262  | #21 | [CB] | James Mazembe
+Player ID: 276  | #22 | [S] | Signum Maina
+Player ID: 269  | #23 | [S] | Ali Hafiz Hassan
+Player ID: 502  | #27 | [RB] | Brian Bett
+Player ID: 267  | #29 | [MID] | Dennis Oalo
+Player ID: 264  | #32 | [GK] | Pavelh Ndzila
+Player ID: 271  | #42 |     | Daniel Bichoki
+Player ID: 261  | #45 | [LB] | Herbart Sanday
+Player ID: 268  | #47 | [MID] | Samuel Maiko
+Player ID: 273  | #49 |     | Jasper Omwando
+Player ID: 270  | #50 |     | David Obasanjo
+Player ID: 703  | #66 |     | Derrick Oketch
+Player ID: 701  | #77 | [GK] | Bixente Lizarazu Otieno
+Player ID: 702  | #88 | [MID] | Edwin Jumba
+Player ID: 909  | #-- |     | Bett Brian
+Player ID: 905  | #-- |     | Hafiz Alhassan
+Player ID: 912  | #-- |     | Japheth
+Player ID: 908  | #-- |     | Louise
+Player ID: 903  | #-- |     | Maina Sigmund
+Player ID: 899  | #-- |     | Mazembe James
+Player ID: 902  | #-- |     | Michira Brian
+Player ID: 906  | #-- |     | Obasanjo David
+Player ID: 904  | #-- |     | Ogutu Brian
+Player ID: 898  | #-- |     | Omudi Kevin
+Player ID: 911  | #-- |     | Omundi Kevin
+Player ID: 907  | #-- |     | Omwando jnr
+Player ID: 900  | #-- |     | Onyango George
+Player ID: 910  | #-- |     | Otieno Biron
+Player ID: 897  | #-- |     | Pavel Ndizila
+Player ID: 901  | #-- |     | Sanday Herbert
+
+======================================================
+TEAM: Mara Sugar FC
+======================================================
+DB Name: Mara Sugar FC (ID: 7)
+
+--- MATCHES (10) ---
+Match ID: 15   | 2026-10-11 | AWAY vs 3K FC | Status: finished
+Match ID: 29   | 2026-10-19 | HOME vs Mombasa United | Status: finished
+Match ID: 34   | 2026-10-24 | AWAY vs Ulinzi Stars | Status: finished
+Match ID: 82   | 2026-10-28 | HOME vs AFC Leopards | Status: finished
+Match ID: 92   | 2026-11-02 | AWAY vs Tusker FC | Status: finished
+Match ID: 93   | 2026-11-07 | HOME vs Migori Youth FC | Status: finished
+Match ID: 94   | 2026-11-15 | AWAY vs Nairobi United | Status: scheduled
+Match ID: 95   | 2026-11-22 | AWAY vs Shabana FC | Status: scheduled
+Match ID: 96   | 2026-11-26 | HOME vs Police FC | Status: scheduled
+Match ID: 97   | 2026-11-30 | HOME vs Kakamega Homeboyz | Status: scheduled
+
+--- SQUAD PLAYERS (24) ---
+Player ID: 325  | # 1 | [GK] | Joseph Ogenda
+Player ID: 15   | # 3 | [MID] | Godrick Kaduka
+Player ID: 329  | # 5 | [CB] | Collins Atsiaya Lorento
+Player ID: 320  | # 6 | [RW] | Kelvin Mwavali
+Player ID: 14   | # 8 | [MID] | Victor Ngume
+Player ID: 16   | #10 | [MID] | Brian Ochieng
+Player ID: 19   | #12 | [RB] | Joseph Okwenda
+Player ID: 321  | #14 | [S] | Lankas Lenana
+Player ID: 331  | #16 | [MID] | Daniel Wafula
+Player ID: 323  | #18 | [LB] | Drona Openda
+Player ID: 333  | #19 | [LB] | Alvin Kimani
+Player ID: 324  | #20 | [LW] | Dennis Cheruyoit
+Player ID: 328  | #22 | [MID] | Tony Omondi Opondo
+Player ID: 22   | #23 | [S] | David Omondi
+Player ID: 326  | #24 | [CB] | Prince Busaka Ayieko
+Player ID: 689  | #25 | [MID] | Thomas Harun
+Player ID: 322  | #26 | [MID] | Kepha Ondati
+Player ID: 330  | #27 | [LB] | Noah Kiplagat
+Player ID: 334  | #28 | [S] | Alex Imbusia
+Player ID: 335  | #28 | [MID] | Brian Amenya
+Player ID: 327  | #29 | [MID] | Cyrus Oucho
+Player ID: 690  | #37 | [CB] | Samuel Tawayi Khaemba
+Player ID: 17   | #38 | [CB] | Ali Sharif
+Player ID: 332  | #39 | [GK] | Samuel Oluoch
+
+======================================================
+TEAM: 3K FC
+======================================================
+DB Name: 3K FC (ID: 5)
+
+--- MATCHES (7) ---
+Match ID: 15   | 2026-10-11 | HOME vs Mara Sugar FC | Status: finished
+Match ID: 30   | 2026-10-19 | AWAY vs Bandari FC | Status: finished
+Match ID: 35   | 2026-10-25 | HOME vs Murang'a Seal | Status: finished
+Match ID: 84   | 2026-10-28 | AWAY vs APS Bomet | Status: finished
+Match ID: 107  | 2026-11-02 | AWAY vs Posta Rangers FC | Status: finished
+Match ID: 165  | 2026-11-07 | HOME vs AFC Leopards | Status: finished
+Match ID: 100  | 2026-11-15 | HOME vs Gor Mahia | Status: scheduled
+
+--- SQUAD PLAYERS (28) ---
+Player ID: 352  | # 1 | [GK] | Emmauel Kulwa
+Player ID: 351  | # 2 | [MID] | Samuel Wahinya
+Player ID: 347  | # 3 | [MID] | Danstan Barasa
+Player ID: 353  | # 4 | [CB] | Robinson Kamura
+Player ID: 356  | # 6 | [MID] | Henry Obala
+Player ID: 359  | # 7 |     | Michael Amwayi
+Player ID: 20   | # 8 | [RW] | Eugene Ateya
+Player ID: 700  | # 9 | [S] | Meshack Ochieno
+Player ID: 507  | #10 | [MID] | Ian Owiti
+Player ID: 357  | #12 | [CB] | John Muendo Mejja
+Player ID: 342  | #13 | [LB] | Daniel Wabwire Wanjala
+Player ID: 350  | #14 | [MID] | Oscar Juma
+Player ID: 346  | #15 | [CB] | Victor Matete
+Player ID: 349  | #16 | [RB] | Neddy Moses Kithinji
+Player ID: 355  | #17 | [MID] | Alex Mwalimu
+Player ID: 343  | #18 | [CB] | Timothy Isuza
+Player ID: 348  | #20 | [LW] | Yipoh Sally Aly
+Player ID: 345  | #21 | [MID] | Amir Ndune
+Player ID: 698  | #32 | [GK] | Peter Issa Satieli
+Player ID: 358  | #33 | [RB] | Bernard "Benaa" Ngetich
+Player ID: 360  | #37 |     | Shaban Mwachozi
+Player ID: 21   | #39 | [MID] | Newton Javan Njue
+Player ID: 354  | #40 | [CB] | Kendrick Kipkirui
+Player ID: 344  | #45 | [GK] | Edwin Simiyu
+Player ID: 341  | #80 | [S] | Glen Yannick Kariuki
+Player ID: 506  | #-- | [GK] | Emmanuel Kulwa
+Player ID: 699  | #-- | [CB] | Joshua Mutethia
+Player ID: 508  | #-- | [S] | Ronald Kadona
+
+======================================================
+TEAM: Murang'a Seal
+======================================================
+DB Name: Murang'a Seal Lionesses (ID: 61)
+
+--- MATCHES (6) ---
+Match ID: 20   | 2026-10-13 | AWAY vs Gor Mahia | Status: finished
+Match ID: 25   | 2026-10-18 | HOME vs Posta Rangers FC | Status: finished
+Match ID: 35   | 2026-10-25 | AWAY vs 3K FC | Status: finished
+Match ID: 86   | 2026-10-28 | HOME vs Nairobi United | Status: finished
+Match ID: 110  | 2026-11-01 | AWAY vs APS Bomet | Status: finished
+Match ID: 145  | 2026-11-08 | HOME vs Ulinzi Stars | Status: finished
+
+--- SQUAD PLAYERS (10) ---
+Player ID: 768  | # 2 | [MID] | Tecra Mumbua
+Player ID: 766  | # 6 | [MID] | Valentine Nasimiyu
+Player ID: 771  | #10 | [S] | Anita Musenya
+Player ID: 769  | #13 | [RW] | Ann Githuka
+Player ID: 770  | #14 | [S] | Stella Nekesa
+Player ID: 765  | #15 | [MID] | Ann Kalunda
+Player ID: 767  | #19 | [MID] | Rosemary Adhiambo
+Player ID: 679  | #-- |     | Anita Musenya
+Player ID: 764  | #-- | [GK] | Rebecca Kamau
+Player ID: 680  | #-- |     | Valerie Nabwire
+
+======================================================
+TEAM: Posta Rangers FC
+======================================================
+DB Name: Posta Rangers FC (ID: 3)
+
+--- MATCHES (7) ---
+Match ID: 13   | 2026-10-10 | HOME vs Shabana FC | Status: finished
+Match ID: 25   | 2026-10-18 | AWAY vs Murang'a Seal | Status: finished
+Match ID: 33   | 2026-10-23 | HOME vs KCB FC | Status: finished
+Match ID: 87   | 2026-10-28 | AWAY vs Bandari FC | Status: finished
+Match ID: 107  | 2026-11-02 | HOME vs 3K FC | Status: finished
+Match ID: 167  | 2026-11-08 | AWAY vs Mathare United | Status: finished
+Match ID: 101  | 2026-11-21 | HOME vs Gor Mahia | Status: scheduled
+
+--- SQUAD PLAYERS (25) ---
+Player ID: 241  | # 1 | [GK] | Frederick Otinda Odhiambo
+Player ID: 240  | # 3 | [LB] | Faustine Ojiambo
+Player ID: 245  | # 4 | [RW] | Vincent Wasambo
+Player ID: 6    | # 5 | [MID] | Teddy Dok
+Player ID: 255  | # 6 |     | Elvis Noor
+Player ID: 247  | # 7 | [MID] | Mark Shaban
+Player ID: 248  | # 8 | [MID] | Trevor Omondi Muga
+Player ID: 257  | #10 |     | Jackson Macharia
+Player ID: 462  | #13 | [GK] | John Samuel Njau
+Player ID: 464  | #14 |     | Brian Yakhama
+Player ID: 3    | #17 | [FWD] | Bernard Ondiek
+Player ID: 256  | #22 |     | Elvis Ochieng Osok
+Player ID: 251  | #24 |     | Robert Karisa
+Player ID: 857  | #25 | [GK] | James Ashisoma Omusinde
+Player ID: 246  | #27 | [LW] | Rodgers Wasega
+Player ID: 243  | #28 | [CB] | Dimpol Omamo
+Player ID: 259  | #32 |     | Brian Otieno Ouma
+Player ID: 254  | #34 | [MID] | Barak Owino
+Player ID: 252  | #35 |     | Morgan Kwena Sitawa
+Player ID: 463  | #39 | [S] | Brian Marita
+Player ID: 258  | #40 |     | Caleb Olilo
+Player ID: 253  | #41 |     | Dinken Mwema
+Player ID: 250  | #50 | [RB] | Isaak Otieno Wasambo
+Player ID: 242  | #77 | [CB] | John Ouma
+Player ID: 249  | #99 | [MID] | Collins Kariuki Kamau
+
+======================================================
+TEAM: Bandari FC
+======================================================
+DB Name: Bandari Youth FC (ID: 110)
+
+--- MATCHES (8) ---
+Match ID: 22   | 2026-10-14 | AWAY vs AFC Leopards | Status: finished
+Match ID: 30   | 2026-10-19 | HOME vs 3K FC | Status: finished
+Match ID: 147  | 2026-10-21 | HOME vs Ulinzi Stars | Status: scheduled
+Match ID: 18   | 2026-10-24 | AWAY vs Gor Mahia | Status: finished
+Match ID: 87   | 2026-10-28 | HOME vs Posta Rangers FC | Status: finished
+Match ID: 106  | 2026-11-01 | AWAY vs Nairobi United | Status: finished
+Match ID: 166  | 2026-11-08 | HOME vs Tusker FC | Status: finished
+Match ID: 176  | 2026-11-14 | AWAY vs APS Bomet | Status: scheduled
+
+--- SQUAD PLAYERS (0) ---
+
+======================================================
+TEAM: Tusker FC
+======================================================
+DB Name: Tusker FC (ID: 4)
+
+--- MATCHES (5) ---
+Match ID: 14   | 2026-10-11 | AWAY vs Ulinzi Stars | Status: finished
+Match ID: 38   | 2026-10-25 | HOME vs Kakamega Homeboyz | Status: postponed
+Match ID: 89   | 2026-10-29 | AWAY vs Mathare United | Status: finished
+Match ID: 92   | 2026-11-02 | HOME vs Mara Sugar FC | Status: finished
+Match ID: 166  | 2026-11-08 | AWAY vs Bandari FC | Status: finished
+
+--- SQUAD PLAYERS (25) ---
+Player ID: 578  | # 1 | [GK] | Brian Bwire
+Player ID: 686  | # 2 | [RW] | John Otieno
+Player ID: 13   | # 4 | [LB] | Francis Oduor
+Player ID: 10   | # 5 | [RW] | Aboubakar Doumbia
+Player ID: 684  | # 6 | [LB] | Abud Omar
+Player ID: 742  | # 7 | [S] | Abdoulie Joof
+Player ID: 580  | # 8 | [LB] | Fabian Adikiny
+Player ID: 584  | # 9 | [S] | Erick Kapaito
+Player ID: 585  | #11 | [LW] | Yakeen Muteheli
+Player ID: 583  | #12 | [LB] | Siraj Mohammed
+Player ID: 12   | #15 | [RB] | Eugine Ikutwa
+Player ID: 586  | #16 | [LB] | Telena Ochieng
+Player ID: 591  | #17 | [MID] | Alvin Mang'eni
+Player ID: 687  | #18 | [S] | Stephen Omondi
+Player ID: 590  | #19 | [RW] | Stephen Etyang
+Player ID: 581  | #21 | [MID] | Hassan Warsama
+Player ID: 683  | #23 | [CB] | Collins Ochieng
+Player ID: 589  | #24 | [LW] | Ian Simiyu
+Player ID: 587  | #26 | [S] | December Kisakah
+Player ID: 685  | #27 | [MID] | Chrispine Erambo
+Player ID: 592  | #29 | [GK] | Perrauld Ndinga
+Player ID: 588  | #35 | [GK] | Brandon Obiero
+Player ID: 688  | #38 | [LB] | Servyl Akouala
+Player ID: 582  | #39 | [S] | Victor Mbaoma
+Player ID: 579  | #40 | [CB] | Thomas Teka
+
+======================================================
+TEAM: Migori Youth FC
+======================================================
+DB Name: Migori Youth FC (ID: 10)
+
+--- MATCHES (7) ---
+Match ID: 16   | 2026-10-11 | HOME vs Police FC | Status: finished
+Match ID: 31   | 2026-10-24 | HOME vs Mathare United | Status: finished
+Match ID: 83   | 2026-10-29 | AWAY vs Shabana FC | Status: finished
+Match ID: 112  | 2026-11-01 | HOME vs Mombasa United | Status: finished
+Match ID: 93   | 2026-11-07 | AWAY vs Mara Sugar FC | Status: finished
+Match ID: 146  | 2026-11-14 | AWAY vs Ulinzi Stars | Status: scheduled
+Match ID: 178  | 2026-11-25 | AWAY vs APS Bomet | Status: scheduled
+
+--- SQUAD PLAYERS (26) ---
+Player ID: 25   | # 1 | [GK] | Victor Kamungo
+Player ID: 24   | # 4 | [CB] | Fredrick Ngíela
+Player ID: 23   | # 5 | [CB] | George Vincent Wanga
+Player ID: 469  | # 6 | [MID] | Vincent Otieno Abondo
+Player ID: 32   | # 7 | [MID] | Clinton Okoth
+Player ID: 754  | # 8 | [MID] | Kenjosteve Owenga
+Player ID: 669  | #10 | [MID] | Geofrey Odira
+Player ID: 30   | #12 | [CB] | John Juma Ogada
+Player ID: 670  | #13 | [MID] | Fredrick Ologi
+Player ID: 31   | #14 | [S] | Elly Awino Owande
+Player ID: 666  | #15 | [CB] | Vincent Mulama
+Player ID: 663  | #16 | [RB] | Maxwell Odada
+Player ID: 468  | #17 | [S] | Kevin Haggai
+Player ID: 466  | #22 | [S] | Francis Siololo Memusi
+Player ID: 27   | #23 | [CB] | Woodvine Okoth Aboka
+Player ID: 667  | #24 | [MID] | Yusuf Ochieng'
+Player ID: 753  | #25 | [LB] | Stephen Bakari Opinya
+Player ID: 28   | #27 | [LW] | Nehemia Onchiri
+Player ID: 26   | #28 | [MID] | David Odoyo
+Player ID: 664  | #29 | [S] | Philemon Nyakwaka
+Player ID: 467  | #30 | [MID] | Churchill Otieno
+Player ID: 752  | #31 | [GK] | Evans Omondi Ouma
+Player ID: 665  | #35 | [GK] | Gideons Ogweno
+Player ID: 668  | #39 | [S] | Christopher Koloti
+Player ID: 29   | #44 | [RW] | Hamvine Okoth Anyanga
+Player ID: 33   | #49 | [MID] | Denis Oguta
+
+======================================================
+TEAM: APS Bomet
+======================================================
+DB Name: APS Bomet (ID: 2)
+
+--- MATCHES (10) ---
+Match ID: 12   | 2026-10-10 | AWAY vs Mathare United | Status: finished
+Match ID: 24   | 2026-10-17 | HOME vs Gor Mahia | Status: finished
+Match ID: 32   | 2026-10-25 | AWAY vs Nairobi United | Status: finished
+Match ID: 84   | 2026-10-28 | HOME vs 3K FC | Status: finished
+Match ID: 110  | 2026-11-01 | HOME vs Murang'a Seal | Status: finished
+Match ID: 163  | 2026-11-06 | AWAY vs KCB FC | Status: finished
+Match ID: 176  | 2026-11-14 | HOME vs Bandari FC | Status: scheduled
+Match ID: 177  | 2026-11-21 | AWAY vs Police FC | Status: scheduled
+Match ID: 178  | 2026-11-25 | HOME vs Migori Youth FC | Status: scheduled
+Match ID: 179  | 2026-11-30 | AWAY vs Mombasa United | Status: scheduled
+
+--- SQUAD PLAYERS (28) ---
+Player ID: 235  | # 1 | [GK] | Felix Adoyo
+Player ID: 226  | # 5 | [RW] | Anthony Naibei
+Player ID: 224  | # 7 | [LW] | Philip Wasai
+Player ID: 234  | #10 | [S] | Dickson Mwangi
+Player ID: 757  | #11 | [MID] | Lawrence Kibet
+Player ID: 218  | #12 | [CB] | Boniface Mwangemi
+Player ID: 233  | #13 | [MID] | Sydney OChieng Wahongo
+Player ID: 227  | #14 | [MID] | James Khaleha
+Player ID: 237  | #16 | [MID] | Cosmas Abuta
+Player ID: 222  | #17 | [MID] | Bruno Bunyanga
+Player ID: 230  | #18 | [MID] | Owen Mboya
+Player ID: 232  | #20 | [MID] | Chris Wilunda
+Player ID: 220  | #21 | [S] | Rodgers Kipkemoi
+Player ID: 2    | #22 | [MID] | Edward Masembe
+Player ID: 221  | #24 | [MID] | Francis Omondi
+Player ID: 238  | #25 | [S] | Maxwell Kubasu
+Player ID: 219  | #26 | [RB] | Brian Buleti
+Player ID: 229  | #27 | [MID] | Joseph Masibo
+Player ID: 225  | #29 | [MID] | Festus Kipkemoi
+Player ID: 223  | #31 | [GK] | Maxwell Mulili Muchesa
+Player ID: 217  | #32 | [CB] | Frank Mandela
+Player ID: 758  | #34 | [MID] | Ayub Waihenya
+Player ID: 216  | #35 | [LB] | Clifford Odhiambo
+Player ID: 231  | #37 | [MID] | Denzel Omollo
+Player ID: 236  | #38 | [S] | David Owino
+Player ID: 756  | #39 | [GK] | Delton Oyo
+Player ID: 228  | #44 | [S] | Curtis Wekesa Wekesa
+Player ID: 913  | #-- | [CB] | Dominic Kirui
+
+======================================================
+TEAM: Ulinzi Stars
+======================================================
+DB Name: Ulinzi Stars (ID: 17)
+
+--- MATCHES (11) ---
+Match ID: 14   | 2026-10-11 | HOME vs Tusker FC | Status: finished
+Match ID: 28   | 2026-10-18 | AWAY vs Kakamega Homeboyz | Status: finished
+Match ID: 147  | 2026-10-21 | AWAY vs Bandari FC | Status: scheduled
+Match ID: 34   | 2026-10-24 | HOME vs Mara Sugar FC | Status: finished
+Match ID: 90   | 2026-10-29 | AWAY vs Police FC | Status: finished
+Match ID: 108  | 2026-11-02 | HOME vs Mathare United | Status: finished
+Match ID: 145  | 2026-11-08 | AWAY vs Murang'a Seal | Status: finished
+Match ID: 146  | 2026-11-14 | HOME vs Migori Youth FC | Status: scheduled
+Match ID: 150  | 2026-11-21 | AWAY vs Mombasa United | Status: scheduled
+Match ID: 148  | 2026-11-25 | HOME vs AFC Leopards | Status: scheduled
+Match ID: 149  | 2026-11-29 | AWAY vs Shabana FC | Status: scheduled
+
+--- SQUAD PLAYERS (25) ---
+Player ID: 691  | # 3 | [CB] | Andrew Otunda Ochieng
+Player ID: 7    | # 5 | [LB] | Felix Otieno
+Player ID: 835  | # 6 | [MID] | Issa Rashid Lumumba
+Player ID: 694  | # 8 | [MID] | John Kago Njoroge
+Player ID: 11   | #10 | [MID] | Boniface Muchiri
+Player ID: 312  | #12 |     | Bonventure Muchika
+Player ID: 315  | #13 | [GK] | Timothy Odhiambo
+Player ID: 314  | #18 | [MID] | Teddy Osok
+Player ID: 317  | #19 | [LW] | Stephen Nyongesa Murunga
+Player ID: 311  | #21 | [MID] | Joseph Mwangi Muriuki
+Player ID: 310  | #22 | [S] | Nyambane Mose
+Player ID: 306  | #23 | [GK] | Ricks Sylvaine Omondi
+Player ID: 309  | #24 | [MID] | Leonlevitt Osiago
+Player ID: 307  | #25 | [MID] | Joseph Ochieng
+Player ID: 692  | #28 | [MID] | Joseph Khamis Nyale
+Player ID: 8    | #29 | [MID] | Ibrahim Shambi
+Player ID: 693  | #33 |     | Joseph Omuse Baraza
+Player ID: 303  | #35 | [RB] | Brian Birgen
+Player ID: 316  | #38 | [MID] | Adrian Oloo
+Player ID: 302  | #39 | [CB] | Alex Khasambuli Masinde
+Player ID: 305  | #40 | [RW] | Bill Okite
+Player ID: 304  | #42 | [CB] | Shannel Makwata
+Player ID: 313  | #44 |     | Kennedy Odhiambo Owino
+Player ID: 319  | #49 | [S] | Jacob Onyango
+Player ID: 308  | #50 | [MID] | Maxwell Otieno Onyango
+
+======================================================
+TEAM: Kakamega Homeboyz
+======================================================
+DB Name: Kakamega Homeboyz (ID: 14)
+
+--- MATCHES (7) ---
+Match ID: 21   | 2026-10-14 | AWAY vs Mombasa United | Status: finished
+Match ID: 28   | 2026-10-18 | HOME vs Ulinzi Stars | Status: finished
+Match ID: 38   | 2026-10-25 | AWAY vs Tusker FC | Status: postponed
+Match ID: 88   | 2026-10-28 | HOME vs Gor Mahia | Status: finished
+Match ID: 109  | 2026-11-01 | AWAY vs AFC Leopards | Status: finished
+Match ID: 168  | 2026-11-08 | HOME vs Police FC | Status: finished
+Match ID: 97   | 2026-11-30 | AWAY vs Mara Sugar FC | Status: scheduled
+
+--- SQUAD PLAYERS (25) ---
+Player ID: 120  | # 3 | [MID] | Glen Masava Otunga
+Player ID: 132  | # 5 |     | Lennox Kariuki Kimani
+Player ID: 129  | # 6 |     | Salim Murunga
+Player ID: 134  | # 7 |     | Timothy Lumasai Ndayala
+Player ID: 130  | # 8 |     | Zinedine Wesonga
+Player ID: 118  | #10 | [LW] | Moses Mudavadi
+Player ID: 133  | #11 |     | Bonface Omondi
+Player ID: 121  | #12 | [CB] | Collins Odhiambo
+Player ID: 123  | #18 | [GK] | Brian Omondi Opondo
+Player ID: 126  | #18 | [GK] | Ibrahim Wanzala
+Player ID: 131  | #19 |     | Enock Masinza
+Player ID: 896  | #20 |     | Johh Omondi
+Player ID: 893  | #22 | [S] | Thomas Omolle
+Player ID: 122  | #23 | [MID] | Rodgers Ouma
+Player ID: 125  | #25 | [MID] | Boniface Nyabuto
+Player ID: 124  | #25 | [MID] | Samuel Odaro
+Player ID: 119  | #26 | [RW] | Denis Iguma
+Player ID: 116  | #27 | [CB] | Charles Saramu Momanyi
+Player ID: 895  | #28 | [CB] | Jackson Imbiakha
+Player ID: 117  | #30 | [LB] | Maurice Ojwang'
+Player ID: 128  | #32 |     | Joseph Kuloba
+Player ID: 892  | #33 | [CB] | Geofrey Ochieng
+Player ID: 894  | #38 |     | Clem Imabayi
+Player ID: 127  | #40 |     | Ibrahim Joshua Mwakasaba
+Player ID: 682  | #90 | [S] | David Majak
+
+======================================================
+TEAM: Mathare United
+======================================================
+DB Name: Mathare United Women (ID: 22)
+
+--- MATCHES (7) ---
+Match ID: 12   | 2026-10-10 | HOME vs APS Bomet | Status: finished
+Match ID: 23   | 2026-10-17 | AWAY vs KCB FC | Status: finished
+Match ID: 31   | 2026-10-24 | AWAY vs Migori Youth FC | Status: finished
+Match ID: 89   | 2026-10-29 | HOME vs Tusker FC | Status: finished
+Match ID: 108  | 2026-11-02 | AWAY vs Ulinzi Stars | Status: finished
+Match ID: 167  | 2026-11-08 | HOME vs Posta Rangers FC | Status: finished
+Match ID: 103  | 2026-11-29 | HOME vs Gor Mahia | Status: scheduled
+
+--- SQUAD PLAYERS (26) ---
+Player ID: 442  | # 1 | [GK] | Olive Otwaro
+Player ID: 438  | # 3 |     | Shalin Akinyi
+Player ID: 448  | # 6 |     | Brenda Onyango
+Player ID: 447  | # 7 |     | Faith Ochieng
+Player ID: 435  | # 8 |     | Sylvia Otieno
+Player ID: 441  | # 9 |     | Mitshel Waithera
+Player ID: 446  | #11 |     | Judith Ochieng
+Player ID: 436  | #12 |     | Sharon Khasandi
+Player ID: 445  | #13 |     | Dora Achieng
+Player ID: 440  | #14 |     | Seline Achieng
+Player ID: 759  | #15 | [MID] | Bevarline Awuor
+Player ID: 472  | #16 |     | Melissa Akinyi
+Player ID: 433  | #17 |     | Veronicah Nyambura
+Player ID: 439  | #18 |     | Jerrine Adhiambo
+Player ID: 437  | #18 |     | Marline Atieno
+Player ID: 624  | #19 |     | Adah Okunyo
+Player ID: 443  | #20 |     | Benedete Oluoch
+Player ID: 450  | #22 |     | Wilkister Simiyu
+Player ID: 432  | #23 |     | Wincate Kaari
+Player ID: 449  | #24 |     | Iddah Adhiambo
+Player ID: 623  | #25 |     | Nelly Kache
+Player ID: 470  | #27 |     | Valentine Khwaka
+Player ID: 471  | #28 |     | Clotilda Auma
+Player ID: 760  | #29 | [MID] | Tabitha Wambui
+Player ID: 434  | #32 |     | Immaculate Wangira
+Player ID: 431  | #36 |     | Ivy Makokha
+
+======================================================
+TEAM: Nairobi United
+======================================================
+DB Name: Nairobi United (ID: 8)
+
+--- MATCHES (7) ---
+Match ID: 17   | 2026-10-11 | HOME vs KCB FC | Status: finished
+Match ID: 27   | 2026-10-18 | AWAY vs Shabana FC | Status: finished
+Match ID: 32   | 2026-10-25 | HOME vs APS Bomet | Status: finished
+Match ID: 86   | 2026-10-28 | AWAY vs Murang'a Seal | Status: finished
+Match ID: 106  | 2026-11-01 | HOME vs Bandari FC | Status: finished
+Match ID: 99   | 2026-11-08 | AWAY vs Gor Mahia | Status: finished
+Match ID: 94   | 2026-11-15 | HOME vs Mara Sugar FC | Status: scheduled
+
+--- SQUAD PLAYERS (29) ---
+Player ID: 494  | # 2 | [CB] | Alphonce Omija
+Player ID: 53   | # 3 | [MID] | Charles Moses Waibi
+Player ID: 45   | # 4 | [RW] | Joseph Bate
+Player ID: 854  | # 5 | [MID] | Brian Musa Katibi
+Player ID: 281  | # 6 | [LB] | Steve Biko Omollo
+Player ID: 300  | # 7 | [LW] | Ovella Ochieng
+Player ID: 293  | # 8 | [MID] | Titus Ssmatimba
+Player ID: 495  | # 9 | [LW] | Mohammed Bajaber
+Player ID: 280  | #10 | [MID] | Kevin Wangaya
+Player ID: 282  | #12 | [CB] | Kevin Osanya
+Player ID: 47   | #12 | [CB] | Kevin Otiende
+Player ID: 48   | #13 | [MID] | Mark Kithome
+Player ID: 299  | #15 | [MID] | Joseph Seremba
+Player ID: 291  | #16 | [GK] | Benard Jairo
+Player ID: 284  | #18 | [RW] | Bernard Ouma
+Player ID: 295  | #19 | [CB] | Wycliffe Omondi
+Player ID: 290  | #20 | [S] | Benson Omalla Ochieng
+Player ID: 298  | #21 | [LB] | Mustafa kizza
+Player ID: 301  | #22 | [S] | Michael Karamor
+Player ID: 67   | #22 | [S] | Michael Karamor
+Player ID: 296  | #24 | [S] | Muhammad Shaban Jagason
+Player ID: 46   | #25 | [LB] | Gavin Kizito
+Player ID: 54   | #26 | [RB] | kevin Okumu
+Player ID: 288  | #27 | [MID] | Geofrey Onyango
+Player ID: 287  | #29 | [S] | Duncan Odhiambo Omalla
+Player ID: 294  | #30 | [LW] | John Avire
+Player ID: 292  | #34 | [CB] | Lennox Ogutu
+Player ID: 286  | #39 | [GK] | Faruk Shikhalo
+Player ID: 51   | #39 | [GK] | Faruk Shikhalo
+
+======================================================
+TEAM: Mombasa United
+======================================================
+DB Name: Mombasa United (ID: 15)
+
+--- MATCHES (10) ---
+Match ID: 21   | 2026-10-14 | HOME vs Kakamega Homeboyz | Status: finished
+Match ID: 29   | 2026-10-19 | AWAY vs Mara Sugar FC | Status: finished
+Match ID: 36   | 2026-10-25 | HOME vs Police FC | Status: finished
+Match ID: 85   | 2026-10-28 | AWAY vs KCB FC | Status: finished
+Match ID: 112  | 2026-11-01 | AWAY vs Migori Youth FC | Status: finished
+Match ID: 164  | 2026-11-07 | HOME vs Shabana FC | Status: finished
+Match ID: 202  | 2026-11-15 | AWAY vs AFC Leopards | Status: scheduled
+Match ID: 150  | 2026-11-21 | HOME vs Ulinzi Stars | Status: scheduled
+Match ID: 102  | 2026-11-26 | AWAY vs Gor Mahia | Status: scheduled
+Match ID: 179  | 2026-11-30 | HOME vs APS Bomet | Status: scheduled
+
+--- SQUAD PLAYERS (25) ---
+Player ID: 338  | # 1 | [GK] | Adul Mwingi Rahman
+Player ID: 102  | # 2 | [RW] | Peter Abiola
+Player ID: 111  | # 3 | [MID] | Christian Marambo Lubulu
+Player ID: 337  | # 4 | [LB] | Abdulahi Ahmed
+Player ID: 113  | # 6 | [MID] | Lazaro Odhiambo
+Player ID: 112  | # 7 | [MID] | Jackson Watee
+Player ID: 108  | # 8 | [MID] | Abdalla Quubaye Abdikarim
+Player ID: 105  | # 9 | [S] | Rashid Athman Moyo
+Player ID: 100  | #10 | [LW] | Rodgers Oporia Angal
+Player ID: 101  | #12 | [CB] | Dennis Toeri Mabeya
+Player ID: 99   | #13 | [RB] | Nelson Dismus Amunga
+Player ID: 110  | #14 | [MID] | Ramadhan Mwako Hamisi
+Player ID: 97   | #16 | [GK] | Chigozie Akabuike Williams
+Player ID: 98   | #18 | [LB] | Hakimu Ingosi Msami
+Player ID: 340  | #19 | [LW] | Laban Otieno
+Player ID: 107  | #20 | [MID] | Adeyemi Mogbademu
+Player ID: 336  | #23 | [RB] | Neville Etabale Amwai
+Player ID: 339  | #32 | [S] | Charles Michael Omary
+Player ID: 109  | #33 | [GK] | Mustapha Oduor
+Player ID: 104  | #41 | [MID] | Brian Odhiambo
+Player ID: 106  | #45 | [CB] | David Wanyama
+Player ID: 103  | #60 | [MID] | Rashidi Shentembo Waziri
+Player ID: 115  | #70 | [MID] | John Omondi
+Player ID: 114  | #71 | [MID] | Shawn Tune
+Player ID: 671  | #99 | [CB] | Austin Nyagol

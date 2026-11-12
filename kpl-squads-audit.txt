@@ -1,0 +1,628 @@
+=== KPL SQUAD AUDIT ===
+Generated: 2026-11-12T10:03:57.292Z
+
+
+======================================================
+TEAM: KCB FC (ID: 6) - 22 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  188   | #1  | [GK ] | Arnold Monzobo
+  59    | #2  | [RB ] | Mark Oduor
+  189   | #3  | [CB ] | Victor Okello Odhiambo
+  183   | #4  | [LB ] | Isma Kawawulo
+  60    | #5  | [LB ] | Joshua Onyango
+  65    | #8  | [S  ] | Fortune Omoto
+  66    | #9  | [LW ] | Batshi Mambote Assis
+  187   | #10 | [MID] | Franck Nduwimana
+  181   | #12 | [RW ] | Fidel Otieno Origa
+  175   | #13 | [RB ] | Memphrey Wandera
+  193   | #14 | [MID] | Brian Ouru
+  192   | #17 | [LW ] | Omar Kipngetich
+  186   | #18 | [MID] | Richard Omondi
+  177   | #20 | [S  ] | Evans Ochieng' Malo
+  58    | #21 | [CB ] | Jim Owili
+  56    | #23 | [CB ] | Amatton Samunya
+  552   | #25 | [RB ] | Baron Ochieng
+  190   | #28 | [MID] | Humphrey Mieno
+  180   | #30 | [MID] | Paul Kinyanjui
+  194   | #31 | [MID] | Feargod Samuel Temidayo
+  178   | #32 | [MID] | Geoffrey Ojunga
+  64    | #39 | [GK ] | Elvis Ochieng'
+
+======================================================
+TEAM: Gor Mahia (ID: 13) - 36 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  918   | #3  | [---] | Hansel
+  70    | #5  | [LB ] | Frank Odhiambo
+  72    | #6  | [RW ] | Ebennezer Ocran
+  69    | #7  | [RW ] | Musa Shariff Sirengo
+  80    | #8  | [MID] | Alpha Onyango
+  77    | #9  | [MID] | George Amonoo
+  95    | #10 | [MID] | Jackson Dwang'
+  919   | #11 | [---] | Amonno
+  921   | #12 | [---] | Juma
+  929   | #13 | [---] | Michael
+  928   | #15 | [---] | Bandi
+  554   | #16 | [S  ] | David Okoth
+  71    | #18 | [CB ] | Portipher Odhiambo
+  853   | #19 | [MID] | Lesley Otieno Owino
+  75    | #20 | [RB ] | Daniel Sakari
+  94    | #21 | [S  ] | Patrick Essombe
+  923   | #22 | [---] | Lawrence
+  829   | #23 | [GK ] | Bryne Omondi
+  79    | #25 | [MID] | Lewis Bandi
+  239   | #27 | [GK ] | Humphrey Katasi
+  855   | #29 | [S  ] | Paul Okoth
+  78    | #30 | [LW ] | Ebennezer Assifuah
+  922   | #33 | [---] | Sylvester
+  73    | #35 | [GK ] | Kevin Omondi
+  96    | #36 | [CB ] | Bryton Onyona
+  74    | #37 | [CB ] | Paul Ochuoga
+  76    | #38 | [S  ] | Ben Stanley
+  920   | #39 | [---] | Machaka
+  473   | #40 | [S  ] | Denis Omedi
+  83    | #58 | [CB ] | Michael Otieno
+  747   | #-- | [MID] | Adu-kwaw Ebenezer
+  930   | #-- | [GK ] | Byrne Omondi
+  931   | #-- | [---] | Ebenezer Ocran
+  746   | #-- | [MID] | George Amonoo
+  745   | #-- | [CB ] | Isaac Deng
+  830   | #-- | [LB ] | Silvester Owino
+
+======================================================
+TEAM: AFC Leopards (ID: 11) - 27 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  743   | #1  | [GK ] | Samuel Ambale Kusindi
+  147   | #2  | [MID] | Emmanuel Lwangu
+  672   | #3  | [RB ] | Fredrick Alushula
+  152   | #4  | [MID] | Taddeo Lwanga
+  146   | #5  | [MID] | Robinson Musungu
+  135   | #6  | [RW ] | Musa Oundo
+  139   | #7  | [LW ] | James Kinyanjui
+  151   | #10 | [MID] | Tyson Otieno
+  136   | #12 | [CB ] | Kayci Odhiambo
+  674   | #14 | [S  ] | Musa Ceesay
+  551   | #15 | [LB ] | Vincent Mahiga
+  145   | #16 | [LW ] | Elias Muriuki Mugane
+  140   | #17 | [CB ] | Samuel Mbaja Semo
+  148   | #18 | [MID] | Bonface Kweyu Munyendo
+  154   | #21 | [LW ] | Samuel Ssenyonjo
+  772   | #22 | [S  ] | Andrew Waswa
+  137   | #23 | [GK ] | Tom Ikara
+  138   | #25 | [LB ] | Kelvinluke Otiala
+  144   | #27 | [MID] | Eric Naaman Balecho
+  153   | #30 | [S  ] | Ronald Bebeto Sichenje
+  150   | #31 | [GK ] | Sebastian Wekesa
+  744   | #40 | [CB ] | Randy Bakari
+  141   | #44 | [S  ] | Adama Kanteh
+  149   | #50 | [S  ] | Victor Otieno
+  366   | #66 | [RB ] | Brian Ojok Nyongesa
+  673   | #77 | [S  ] | Julius Masaba
+  142   | #88 | [MID] | Kelly Okonji Madada
+
+======================================================
+TEAM: Police FC (ID: 9) - 38 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  497   | #1  | [GK ] | Daniel Ogembo
+  39    | #2  | [CB ] | Kevin Ouma
+  707   | #3  | [LB ] | Levine Odhiambo
+  364   | #7  | [MID] | Bronson Nsubaga
+  41    | #8  | [MID] | Estone Esiye
+  496   | #11 | [RW ] | Edward Omondi
+  43    | #14 | [RW ] | Yves Junior Koutiama
+  711   | #15 | [CB ] | Brian Okoth
+  706   | #17 | [MID] | Victor Haki Akwanyi
+  35    | #18 | [MID] | Brian Chonjo Otieno
+  710   | #19 | [S  ] | Erick Zakayo Ngava
+  44    | #21 | [MID] | Clinton Kinanga
+  37    | #22 | [RB ] | Badi Baraka
+  42    | #23 | [LW ] | Albert Otieno
+  363   | #25 | [MID] | Brian Mzee
+  36    | #27 | [LB ] | Christphe Ouattara
+  709   | #28 | [S  ] | Oliver Auka Machaka
+  365   | #30 | [MID] | Samuel Boamah Quansah
+  498   | #32 | [GK ] | Kevin Oduor Omondi
+  38    | #35 | [GK ] | Job Ochieng
+  705   | #36 | [S  ] | Emmanuel Erupe
+  34    | #38 | [CB ] | Hernest Malonga
+  362   | #39 | [MID] | Elvis Rupia
+  708   | #40 | [MID] | Nana Kusi Asante
+  943   | #-- | [---] | ALBERT
+  926   | #-- | [---] | Bronson Sserumira
+  927   | #-- | [---] | Daniel Ogbembo
+  940   | #-- | [---] | ESIYE
+  945   | #-- | [---] | KINANGA
+  944   | #-- | [---] | KOUTIAMA
+  942   | #-- | [---] | LEVIN
+  939   | #-- | [---] | MAINGE
+  937   | #-- | [---] | ODUOR
+  936   | #-- | [---] | OGEMBO
+  938   | #-- | [---] | OKOTH
+  925   | #-- | [---] | Oliver Majaka
+  941   | #-- | [---] | SSERUMIRA
+  499   | #-- | [RB ] | Yusuf Mainge
+
+======================================================
+TEAM: Shabana FC (ID: 18) - 41 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  265   | #6  | [CB ] | George Orako Onyango
+  263   | #7  | [RW ] | Biron Otieno
+  277   | #8  | [MID] | Kevin Omundi
+  704   | #9  | [S  ] | Luis Ingavi
+  266   | #10 | [MID] | Brian Michira
+  503   | #14 | [---] | Derrick Otieno
+  279   | #15 | [S  ] | Derrick Otanga
+  272   | #16 | [---] | Justine Nyangwara Omwando
+  274   | #17 | [---] | Dennis Wanjala
+  278   | #18 | [---] | Brian Ogutu
+  275   | #20 | [---] | Kiprono Danson
+  262   | #21 | [CB ] | James Mazembe
+  276   | #22 | [S  ] | Signum Maina
+  269   | #23 | [S  ] | Ali Hafiz Hassan
+  502   | #27 | [RB ] | Brian Bett
+  267   | #29 | [MID] | Dennis Oalo
+  264   | #32 | [GK ] | Pavelh Ndzila
+  271   | #42 | [---] | Daniel Bichoki
+  261   | #45 | [LB ] | Herbart Sanday
+  268   | #47 | [MID] | Samuel Maiko
+  273   | #49 | [---] | Jasper Omwando
+  270   | #50 | [---] | David Obasanjo
+  703   | #66 | [---] | Derrick Oketch
+  701   | #77 | [GK ] | Bixente Lizarazu Otieno
+  702   | #88 | [MID] | Edwin Jumba
+  909   | #-- | [---] | Bett Brian
+  905   | #-- | [---] | Hafiz Alhassan
+  912   | #-- | [---] | Japheth
+  908   | #-- | [---] | Louise
+  903   | #-- | [---] | Maina Sigmund
+  899   | #-- | [---] | Mazembe James
+  902   | #-- | [---] | Michira Brian
+  906   | #-- | [---] | Obasanjo David
+  904   | #-- | [---] | Ogutu Brian
+  898   | #-- | [---] | Omudi Kevin
+  911   | #-- | [---] | Omundi Kevin
+  907   | #-- | [---] | Omwando jnr
+  900   | #-- | [---] | Onyango George
+  910   | #-- | [---] | Otieno Biron
+  897   | #-- | [---] | Pavel Ndizila
+  901   | #-- | [---] | Sanday Herbert
+
+======================================================
+TEAM: Mara Sugar FC (ID: 7) - 24 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  325   | #1  | [GK ] | Joseph Ogenda
+  15    | #3  | [MID] | Godrick Kaduka
+  329   | #5  | [CB ] | Collins Atsiaya Lorento
+  320   | #6  | [RW ] | Kelvin Mwavali
+  14    | #8  | [MID] | Victor Ngume
+  16    | #10 | [MID] | Brian Ochieng
+  19    | #12 | [RB ] | Joseph Okwenda
+  321   | #14 | [S  ] | Lankas Lenana
+  331   | #16 | [MID] | Daniel Wafula
+  323   | #18 | [LB ] | Drona Openda
+  333   | #19 | [LB ] | Alvin Kimani
+  324   | #20 | [LW ] | Dennis Cheruyoit
+  328   | #22 | [MID] | Tony Omondi Opondo
+  22    | #23 | [S  ] | David Omondi
+  326   | #24 | [CB ] | Prince Busaka Ayieko
+  689   | #25 | [MID] | Thomas Harun
+  322   | #26 | [MID] | Kepha Ondati
+  330   | #27 | [LB ] | Noah Kiplagat
+  334   | #28 | [S  ] | Alex Imbusia
+  335   | #28 | [MID] | Brian Amenya
+  327   | #29 | [MID] | Cyrus Oucho
+  690   | #37 | [CB ] | Samuel Tawayi Khaemba
+  17    | #38 | [CB ] | Ali Sharif
+  332   | #39 | [GK ] | Samuel Oluoch
+
+======================================================
+TEAM: 3K FC (ID: 5) - 28 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  352   | #1  | [GK ] | Emmauel Kulwa
+  351   | #2  | [MID] | Samuel Wahinya
+  347   | #3  | [MID] | Danstan Barasa
+  353   | #4  | [CB ] | Robinson Kamura
+  356   | #6  | [MID] | Henry Obala
+  359   | #7  | [---] | Michael Amwayi
+  20    | #8  | [RW ] | Eugene Ateya
+  700   | #9  | [S  ] | Meshack Ochieno
+  507   | #10 | [MID] | Ian Owiti
+  357   | #12 | [CB ] | John Muendo Mejja
+  342   | #13 | [LB ] | Daniel Wabwire Wanjala
+  350   | #14 | [MID] | Oscar Juma
+  346   | #15 | [CB ] | Victor Matete
+  349   | #16 | [RB ] | Neddy Moses Kithinji
+  355   | #17 | [MID] | Alex Mwalimu
+  343   | #18 | [CB ] | Timothy Isuza
+  348   | #20 | [LW ] | Yipoh Sally Aly
+  345   | #21 | [MID] | Amir Ndune
+  698   | #32 | [GK ] | Peter Issa Satieli
+  358   | #33 | [RB ] | Bernard "Benaa" Ngetich
+  360   | #37 | [---] | Shaban Mwachozi
+  21    | #39 | [MID] | Newton Javan Njue
+  354   | #40 | [CB ] | Kendrick Kipkirui
+  344   | #45 | [GK ] | Edwin Simiyu
+  341   | #80 | [S  ] | Glen Yannick Kariuki
+  506   | #-- | [GK ] | Emmanuel Kulwa
+  699   | #-- | [CB ] | Joshua Mutethia
+  508   | #-- | [S  ] | Ronald Kadona
+
+======================================================
+TEAM: Murang'a Seal (ID: 16) - 26 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  93    | #1  | [GK ] | Wilson Mwangi
+  924   | #2  | [---] | DENNIS MUNYOVI
+  81    | #3  | [CB ] | Joseph Omulama
+  90    | #5  | [MID] | Michael Owen
+  89    | #6  | [RW ] | Ally Yusuf
+  839   | #7  | [MID] | Price Musebe
+  88    | #8  | [LW ] | Michael Macharia
+  932   | #9  | [---] | G. OTIENO
+  260   | #10 | [MID] | Majaliwa Jefwa Charo
+  87    | #11 | [MID] | Elly Saenyi
+  84    | #13 | [LB ] | Paul Njuguna Ngugi
+  935   | #18 | [---] | MICHEAL OWEN
+  933   | #20 | [---] | MICHEAL OTIENO
+  85    | #21 | [MID] | Josephat Lopaga
+  838   | #22 | [CB ] | Nashon Alembi Nanyendo
+  91    | #23 | [S  ] | Elvin Barasa
+  92    | #24 | [MID] | Lucas Maina
+  841   | #26 | [RW ] | Mark Mwaniki
+  840   | #30 | [GK ] | Thadeas Pkemoi Pkiach
+  836   | #31 | [GK ] | Austin Omondi
+  82    | #33 | [RB ] | Dennis Munyovu
+  86    | #41 | [GK ] | Marvin Nderitu
+  837   | #50 | [LB ] | Tony Musa
+  712   | #58 | [CB ] | Michael Otieno
+  553   | #88 | [MID] | Telvin Maina
+  934   | #-- | [CB ] | Placeholder Player 1794477385922 ⚠️ (AUTO-PLACEHOLDER)
+
+======================================================
+TEAM: Posta Rangers FC (ID: 3) - 25 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  241   | #1  | [GK ] | Frederick Otinda Odhiambo
+  240   | #3  | [LB ] | Faustine Ojiambo
+  245   | #4  | [RW ] | Vincent Wasambo
+  6     | #5  | [MID] | Teddy Dok
+  255   | #6  | [---] | Elvis Noor
+  247   | #7  | [MID] | Mark Shaban
+  248   | #8  | [MID] | Trevor Omondi Muga
+  257   | #10 | [---] | Jackson Macharia
+  462   | #13 | [GK ] | John Samuel Njau
+  464   | #14 | [---] | Brian Yakhama
+  3     | #17 | [FWD] | Bernard Ondiek
+  256   | #22 | [---] | Elvis Ochieng Osok
+  251   | #24 | [---] | Robert Karisa
+  857   | #25 | [GK ] | James Ashisoma Omusinde
+  246   | #27 | [LW ] | Rodgers Wasega
+  243   | #28 | [CB ] | Dimpol Omamo
+  259   | #32 | [---] | Brian Otieno Ouma
+  254   | #34 | [MID] | Barak Owino
+  252   | #35 | [---] | Morgan Kwena Sitawa
+  463   | #39 | [S  ] | Brian Marita
+  258   | #40 | [---] | Caleb Olilo
+  253   | #41 | [---] | Dinken Mwema
+  250   | #50 | [RB ] | Isaak Otieno Wasambo
+  242   | #77 | [CB ] | John Ouma
+  249   | #99 | [MID] | Collins Kariuki Kamau
+
+======================================================
+TEAM: Bandari FC (ID: 12) - 29 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  748   | #1  | [GK ] | Alain Ngeleka
+  156   | #3  | [CB ] | Thomas Wainaina
+  155   | #4  | [CB ] | Brian Odera
+  170   | #5  | [MID] | Swaleh pamba
+  158   | #6  | [RB ] | Joseph Onyango
+  172   | #7  | [CB ] | Abdallah Hassan
+  163   | #8  | [MID] | Said Tsuma
+  165   | #9  | [LW ] | Amza Ngamchiya
+  164   | #10 | [S  ] | Juma Izzadini
+  162   | #11 | [MID] | Alex Kipruto
+  169   | #13 | [MID] | Mark Okola
+  827   | #17 | [MID] | Collins Luta Mwalati
+  161   | #18 | [MID] | Clifford Otieno
+  681   | #23 | [S  ] | Keith Imbali
+  171   | #24 | [LW ] | William Wadri
+  157   | #25 | [GK ] | Joseph Ochuka Okoth
+  160   | #26 | [RW ] | David Owino Ambulu
+  166   | #27 | [MID] | Derrick Nsibambi
+  159   | #29 | [LB ] | Andrew Juma
+  749   | #32 | [GK ] | Levis Opiyo
+  173   | #33 | [RW ] | Darius Msagha Mnyambo
+  167   | #37 | [GK ] | Bonphas Munyasa
+  168   | #44 | [MID] | Hamisi Hassan Mwaphalu
+  174   | #70 | [S  ] | Lawrence Ouma
+  826   | #90 | [CB ] | Kevin Taiwo
+  917   | #-- | [---] | BEJA
+  915   | #-- | [---] | RAMADHANI
+  828   | #-- | [CB ] | Rodger Baraka
+  916   | #-- | [---] | VICTOR O.
+
+======================================================
+TEAM: Tusker FC (ID: 4) - 29 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  578   | #1  | [GK ] | Brian Bwire
+  686   | #2  | [RW ] | John Otieno
+  13    | #4  | [LB ] | Francis Oduor
+  10    | #5  | [RW ] | Aboubakar Doumbia
+  684   | #6  | [LB ] | Abud Omar
+  742   | #7  | [S  ] | Abdoulie Joof
+  580   | #8  | [LB ] | Fabian Adikiny
+  584   | #9  | [S  ] | Erick Kapaito
+  585   | #11 | [LW ] | Yakeen Muteheli
+  583   | #12 | [LB ] | Siraj Mohammed
+  12    | #15 | [RB ] | Eugine Ikutwa
+  586   | #16 | [LB ] | Telena Ochieng
+  591   | #17 | [MID] | Alvin Mang'eni
+  687   | #18 | [S  ] | Stephen Omondi
+  590   | #19 | [RW ] | Stephen Etyang
+  581   | #21 | [MID] | Hassan Warsama
+  683   | #23 | [CB ] | Collins Ochieng
+  589   | #24 | [LW ] | Ian Simiyu
+  587   | #26 | [S  ] | December Kisakah
+  685   | #27 | [MID] | Chrispine Erambo
+  592   | #29 | [GK ] | Perrauld Ndinga
+  588   | #35 | [GK ] | Brandon Obiero
+  688   | #38 | [LB ] | Servyl Akouala
+  582   | #39 | [S  ] | Victor Mbaoma
+  579   | #40 | [CB ] | Thomas Teka
+  946   | #-- | [CB ] | Placeholder Player 1794477536751 ⚠️ (AUTO-PLACEHOLDER)
+  947   | #-- | [CB ] | Placeholder Player 1794477550253 ⚠️ (AUTO-PLACEHOLDER)
+  948   | #-- | [CB ] | Placeholder Player 1794477560360 ⚠️ (AUTO-PLACEHOLDER)
+  949   | #-- | [CB ] | Placeholder Player 1794477570902 ⚠️ (AUTO-PLACEHOLDER)
+
+======================================================
+TEAM: Migori Youth FC (ID: 10) - 26 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  25    | #1  | [GK ] | Victor Kamungo
+  24    | #4  | [CB ] | Fredrick Ngíela
+  23    | #5  | [CB ] | George Vincent Wanga
+  469   | #6  | [MID] | Vincent Otieno Abondo
+  32    | #7  | [MID] | Clinton Okoth
+  754   | #8  | [MID] | Kenjosteve Owenga
+  669   | #10 | [MID] | Geofrey Odira
+  30    | #12 | [CB ] | John Juma Ogada
+  670   | #13 | [MID] | Fredrick Ologi
+  31    | #14 | [S  ] | Elly Awino Owande
+  666   | #15 | [CB ] | Vincent Mulama
+  663   | #16 | [RB ] | Maxwell Odada
+  468   | #17 | [S  ] | Kevin Haggai
+  466   | #22 | [S  ] | Francis Siololo Memusi
+  27    | #23 | [CB ] | Woodvine Okoth Aboka
+  667   | #24 | [MID] | Yusuf Ochieng'
+  753   | #25 | [LB ] | Stephen Bakari Opinya
+  28    | #27 | [LW ] | Nehemia Onchiri
+  26    | #28 | [MID] | David Odoyo
+  664   | #29 | [S  ] | Philemon Nyakwaka
+  467   | #30 | [MID] | Churchill Otieno
+  752   | #31 | [GK ] | Evans Omondi Ouma
+  665   | #35 | [GK ] | Gideons Ogweno
+  668   | #39 | [S  ] | Christopher Koloti
+  29    | #44 | [RW ] | Hamvine Okoth Anyanga
+  33    | #49 | [MID] | Denis Oguta
+
+======================================================
+TEAM: APS Bomet (ID: 2) - 28 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  235   | #1  | [GK ] | Felix Adoyo
+  226   | #5  | [RW ] | Anthony Naibei
+  224   | #7  | [LW ] | Philip Wasai
+  234   | #10 | [S  ] | Dickson Mwangi
+  757   | #11 | [MID] | Lawrence Kibet
+  218   | #12 | [CB ] | Boniface Mwangemi
+  233   | #13 | [MID] | Sydney OChieng Wahongo
+  227   | #14 | [MID] | James Khaleha
+  237   | #16 | [MID] | Cosmas Abuta
+  222   | #17 | [MID] | Bruno Bunyanga
+  230   | #18 | [MID] | Owen Mboya
+  232   | #20 | [MID] | Chris Wilunda
+  220   | #21 | [S  ] | Rodgers Kipkemoi
+  2     | #22 | [MID] | Edward Masembe
+  221   | #24 | [MID] | Francis Omondi
+  238   | #25 | [S  ] | Maxwell Kubasu
+  219   | #26 | [RB ] | Brian Buleti
+  229   | #27 | [MID] | Joseph Masibo
+  225   | #29 | [MID] | Festus Kipkemoi
+  223   | #31 | [GK ] | Maxwell Mulili Muchesa
+  217   | #32 | [CB ] | Frank Mandela
+  758   | #34 | [MID] | Ayub Waihenya
+  216   | #35 | [LB ] | Clifford Odhiambo
+  231   | #37 | [MID] | Denzel Omollo
+  236   | #38 | [S  ] | David Owino
+  756   | #39 | [GK ] | Delton Oyo
+  228   | #44 | [S  ] | Curtis Wekesa Wekesa
+  913   | #-- | [CB ] | Dominic Kirui
+
+======================================================
+TEAM: Ulinzi Stars (ID: 17) - 25 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  691   | #3  | [CB ] | Andrew Otunda Ochieng
+  7     | #5  | [LB ] | Felix Otieno
+  835   | #6  | [MID] | Issa Rashid Lumumba
+  694   | #8  | [MID] | John Kago Njoroge
+  11    | #10 | [MID] | Boniface Muchiri
+  312   | #12 | [---] | Bonventure Muchika
+  315   | #13 | [GK ] | Timothy Odhiambo
+  314   | #18 | [MID] | Teddy Osok
+  317   | #19 | [LW ] | Stephen Nyongesa Murunga
+  311   | #21 | [MID] | Joseph Mwangi Muriuki
+  310   | #22 | [S  ] | Nyambane Mose
+  306   | #23 | [GK ] | Ricks Sylvaine Omondi
+  309   | #24 | [MID] | Leonlevitt Osiago
+  307   | #25 | [MID] | Joseph Ochieng
+  692   | #28 | [MID] | Joseph Khamis Nyale
+  8     | #29 | [MID] | Ibrahim Shambi
+  693   | #33 | [---] | Joseph Omuse Baraza
+  303   | #35 | [RB ] | Brian Birgen
+  316   | #38 | [MID] | Adrian Oloo
+  302   | #39 | [CB ] | Alex Khasambuli Masinde
+  305   | #40 | [RW ] | Bill Okite
+  304   | #42 | [CB ] | Shannel Makwata
+  313   | #44 | [---] | Kennedy Odhiambo Owino
+  319   | #49 | [S  ] | Jacob Onyango
+  308   | #50 | [MID] | Maxwell Otieno Onyango
+
+======================================================
+TEAM: Kakamega Homeboyz (ID: 14) - 25 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  120   | #3  | [MID] | Glen Masava Otunga
+  132   | #5  | [---] | Lennox Kariuki Kimani
+  129   | #6  | [---] | Salim Murunga
+  134   | #7  | [---] | Timothy Lumasai Ndayala
+  130   | #8  | [---] | Zinedine Wesonga
+  118   | #10 | [LW ] | Moses Mudavadi
+  133   | #11 | [---] | Bonface Omondi
+  121   | #12 | [CB ] | Collins Odhiambo
+  123   | #18 | [GK ] | Brian Omondi Opondo
+  126   | #18 | [GK ] | Ibrahim Wanzala
+  131   | #19 | [---] | Enock Masinza
+  896   | #20 | [---] | Johh Omondi
+  893   | #22 | [S  ] | Thomas Omolle
+  122   | #23 | [MID] | Rodgers Ouma
+  125   | #25 | [MID] | Boniface Nyabuto
+  124   | #25 | [MID] | Samuel Odaro
+  119   | #26 | [RW ] | Denis Iguma
+  116   | #27 | [CB ] | Charles Saramu Momanyi
+  895   | #28 | [CB ] | Jackson Imbiakha
+  117   | #30 | [LB ] | Maurice Ojwang'
+  128   | #32 | [---] | Joseph Kuloba
+  892   | #33 | [CB ] | Geofrey Ochieng
+  894   | #38 | [---] | Clem Imabayi
+  127   | #40 | [---] | Ibrahim Joshua Mwakasaba
+  682   | #90 | [S  ] | David Majak
+
+======================================================
+TEAM: Mathare United (ID: 1) - 26 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  206   | #1  | [GK ] | Simon Mwambogha Masaka
+  212   | #2  | [CB ] | Joshua Nyatini
+  195   | #3  | [MID] | Isaac Omweri
+  695   | #4  | [CB ] | Dennis Mukoye Mutu
+  198   | #5  | [MID] | Adams Nyambane
+  200   | #6  | [LB ] | Daniel Mukok Odhiambo
+  211   | #7  | [S  ] | John Junior Nyawir
+  201   | #8  | [RW ] | Michael mutinda
+  197   | #9  | [MID] | Harrison Amalemba
+  204   | #11 | [CB ] | Bilal Atano
+  696   | #12 | [CB ] | Evans Maliachi Makari
+  697   | #13 | [MID] | Zubeir Ateek
+  210   | #15 | [MID] | Cetrick Asango
+  203   | #16 | [GK ] | Kevin Ouru
+  213   | #17 | [MID] | Elli Asieche
+  209   | #20 | [CB ] | Hillary kiprotich
+  215   | #21 | [MID] | David Simiyu
+  199   | #22 | [LW ] | John Makwata Mark
+  205   | #24 | [CB ] | Christopher Oruchum
+  207   | #25 | [CB ] | Benson Shikutwa
+  914   | #26 | [---] | Kent
+  214   | #27 | [MID] | Ambrose Sifuna
+  202   | #28 | [RB ] | Ian Omondi
+  593   | #29 | [MID] | Mike Oduor
+  208   | #30 | [MID] | Wylicliford Oduor
+  196   | #33 | [S  ] | Victor Ochami Omune
+
+======================================================
+TEAM: Nairobi United (ID: 8) - 29 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  494   | #2  | [CB ] | Alphonce Omija
+  53    | #3  | [MID] | Charles Moses Waibi
+  45    | #4  | [RW ] | Joseph Bate
+  854   | #5  | [MID] | Brian Musa Katibi
+  281   | #6  | [LB ] | Steve Biko Omollo
+  300   | #7  | [LW ] | Ovella Ochieng
+  293   | #8  | [MID] | Titus Ssmatimba
+  495   | #9  | [LW ] | Mohammed Bajaber
+  280   | #10 | [MID] | Kevin Wangaya
+  282   | #12 | [CB ] | Kevin Osanya
+  47    | #12 | [CB ] | Kevin Otiende
+  48    | #13 | [MID] | Mark Kithome
+  299   | #15 | [MID] | Joseph Seremba
+  291   | #16 | [GK ] | Benard Jairo
+  284   | #18 | [RW ] | Bernard Ouma
+  295   | #19 | [CB ] | Wycliffe Omondi
+  290   | #20 | [S  ] | Benson Omalla Ochieng
+  298   | #21 | [LB ] | Mustafa kizza
+  301   | #22 | [S  ] | Michael Karamor
+  67    | #22 | [S  ] | Michael Karamor
+  296   | #24 | [S  ] | Muhammad Shaban Jagason
+  46    | #25 | [LB ] | Gavin Kizito
+  54    | #26 | [RB ] | kevin Okumu
+  288   | #27 | [MID] | Geofrey Onyango
+  287   | #29 | [S  ] | Duncan Odhiambo Omalla
+  294   | #30 | [LW ] | John Avire
+  292   | #34 | [CB ] | Lennox Ogutu
+  286   | #39 | [GK ] | Faruk Shikhalo
+  51    | #39 | [GK ] | Faruk Shikhalo
+
+======================================================
+TEAM: Mombasa United (ID: 15) - 25 players
+======================================================
+  ID    | No. | Pos   | Name
+  ------------------------------------------------------------
+  338   | #1  | [GK ] | Adul Mwingi Rahman
+  102   | #2  | [RW ] | Peter Abiola
+  111   | #3  | [MID] | Christian Marambo Lubulu
+  337   | #4  | [LB ] | Abdulahi Ahmed
+  113   | #6  | [MID] | Lazaro Odhiambo
+  112   | #7  | [MID] | Jackson Watee
+  108   | #8  | [MID] | Abdalla Quubaye Abdikarim
+  105   | #9  | [S  ] | Rashid Athman Moyo
+  100   | #10 | [LW ] | Rodgers Oporia Angal
+  101   | #12 | [CB ] | Dennis Toeri Mabeya
+  99    | #13 | [RB ] | Nelson Dismus Amunga
+  110   | #14 | [MID] | Ramadhan Mwako Hamisi
+  97    | #16 | [GK ] | Chigozie Akabuike Williams
+  98    | #18 | [LB ] | Hakimu Ingosi Msami
+  340   | #19 | [LW ] | Laban Otieno
+  107   | #20 | [MID] | Adeyemi Mogbademu
+  336   | #23 | [RB ] | Neville Etabale Amwai
+  339   | #32 | [S  ] | Charles Michael Omary
+  109   | #33 | [GK ] | Mustapha Oduor
+  104   | #41 | [MID] | Brian Odhiambo
+  106   | #45 | [CB ] | David Wanyama
+  103   | #60 | [MID] | Rashidi Shentembo Waziri
+  115   | #70 | [MID] | John Omondi
+  114   | #71 | [MID] | Shawn Tune
+  671   | #99 | [CB ] | Austin Nyagol
+
+======================================================
+SUMMARY
+======================================================
+Total Players Scanned: 509
+Missing Shirt Numbers: 49
+Missing Positions:     79
+Auto-Placeholders:     5

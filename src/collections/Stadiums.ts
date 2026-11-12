@@ -19,6 +19,7 @@ import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { COUNTY_OPTIONS, matchCounty } from '../lib/counties'
 import { CONSTITUENCY_OPTIONS, COUNTY_OF } from '../lib/constituencies'
+import { COUNTRY_OPTIONS, matchCountry } from '../lib/countries'
 import { isMapUrl } from '../lib/events'
 
 const PUBLIC_TYPES = [
@@ -36,6 +37,7 @@ export const Stadiums: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: [
       'name',
+      'country',
       'location',
       'county',
       'capacity',
@@ -57,12 +59,21 @@ export const Stadiums: CollectionConfig = {
     beforeValidate: [
       ({ data, originalDoc }) => {
         if (!data) return data
-        if (data.constituency && COUNTY_OF[data.constituency])
+
+        if (data.country && typeof data.country === 'string') {
+          data.country = matchCountry(data.country) ?? data.country
+        }
+
+        if (data.constituency && COUNTY_OF[data.constituency]) {
           data.county = COUNTY_OF[data.constituency]
+        }
+
         const type =
           data.authorityType !== undefined ? data.authorityType : originalDoc?.authorityType
-        if (type !== 'county-government') {
-          // a county only applies to a county government
+        const country = data.country !== undefined ? data.country : originalDoc?.country
+
+        if (type !== 'county-government' || country !== 'Kenya') {
+          // a county only applies to a county government in Kenya
           if (data.authorityCounty || originalDoc?.authorityCounty) data.authorityCounty = null
         } else {
           const county =
@@ -87,10 +98,23 @@ export const Stadiums: CollectionConfig = {
       admin: { description: 'e.g. Dandora Stadium' },
     },
     {
+      name: 'country',
+      type: 'select',
+      options: COUNTRY_OPTIONS,
+      required: true,
+      defaultValue: 'Kenya',
+      index: true,
+      admin: { description: 'The country where the stadium is located.' },
+    },
+    {
       name: 'location',
       type: 'text',
-      required: true,
-      defaultValue: 'Unknown', // Added to fix migration failure
+      required: false, // Changed to false for foreign stadiums
+      defaultValue: 'Unknown',
+      validate: (val: string, { siblingData }: any) =>
+        siblingData?.country === 'Kenya' && !val
+          ? 'Location is required for Kenyan stadiums'
+          : true,
       admin: { description: 'Area or town' },
     },
     {
@@ -99,6 +123,7 @@ export const Stadiums: CollectionConfig = {
       index: true,
       options: CONSTITUENCY_OPTIONS,
       admin: {
+        condition: (data) => data?.country === 'Kenya',
         description:
           'Pick from the 290 constituencies (the county is shown in brackets). Used for the constituency charts.',
       },
@@ -106,9 +131,14 @@ export const Stadiums: CollectionConfig = {
     {
       name: 'county',
       type: 'select',
-      required: true,
+      required: false, // Changed to false for foreign stadiums
       options: COUNTY_OPTIONS,
-      admin: { description: 'Pick one of the 47 counties.' },
+      validate: (val: string, { siblingData }: any) =>
+        siblingData?.country === 'Kenya' && !val ? 'County is required for Kenyan stadiums' : true,
+      admin: {
+        condition: (data) => data?.country === 'Kenya',
+        description: 'Pick one of the 47 counties.',
+      },
     },
     {
       name: 'capacity',
@@ -200,11 +230,11 @@ export const Stadiums: CollectionConfig = {
       index: true,
       options: COUNTY_OPTIONS,
       validate: (v: unknown, { siblingData }: { siblingData: Record<string, any> }) =>
-        siblingData?.authorityType === 'county-government' && !v
+        siblingData?.country === 'Kenya' && siblingData?.authorityType === 'county-government' && !v
           ? 'Choose the county that manages this ground.'
           : true,
       admin: {
-        condition: (d) => d?.authorityType === 'county-government',
+        condition: (d) => d?.country === 'Kenya' && d?.authorityType === 'county-government',
         description:
           'One of the 47 counties. It fills the authority name below ("Kisumu County Government") if you leave that empty.',
       },

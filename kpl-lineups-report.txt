@@ -1,0 +1,2014 @@
+=== KPL LINEUP COMPLETION REPORT ===
+Generated: 2026-11-12T10:23:33.363Z
+
+
+======================================================
+MATCH: Mathare United vs APS Bomet (2026-10-10)
+Status: finished | Match ID: 12
+======================================================
+
+[HOME] Mathare United - ✅ COMPLETE
+  GK: Kevin Ouru
+  Starters (10):
+    - #28  Ian Omondi
+    - #6   Daniel Mukok Odhiambo
+    - #24  Christopher Oruchum
+    - #11  Bilal Atano
+    - #8   Michael mutinda
+    - #2   Joshua Nyatini
+    - #33  Victor Ochami Omune
+    - #17  Elli Asieche
+    - #7   John Junior Nyawir
+    - #21  David Simiyu
+  Subs (10):
+    - #1   Simon Mwambogha Masaka
+    - #26  Kent
+    - #15  Cetrick Asango
+    - #4   Dennis Mukoye Mutu
+    - #5   Adams Nyambane
+    - #13  Zubeir Ateek
+    - #20  Hillary kiprotich
+    - #3   Isaac Omweri
+    - #9   Harrison Amalemba
+    - #22  John Makwata Mark
+
+[AWAY] APS Bomet - ❌ NO LINEUP
+
+======================================================
+MATCH: Posta Rangers FC vs Shabana FC (2026-10-10)
+Status: finished | Match ID: 13
+======================================================
+
+[HOME] Posta Rangers FC - ❌ NO LINEUP
+
+[AWAY] Shabana FC - ✅ COMPLETE
+  GK: (None)
+  Starters (10):
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+  Subs (7):
+    - #--  Japheth
+    - #47  Samuel Maiko
+    - #42  Daniel Bichoki
+    - (Unknown Player ID null)
+    - #66  Derrick Oketch
+    - #29  Dennis Oalo
+    - (Unknown Player ID null)
+
+======================================================
+MATCH: Ulinzi Stars vs Tusker FC (2026-10-11)
+Status: finished | Match ID: 14
+======================================================
+
+[HOME] Ulinzi Stars - ✅ COMPLETE
+  GK: Ricks Sylvaine Omondi
+  Starters (10):
+    - #35  Brian Birgen
+    - #3   Andrew Otunda Ochieng
+    - #5   Felix Otieno
+    - #39  Alex Khasambuli Masinde
+    - #25  Joseph Ochieng
+    - #40  Bill Okite
+    - #21  Joseph Mwangi Muriuki
+    - #10  Boniface Muchiri
+    - #24  Leonlevitt Osiago
+    - #22  Nyambane Mose
+  Subs (11):
+    - #19  Stephen Nyongesa Murunga
+    - #44  Kennedy Odhiambo Owino
+    - #12  Bonventure Muchika
+    - #18  Teddy Osok
+    - #29  Ibrahim Shambi
+    - #38  Adrian Oloo
+    - #28  Joseph Khamis Nyale
+    - #49  Jacob Onyango
+    - #42  Shannel Makwata
+    - #33  Joseph Omuse Baraza
+    - #8   John Kago Njoroge
+
+[AWAY] Tusker FC - ✅ COMPLETE
+  GK: Brian Bwire
+  Starters (10):
+    - #5   Aboubakar Doumbia
+    - #4   Francis Oduor
+    - #2   John Otieno
+    - #12  Siraj Mohammed
+    - #15  Eugine Ikutwa
+    - #8   Fabian Adikiny
+    - #39  Victor Mbaoma
+    - #26  December Kisakah
+    - #17  Alvin Mang'eni
+    - #--  Placeholder Player 1794477570902
+  Subs (9):
+    - #40  Thomas Teka
+    - #21  Hassan Warsama
+    - #38  Servyl Akouala
+    - #19  Stephen Etyang
+    - #11  Yakeen Muteheli
+    - #27  Chrispine Erambo
+    - #9   Erick Kapaito
+    - #7   Abdoulie Joof
+    - #29  Perrauld Ndinga
+
+======================================================
+MATCH: Migori Youth FC vs Police FC (2026-10-11)
+Status: finished | Match ID: 16
+======================================================
+
+[HOME] Migori Youth FC - ❌ NO LINEUP
+
+[AWAY] Police FC - ✅ COMPLETE
+  GK: Daniel Ogembo
+  Starters (10):
+    - #22  Badi Baraka
+    - #38  Hernest Malonga
+    - #2   Kevin Ouma
+    - #27  Christphe Ouattara
+    - #25  Brian Mzee
+    - #30  Samuel Boamah Quansah
+    - #18  Brian Chonjo Otieno
+    - #17  Victor Haki Akwanyi
+    - #39  Elvis Rupia
+    - #11  Edward Omondi
+  Subs (9):
+    - #32  Kevin Oduor Omondi
+    - #15  Brian Okoth
+    - #8   Estone Esiye
+    - #3   Levine Odhiambo
+    - (Unknown Player ID null)
+    - #--  Yusuf Mainge
+    - (Unknown Player ID null)
+    - #19  Erick Zakayo Ngava
+    - #14  Yves Junior Koutiama
+
+======================================================
+MATCH: Nairobi United vs KCB FC (2026-10-11)
+Status: finished | Match ID: 17
+======================================================
+
+[HOME] Nairobi United - ✅ COMPLETE
+  GK: Faruk Shikhalo
+  Starters (10):
+    - #12  Kevin Osanya
+    - #6   Steve Biko Omollo
+    - #4   Joseph Bate
+    - #2   Alphonce Omija
+    - #13  Mark Kithome
+    - #21  Mustafa kizza
+    - #15  Joseph Seremba
+    - #10  Kevin Wangaya
+    - #22  Michael Karamor
+    - #7   Ovella Ochieng
+  Subs (7):
+    - #16  Benard Jairo
+    - #26  kevin Okumu
+    - #5   Brian Musa Katibi
+    - #30  John Avire
+    - #24  Muhammad Shaban Jagason
+    - #34  Lennox Ogutu
+    - #3   Charles Moses Waibi
+
+[AWAY] KCB FC - ❌ NO LINEUP
+
+======================================================
+MATCH: Gor Mahia vs Murang'a Seal (2026-10-13)
+Status: finished | Match ID: 20
+======================================================
+
+[HOME] Gor Mahia - ✅ COMPLETE
+  GK: Kevin Omondi
+  Starters (10):
+    - #37  Paul Ochuoga
+    - #36  Bryton Onyona
+    - #18  Portipher Odhiambo
+    - #5   Frank Odhiambo
+    - #6   Ebennezer Ocran
+    - #8   Alpha Onyango
+    - #10  Jackson Dwang'
+    - #7   Musa Shariff Sirengo
+    - #21  Patrick Essombe
+    - #40  Denis Omedi
+  Subs (11):
+    - #27  Humphrey Katasi
+    - #20  Daniel Sakari
+    - #15  Bandi
+    - #29  Paul Okoth
+    - #38  Ben Stanley
+    - #3   Hansel
+    - #11  Amonno
+    - #16  David Okoth
+    - #39  Machaka
+    - #19  Lesley Otieno Owino
+    - #9   George Amonoo
+
+[AWAY] Murang'a Seal - ✅ COMPLETE
+  GK: Thadeas Pkemoi Pkiach
+  Starters (10):
+    - #3   Joseph Omulama
+    - #50  Tony Musa
+    - #2   DENNIS MUNYOVI
+    - #13  Paul Njuguna Ngugi
+    - #88  Telvin Maina
+    - #7   Price Musebe
+    - #8   Michael Macharia
+    - #21  Josephat Lopaga
+    - #24  Lucas Maina
+    - #11  Elly Saenyi
+  Subs (6):
+    - #41  Marvin Nderitu
+    - #6   Ally Yusuf
+    - #9   G. OTIENO
+    - #5   Michael Owen
+    - #23  Elvin Barasa
+    - #26  Mark Mwaniki
+
+======================================================
+MATCH: AFC Leopards vs Bandari FC (2026-10-14)
+Status: finished | Match ID: 22
+======================================================
+
+[HOME] AFC Leopards - ✅ COMPLETE
+  GK: Tom Ikara
+  Starters (10):
+    - #66  Brian Ojok Nyongesa
+    - #17  Samuel Mbaja Semo
+    - #25  Kelvinluke Otiala
+    - #12  Kayci Odhiambo
+    - #6   Musa Oundo
+    - #4   Taddeo Lwanga
+    - #10  Tyson Otieno
+    - #7   James Kinyanjui
+    - #30  Ronald Bebeto Sichenje
+    - #21  Samuel Ssenyonjo
+  Subs (9):
+    - #31  Sebastian Wekesa
+    - #5   Robinson Musungu
+    - #2   Emmanuel Lwangu
+    - #44  Adama Kanteh
+    - #88  Kelly Okonji Madada
+    - #18  Bonface Kweyu Munyendo
+    - #50  Victor Otieno
+    - #27  Eric Naaman Balecho
+    - #16  Elias Muriuki Mugane
+
+[AWAY] Bandari FC - ✅ COMPLETE
+  GK: Joseph Ochuka Okoth
+  Starters (10):
+    - #6   Joseph Onyango
+    - #3   Thomas Wainaina
+    - #29  Andrew Juma
+    - #5   Swaleh pamba
+    - #26  David Owino Ambulu
+    - #7   Abdallah Hassan
+    - #18  Clifford Otieno
+    - #33  Darius Msagha Mnyambo
+    - #70  Lawrence Ouma
+    - #24  William Wadri
+  Subs (7):
+    - #37  Bonphas Munyasa
+    - #13  Mark Okola
+    - #8   Said Tsuma
+    - #10  Juma Izzadini
+    - #27  Derrick Nsibambi
+    - #44  Hamisi Hassan Mwaphalu
+    - #9   Amza Ngamchiya
+
+======================================================
+MATCH: KCB FC vs Mathare United (2026-10-17)
+Status: finished | Match ID: 23
+======================================================
+
+[HOME] KCB FC - ❌ NO LINEUP
+
+[AWAY] Mathare United - ✅ COMPLETE
+  GK: Kevin Ouru
+  Starters (10):
+    - #28  Ian Omondi
+    - #6   Daniel Mukok Odhiambo
+    - #24  Christopher Oruchum
+    - #11  Bilal Atano
+    - #8   Michael mutinda
+    - #2   Joshua Nyatini
+    - #27  Ambrose Sifuna
+    - #17  Elli Asieche
+    - #7   John Junior Nyawir
+    - #21  David Simiyu
+  Subs (10):
+    - #1   Simon Mwambogha Masaka
+    - #30  Wylicliford Oduor
+    - #15  Cetrick Asango
+    - #25  Benson Shikutwa
+    - #5   Adams Nyambane
+    - #33  Victor Ochami Omune
+    - #20  Hillary kiprotich
+    - #3   Isaac Omweri
+    - #9   Harrison Amalemba
+    - #22  John Makwata Mark
+
+======================================================
+MATCH: APS Bomet vs Gor Mahia (2026-10-17)
+Status: finished | Match ID: 24
+======================================================
+
+[HOME] APS Bomet - ✅ COMPLETE
+  GK: Maxwell Mulili Muchesa
+  Starters (10):
+    - #26  Brian Buleti
+    - #35  Clifford Odhiambo
+    - #32  Frank Mandela
+    - #12  Boniface Mwangemi
+    - #24  Francis Omondi
+    - #25  Maxwell Kubasu
+    - #5   Anthony Naibei
+    - #21  Rodgers Kipkemoi
+    - #7   Philip Wasai
+    - #17  Bruno Bunyanga
+  Subs (11):
+    - #1   Felix Adoyo
+    - #20  Chris Wilunda
+    - #27  Joseph Masibo
+    - #16  Cosmas Abuta
+    - #37  Denzel Omollo
+    - #10  Dickson Mwangi
+    - #29  Festus Kipkemoi
+    - #44  Curtis Wekesa Wekesa
+    - #18  Owen Mboya
+    - #13  Sydney OChieng Wahongo
+    - #38  David Owino
+
+[AWAY] Gor Mahia - ❌ NO LINEUP
+
+======================================================
+MATCH: Murang'a Seal vs Posta Rangers FC (2026-10-18)
+Status: finished | Match ID: 25
+======================================================
+
+[HOME] Murang'a Seal - ✅ COMPLETE
+  GK: Thadeas Pkemoi Pkiach
+  Starters (10):
+    - #3   Joseph Omulama
+    - #20  MICHEAL OTIENO
+    - #2   DENNIS MUNYOVI
+    - #13  Paul Njuguna Ngugi
+    - #88  Telvin Maina
+    - #7   Price Musebe
+    - #8   Michael Macharia
+    - #21  Josephat Lopaga
+    - #24  Lucas Maina
+    - #11  Elly Saenyi
+  Subs (7):
+    - #41  Marvin Nderitu
+    - #50  Tony Musa
+    - #6   Ally Yusuf
+    - #9   G. OTIENO
+    - #5   Michael Owen
+    - #23  Elvin Barasa
+    - #26  Mark Mwaniki
+
+[AWAY] Posta Rangers FC - ❌ NO LINEUP
+
+======================================================
+MATCH: Shabana FC vs Nairobi United (2026-10-18)
+Status: finished | Match ID: 27
+======================================================
+
+[HOME] Shabana FC - ✅ COMPLETE
+  GK: (None)
+  Starters (10):
+    - #27  Brian Bett
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - #7   Biron Otieno
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+  Subs (7):
+    - (Unknown Player ID null)
+    - #47  Samuel Maiko
+    - #42  Daniel Bichoki
+    - (Unknown Player ID null)
+    - #66  Derrick Oketch
+    - #29  Dennis Oalo
+    - (Unknown Player ID null)
+
+[AWAY] Nairobi United - ❌ NO LINEUP
+
+======================================================
+MATCH: Kakamega Homeboyz vs Ulinzi Stars (2026-10-18)
+Status: finished | Match ID: 28
+======================================================
+
+[HOME] Kakamega Homeboyz - ❌ NO LINEUP
+
+[AWAY] Ulinzi Stars - ✅ COMPLETE
+  GK: Ricks Sylvaine Omondi
+  Starters (10):
+    - #35  Brian Birgen
+    - #3   Andrew Otunda Ochieng
+    - #5   Felix Otieno
+    - #39  Alex Khasambuli Masinde
+    - #25  Joseph Ochieng
+    - #40  Bill Okite
+    - #21  Joseph Mwangi Muriuki
+    - #10  Boniface Muchiri
+    - #24  Leonlevitt Osiago
+    - #22  Nyambane Mose
+  Subs (11):
+    - #19  Stephen Nyongesa Murunga
+    - #44  Kennedy Odhiambo Owino
+    - #12  Bonventure Muchika
+    - #18  Teddy Osok
+    - #29  Ibrahim Shambi
+    - #38  Adrian Oloo
+    - #28  Joseph Khamis Nyale
+    - #49  Jacob Onyango
+    - #42  Shannel Makwata
+    - #33  Joseph Omuse Baraza
+    - #8   John Kago Njoroge
+
+======================================================
+MATCH: Mara Sugar FC vs Mombasa United (2026-10-19)
+Status: finished | Match ID: 29
+======================================================
+
+[HOME] Mara Sugar FC - ✅ COMPLETE
+  GK: Joseph Ogenda
+  Starters (10):
+    - #12  Joseph Okwenda
+    - #18  Drona Openda
+    - #24  Prince Busaka Ayieko
+    - #38  Ali Sharif
+    - #6   Kelvin Mwavali
+    - #10  Brian Ochieng
+    - #8   Victor Ngume
+    - #28  Brian Amenya
+    - #20  Dennis Cheruyoit
+    - #3   Godrick Kaduka
+  Subs (7):
+    - #39  Samuel Oluoch
+    - #19  Alvin Kimani
+    - #5   Collins Atsiaya Lorento
+    - #16  Daniel Wafula
+    - #25  Thomas Harun
+    - #14  Lankas Lenana
+    - #23  David Omondi
+
+[AWAY] Mombasa United - ❌ NO LINEUP
+
+======================================================
+MATCH: Bandari FC vs 3K FC (2026-10-19)
+Status: finished | Match ID: 30
+======================================================
+
+[HOME] Bandari FC - ✅ COMPLETE
+  GK: Alain Ngeleka
+  Starters (10):
+    - #3   Thomas Wainaina
+    - #90  Kevin Taiwo
+    - #4   Brian Odera
+    - #5   Swaleh pamba
+    - #6   Joseph Onyango
+    - #7   Abdallah Hassan
+    - #8   Said Tsuma
+    - #9   Amza Ngamchiya
+    - #10  Juma Izzadini
+    - #11  Alex Kipruto
+  Subs (8):
+    - #37  Bonphas Munyasa
+    - #18  Clifford Otieno
+    - #13  Mark Okola
+    - #27  Derrick Nsibambi
+    - #44  Hamisi Hassan Mwaphalu
+    - #33  Darius Msagha Mnyambo
+    - #--  VICTOR O.
+    - #--  BEJA
+
+[AWAY] 3K FC - ✅ COMPLETE
+  GK: Edwin Simiyu
+  Starters (10):
+    - #33  Bernard "Benaa" Ngetich
+    - #15  Victor Matete
+    - #13  Daniel Wabwire Wanjala
+    - #18  Timothy Isuza
+    - #21  Amir Ndune
+    - #8   Eugene Ateya
+    - #3   Danstan Barasa
+    - #39  Newton Javan Njue
+    - #80  Glen Yannick Kariuki
+    - #7   Michael Amwayi
+  Subs (11):
+    - #1   Emmauel Kulwa
+    - #16  Neddy Moses Kithinji
+    - #40  Kendrick Kipkirui
+    - #12  John Muendo Mejja
+    - #6   Henry Obala
+    - #20  Yipoh Sally Aly
+    - #17  Alex Mwalimu
+    - #37  Shaban Mwachozi
+    - #14  Oscar Juma
+    - #2   Samuel Wahinya
+    - #4   Robinson Kamura
+
+======================================================
+MATCH: Police FC vs AFC Leopards (2026-10-20)
+Status: finished | Match ID: 26
+======================================================
+
+[HOME] Police FC - ✅ COMPLETE
+  GK: Daniel Ogembo
+  Starters (10):
+    - #22  Badi Baraka
+    - #38  Hernest Malonga
+    - #2   Kevin Ouma
+    - #27  Christphe Ouattara
+    - #25  Brian Mzee
+    - #30  Samuel Boamah Quansah
+    - #18  Brian Chonjo Otieno
+    - #17  Victor Haki Akwanyi
+    - #39  Elvis Rupia
+    - #11  Edward Omondi
+  Subs (9):
+    - #32  Kevin Oduor Omondi
+    - #15  Brian Okoth
+    - #8   Estone Esiye
+    - #3   Levine Odhiambo
+    - (Unknown Player ID null)
+    - #--  Yusuf Mainge
+    - (Unknown Player ID null)
+    - #19  Erick Zakayo Ngava
+    - #14  Yves Junior Koutiama
+
+[AWAY] AFC Leopards - ✅ COMPLETE
+  GK: Tom Ikara
+  Starters (10):
+    - #66  Brian Ojok Nyongesa
+    - #17  Samuel Mbaja Semo
+    - #25  Kelvinluke Otiala
+    - #12  Kayci Odhiambo
+    - #6   Musa Oundo
+    - #88  Kelly Okonji Madada
+    - #10  Tyson Otieno
+    - #44  Adama Kanteh
+    - #7   James Kinyanjui
+    - #21  Samuel Ssenyonjo
+  Subs (10):
+    - #31  Sebastian Wekesa
+    - #15  Vincent Mahiga
+    - #5   Robinson Musungu
+    - #2   Emmanuel Lwangu
+    - #4   Taddeo Lwanga
+    - #18  Bonface Kweyu Munyendo
+    - #50  Victor Otieno
+    - #16  Elias Muriuki Mugane
+    - #30  Ronald Bebeto Sichenje
+    - #22  Andrew Waswa
+
+======================================================
+MATCH: Posta Rangers FC vs KCB FC (2026-10-23)
+Status: finished | Match ID: 33
+======================================================
+
+[HOME] Posta Rangers FC - ❌ NO LINEUP
+
+[AWAY] KCB FC - ✅ COMPLETE
+  GK: Elvis Ochieng'
+  Starters (10):
+    - #13  Memphrey Wandera
+    - #21  Jim Owili
+    - #23  Amatton Samunya
+    - #5   Joshua Onyango
+    - #28  Humphrey Mieno
+    - #30  Paul Kinyanjui
+    - #12  Fidel Otieno Origa
+    - #31  Feargod Samuel Temidayo
+    - #14  Brian Ouru
+    - #17  Omar Kipngetich
+  Subs (5):
+    - #1   Arnold Monzobo
+    - #3   Victor Okello Odhiambo
+    - #4   Isma Kawawulo
+    - #32  Geoffrey Ojunga
+    - #8   Fortune Omoto
+
+======================================================
+MATCH: Migori Youth FC vs Mathare United (2026-10-24)
+Status: finished | Match ID: 31
+======================================================
+
+[HOME] Migori Youth FC - ✅ COMPLETE
+  GK: Victor Kamungo
+  Starters (10):
+    - #16  Maxwell Odada
+    - #23  Woodvine Okoth Aboka
+    - #4   Fredrick Ngíela
+    - #5   George Vincent Wanga
+    - #28  David Odoyo
+    - #44  Hamvine Okoth Anyanga
+    - #29  Philemon Nyakwaka
+    - #30  Churchill Otieno
+    - #49  Denis Oguta
+    - #14  Elly Awino Owande
+  Subs (9):
+    - #35  Gideons Ogweno
+    - #15  Vincent Mulama
+    - #12  John Juma Ogada
+    - #24  Yusuf Ochieng'
+    - #27  Nehemia Onchiri
+    - #39  Christopher Koloti
+    - #7   Clinton Okoth
+    - #8   Kenjosteve Owenga
+    - #13  Fredrick Ologi
+
+[AWAY] Mathare United - ✅ COMPLETE
+  GK: Kevin Ouru
+  Starters (10):
+    - #28  Ian Omondi
+    - #6   Daniel Mukok Odhiambo
+    - #24  Christopher Oruchum
+    - #11  Bilal Atano
+    - #8   Michael mutinda
+    - #2   Joshua Nyatini
+    - #33  Victor Ochami Omune
+    - #17  Elli Asieche
+    - #7   John Junior Nyawir
+    - #21  David Simiyu
+  Subs (10):
+    - #1   Simon Mwambogha Masaka
+    - #30  Wylicliford Oduor
+    - #15  Cetrick Asango
+    - #12  Evans Maliachi Makari
+    - #4   Dennis Mukoye Mutu
+    - #27  Ambrose Sifuna
+    - #20  Hillary kiprotich
+    - #29  Mike Oduor
+    - #9   Harrison Amalemba
+    - #22  John Makwata Mark
+
+======================================================
+MATCH: Ulinzi Stars vs Mara Sugar FC (2026-10-24)
+Status: finished | Match ID: 34
+======================================================
+
+[HOME] Ulinzi Stars - ✅ COMPLETE
+  GK: Ricks Sylvaine Omondi
+  Starters (10):
+    - #35  Brian Birgen
+    - #3   Andrew Otunda Ochieng
+    - #5   Felix Otieno
+    - #39  Alex Khasambuli Masinde
+    - #25  Joseph Ochieng
+    - #42  Shannel Makwata
+    - #21  Joseph Mwangi Muriuki
+    - #10  Boniface Muchiri
+    - #24  Leonlevitt Osiago
+    - #40  Bill Okite
+  Subs (11):
+    - #19  Stephen Nyongesa Murunga
+    - #44  Kennedy Odhiambo Owino
+    - #12  Bonventure Muchika
+    - #18  Teddy Osok
+    - #29  Ibrahim Shambi
+    - #38  Adrian Oloo
+    - #28  Joseph Khamis Nyale
+    - #49  Jacob Onyango
+    - #22  Nyambane Mose
+    - #33  Joseph Omuse Baraza
+    - #8   John Kago Njoroge
+
+[AWAY] Mara Sugar FC - ✅ COMPLETE
+  GK: Joseph Ogenda
+  Starters (10):
+    - #12  Joseph Okwenda
+    - #18  Drona Openda
+    - #24  Prince Busaka Ayieko
+    - #38  Ali Sharif
+    - #6   Kelvin Mwavali
+    - #10  Brian Ochieng
+    - #8   Victor Ngume
+    - #28  Brian Amenya
+    - #20  Dennis Cheruyoit
+    - #3   Godrick Kaduka
+  Subs (7):
+    - #39  Samuel Oluoch
+    - #19  Alvin Kimani
+    - #5   Collins Atsiaya Lorento
+    - #16  Daniel Wafula
+    - #25  Thomas Harun
+    - #14  Lankas Lenana
+    - #23  David Omondi
+
+======================================================
+MATCH: Gor Mahia vs Bandari FC (2026-10-24)
+Status: finished | Match ID: 18
+======================================================
+
+[HOME] Gor Mahia - ✅ COMPLETE
+  GK: Humphrey Katasi
+  Starters (10):
+    - #20  Daniel Sakari
+    - #36  Bryton Onyona
+    - #18  Portipher Odhiambo
+    - #5   Frank Odhiambo
+    - #6   Ebennezer Ocran
+    - #8   Alpha Onyango
+    - #39  Machaka
+    - #7   Musa Shariff Sirengo
+    - #16  David Okoth
+    - #29  Paul Okoth
+  Subs (10):
+    - #35  Kevin Omondi
+    - #37  Paul Ochuoga
+    - #15  Bandi
+    - #10  Jackson Dwang'
+    - #25  Lewis Bandi
+    - #12  Juma
+    - #40  Denis Omedi
+    - #38  Ben Stanley
+    - #19  Lesley Otieno Owino
+    - #9   George Amonoo
+
+[AWAY] Bandari FC - ❌ NO LINEUP
+
+======================================================
+MATCH: 3K FC vs Murang'a Seal (2026-10-25)
+Status: finished | Match ID: 35
+======================================================
+
+[HOME] 3K FC - ✅ COMPLETE
+  GK: Emmauel Kulwa
+  Starters (10):
+    - #16  Neddy Moses Kithinji
+    - #15  Victor Matete
+    - #13  Daniel Wabwire Wanjala
+    - #18  Timothy Isuza
+    - #21  Amir Ndune
+    - #8   Eugene Ateya
+    - #3   Danstan Barasa
+    - #14  Oscar Juma
+    - #17  Alex Mwalimu
+    - #80  Glen Yannick Kariuki
+  Subs (7):
+    - #45  Edwin Simiyu
+    - #20  Yipoh Sally Aly
+    - #39  Newton Javan Njue
+    - #40  Kendrick Kipkirui
+    - #4   Robinson Kamura
+    - #12  John Muendo Mejja
+    - #2   Samuel Wahinya
+
+[AWAY] Murang'a Seal - ✅ COMPLETE
+  GK: Marvin Nderitu
+  Starters (10):
+    - #3   Joseph Omulama
+    - #20  MICHEAL OTIENO
+    - #2   DENNIS MUNYOVI
+    - #13  Paul Njuguna Ngugi
+    - #6   Ally Yusuf
+    - #7   Price Musebe
+    - #8   Michael Macharia
+    - #21  Josephat Lopaga
+    - #24  Lucas Maina
+    - #11  Elly Saenyi
+  Subs (5):
+    - #1   Wilson Mwangi
+    - #22  Nashon Alembi Nanyendo
+    - #5   Michael Owen
+    - #9   G. OTIENO
+    - #26  Mark Mwaniki
+
+======================================================
+MATCH: Mombasa United vs Police FC (2026-10-25)
+Status: finished | Match ID: 36
+======================================================
+
+[HOME] Mombasa United - ❌ NO LINEUP
+
+[AWAY] Police FC - ✅ COMPLETE
+  GK: Daniel Ogembo
+  Starters (10):
+    - #22  Badi Baraka
+    - #38  Hernest Malonga
+    - #2   Kevin Ouma
+    - #27  Christphe Ouattara
+    - #25  Brian Mzee
+    - #30  Samuel Boamah Quansah
+    - #18  Brian Chonjo Otieno
+    - #14  Yves Junior Koutiama
+    - #39  Elvis Rupia
+    - #11  Edward Omondi
+  Subs (10):
+    - (Unknown Player ID null)
+    - #32  Kevin Oduor Omondi
+    - #15  Brian Okoth
+    - #8   Estone Esiye
+    - #17  Victor Haki Akwanyi
+    - (Unknown Player ID null)
+    - #--  Yusuf Mainge
+    - #23  Albert Otieno
+    - #36  Emmanuel Erupe
+    - #21  Clinton Kinanga
+
+======================================================
+MATCH: Nairobi United vs APS Bomet (2026-10-25)
+Status: finished | Match ID: 32
+======================================================
+
+[HOME] Nairobi United - ❌ NO LINEUP
+
+[AWAY] APS Bomet - ✅ COMPLETE
+  GK: Maxwell Mulili Muchesa
+  Starters (10):
+    - #35  Clifford Odhiambo
+    - #32  Frank Mandela
+    - #12  Boniface Mwangemi
+    - #26  Brian Buleti
+    - #24  Francis Omondi
+    - #13  Sydney OChieng Wahongo
+    - #38  David Owino
+    - #20  Chris Wilunda
+    - #21  Rodgers Kipkemoi
+    - #17  Bruno Bunyanga
+  Subs (10):
+    - #1   Felix Adoyo
+    - #39  Delton Oyo
+    - #7   Philip Wasai
+    - #11  Lawrence Kibet
+    - #34  Ayub Waihenya
+    - #25  Maxwell Kubasu
+    - #44  Curtis Wekesa Wekesa
+    - #5   Anthony Naibei
+    - #37  Denzel Omollo
+    - #18  Owen Mboya
+
+======================================================
+MATCH: AFC Leopards vs Shabana FC (2026-10-25)
+Status: finished | Match ID: 37
+======================================================
+
+[HOME] AFC Leopards - ✅ COMPLETE
+  GK: Tom Ikara
+  Starters (10):
+    - #66  Brian Ojok Nyongesa
+    - #17  Samuel Mbaja Semo
+    - #25  Kelvinluke Otiala
+    - #12  Kayci Odhiambo
+    - #6   Musa Oundo
+    - #88  Kelly Okonji Madada
+    - #10  Tyson Otieno
+    - #44  Adama Kanteh
+    - #7   James Kinyanjui
+    - #21  Samuel Ssenyonjo
+  Subs (10):
+    - #31  Sebastian Wekesa
+    - #15  Vincent Mahiga
+    - #5   Robinson Musungu
+    - #2   Emmanuel Lwangu
+    - #4   Taddeo Lwanga
+    - #18  Bonface Kweyu Munyendo
+    - #50  Victor Otieno
+    - #16  Elias Muriuki Mugane
+    - #30  Ronald Bebeto Sichenje
+    - #22  Andrew Waswa
+
+[AWAY] Shabana FC - ✅ COMPLETE
+  GK: Pavelh Ndzila
+  Starters (10):
+    - #27  Brian Bett
+    - #21  James Mazembe
+    - #6   George Orako Onyango
+    - #45  Herbart Sanday
+    - #7   Biron Otieno
+    - #18  Brian Ogutu
+    - #8   Kevin Omundi
+    - #15  Derrick Otanga
+    - #22  Signum Maina
+    - #10  Brian Michira
+  Subs (10):
+    - #50  David Obasanjo
+    - #17  Dennis Wanjala
+    - #47  Samuel Maiko
+    - #42  Daniel Bichoki
+    - #14  Derrick Otieno
+    - #66  Derrick Oketch
+    - #29  Dennis Oalo
+    - #20  Kiprono Danson
+    - #23  Ali Hafiz Hassan
+    - #49  Jasper Omwando
+
+======================================================
+MATCH: Mara Sugar FC vs AFC Leopards (2026-10-28)
+Status: finished | Match ID: 82
+======================================================
+
+[HOME] Mara Sugar FC - ✅ COMPLETE
+  GK: Joseph Ogenda
+  Starters (10):
+    - #12  Joseph Okwenda
+    - #18  Drona Openda
+    - #24  Prince Busaka Ayieko
+    - #38  Ali Sharif
+    - #6   Kelvin Mwavali
+    - #10  Brian Ochieng
+    - #8   Victor Ngume
+    - #28  Brian Amenya
+    - #20  Dennis Cheruyoit
+    - #3   Godrick Kaduka
+  Subs (7):
+    - #39  Samuel Oluoch
+    - #19  Alvin Kimani
+    - #5   Collins Atsiaya Lorento
+    - #16  Daniel Wafula
+    - #25  Thomas Harun
+    - #14  Lankas Lenana
+    - #23  David Omondi
+
+[AWAY] AFC Leopards - ✅ COMPLETE
+  GK: Tom Ikara
+  Starters (10):
+    - #66  Brian Ojok Nyongesa
+    - #15  Vincent Mahiga
+    - #25  Kelvinluke Otiala
+    - #12  Kayci Odhiambo
+    - #6   Musa Oundo
+    - #18  Bonface Kweyu Munyendo
+    - #30  Ronald Bebeto Sichenje
+    - #44  Adama Kanteh
+    - #7   James Kinyanjui
+    - #21  Samuel Ssenyonjo
+  Subs (9):
+    - #31  Sebastian Wekesa
+    - #2   Emmanuel Lwangu
+    - #5   Robinson Musungu
+    - #4   Taddeo Lwanga
+    - #10  Tyson Otieno
+    - #50  Victor Otieno
+    - #16  Elias Muriuki Mugane
+    - #27  Eric Naaman Balecho
+    - #22  Andrew Waswa
+
+======================================================
+MATCH: Murang'a Seal vs Nairobi United (2026-10-28)
+Status: finished | Match ID: 86
+======================================================
+
+[HOME] Murang'a Seal - ✅ COMPLETE
+  GK: Wilson Mwangi
+  Starters (10):
+    - #2   DENNIS MUNYOVI
+    - #3   Joseph Omulama
+    - #5   Michael Owen
+    - #6   Ally Yusuf
+    - #7   Price Musebe
+    - #8   Michael Macharia
+    - #9   G. OTIENO
+    - #10  Majaliwa Jefwa Charo
+    - #11  Elly Saenyi
+    - #--  Placeholder Player 1794477385922
+  Subs (6):
+    - #13  Paul Njuguna Ngugi
+    - #22  Nashon Alembi Nanyendo
+    - #23  Elvin Barasa
+    - #18  MICHEAL OWEN
+    - #21  Josephat Lopaga
+    - #20  MICHEAL OTIENO
+
+[AWAY] Nairobi United - ❌ NO LINEUP
+
+======================================================
+MATCH: Kakamega Homeboyz vs Gor Mahia (2026-10-28)
+Status: finished | Match ID: 88
+======================================================
+
+[HOME] Kakamega Homeboyz - ❌ NO LINEUP
+
+[AWAY] Gor Mahia - ✅ COMPLETE
+  GK: Humphrey Katasi
+  Starters (10):
+    - #37  Paul Ochuoga
+    - #36  Bryton Onyona
+    - #18  Portipher Odhiambo
+    - #5   Frank Odhiambo
+    - #6   Ebennezer Ocran
+    - #8   Alpha Onyango
+    - #10  Jackson Dwang'
+    - #7   Musa Shariff Sirengo
+    - #38  Ben Stanley
+    - #40  Denis Omedi
+  Subs (11):
+    - #35  Kevin Omondi
+    - #20  Daniel Sakari
+    - #15  Bandi
+    - #29  Paul Okoth
+    - #21  Patrick Essombe
+    - #12  Juma
+    - #11  Amonno
+    - #16  David Okoth
+    - #39  Machaka
+    - #19  Lesley Otieno Owino
+    - #9   George Amonoo
+
+======================================================
+MATCH: APS Bomet vs 3K FC (2026-10-28)
+Status: finished | Match ID: 84
+======================================================
+
+[HOME] APS Bomet - ❌ NO LINEUP
+
+[AWAY] 3K FC - ✅ COMPLETE
+  GK: Emmauel Kulwa
+  Starters (10):
+    - #16  Neddy Moses Kithinji
+    - #15  Victor Matete
+    - #13  Daniel Wabwire Wanjala
+    - #18  Timothy Isuza
+    - #21  Amir Ndune
+    - #2   Samuel Wahinya
+    - #3   Danstan Barasa
+    - #14  Oscar Juma
+    - #80  Glen Yannick Kariuki
+    - #17  Alex Mwalimu
+  Subs (9):
+    - #20  Yipoh Sally Aly
+    - #--  Ronald Kadona
+    - #40  Kendrick Kipkirui
+    - #4   Robinson Kamura
+    - #12  John Muendo Mejja
+    - #10  Ian Owiti
+    - #45  Edwin Simiyu
+    - #9   Meshack Ochieno
+    - #33  Bernard "Benaa" Ngetich
+
+======================================================
+MATCH: Shabana FC vs Migori Youth FC (2026-10-29)
+Status: finished | Match ID: 83
+======================================================
+
+[HOME] Shabana FC - ❌ NO LINEUP
+
+[AWAY] Migori Youth FC - ✅ COMPLETE
+  GK: Victor Kamungo
+  Starters (10):
+    - #16  Maxwell Odada
+    - #23  Woodvine Okoth Aboka
+    - #4   Fredrick Ngíela
+    - #5   George Vincent Wanga
+    - #28  David Odoyo
+    - #44  Hamvine Okoth Anyanga
+    - #29  Philemon Nyakwaka
+    - #30  Churchill Otieno
+    - #22  Francis Siololo Memusi
+    - #14  Elly Awino Owande
+  Subs (9):
+    - #35  Gideons Ogweno
+    - #15  Vincent Mulama
+    - #12  John Juma Ogada
+    - #24  Yusuf Ochieng'
+    - #27  Nehemia Onchiri
+    - #39  Christopher Koloti
+    - #7   Clinton Okoth
+    - #8   Kenjosteve Owenga
+    - #13  Fredrick Ologi
+
+======================================================
+MATCH: Mathare United vs Tusker FC (2026-10-29)
+Status: finished | Match ID: 89
+======================================================
+
+[HOME] Mathare United - ✅ COMPLETE
+  GK: Kevin Ouru
+  Starters (10):
+    - #28  Ian Omondi
+    - #6   Daniel Mukok Odhiambo
+    - #24  Christopher Oruchum
+    - #11  Bilal Atano
+    - #8   Michael mutinda
+    - #2   Joshua Nyatini
+    - #29  Mike Oduor
+    - #17  Elli Asieche
+    - #12  Evans Maliachi Makari
+    - #21  David Simiyu
+  Subs (10):
+    - #1   Simon Mwambogha Masaka
+    - #7   John Junior Nyawir
+    - #15  Cetrick Asango
+    - #33  Victor Ochami Omune
+    - #4   Dennis Mukoye Mutu
+    - #27  Ambrose Sifuna
+    - #20  Hillary kiprotich
+    - #3   Isaac Omweri
+    - #13  Zubeir Ateek
+    - #22  John Makwata Mark
+
+[AWAY] Tusker FC - ✅ COMPLETE
+  GK: Brian Bwire
+  Starters (10):
+    - #5   Aboubakar Doumbia
+    - #4   Francis Oduor
+    - #2   John Otieno
+    - #12  Siraj Mohammed
+    - #15  Eugine Ikutwa
+    - #8   Fabian Adikiny
+    - #39  Victor Mbaoma
+    - #26  December Kisakah
+    - #17  Alvin Mang'eni
+    - #--  Placeholder Player 1794477560360
+  Subs (9):
+    - #40  Thomas Teka
+    - #19  Stephen Etyang
+    - #21  Hassan Warsama
+    - #38  Servyl Akouala
+    - #11  Yakeen Muteheli
+    - #27  Chrispine Erambo
+    - #9   Erick Kapaito
+    - #7   Abdoulie Joof
+    - #29  Perrauld Ndinga
+
+======================================================
+MATCH: Police FC vs Ulinzi Stars (2026-10-29)
+Status: finished | Match ID: 90
+======================================================
+
+[HOME] Police FC - ✅ COMPLETE
+  GK: Daniel Ogembo
+  Starters (10):
+    - #22  Badi Baraka
+    - #38  Hernest Malonga
+    - #2   Kevin Ouma
+    - #27  Christphe Ouattara
+    - #25  Brian Mzee
+    - #30  Samuel Boamah Quansah
+    - #18  Brian Chonjo Otieno
+    - #14  Yves Junior Koutiama
+    - #39  Elvis Rupia
+    - #11  Edward Omondi
+  Subs (10):
+    - (Unknown Player ID null)
+    - #32  Kevin Oduor Omondi
+    - #15  Brian Okoth
+    - #8   Estone Esiye
+    - #17  Victor Haki Akwanyi
+    - (Unknown Player ID null)
+    - #--  Yusuf Mainge
+    - #23  Albert Otieno
+    - #36  Emmanuel Erupe
+    - #21  Clinton Kinanga
+
+[AWAY] Ulinzi Stars - ✅ COMPLETE
+  GK: Ricks Sylvaine Omondi
+  Starters (10):
+    - #35  Brian Birgen
+    - #3   Andrew Otunda Ochieng
+    - #5   Felix Otieno
+    - #39  Alex Khasambuli Masinde
+    - #29  Ibrahim Shambi
+    - #42  Shannel Makwata
+    - #21  Joseph Mwangi Muriuki
+    - #10  Boniface Muchiri
+    - #24  Leonlevitt Osiago
+    - #40  Bill Okite
+  Subs (8):
+    - #19  Stephen Nyongesa Murunga
+    - #44  Kennedy Odhiambo Owino
+    - #12  Bonventure Muchika
+    - #18  Teddy Osok
+    - #25  Joseph Ochieng
+    - #28  Joseph Khamis Nyale
+    - #50  Maxwell Otieno Onyango
+    - #22  Nyambane Mose
+
+======================================================
+MATCH: AFC Leopards vs Kakamega Homeboyz (2026-11-01)
+Status: finished | Match ID: 109
+======================================================
+
+[HOME] AFC Leopards - ✅ COMPLETE
+  GK: Tom Ikara
+  Starters (10):
+    - #15  Vincent Mahiga
+    - #3   Fredrick Alushula
+    - #25  Kelvinluke Otiala
+    - #2   Emmanuel Lwangu
+    - #6   Musa Oundo
+    - #12  Kayci Odhiambo
+    - #30  Ronald Bebeto Sichenje
+    - #10  Tyson Otieno
+    - #7   James Kinyanjui
+    - #44  Adama Kanteh
+  Subs (10):
+    - #31  Sebastian Wekesa
+    - #66  Brian Ojok Nyongesa
+    - #5   Robinson Musungu
+    - #4   Taddeo Lwanga
+    - #88  Kelly Okonji Madada
+    - #18  Bonface Kweyu Munyendo
+    - #50  Victor Otieno
+    - #77  Julius Masaba
+    - #14  Musa Ceesay
+    - #21  Samuel Ssenyonjo
+
+[AWAY] Kakamega Homeboyz - ❌ NO LINEUP
+
+======================================================
+MATCH: Migori Youth FC vs Mombasa United (2026-11-01)
+Status: finished | Match ID: 112
+======================================================
+
+[HOME] Migori Youth FC - ✅ COMPLETE
+  GK: Victor Kamungo
+  Starters (10):
+    - #16  Maxwell Odada
+    - #23  Woodvine Okoth Aboka
+    - #4   Fredrick Ngíela
+    - #5   George Vincent Wanga
+    - #28  David Odoyo
+    - #44  Hamvine Okoth Anyanga
+    - #29  Philemon Nyakwaka
+    - #30  Churchill Otieno
+    - #49  Denis Oguta
+    - #14  Elly Awino Owande
+  Subs (9):
+    - #35  Gideons Ogweno
+    - #15  Vincent Mulama
+    - #12  John Juma Ogada
+    - #24  Yusuf Ochieng'
+    - #27  Nehemia Onchiri
+    - #39  Christopher Koloti
+    - #7   Clinton Okoth
+    - #8   Kenjosteve Owenga
+    - #13  Fredrick Ologi
+
+[AWAY] Mombasa United - ❌ NO LINEUP
+
+======================================================
+MATCH: APS Bomet vs Murang'a Seal (2026-11-01)
+Status: finished | Match ID: 110
+======================================================
+
+[HOME] APS Bomet - ✅ COMPLETE
+  GK: Maxwell Mulili Muchesa
+  Starters (10):
+    - #26  Brian Buleti
+    - #12  Boniface Mwangemi
+    - #35  Clifford Odhiambo
+    - #32  Frank Mandela
+    - #24  Francis Omondi
+    - #38  David Owino
+    - #13  Sydney OChieng Wahongo
+    - #20  Chris Wilunda
+    - #21  Rodgers Kipkemoi
+    - #17  Bruno Bunyanga
+  Subs (8):
+    - #1   Felix Adoyo
+    - #39  Delton Oyo
+    - #7   Philip Wasai
+    - #11  Lawrence Kibet
+    - #34  Ayub Waihenya
+    - #44  Curtis Wekesa Wekesa
+    - #25  Maxwell Kubasu
+    - #5   Anthony Naibei
+
+[AWAY] Murang'a Seal - ✅ COMPLETE
+  GK: Thadeas Pkemoi Pkiach
+  Starters (10):
+    - #3   Joseph Omulama
+    - #20  MICHEAL OTIENO
+    - #2   DENNIS MUNYOVI
+    - #13  Paul Njuguna Ngugi
+    - #88  Telvin Maina
+    - #7   Price Musebe
+    - #8   Michael Macharia
+    - #21  Josephat Lopaga
+    - #24  Lucas Maina
+    - #11  Elly Saenyi
+  Subs (7):
+    - #41  Marvin Nderitu
+    - #50  Tony Musa
+    - #6   Ally Yusuf
+    - #9   G. OTIENO
+    - #5   Michael Owen
+    - #23  Elvin Barasa
+    - #26  Mark Mwaniki
+
+======================================================
+MATCH: Nairobi United vs Bandari FC (2026-11-01)
+Status: finished | Match ID: 106
+======================================================
+
+[HOME] Nairobi United - ✅ COMPLETE
+  GK: Benard Jairo
+  Starters (10):
+    - #12  Kevin Osanya
+    - #6   Steve Biko Omollo
+    - #2   Alphonce Omija
+    - #25  Gavin Kizito
+    - #21  Mustafa kizza
+    - #13  Mark Kithome
+    - #15  Joseph Seremba
+    - #10  Kevin Wangaya
+    - #22  Michael Karamor
+    - #7   Ovella Ochieng
+  Subs (8):
+    - #39  Faruk Shikhalo
+    - #26  kevin Okumu
+    - #30  John Avire
+    - #9   Mohammed Bajaber
+    - #5   Brian Musa Katibi
+    - #3   Charles Moses Waibi
+    - #34  Lennox Ogutu
+    - #18  Bernard Ouma
+
+[AWAY] Bandari FC - ❌ NO LINEUP
+
+======================================================
+MATCH: Gor Mahia vs KCB FC (2026-11-01)
+Status: finished | Match ID: 98
+======================================================
+
+[HOME] Gor Mahia - ✅ COMPLETE
+  GK: Kevin Omondi
+  Starters (10):
+    - #20  Daniel Sakari
+    - #37  Paul Ochuoga
+    - #5   Frank Odhiambo
+    - #6   Ebennezer Ocran
+    - #8   Alpha Onyango
+    - #39  Machaka
+    - #19  Lesley Otieno Owino
+    - #25  Lewis Bandi
+    - #16  David Okoth
+    - #29  Paul Okoth
+  Subs (11):
+    - #13  Michael
+    - #15  Bandi
+    - #10  Jackson Dwang'
+    - #7   Musa Shariff Sirengo
+    - #12  Juma
+    - #40  Denis Omedi
+    - #38  Ben Stanley
+    - #11  Amonno
+    - #3   Hansel
+    - #33  Sylvester
+    - #9   George Amonoo
+
+[AWAY] KCB FC - ❌ NO LINEUP
+
+======================================================
+MATCH: Ulinzi Stars vs Mathare United (2026-11-02)
+Status: finished | Match ID: 108
+======================================================
+
+[HOME] Ulinzi Stars - ✅ COMPLETE
+  GK: Ricks Sylvaine Omondi
+  Starters (10):
+    - #35  Brian Birgen
+    - #42  Shannel Makwata
+    - #5   Felix Otieno
+    - #44  Kennedy Odhiambo Owino
+    - #29  Ibrahim Shambi
+    - #21  Joseph Mwangi Muriuki
+    - #10  Boniface Muchiri
+    - #19  Stephen Nyongesa Murunga
+    - #49  Jacob Onyango
+    - #38  Adrian Oloo
+  Subs (9):
+    - #39  Alex Khasambuli Masinde
+    - #12  Bonventure Muchika
+    - #18  Teddy Osok
+    - #25  Joseph Ochieng
+    - #8   John Kago Njoroge
+    - #24  Leonlevitt Osiago
+    - #28  Joseph Khamis Nyale
+    - #33  Joseph Omuse Baraza
+    - #50  Maxwell Otieno Onyango
+
+[AWAY] Mathare United - ✅ COMPLETE
+  GK: Kevin Ouru
+  Starters (10):
+    - #28  Ian Omondi
+    - #6   Daniel Mukok Odhiambo
+    - #24  Christopher Oruchum
+    - #7   John Junior Nyawir
+    - #4   Dennis Mukoye Mutu
+    - #2   Joshua Nyatini
+    - #29  Mike Oduor
+    - #17  Elli Asieche
+    - #12  Evans Maliachi Makari
+    - #21  David Simiyu
+  Subs (10):
+    - #1   Simon Mwambogha Masaka
+    - #11  Bilal Atano
+    - #15  Cetrick Asango
+    - #33  Victor Ochami Omune
+    - #5   Adams Nyambane
+    - #27  Ambrose Sifuna
+    - #20  Hillary kiprotich
+    - #3   Isaac Omweri
+    - #13  Zubeir Ateek
+    - #22  John Makwata Mark
+
+======================================================
+MATCH: Posta Rangers FC vs 3K FC (2026-11-02)
+Status: finished | Match ID: 107
+======================================================
+
+[HOME] Posta Rangers FC - ❌ NO LINEUP
+
+[AWAY] 3K FC - ✅ COMPLETE
+  GK: Edwin Simiyu
+  Starters (10):
+    - #33  Bernard "Benaa" Ngetich
+    - #15  Victor Matete
+    - #13  Daniel Wabwire Wanjala
+    - #18  Timothy Isuza
+    - #21  Amir Ndune
+    - #10  Ian Owiti
+    - #3   Danstan Barasa
+    - #20  Yipoh Sally Aly
+    - #80  Glen Yannick Kariuki
+    - #39  Newton Javan Njue
+  Subs (10):
+    - #32  Peter Issa Satieli
+    - #16  Neddy Moses Kithinji
+    - #12  John Muendo Mejja
+    - #4   Robinson Kamura
+    - #2   Samuel Wahinya
+    - #9   Meshack Ochieno
+    - #37  Shaban Mwachozi
+    - #17  Alex Mwalimu
+    - #14  Oscar Juma
+    - #--  Ronald Kadona
+
+======================================================
+MATCH: Tusker FC vs Mara Sugar FC (2026-11-02)
+Status: finished | Match ID: 92
+======================================================
+
+[HOME] Tusker FC - ✅ COMPLETE
+  GK: Brian Bwire
+  Starters (10):
+    - #5   Aboubakar Doumbia
+    - #4   Francis Oduor
+    - #2   John Otieno
+    - #23  Collins Ochieng
+    - #15  Eugine Ikutwa
+    - #8   Fabian Adikiny
+    - #39  Victor Mbaoma
+    - #26  December Kisakah
+    - #17  Alvin Mang'eni
+    - #--  Placeholder Player 1794477550253
+  Subs (9):
+    - #40  Thomas Teka
+    - #19  Stephen Etyang
+    - #21  Hassan Warsama
+    - #38  Servyl Akouala
+    - #11  Yakeen Muteheli
+    - #27  Chrispine Erambo
+    - #9   Erick Kapaito
+    - #7   Abdoulie Joof
+    - #29  Perrauld Ndinga
+
+[AWAY] Mara Sugar FC - ✅ COMPLETE
+  GK: Joseph Ogenda
+  Starters (10):
+    - #12  Joseph Okwenda
+    - #18  Drona Openda
+    - #24  Prince Busaka Ayieko
+    - #38  Ali Sharif
+    - #6   Kelvin Mwavali
+    - #10  Brian Ochieng
+    - #8   Victor Ngume
+    - #28  Brian Amenya
+    - #20  Dennis Cheruyoit
+    - #3   Godrick Kaduka
+  Subs (7):
+    - #39  Samuel Oluoch
+    - #19  Alvin Kimani
+    - #5   Collins Atsiaya Lorento
+    - #16  Daniel Wafula
+    - #25  Thomas Harun
+    - #14  Lankas Lenana
+    - #23  David Omondi
+
+======================================================
+MATCH: Shabana FC vs Police FC (2026-11-02)
+Status: finished | Match ID: 111
+======================================================
+
+[HOME] Shabana FC - ❌ NO LINEUP
+
+[AWAY] Police FC - ✅ COMPLETE
+  GK: Job Ochieng
+  Starters (10):
+    - #22  Badi Baraka
+    - #38  Hernest Malonga
+    - #2   Kevin Ouma
+    - #27  Christphe Ouattara
+    - #25  Brian Mzee
+    - #30  Samuel Boamah Quansah
+    - #18  Brian Chonjo Otieno
+    - #17  Victor Haki Akwanyi
+    - #11  Edward Omondi
+    - #39  Elvis Rupia
+  Subs (10):
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+    - (Unknown Player ID null)
+
+======================================================
+MATCH: KCB FC vs APS Bomet (2026-11-06)
+Status: finished | Match ID: 163
+======================================================
+
+[HOME] KCB FC - ✅ COMPLETE
+  GK: Elvis Ochieng'
+  Starters (10):
+    - #2   Mark Oduor
+    - #21  Jim Owili
+    - #23  Amatton Samunya
+    - #5   Joshua Onyango
+    - #32  Geoffrey Ojunga
+    - #30  Paul Kinyanjui
+    - #12  Fidel Otieno Origa
+    - #9   Batshi Mambote Assis
+    - #18  Richard Omondi
+    - #10  Franck Nduwimana
+  Subs (9):
+    - #1   Arnold Monzobo
+    - #3   Victor Okello Odhiambo
+    - #13  Memphrey Wandera
+    - #4   Isma Kawawulo
+    - #14  Brian Ouru
+    - #8   Fortune Omoto
+    - #20  Evans Ochieng' Malo
+    - #17  Omar Kipngetich
+    - #31  Feargod Samuel Temidayo
+
+[AWAY] APS Bomet - ✅ COMPLETE
+  GK: Maxwell Mulili Muchesa
+  Starters (10):
+    - #35  Clifford Odhiambo
+    - #32  Frank Mandela
+    - #12  Boniface Mwangemi
+    - #26  Brian Buleti
+    - #24  Francis Omondi
+    - #13  Sydney OChieng Wahongo
+    - #25  Maxwell Kubasu
+    - #20  Chris Wilunda
+    - #18  Owen Mboya
+    - #17  Bruno Bunyanga
+  Subs (10):
+    - #1   Felix Adoyo
+    - #39  Delton Oyo
+    - #7   Philip Wasai
+    - #11  Lawrence Kibet
+    - #34  Ayub Waihenya
+    - #37  Denzel Omollo
+    - #5   Anthony Naibei
+    - #21  Rodgers Kipkemoi
+    - #27  Joseph Masibo
+    - #16  Cosmas Abuta
+
+======================================================
+MATCH: Mara Sugar FC vs Migori Youth FC (2026-11-07)
+Status: finished | Match ID: 93
+======================================================
+
+[HOME] Mara Sugar FC - ✅ COMPLETE
+  GK: Joseph Ogenda
+  Starters (10):
+    - #12  Joseph Okwenda
+    - #18  Drona Openda
+    - #24  Prince Busaka Ayieko
+    - #38  Ali Sharif
+    - #26  Kepha Ondati
+    - #10  Brian Ochieng
+    - #8   Victor Ngume
+    - #28  Brian Amenya
+    - #20  Dennis Cheruyoit
+    - #3   Godrick Kaduka
+  Subs (7):
+    - #39  Samuel Oluoch
+    - #19  Alvin Kimani
+    - #5   Collins Atsiaya Lorento
+    - #16  Daniel Wafula
+    - #25  Thomas Harun
+    - #14  Lankas Lenana
+    - #23  David Omondi
+
+[AWAY] Migori Youth FC - ✅ COMPLETE
+  GK: Victor Kamungo
+  Starters (10):
+    - #16  Maxwell Odada
+    - #23  Woodvine Okoth Aboka
+    - #4   Fredrick Ngíela
+    - #5   George Vincent Wanga
+    - #28  David Odoyo
+    - #44  Hamvine Okoth Anyanga
+    - #29  Philemon Nyakwaka
+    - #27  Nehemia Onchiri
+    - #7   Clinton Okoth
+    - #14  Elly Awino Owande
+  Subs (8):
+    - #35  Gideons Ogweno
+    - #15  Vincent Mulama
+    - #12  John Juma Ogada
+    - #24  Yusuf Ochieng'
+    - #49  Denis Oguta
+    - #39  Christopher Koloti
+    - #22  Francis Siololo Memusi
+    - #13  Fredrick Ologi
+
+======================================================
+MATCH: Mombasa United vs Shabana FC (2026-11-07)
+Status: finished | Match ID: 164
+======================================================
+
+[HOME] Mombasa United - ✅ COMPLETE
+  GK: Mustapha Oduor
+  Starters (10):
+    - #14  Ramadhan Mwako Hamisi
+    - #4   Abdulahi Ahmed
+    - #18  Hakimu Ingosi Msami
+    - #12  Dennis Toeri Mabeya
+    - #41  Brian Odhiambo
+    - #2   Peter Abiola
+    - #10  Rodgers Oporia Angal
+    - #23  Neville Etabale Amwai
+    - #19  Laban Otieno
+    - #20  Adeyemi Mogbademu
+  Subs (5):
+    - #16  Chigozie Akabuike Williams
+    - #60  Rashidi Shentembo Waziri
+    - #9   Rashid Athman Moyo
+    - #45  David Wanyama
+    - #32  Charles Michael Omary
+
+[AWAY] Shabana FC - ✅ COMPLETE
+  GK: Pavelh Ndzila
+  Starters (10):
+    - #27  Brian Bett
+    - #8   Kevin Omundi
+    - #21  James Mazembe
+    - #6   George Orako Onyango
+    - #7   Biron Otieno
+    - #45  Herbart Sanday
+    - #10  Brian Michira
+    - #22  Signum Maina
+    - #18  Brian Ogutu
+    - #23  Ali Hafiz Hassan
+  Subs (12):
+    - #50  David Obasanjo
+    - #77  Bixente Lizarazu Otieno
+    - #16  Justine Nyangwara Omwando
+    - #47  Samuel Maiko
+    - #17  Dennis Wanjala
+    - #66  Derrick Oketch
+    - #88  Edwin Jumba
+    - #29  Dennis Oalo
+    - #9   Luis Ingavi
+    - #49  Jasper Omwando
+    - #20  Kiprono Danson
+    - #15  Derrick Otanga
+
+======================================================
+MATCH: 3K FC vs AFC Leopards (2026-11-07)
+Status: finished | Match ID: 165
+======================================================
+
+[HOME] 3K FC - ✅ COMPLETE
+  GK: Edwin Simiyu
+  Starters (10):
+    - #33  Bernard "Benaa" Ngetich
+    - #13  Daniel Wabwire Wanjala
+    - #18  Timothy Isuza
+    - #15  Victor Matete
+    - #21  Amir Ndune
+    - #10  Ian Owiti
+    - #3   Danstan Barasa
+    - #39  Newton Javan Njue
+    - #20  Yipoh Sally Aly
+    - #80  Glen Yannick Kariuki
+  Subs (6):
+    - #32  Peter Issa Satieli
+    - #9   Meshack Ochieno
+    - #16  Neddy Moses Kithinji
+    - #12  John Muendo Mejja
+    - #4   Robinson Kamura
+    - #2   Samuel Wahinya
+
+[AWAY] AFC Leopards - ✅ COMPLETE
+  GK: Tom Ikara
+  Starters (10):
+    - #15  Vincent Mahiga
+    - #3   Fredrick Alushula
+    - #25  Kelvinluke Otiala
+    - #2   Emmanuel Lwangu
+    - #6   Musa Oundo
+    - #12  Kayci Odhiambo
+    - #30  Ronald Bebeto Sichenje
+    - #10  Tyson Otieno
+    - #7   James Kinyanjui
+    - #44  Adama Kanteh
+  Subs (10):
+    - #31  Sebastian Wekesa
+    - #66  Brian Ojok Nyongesa
+    - #5   Robinson Musungu
+    - #4   Taddeo Lwanga
+    - #88  Kelly Okonji Madada
+    - #18  Bonface Kweyu Munyendo
+    - #50  Victor Otieno
+    - #77  Julius Masaba
+    - #14  Musa Ceesay
+    - #21  Samuel Ssenyonjo
+
+======================================================
+MATCH: Kakamega Homeboyz vs Police FC (2026-11-08)
+Status: finished | Match ID: 168
+======================================================
+
+[HOME] Kakamega Homeboyz - ✅ COMPLETE
+  GK: Brian Omondi Opondo
+  Starters (10):
+    - #12  Collins Odhiambo
+    - #20  Johh Omondi
+    - #27  Charles Saramu Momanyi
+    - #30  Maurice Ojwang'
+    - #26  Denis Iguma
+    - #3   Glen Masava Otunga
+    - #28  Jackson Imbiakha
+    - #90  David Majak
+    - #22  Thomas Omolle
+    - #11  Bonface Omondi
+  Subs (9):
+    - #18  Ibrahim Wanzala
+    - #25  Samuel Odaro
+    - #40  Ibrahim Joshua Mwakasaba
+    - #25  Boniface Nyabuto
+    - #6   Salim Murunga
+    - #19  Enock Masinza
+    - #23  Rodgers Ouma
+    - #33  Geofrey Ochieng
+    - #32  Joseph Kuloba
+
+[AWAY] Police FC - ✅ COMPLETE
+  GK: Job Ochieng
+  Starters (10):
+    - #22  Badi Baraka
+    - #2   Kevin Ouma
+    - #36  Emmanuel Erupe
+    - #27  Christphe Ouattara
+    - #25  Brian Mzee
+    - #30  Samuel Boamah Quansah
+    - #18  Brian Chonjo Otieno
+    - #17  Victor Haki Akwanyi
+    - #39  Elvis Rupia
+    - #11  Edward Omondi
+  Subs (10):
+    - #1   Daniel Ogembo
+    - #15  Brian Okoth
+    - #8   Estone Esiye
+    - #3   Levine Odhiambo
+    - #40  Nana Kusi Asante
+    - #23  Albert Otieno
+    - #--  Yusuf Mainge
+    - #7   Bronson Nsubaga
+    - #19  Erick Zakayo Ngava
+    - #14  Yves Junior Koutiama
+
+======================================================
+MATCH: Bandari FC vs Tusker FC (2026-11-08)
+Status: finished | Match ID: 166
+======================================================
+
+[HOME] Bandari FC - ✅ COMPLETE
+  GK: Joseph Ochuka Okoth
+  Starters (10):
+    - #3   Thomas Wainaina
+    - #90  Kevin Taiwo
+    - #5   Swaleh pamba
+    - #4   Brian Odera
+    - #26  David Owino Ambulu
+    - #8   Said Tsuma
+    - #7   Abdallah Hassan
+    - #33  Darius Msagha Mnyambo
+    - #17  Collins Luta Mwalati
+    - #27  Derrick Nsibambi
+  Subs (9):
+    - #37  Bonphas Munyasa
+    - #13  Mark Okola
+    - #24  William Wadri
+    - #9   Amza Ngamchiya
+    - #23  Keith Imbali
+    - #--  Rodger Baraka
+    - #10  Juma Izzadini
+    - #11  Alex Kipruto
+    - #18  Clifford Otieno
+
+[AWAY] Tusker FC - ✅ COMPLETE
+  GK: Brian Bwire
+  Starters (10):
+    - #5   Aboubakar Doumbia
+    - #4   Francis Oduor
+    - #2   John Otieno
+    - #12  Siraj Mohammed
+    - #15  Eugine Ikutwa
+    - #8   Fabian Adikiny
+    - #39  Victor Mbaoma
+    - #26  December Kisakah
+    - #17  Alvin Mang'eni
+    - #--  Placeholder Player 1794477536751
+  Subs (9):
+    - #40  Thomas Teka
+    - #21  Hassan Warsama
+    - #38  Servyl Akouala
+    - #19  Stephen Etyang
+    - #11  Yakeen Muteheli
+    - #27  Chrispine Erambo
+    - #9   Erick Kapaito
+    - #7   Abdoulie Joof
+    - #29  Perrauld Ndinga
+
+======================================================
+MATCH: Murang'a Seal vs Ulinzi Stars (2026-11-08)
+Status: finished | Match ID: 145
+======================================================
+
+[HOME] Murang'a Seal - ✅ COMPLETE
+  GK: Austin Omondi
+  Starters (10):
+    - #3   Joseph Omulama
+    - #50  Tony Musa
+    - #33  Dennis Munyovu
+    - #13  Paul Njuguna Ngugi
+    - #88  Telvin Maina
+    - #10  Majaliwa Jefwa Charo
+    - #5   Michael Owen
+    - #21  Josephat Lopaga
+    - #24  Lucas Maina
+    - #11  Elly Saenyi
+  Subs (9):
+    - #41  Marvin Nderitu
+    - #22  Nashon Alembi Nanyendo
+    - #58  Michael Otieno
+    - #6   Ally Yusuf
+    - #23  Elvin Barasa
+    - #7   Price Musebe
+    - #8   Michael Macharia
+    - #30  Thadeas Pkemoi Pkiach
+    - #26  Mark Mwaniki
+
+[AWAY] Ulinzi Stars - ✅ COMPLETE
+  GK: Ricks Sylvaine Omondi
+  Starters (10):
+    - #35  Brian Birgen
+    - #42  Shannel Makwata
+    - #5   Felix Otieno
+    - #39  Alex Khasambuli Masinde
+    - #29  Ibrahim Shambi
+    - #38  Adrian Oloo
+    - #10  Boniface Muchiri
+    - #24  Leonlevitt Osiago
+    - #49  Jacob Onyango
+    - #21  Joseph Mwangi Muriuki
+  Subs (8):
+    - #19  Stephen Nyongesa Murunga
+    - #44  Kennedy Odhiambo Owino
+    - #12  Bonventure Muchika
+    - #18  Teddy Osok
+    - #25  Joseph Ochieng
+    - #28  Joseph Khamis Nyale
+    - #50  Maxwell Otieno Onyango
+    - #22  Nyambane Mose
+
+======================================================
+MATCH: Mathare United vs Posta Rangers FC (2026-11-08)
+Status: finished | Match ID: 167
+======================================================
+
+[HOME] Mathare United - ✅ COMPLETE
+  GK: Kevin Ouru
+  Starters (10):
+    - #28  Ian Omondi
+    - #6   Daniel Mukok Odhiambo
+    - #15  Cetrick Asango
+    - #7   John Junior Nyawir
+    - #8   Michael mutinda
+    - #2   Joshua Nyatini
+    - #29  Mike Oduor
+    - #17  Elli Asieche
+    - #12  Evans Maliachi Makari
+    - #21  David Simiyu
+  Subs (10):
+    - #1   Simon Mwambogha Masaka
+    - #9   Harrison Amalemba
+    - #24  Christopher Oruchum
+    - #33  Victor Ochami Omune
+    - #4   Dennis Mukoye Mutu
+    - #27  Ambrose Sifuna
+    - #20  Hillary kiprotich
+    - #3   Isaac Omweri
+    - #13  Zubeir Ateek
+    - #22  John Makwata Mark
+
+[AWAY] Posta Rangers FC - ✅ COMPLETE
+  GK: John Samuel Njau
+  Starters (10):
+    - #3   Faustine Ojiambo
+    - #77  John Ouma
+    - #22  Elvis Ochieng Osok
+    - #28  Dimpol Omamo
+    - #6   Elvis Noor
+    - #4   Vincent Wasambo
+    - #32  Brian Otieno Ouma
+    - #24  Robert Karisa
+    - #7   Mark Shaban
+    - #14  Brian Yakhama
+  Subs (9):
+    - #25  James Ashisoma Omusinde
+    - #41  Dinken Mwema
+    - #50  Isaak Otieno Wasambo
+    - #5   Teddy Dok
+    - #8   Trevor Omondi Muga
+    - #27  Rodgers Wasega
+    - #99  Collins Kariuki Kamau
+    - #40  Caleb Olilo
+    - #34  Barak Owino
+
+======================================================
+MATCH: Gor Mahia vs Nairobi United (2026-11-08)
+Status: finished | Match ID: 99
+======================================================
+
+[HOME] Gor Mahia - ✅ COMPLETE
+  GK: (None)
+  Starters (10):
+    - #20  Daniel Sakari
+    - #36  Bryton Onyona
+    - #5   Frank Odhiambo
+    - #--  Silvester Owino
+    - (Unknown Player ID null)
+    - #8   Alpha Onyango
+    - #10  Jackson Dwang'
+    - #7   Musa Shariff Sirengo
+    - #40  Denis Omedi
+    - #16  David Okoth
+  Subs (11):
+    - #35  Kevin Omondi
+    - #15  Bandi
+    - #37  Paul Ochuoga
+    - #38  Ben Stanley
+    - #22  Lawrence
+    - #13  Michael
+    - #25  Lewis Bandi
+    - #9   George Amonoo
+    - #29  Paul Okoth
+    - #19  Lesley Otieno Owino
+    - #39  Machaka
+
+[AWAY] Nairobi United - ✅ COMPLETE
+  GK: Benard Jairo
+  Starters (10):
+    - #12  Kevin Osanya
+    - #6   Steve Biko Omollo
+    - #2   Alphonce Omija
+    - #25  Gavin Kizito
+    - #18  Bernard Ouma
+    - #13  Mark Kithome
+    - #15  Joseph Seremba
+    - #10  Kevin Wangaya
+    - (Unknown Player ID null)
+    - #7   Ovella Ochieng
+  Subs (8):
+    - #39  Faruk Shikhalo
+    - #26  kevin Okumu
+    - #30  John Avire
+    - #9   Mohammed Bajaber
+    - #24  Muhammad Shaban Jagason
+    - #34  Lennox Ogutu
+    - #22  Michael Karamor
+    - #21  Mustafa kizza
+
+======================================================
+SUMMARY
+======================================================
+Total Complete Lineups: 72
+Total Draft Lineups:    0
+Total Missing Lineups:  24
