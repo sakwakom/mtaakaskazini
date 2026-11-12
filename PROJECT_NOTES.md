@@ -24,6 +24,14 @@ Theme: dark green, a little blue (--ki-* tokens in styles.css). Site: "Kaskazini
 - Sport slugs may be `football-livescores`: match with `/^football/i`, never `=== 'football'`.
 - Paste only error lines, not whole logs. Quote paths containing (frontend) or [slug]; use -LiteralPath for [slug].
 - Restore a damaged file: `git log --format=%h -- file`, then `git restore --source=<hash> -- file`. VS Code Local History also works.
+  - Wrap every patch in `& { ... }` so a failed check aborts the whole block (a pasted script keeps running after a `throw` otherwise).
+  - PowerShell variables are case-insensitive: never use `$p` and `$P` together. Use distinct names.
+  - Paste long scripts in short pieces; a cut-off paste stalls at the `>>` prompt (Ctrl+C). Helpers and their calls go in the same paste.
+  - A "before N" commit is skipped when the tree is clean, so a missing commit proves nothing. Check file contents.
+  - Patch guards: refuse if the new text (e.g. ChartGrid) is already present, so a re-run cannot double-apply.
+  - Deleted routes linger in `.next\types`: `Remove-Item -LiteralPath .next\types -Recurse -Force`.
+  - Header rules in styles.css (`header a`, `!important`) beat Tailwind classes; menus use the dedicated `.ki-drop` class.
+  - Next.js: a `page.tsx` and `route.ts` cannot share a folder (notifications route lives at /cron/notifications/api).
 
 ## Data rules decided
 - Hire cost is a minimum; home team of a non-neutral match pays; neutral matches charge no team; owner-team home or "free use" = 0.
@@ -36,12 +44,15 @@ Theme: dark green, a little blue (--ki-* tokens in styles.css). Site: "Kaskazini
 - Injuries: club-reported, one open injury per player. Sponsorship deals need a source link; shirt-front deals cannot overlap.
 
 ## Built (summary)
-Livescores (calendar, sidebar by sport), standings (league/home/away/form/scorers/GK, click club for results), competitions, teams, national teams and call-ups, stadiums (owners, constituency fills county, hire cost, Paybill on gate-only), matches (neutral, round list, free entry, offers, result type, subs with minutes), lineups, coaches (licences, stints, tenure, records), referees (+ analysis, most/no-card matches), players (by league, positions, minutes and subs, line-up trends, nationality, birthdays/age, injuries), gate tracker, ticket platforms, venue spend, The Analyst menu (Teams/Stadiums/Referees/Coaches/Injuries), hover sub-menus, startup raises analysis, jobs analysis, sponsorship deals, startups (profiles, directory, list-yours form), investors (list and portfolio), seed routes (delete after use).
-
+Livescores (calendar, sidebar by sport), standings, competitions, teams, national teams and call-ups, stadiums (owners, constituency, hire cost, Paybill), matches (neutral, round list, free entry, offers, result type, subs with minutes), lineups, coaches, referees (+ analysis), players (by league, positions, minutes and subs, line-up trends, injuries, analytics page), gate tracker, ticket platforms, venue spend, The Analyst menu, startup raises analysis, jobs analysis, sponsorship deals, startups (profiles, directory, list-yours), investors.
+Added recently: ChartGrid on team performance, gate tracker, injuries, stadium analysis, stadium insights, free-and-gate; startup names link to profiles in raise details; /privacy page; fixtures importer neutral/leg/hire columns; section loading skeletons (sports, quiz, startups, jobs, polls, events); Pata Grao maps (load near view, open after 5s, ordered by usage); footer socials (X, Facebook, LinkedIn); .ki-drop dropdown fix. One-off cron routes and MatchEvents removed.
 ## Open / next
-1. Link startup names in raises charts to profiles.
-2. Wrap related charts in `<ChartGrid>` on: team performance, gate tracker prices, injuries, stadium analysis.
-3. Stadium usage keyed by team id (only if Kenya national team records combining is a problem).
-4. Run seed-startups route (dry run, then ?apply=1), then delete it. Delete other one-off cron routes.
-5. Old tsc errors in quiz/poll/Bracket files; fixtures importer ignores neutral/leg/hire/owner; privacy page should mention anonymous ticket-click counting; CRON_SECRET rotation.
-6. Confirm migrations ran: `npx payload migrate:status`.
+1. Ticket-platforms teams page: check whether ChartGrid was applied (`Select-String ChartGrid` on the file). Either the plain two-grid patch OR a redesign (spread -> Donut, loyalty -> Scatter, pairs -> Heatmap), not both.
+2. cron-job.org: notifications job must call /cron/notifications/api.
+3. Migration 20261111_143802_add_performance_indexes: check `npx payload migrate:status`; if pending, back up, scan up SQL, migrate.
+4. Repo hygiene: add to .gitignore supabase_csv_exports/ (holds users, subscribers, contact messages), kickoff-dump.txt, export.txt, migrate.log, insights.patch, patch.ps1. Decide on scripts/*.mjs and the player analytics work (commit or ignore).
+5. Template leftovers: README.md (Mongo text), src/app/my-route, src/components/page.tsx, tests/.
+6. Quick checks: /privacy and footer link, stadium analysis Fill/Ownership, startup links, importer test CSV (dry run, bad leg=3).
+7. Footer: Instagram, YouTube, TikTok URLs when accounts exist. Privacy page: mention Cookie settings button once its behaviour is known.
+8. Data: 49 players have no gender.
+9. Optional: CRON_SECRET rotation (old secret and no header must give 401); chart-type upgrades; stadium usage keyed by team id.

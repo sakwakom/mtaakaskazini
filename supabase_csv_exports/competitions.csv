@@ -1,3 +1,0 @@
-id,name,sport_id,country,source,api_league_id,active,updated_at,created_at,points_win,points_draw,api_season,format,gender,season
-14,Kenya Premier League,2,Kenya,manual,,True,2026-10-19 15:58:20.404000+00:00,2026-10-19 15:58:20.968000+00:00,3,1,,league,men,
-15,FKF Women Premier League,2,Kenya,manual,,True,2026-10-20 12:09:41.637000+00:00,2026-10-20 12:09:41.551000+00:00,3,1,,league,men,
