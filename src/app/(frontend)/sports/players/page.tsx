@@ -285,6 +285,9 @@ export default async function Page({
       c.s.og += s.og
       c.s.yellow += s.yellow
       c.s.red += s.red
+      c.s.conv += s.conv
+      c.s.pk += s.pk
+      c.s.dg += s.dg
       c.teams.add(tname(p))
       const f = p.team && typeof p.team === 'object' ? formatByValue(p.team.format)?.label : ''
       if (f) c.formats.add(f)
@@ -535,6 +538,9 @@ export default async function Page({
                           <th className={th}>No.</th>
                           <th className="py-2 pr-3">Pos</th>
                           <th className={th}>{label}</th>
+                          {rugby && <th className={th}>Conv</th>}
+                          {rugby && <th className={th}>Pens</th>}
+                          {rugby && <th className={th}>DG</th>}
                           <th className={th}>OG</th>
                           <th className={th}>Yellow</th>
                           <th className={th}>Red</th>
@@ -552,6 +558,9 @@ export default async function Page({
                                 <abbr title={POS_NAME[p.position] ?? ''}>{p.position ?? '-'}</abbr>
                               </td>
                               <td className={`${th} font-bold`}>{score(s)}</td>
+                              {rugby && <td className={th}>{s.conv}</td>}
+                              {rugby && <td className={th}>{s.pk}</td>}
+                              {rugby && <td className={th}>{s.dg}</td>}
                               <td className={th}>{s.og}</td>
                               <td className={th}>{s.yellow}</td>
                               <td className={th}>{s.red}</td>
