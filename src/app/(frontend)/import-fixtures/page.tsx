@@ -11,10 +11,11 @@ import { ImportFixturesForm } from '@/components/ImportFixturesForm'
 
 export const dynamic = 'force-dynamic'
 
-const EXAMPLE = `competition,date,time,home,away,stadium,round,group,free,regular,vip,vvip,neutral,leg,hire
-Kenya Premier League 2026/27,2026-11-07,15:00,Gor Mahia,Tusker FC,Nyayo Stadium,Gameweek 9,,,300,1000,2000,,,
-Kenya Premier League 2026/27,2026-11-08,15:00,Bandari FC,Sofapaka FC,Kasarani Stadium,Gameweek 9,,,300,,,yes,1,150000
-Kenya Premier League 2026/27,2026-11-07,17:00,AFC Leopards,KCB FC,Kasarani Stadium,Gameweek 9,,yes,,,,,,`
+const EXAMPLE = `matchNumber,round,date,time,home,away,stadium,county,status
+1,Round One,07/11/2026,14:00,Nakuru Bucks,Great Rift,Afraha Stadium,Nakuru,scheduled
+2,Round One,07/11/2026,14:00,Trans Nzoia Allstars,Vickers,Ndura Sports Complex,Kitale,scheduled
+15,Round Two,TBC,TBC,Amani Youth,T16,Kunyua Grounds,Kisumu,postponed
+9,Round Two,15/11/2026,14:00,Vickers,Nakuru Bucks,81 Tank Battalion Lanet,Nakuru,scheduled`
 
 export default async function ImportFixturesPage() {
   const user = await getCurrentUser()
