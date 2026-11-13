@@ -354,9 +354,7 @@ export function StandingsTabs({
 
       {sub === 'keepers' &&
         (keepers.length === 0 ? (
-          <p className="kicker text-neutral-500">
-            No goalkeeper has a recorded starting lineup in a finished match yet.
-          </p>
+          <p className="kicker text-neutral-500">No goalkeeper has a recorded a cleansheet yet.</p>
         ) : (
           <>
             {split(keepers).map(([g, list], _i, all) => (

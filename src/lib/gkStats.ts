@@ -25,10 +25,18 @@ export function gkTable(matches: any[], lineups: any[]): Keeper[] {
   for (const l of lineups) {
     const m = byMatch.get(String(typeof l.match === 'object' ? l.match?.id : l.match))
     if (!m || m.status !== 'finished' || m.homeScore == null || m.awayScore == null) continue
-    const gk = (l.starting ?? [])
-      .map((s: any) => s.player)
-      .find((p: any) => p && typeof p === 'object' && p.position === 'GK')
-    if (!gk) continue
+
+    // The Goalkeeper is a dedicated field on the Lineup schema (`l.goalkeeper`), not in `l.starting`
+    let gk = l.goalkeeper
+    if (!gk || typeof gk !== 'object') {
+      // Fallback for legacy lineups that might have put the GK in the starting array
+      gk = (l.starting ?? [])
+        .map((s: any) => s.player)
+        .find((p: any) => p && typeof p === 'object' && p.position === 'GK')
+    }
+    
+    if (!gk || typeof gk !== 'object') continue
+
     const home = l.side !== 'away'
     const against = home ? m.awayScore : m.homeScore
     const r = map.get(String(gk.id)) ?? {
@@ -46,6 +54,7 @@ export function gkTable(matches: any[], lineups: any[]): Keeper[] {
   }
   return [...map.values()]
     .map((r) => ({ ...r, csPct: r.games ? Math.round((r.cs / r.games) * 100) : 0 }))
+    .filter((r) => r.cs > 0) // <-- ADDED: Only keep goalkeepers with at least 1 clean sheet
     .sort((a, b) => b.cs - a.cs || b.games - a.games || a.name.localeCompare(b.name))
 }
 

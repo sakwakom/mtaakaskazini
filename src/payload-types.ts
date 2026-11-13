@@ -2174,6 +2174,50 @@ export interface Match {
       }[]
     | null;
   /**
+   * One row per quarter or overtime. The total is the match score.
+   */
+  periodScores?:
+    | {
+        label: 'Q1' | 'Q2' | 'Q3' | 'Q4' | 'OT1' | 'OT2' | 'OT3';
+        home: number;
+        away: number;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Whole-match figures. Only rows you add are shown on the match page. For made/attempted stats (field goals, passes, lineouts, scrums) put made in Home and Away, and attempted in the "out of" boxes. Pick only stats of this match sport.
+   */
+  teamStats?:
+    | {
+        key:
+          | 'possession'
+          | 'shots-on-target'
+          | 'passes'
+          | 'corners'
+          | 'offsides'
+          | 'fouls'
+          | 'entries-22'
+          | 'handling-errors'
+          | 'lineouts'
+          | 'scrums'
+          | 'turnovers-won'
+          | 'penalties-conceded'
+          | 'fg'
+          | 'three'
+          | 'ft'
+          | 'rebounds'
+          | 'assists'
+          | 'steals'
+          | 'blocks'
+          | 'turnovers';
+        home?: number | null;
+        away?: number | null;
+        homeOf?: number | null;
+        awayOf?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * As on the match roster: commissioner, referee, assistants, reserve. Use Create new in the picker to add a referee.
    */
   officials?:
@@ -4931,6 +4975,24 @@ export interface MatchesSelect<T extends boolean = true> {
         player?: T;
         offRef?: T;
         minute?: T;
+        id?: T;
+      };
+  periodScores?:
+    | T
+    | {
+        label?: T;
+        home?: T;
+        away?: T;
+        id?: T;
+      };
+  teamStats?:
+    | T
+    | {
+        key?: T;
+        home?: T;
+        away?: T;
+        homeOf?: T;
+        awayOf?: T;
         id?: T;
       };
   officials?:

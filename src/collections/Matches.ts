@@ -40,6 +40,7 @@ import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { gateDetailFieldsFor } from '../lib/gateFields'
 import { syncGateReport } from '../lib/gateSync'
 import { EVENT_TYPES, EVENTS_FOR_SPORT, OFFICIAL_ROLES, sportKind } from '../lib/matchLists'
+import { PERIOD_OPTIONS, STAT_OPTIONS } from '../lib/matchStats'
 import { formatMoney, parseMoney } from '../lib/money'
 import { promoFields } from '../lib/promoFields'
 import { ROUND_OPTIONS, ROUND_VALUES } from '../lib/fixedLists'
@@ -1229,6 +1230,38 @@ export const Matches: CollectionConfig = {
                   }) as any,
                 },
                 { name: 'minute', type: 'number', min: 0, max: 150 },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Match stats',
+          fields: [
+            {
+              name: 'periodScores',
+              type: 'array',
+              label: 'Points by period (basketball)',
+              admin: { description: 'One row per quarter or overtime. The total is the match score.' },
+              fields: [
+                { name: 'label', type: 'select', required: true, options: PERIOD_OPTIONS },
+                { name: 'home', type: 'number', required: true, min: 0 },
+                { name: 'away', type: 'number', required: true, min: 0 },
+              ],
+            },
+            {
+              name: 'teamStats',
+              type: 'array',
+              label: 'Team stats',
+              admin: {
+                description:
+                  'Whole-match figures. Only rows you add are shown on the match page. For made/attempted stats (field goals, passes, lineouts, scrums) put made in Home and Away, and attempted in the "out of" boxes. Pick only stats of this match sport.',
+              },
+              fields: [
+                { name: 'key', type: 'select', required: true, options: STAT_OPTIONS },
+                { name: 'home', type: 'number', min: 0 },
+                { name: 'away', type: 'number', min: 0 },
+                { name: 'homeOf', type: 'number', min: 0, label: 'Home: out of' },
+                { name: 'awayOf', type: 'number', min: 0, label: 'Away: out of' },
               ],
             },
           ],
