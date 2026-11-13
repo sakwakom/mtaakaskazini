@@ -17,7 +17,7 @@ import { getPayloadClient } from '@/lib/articles'
 import { triesByTeam } from '@/lib/compCharts'
 import { shortComp } from '@/lib/abbrev'
 import { pageMeta } from '@/lib/seo'
-import { ranked, teamTotals, top } from '@/lib/teamStats'
+import { ranked, rugbyDiscipline, teamTotals, top } from '@/lib/teamStats'
 
 export const dynamic = 'force-dynamic'
 export const metadata = pageMeta({
@@ -102,6 +102,7 @@ export default async function Page({
             status: true,
             competition: true,
             events: true,
+            teamStats: true,
           } as any,
           limit: 20000,
           pagination: false,
@@ -219,6 +220,7 @@ export default async function Page({
               { label: 'All other teams', value: allGf - t5gf.reduce((n, r) => n + r.gf, 0) },
             ]
             const tries = word === 'points' ? triesByTeam(cm).slice(0, 5) : []
+            const disc = word === 'points' ? rugbyDiscipline(cm) : []
             return (
               <section key={c.id} className="mb-12 border-t-4 border-ink pt-4">
                 <h2 className="headline mb-1 text-3xl">{c.name}</h2>
@@ -268,6 +270,32 @@ export default async function Page({
                       quick={lead('ga', 'conceded the most')}
                       rows={t5('ga')}
                     />
+                    {disc.length > 0 && (
+                      <ChartCard
+                        id={`${c.id}-pens`}
+                        title="Penalties conceded per match"
+                        what="How many penalties each team gives away per match. Fewer means a more disciplined team."
+                        how="A longer bar means more penalties conceded. The note adds handling errors and cards. Teams need 3 finished matches."
+                        rows={disc.map((r) => ({
+                          label: r.team,
+                          value: r.pensPer,
+                          note: `${r.pens} in ${r.played} matches · ${r.cards} cards${r.errPer != null ? ` · ${r.errPer} handling errors per match` : ''}`,
+                        }))}
+                      />
+                    )}
+                    {disc.some((r) => r.errPer != null) && (
+                      <ChartCard
+                        id={`${c.id}-errors`}
+                        title="Handling errors per match"
+                        what="Knock-ons and other handling errors per match, from the match stats staff entered."
+                        how="A longer bar means a more error-prone team. Only matches with the figure entered count."
+                        rows={disc.filter((r) => r.errPer != null).sort((x, y) => (y.errPer as number) - (x.errPer as number)).map((r) => ({
+                          label: r.team,
+                          value: r.errPer as number,
+                          note: `${r.played} matches`,
+                        }))}
+                      />
+                    )}
                     {tries.length > 0 && (
                       <ChartCard
                         id={`${c.id}-tries`}

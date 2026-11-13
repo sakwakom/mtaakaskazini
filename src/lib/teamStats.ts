@@ -185,3 +185,53 @@ export function nationalCounters(matches: any[], team: string, today: string): C
     find('Last World Cup qualifier or finals match', (m) => /world cup/i.test(name(m))),
   ]
 }
+
+/** Rugby discipline: penalties conceded and handling errors per match, plus cards. Teams need 3 finished matches. */
+export function rugbyDiscipline(matches: any[]) {
+  type R = { team: string; played: number; pens: number; errors: number; errorMatches: number; cards: number }
+  const map = new Map<string, R>()
+  const row = (n: string): R => {
+    const k = key(n)
+    let r = map.get(k)
+    if (!r) map.set(k, (r = { team: String(n).trim(), played: 0, pens: 0, errors: 0, errorMatches: 0, cards: 0 }))
+    return r
+  }
+  const entered = (m: any, k: string) => {
+    const r = (Array.isArray(m.teamStats) ? m.teamStats : []).find((x: any) => x.key === k)
+    return r && (r.home != null || r.away != null) ? r : null
+  }
+  for (const m of matches.filter(done)) {
+    const h = row(m.home)
+    const a = row(m.away)
+    h.played++
+    a.played++
+    const p = entered(m, 'penalties-conceded')
+    const he = entered(m, 'handling-errors')
+    if (p) {
+      h.pens += p.home ?? 0
+      a.pens += p.away ?? 0
+    }
+    if (he) {
+      h.errors += he.home ?? 0
+      a.errors += he.away ?? 0
+      h.errorMatches++
+      a.errorMatches++
+    }
+    for (const e of m.events ?? []) {
+      if (e.team !== 'home' && e.team !== 'away') continue
+      const me = e.team === 'home' ? h : a
+      const other = e.team === 'home' ? a : h
+      if (!p && (e.type === 'penalty' || e.type === 'penalty-missed')) other.pens++
+      if (e.type === 'yellow' || e.type === 'red' || e.type === 'second-yellow') me.cards++
+    }
+  }
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  return [...map.values()]
+    .filter((r) => r.played >= 3)
+    .map((r) => ({
+      ...r,
+      pensPer: r1(r.pens / r.played),
+      errPer: r.errorMatches >= 3 ? r1(r.errors / r.errorMatches) : null,
+    }))
+    .sort((x, y) => y.pensPer - x.pensPer || x.team.localeCompare(y.team))
+}
