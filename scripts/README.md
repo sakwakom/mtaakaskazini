@@ -72,3 +72,13 @@ and a WPL match), both will be inserted. Verify posters don't collide before
 - `create-all-kenya-cups`, `create-blakblad-fixtures`, `create-missing-kenya-cup-men`, `add-caf-a` — one-off fixture setup
 - `cleanup-and-link`, `clear-constituencies`, `backfill-stadium-ownership`, `link-all-rugby-stadiums`, `link-masaku`, `reconcile-kenya-cup-men` — one-off data cleanup
 - `add-indexes.mjs` — paired with `src/migrations/20261111_143802_add_performance_indexes.ts`
+## Importing payload config from a script
+
+Scripts under `scripts/` (top level) can use:
+    import config from '../src/payload.config.ts'
+
+Scripts under `scripts/<subfolder>/` (one level deeper) must use **two** `../`:
+    import config from '../../src/payload.config.ts'
+
+Recommended for anything sub-foldered: use `process.cwd()` so the script survives future moves:
+    const config = (await import(path.resolve(process.cwd(), 'src/payload.config.ts'))).default
