@@ -9,6 +9,7 @@ import { notFound } from 'next/navigation'
 import { getPayloadClient } from '@/lib/articles'
 import { buildTables } from '@/lib/standingsViews'
 import { defaultFormat, formatByValue } from '@/lib/lineupFormats'
+import { STAT_DEFS, statKind } from '@/lib/matchStats'
 
 export const revalidate = 60
 export const metadata = { title: 'Match' }
@@ -22,6 +23,7 @@ const asList = (v: any): any[] => (Array.isArray(v) ? v : [])
 const HALF: Record<string, number> = { 'football-11': 45, 'football-5': 45, 'rugby-15': 40, 'rugby-7': 7, basketball: 24, hockey: 35 }
 const MARK: Record<string, { t: string; c: string; label: string }> = {
   goal: { t: 'G', c: 'text-emerald-500', label: 'Goal' },
+  assist: { t: 'A', c: 'text-accent', label: 'Assist' },
   penalty: { t: 'P', c: 'text-emerald-500', label: 'Penalty' },
   'own-goal': { t: 'OG', c: 'text-red-500', label: 'Own goal' },
   try: { t: 'T', c: 'text-emerald-500', label: 'Try' },
@@ -56,9 +58,32 @@ export default async function MatchPage({ params, searchParams }: Props) {
   const halfLen = HALF[fmt.value] ?? 45
   const events: any[] = asList(m.events).filter((e) => e.team === 'home' || e.team === 'away')
   const started = ['live', 'halftime', 'finished'].includes(m.status)
+  const kind = statKind(sportSlug)
+  const entered = asList(m.teamStats)
+  const qs = asList(m.periodScores)
+  type SRow = { label: string; h: number; a: number; hOf?: number | null; aOf?: number | null }
+  const statRows: SRow[] = []
+  if (kind)
+    for (const d of STAT_DEFS[kind]) {
+      const r = entered.find((x) => x.key === d.key)
+      if (r && (r.home != null || r.away != null))
+        statRows.push({ label: d.label, h: r.home ?? 0, a: r.away ?? 0, hOf: d.of ? r.homeOf : null, aOf: d.of ? r.awayOf : null })
+    }
+  const evDefs: [string, string[]][] = [
+    ['Goals', ['goal', 'penalty']], ['Tries', ['try']], ['Conversions', ['conversion']],
+    ['Missed conversions', ['conversion-missed']], ['Penalties scored', ['penalty']],
+    ['Penalties missed', ['penalty-missed']], ['Drop goals', ['drop-goal']], ['Own goals', ['own-goal']],
+    ['Assists', ['assist']], ['Yellow cards', ['yellow']], ['Red cards', ['red', 'second-yellow']],
+    ['Substitutions', ['sub']],
+  ]
+  for (const [label, types] of evDefs) {
+    const h = events.filter((e) => e.team === 'home' && types.includes(e.type)).length
+    const a = events.filter((e) => e.team === 'away' && types.includes(e.type)).length
+    if (h + a > 0) statRows.push({ label, h, a })
+  }
 
   const tabs: [string, string][] = [['details', 'Details']]
-  if (events.length) tabs.push(['stats', 'Stats'])
+  if (statRows.length) tabs.push(['stats', 'Stats'])
   if (lineups.length) tabs.push(['lineups', 'Line-ups'])
   tabs.push(['table', 'Table'])
   const tab = tabs.some(([k]) => k === sp.tab) ? (sp.tab as string) : 'details'
@@ -148,37 +173,22 @@ export default async function MatchPage({ params, searchParams }: Props) {
   }
 
   if (tab === 'stats') {
-    const count = (side: string, types: string[]) => events.filter((e) => e.team === side && types.includes(e.type)).length
-    const defs: [string, string[]][] = [
-      ['Goals', ['goal', 'penalty']],
-      ['Tries', ['try']],
-      ['Conversions', ['conversion']],
-      ['Missed conversions', ['conversion-missed']],
-      ['Penalties scored', ['penalty']],
-      ['Penalties missed', ['penalty-missed']],
-      ['Drop goals', ['drop-goal']],
-      ['Own goals', ['own-goal']],
-      ['Yellow cards', ['yellow']],
-      ['Red cards', ['red', 'second-yellow']],
-      ['Substitutions', ['sub']],
-    ]
-    const rows = defs
-      .map(([label, types]) => ({ label, h: count('home', types), a: count('away', types) }))
-      .filter((r) => r.h + r.a > 0)
+    const fmtV = (v: number, of?: number | null) => (of != null ? `${v}/${of}` : String(v))
+    const pctV = (v: number, of?: number | null) => (of ? `${Math.round((v / of) * 100)}%` : '')
     body = (
       <ul className="space-y-4">
-        {rows.map((r) => {
+        {statRows.map((r) => {
           const tot = r.h + r.a
           return (
             <li key={r.label}>
               <div className="flex items-baseline justify-between font-mono tabular-nums">
-                <strong>{r.h}</strong>
+                <strong>{fmtV(r.h, r.hOf)} <span className="text-xs font-normal text-neutral-600 dark:text-neutral-300">{pctV(r.h, r.hOf)}</span></strong>
                 <span className="kicker font-sans">{r.label}</span>
-                <strong>{r.a}</strong>
+                <strong><span className="text-xs font-normal text-neutral-600 dark:text-neutral-300">{pctV(r.a, r.aOf)}</span> {fmtV(r.a, r.aOf)}</strong>
               </div>
               <div className="mt-1 flex h-2 gap-1" aria-hidden="true">
-                <div className="flex flex-1 justify-end bg-neutral-200 dark:bg-neutral-800"><div className="h-2 bg-accent transition-all duration-700 ease-out" style={{ width: `${(r.h / tot) * 100}%` }} /></div>
-                <div className="flex-1 bg-neutral-200 dark:bg-neutral-800"><div className="h-2 bg-emerald-600 transition-all duration-700 ease-out" style={{ width: `${(r.a / tot) * 100}%` }} /></div>
+                <div className="flex flex-1 justify-end bg-neutral-200 dark:bg-neutral-800"><div className="h-2 bg-accent transition-all duration-700 ease-out" style={{ width: `${tot ? (r.h / tot) * 100 : 0}%` }} /></div>
+                <div className="flex-1 bg-neutral-200 dark:bg-neutral-800"><div className="h-2 bg-emerald-600 transition-all duration-700 ease-out" style={{ width: `${tot ? (r.a / tot) * 100 : 0}%` }} /></div>
               </div>
             </li>
           )
@@ -297,6 +307,31 @@ export default async function MatchPage({ params, searchParams }: Props) {
         </div>
         <div className="flex flex-col items-center gap-2 text-center"><Crest t={m.awayTeam} /><strong>{awayName}</strong></div>
       </div>
+      {qs.length > 0 && (
+        <div className="mb-4 overflow-x-auto rounded-sm border border-rule">
+          <table className="w-full font-mono text-sm tabular-nums">
+            <thead>
+              <tr className="bg-neutral-50 text-[10px] uppercase tracking-widest dark:bg-neutral-900">
+                <th className="px-3 py-2 text-left font-sans">Team</th>
+                {qs.map((q, i) => <th key={i} className="px-3 py-2 text-right">{q.label}</th>)}
+                <th className="px-3 py-2 text-right">T</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-t border-rule">
+                <td className="px-3 py-2 font-sans">{homeName}</td>
+                {qs.map((q, i) => <td key={i} className="px-3 py-2 text-right">{q.home}</td>)}
+                <td className="px-3 py-2 text-right font-bold">{m.homeScore ?? qs.reduce((a, q) => a + (q.home ?? 0), 0)}</td>
+              </tr>
+              <tr className="border-t border-rule">
+                <td className="px-3 py-2 font-sans">{awayName}</td>
+                {qs.map((q, i) => <td key={i} className="px-3 py-2 text-right">{q.away}</td>)}
+                <td className="px-3 py-2 text-right font-bold">{m.awayScore ?? qs.reduce((a, q) => a + (q.away ?? 0), 0)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
       <nav aria-label="Match sections" className="mb-5 flex gap-1 overflow-x-auto">
         {tabs.map(([k, l]) => (
           <Link key={k} href={`/match/${mid}?tab=${k}`} aria-current={tab === k ? 'page' : undefined}

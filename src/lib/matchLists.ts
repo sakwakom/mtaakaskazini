@@ -13,6 +13,7 @@ export const EVENT_TYPES = [
   { label: 'Missed conversion', value: 'conversion-missed' },
   { label: 'Drop goal', value: 'drop-goal' },
   { label: 'Missed drop goal', value: 'drop-goal-missed' },
+  { label: 'Assist', value: 'assist' },
   { label: 'Penalty missed', value: 'penalty-missed' },
   { label: 'Yellow card', value: 'yellow' },
   { label: 'Second yellow (sent off)', value: 'second-yellow' },
@@ -22,8 +23,8 @@ export const EVENT_TYPES = [
 
 /** Which event types each kind of sport may use. Other sports get cards and substitutions only. */
 export const EVENTS_FOR_SPORT: Record<'football' | 'rugby' | 'other', string[]> = {
-  football: ['goal', 'penalty', 'own-goal', 'penalty-missed', 'yellow', 'second-yellow', 'red', 'sub'],
-  rugby: ['try', 'conversion', 'conversion-missed', 'penalty', 'penalty-missed', 'drop-goal', 'drop-goal-missed', 'yellow', 'second-yellow', 'red', 'sub'],
+  football: ['goal', 'assist', 'penalty', 'own-goal', 'penalty-missed', 'yellow', 'second-yellow', 'red', 'sub'],
+  rugby: ['try', 'assist', 'conversion', 'conversion-missed', 'penalty', 'penalty-missed', 'drop-goal', 'drop-goal-missed', 'yellow', 'second-yellow', 'red', 'sub'],
   other: ['yellow', 'second-yellow', 'red', 'sub'],
 }
 export const sportKind = (slug: string): 'football' | 'rugby' | 'other' =>
