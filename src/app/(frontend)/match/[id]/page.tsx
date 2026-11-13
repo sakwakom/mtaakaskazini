@@ -74,8 +74,27 @@ export default async function MatchPage({ params, searchParams }: Props) {
 
   if (tab === 'details') {
     const sorted = [...events].sort((a, b) => (a.minute ?? 999) - (b.minute ?? 999))
-    const first = sorted.filter((e) => typeof e.minute === 'number' && e.minute <= halfLen)
-    const second = sorted.filter((e) => !(typeof e.minute === 'number' && e.minute <= halfLen))
+    const timed = (e: any) => typeof e.minute === 'number'
+    const periods: { title: string; list: any[] }[] = []
+    if (fmt.value === 'basketball') {
+      const Q = 15
+      for (let q = 1; q <= 4; q++)
+        periods.push({
+          title: `Quarter ${q}`,
+          list: sorted.filter((e) => timed(e) && (q === 1 || e.minute > (q - 1) * Q) && e.minute <= q * Q),
+        })
+      const late = sorted.filter((e) => timed(e) && e.minute > 4 * Q)
+      const otN = Math.max(0, ...late.map((e) => Math.ceil((e.minute - 4 * Q) / 5)))
+      for (let o = 1; o <= otN; o++)
+        periods.push({
+          title: otN === 1 ? 'Overtime' : `Overtime ${o}`,
+          list: late.filter((e) => Math.ceil((e.minute - 4 * Q) / 5) === o),
+        })
+      periods.push({ title: 'Minute not recorded', list: sorted.filter((e) => !timed(e)) })
+    } else {
+      periods.push({ title: 'First half', list: sorted.filter((e) => timed(e) && e.minute <= halfLen) })
+      periods.push({ title: 'Second half', list: sorted.filter((e) => !(timed(e) && e.minute <= halfLen)) })
+    }
     const used = [...new Set(events.map((e) => e.type))].filter((t) => MARK[t])
     const Row = ({ e }: { e: any }) => {
       const mk = MARK[e.type]
@@ -115,8 +134,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
       <p className="kicker text-neutral-600 dark:text-neutral-300">{started ? 'No events recorded for this match.' : 'Events appear once the match starts.'}</p>
     ) : (
       <>
-        <Half title="First half" list={first} />
-        <Half title="Second half" list={second} />
+        {periods.map((p) => <Half key={p.title} title={p.title} list={p.list} />)}
         <div className="rounded-sm border border-rule p-3">
           <p className="kicker mb-2">Legend</p>
           <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
