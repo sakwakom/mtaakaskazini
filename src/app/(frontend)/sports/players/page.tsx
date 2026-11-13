@@ -55,7 +55,7 @@ const GROUP: Record<string, string> = {
   S: 'Forwards',
 }
 const rank = (s: string) =>
-  /^football$/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
+  /^football/i.test(s) ? 0 : /rugby/i.test(s) ? 1 : /basket/i.test(s) ? 2 : 3
 const sportOf = (c: any) => (c.sport && typeof c.sport === 'object' ? c.sport : null)
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 const tab = (on: boolean) =>
