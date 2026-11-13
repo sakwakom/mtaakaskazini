@@ -1,19 +1,20 @@
 /**
  * Referees.ts
- * Referees and other match officials (name, county, gender). Matches pick officials from here, and
+ * Referees and other match officials (name, country, gender). Matches pick officials from here, and
  * staff can add one on the spot with "Create new". Used by the referee tracking page, which can be
  * filtered by gender. Public can read; staff add and edit; editors can delete.
  */
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
+import { NATIONALITY_OPTIONS } from '../lib/countries'
 
 export const Referees: CollectionConfig = {
   slug: 'referees',
   labels: { singular: 'Referee', plural: 'Referees' },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'gender', 'county', 'active'],
-    listSearchableFields: ['name', 'county'],
+    defaultColumns: ['name', 'gender', 'country', 'active'],
+    listSearchableFields: ['name'],
     group: 'Scores',
   },
   access: {
@@ -38,7 +39,12 @@ export const Referees: CollectionConfig = {
       unique: true,
       admin: { description: 'Spell the name the same way every time.' },
     },
-    { name: 'county', type: 'text' },
+    {
+      name: 'country',
+      type: 'select',
+      options: NATIONALITY_OPTIONS,
+      admin: { description: 'The country the referee is from.' },
+    },
     {
       name: 'gender',
       type: 'select',
