@@ -23,3 +23,721 @@ Notifications run at `/cron/notifications/api`.
 ## Notes
 
 See PROJECT_NOTES.md for working rules, data rules and open tasks.
+```
+mtaakaskazini
+├─ .fallow
+│  ├─ cache.bin
+│  ├─ churn.bin
+│  └─ graph-cache.bin
+├─ .npmrc
+├─ .prettierrc.json
+├─ .yarnrc
+├─ context-dump.txt
+├─ DATA_ENGINE_README.md
+├─ docker-compose.yml
+├─ Dockerfile
+├─ eslint.config.mjs
+├─ export_supabase.py
+├─ kpl-dump.txt
+├─ kpl-lineups-report.txt
+├─ kpl-squads-audit.txt
+├─ next.config.ts
+├─ package-lock.json
+├─ package.json
+├─ playwright.config.ts
+├─ postcss.config.mjs
+├─ PROJECT_NOTES.md
+├─ README.md
+├─ scripts
+│  ├─ add-caf-a.mjs
+│  ├─ add-indexes.mjs
+│  ├─ add-rugby-stadiums-v2.mjs
+│  ├─ add-rugby-stadiums-v3.mjs
+│  ├─ add-rugby-stadiums.mjs
+│  ├─ apply-image-lineups-v11.mjs
+│  ├─ apply-image-lineups-v4.mjs
+│  ├─ apply-image-lineups-v6.mjs
+│  ├─ apply-image-lineups-v7.mjs
+│  ├─ apply-image-lineups-v8.mjs
+│  ├─ apply-image-lineups-v9.mjs
+│  ├─ apply-image-lineups.mjs
+│  ├─ audit-gk-positions.mjs
+│  ├─ audit-kenya-cup-detail.mjs
+│  ├─ audit-kenya-cup.mjs
+│  ├─ audit-kpl-squads.mjs
+│  ├─ audit-stadium-duplicates.mjs
+│  ├─ backfill-stadium-ownership.mjs
+│  ├─ bulk-import-stadiums.mjs
+│  ├─ check-db.mjs
+│  ├─ cleanup-and-link.mjs
+│  ├─ clear-constituencies.mjs
+│  ├─ count-kpl-progress.mjs
+│  ├─ create-all-kenya-cups.mjs
+│  ├─ create-blakblad-fixtures.mjs
+│  ├─ create-harambee-stars-fixtures.mjs
+│  ├─ create-ivory-coast-match.mjs
+│  ├─ create-kenya-u23-callup.mjs
+│  ├─ create-missing-kenya-cup-men.mjs
+│  ├─ dump-context.mjs
+│  ├─ dump-kpl-data.mjs
+│  ├─ dump-matchday-squads.mjs
+│  ├─ export-stadiums.mjs
+│  ├─ find-kickoff-files.mjs
+│  ├─ fix-all-locked-docs.mjs
+│  ├─ fix-all-stadiums-columns.mjs
+│  ├─ fix-failed-stadiums.mjs
+│  ├─ fix-final-5.mjs
+│  ├─ fix-harambee-fixtures.mjs
+│  ├─ fix-kenya-cup-kickoffs.mjs
+│  ├─ fix-labels-sql.mjs
+│  ├─ fix-labels.mjs
+│  ├─ fix-last-kenya-cup.mjs
+│  ├─ fix-locked-docs.mjs
+│  ├─ fix-police-matches.mjs
+│  ├─ fix-police-sql.mjs
+│  ├─ fix-rugby-orphans.mjs
+│  ├─ fix-stadiums-nulls.mjs
+│  ├─ fix-stadiums-rels.mjs
+│  ├─ fix-strathmore.mjs
+│  ├─ import-coaches.mjs
+│  ├─ import-rugby-stadiums.mjs
+│  ├─ import-rugby-teams.mjs
+│  ├─ import-teams.mjs
+│  ├─ import-women-rugby.mjs
+│  ├─ link-all-rugby-stadiums.mjs
+│  ├─ link-masaku.mjs
+│  ├─ list-rugby-teams.mjs
+│  ├─ list-stadiums.mjs
+│  ├─ pull-all-teams.mjs
+│  ├─ reconcile-kenya-cup-men.mjs
+│  ├─ report-kpl-lineups.mjs
+│  ├─ sync-fkf-wpl-round8.mjs
+│  ├─ sync-matchweek7.mjs
+│  ├─ update-ivory-coast-match.mjs
+│  └─ update-kenya-u23-lineup.mjs
+├─ src
+│  ├─ access
+│  │  └─ roles.ts
+│  ├─ app
+│  │  ├─ (frontend)
+│  │  │  ├─ actions.ts
+│  │  │  ├─ article
+│  │  │  │  └─ [slug]
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ author
+│  │  │  │  └─ [id]
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ category
+│  │  │  │  └─ [slug]
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ contact
+│  │  │  │  ├─ actions.ts
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ cron
+│  │  │  │  ├─ analytics-cleanup
+│  │  │  │  │  └─ route.ts
+│  │  │  │  ├─ livescore
+│  │  │  │  │  └─ route.ts
+│  │  │  │  ├─ newsletters
+│  │  │  │  │  └─ route.ts
+│  │  │  │  └─ notifications
+│  │  │  │     ├─ actions.ts
+│  │  │  │     ├─ api
+│  │  │  │     │  └─ route.ts
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ data
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data-trove
+│  │  │  │  ├─ from-our-past
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ og
+│  │  │  │  │  └─ route.tsx
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ error.tsx
+│  │  │  ├─ events
+│  │  │  │  ├─ actions.ts
+│  │  │  │  ├─ loading.tsx
+│  │  │  │  ├─ page.tsx
+│  │  │  │  ├─ submit
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  └─ [slug]
+│  │  │  │     ├─ calender.ics
+│  │  │  │     │  └─ route.ts
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ features
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ feed.xml
+│  │  │  │  └─ route.ts
+│  │  │  ├─ gate-analysis
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ gate-report
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ gate-tracker
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ go
+│  │  │  │  └─ ticket
+│  │  │  │     └─ [id]
+│  │  │  │        └─ route.ts
+│  │  │  ├─ hit
+│  │  │  │  └─ route.ts
+│  │  │  ├─ import-fixtures
+│  │  │  │  ├─ actions.ts
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ import-raises
+│  │  │  │  ├─ actions.ts
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ jobs
+│  │  │  │  ├─ actions.ts
+│  │  │  │  ├─ analysis
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ loading.tsx
+│  │  │  │  ├─ page.tsx
+│  │  │  │  ├─ post
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  └─ [slug]
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ live
+│  │  │  │  └─ [id]
+│  │  │  │     └─ route.ts
+│  │  │  ├─ livescores
+│  │  │  │  ├─ calendar
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ loading.tsx
+│  │  │  ├─ login
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ match-desk
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ newsletter
+│  │  │  │  ├─ page.tsx
+│  │  │  │  └─ [id]
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ not-found.tsx
+│  │  │  ├─ our-stories
+│  │  │  │  ├─ page.tsx
+│  │  │  │  └─ [slug]
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ polls
+│  │  │  │  ├─ actions.ts
+│  │  │  │  ├─ loading.tsx
+│  │  │  │  ├─ manage
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ page.tsx
+│  │  │  │  └─ [slug]
+│  │  │  │     ├─ chart
+│  │  │  │     │  └─ [q]
+│  │  │  │     │     └─ route.ts
+│  │  │  │     ├─ create
+│  │  │  │     │  └─ page.tsx
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ privacy
+│  │  │  │  ├─ loading.tsx
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ quiz
+│  │  │  │  ├─ actions-create.ts
+│  │  │  │  ├─ actions-edit.ts
+│  │  │  │  ├─ actions-feedback.ts
+│  │  │  │  ├─ actions-groups.ts
+│  │  │  │  ├─ actions-manage.ts
+│  │  │  │  ├─ actions-play.ts
+│  │  │  │  ├─ actions-profile.ts
+│  │  │  │  ├─ challenge
+│  │  │  │  │  └─ [id]
+│  │  │  │  │     └─ page.tsx
+│  │  │  │  ├─ create
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ groups
+│  │  │  │  │  ├─ page.tsx
+│  │  │  │  │  └─ [id]
+│  │  │  │  │     └─ page.tsx
+│  │  │  │  ├─ loading.tsx
+│  │  │  │  ├─ manage
+│  │  │  │  │  ├─ page.tsx
+│  │  │  │  │  └─ [kind]
+│  │  │  │  │     └─ [id]
+│  │  │  │  │        └─ page.tsx
+│  │  │  │  ├─ page.tsx
+│  │  │  │  ├─ profile
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ series
+│  │  │  │  │  └─ [slug]
+│  │  │  │  │     └─ page.tsx
+│  │  │  │  └─ [slug]
+│  │  │  │     ├─ add
+│  │  │  │     │  └─ page.tsx
+│  │  │  │     ├─ page.tsx
+│  │  │  │     └─ play
+│  │  │  │        └─ page.tsx
+│  │  │  ├─ search
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ section
+│  │  │  │  └─ [slug]
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ signup
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ sports
+│  │  │  │  ├─ coach-licences
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ coaches
+│  │  │  │  │  ├─ analysis
+│  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  ├─ page.tsx
+│  │  │  │  │  └─ records
+│  │  │  │  │     └─ page.tsx
+│  │  │  │  ├─ injuries
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ jerseys
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ layout.tsx
+│  │  │  │  ├─ loading.tsx
+│  │  │  │  ├─ national-teams
+│  │  │  │  │  └─ callups
+│  │  │  │  │     └─ page.tsx
+│  │  │  │  ├─ page.tsx
+│  │  │  │  ├─ pata-grao
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ players
+│  │  │  │  │  ├─ analytics
+│  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  ├─ lineups
+│  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  ├─ minutes
+│  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  ├─ page.tsx
+│  │  │  │  │  └─ positions
+│  │  │  │  │     └─ page.tsx
+│  │  │  │  ├─ referees
+│  │  │  │  │  ├─ analysis
+│  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ stadiums
+│  │  │  │  │  ├─ analysis
+│  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  ├─ insights
+│  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ teams
+│  │  │  │  │  ├─ page.tsx
+│  │  │  │  │  ├─ performance
+│  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  └─ sponsors
+│  │  │  │  │     └─ page.tsx
+│  │  │  │  ├─ teams-sync
+│  │  │  │  │  ├─ actions.ts
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ the-analyst
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ ticket-offers
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ ticket-platforms
+│  │  │  │  │  ├─ competitions
+│  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  ├─ free-and-gate
+│  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  ├─ page.tsx
+│  │  │  │  │  ├─ teams
+│  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  └─ trends
+│  │  │  │  │     └─ page.tsx
+│  │  │  │  ├─ venue-spend
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  └─ [slug]
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ startups
+│  │  │  │  ├─ analysis
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ directory
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ list-yours
+│  │  │  │  │  ├─ actions.ts
+│  │  │  │  │  ├─ page.tsx
+│  │  │  │  │  └─ StartupForm.tsx
+│  │  │  │  ├─ loading.tsx
+│  │  │  │  ├─ page.tsx
+│  │  │  │  └─ [slug]
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ stats
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ styles.css
+│  │  │  ├─ tag
+│  │  │  │  └─ [slug]
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ tech
+│  │  │  │  ├─ page.tsx
+│  │  │  │  └─ [slug]
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ track-view
+│  │  │  │  └─ route.ts
+│  │  │  ├─ unsubscribe
+│  │  │  │  └─ page.tsx
+│  │  │  └─ verify-email
+│  │  │     └─ page.tsx
+│  │  ├─ (payload)
+│  │  │  ├─ admin
+│  │  │  │  ├─ importMap.js
+│  │  │  │  └─ [[...segments]]
+│  │  │  │     ├─ not-found.tsx
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ api
+│  │  │  │  ├─ graphql
+│  │  │  │  │  └─ route.ts
+│  │  │  │  ├─ graphql-playground
+│  │  │  │  │  └─ route.ts
+│  │  │  │  └─ [...slug]
+│  │  │  │     └─ route.ts
+│  │  │  ├─ custom.scss
+│  │  │  └─ layout.tsx
+│  │  ├─ my-route
+│  │  │  └─ route.ts
+│  │  ├─ robots.ts
+│  │  └─ sitemap.ts
+│  ├─ blocks
+│  │  └─ articleBlocks.ts
+│  ├─ collections
+│  │  ├─ Ads.ts
+│  │  ├─ Articles.ts
+│  │  ├─ CallUps.ts
+│  │  ├─ Categories.ts
+│  │  ├─ Coaches.ts
+│  │  ├─ CoachStints.ts
+│  │  ├─ Comments.ts
+│  │  ├─ Competitions.ts
+│  │  ├─ ContactMessages.ts
+│  │  ├─ Events.ts
+│  │  ├─ FetchWindows.ts
+│  │  ├─ GateReports.ts
+│  │  ├─ InjuryTypes.ts
+│  │  ├─ JerseyBrands.ts
+│  │  ├─ Jerseys.ts
+│  │  ├─ JobNiches.ts
+│  │  ├─ Jobs.ts
+│  │  ├─ Lineups.ts
+│  │  ├─ LiveEntries.ts
+│  │  ├─ Matches.ts
+│  │  ├─ Media.ts
+│  │  ├─ Newsletters.ts
+│  │  ├─ NotificationPrefs.ts
+│  │  ├─ Offers.ts
+│  │  ├─ PageViews.ts
+│  │  ├─ PastCategories.ts
+│  │  ├─ Polls.ts
+│  │  ├─ PollVotes.ts
+│  │  ├─ QuizAttempts.ts
+│  │  ├─ QuizChallenges.ts
+│  │  ├─ QuizFeedback.ts
+│  │  ├─ QuizGroups.ts
+│  │  ├─ QuizOrganisations.ts
+│  │  ├─ QuizPayouts.ts
+│  │  ├─ QuizPlayers.ts
+│  │  ├─ QuizQuestions.ts
+│  │  ├─ QuizSeries.ts
+│  │  ├─ QuizThemes.ts
+│  │  ├─ Quizzes.ts
+│  │  ├─ Referees.ts
+│  │  ├─ SponsorshipDeals.ts
+│  │  ├─ Sports.ts
+│  │  ├─ SquadPlayers.ts
+│  │  ├─ Stadiums.ts
+│  │  ├─ StartupNiches.ts
+│  │  ├─ StartupRaises.ts
+│  │  ├─ Startups.ts
+│  │  ├─ Subscribers.ts
+│  │  ├─ Tags.ts
+│  │  ├─ Teams.ts
+│  │  ├─ TickerSettings.ts
+│  │  ├─ TicketClicks.ts
+│  │  ├─ TicketPlatforms.ts
+│  │  ├─ Users.ts
+│  │  └─ Visuals.ts
+│  ├─ components
+│  │  ├─ AddToCalendar.tsx
+│  │  ├─ AdSlot.tsx
+│  │  ├─ ArticleCard.tsx
+│  │  ├─ AuthForms.tsx
+│  │  ├─ AuthorBox.tsx
+│  │  ├─ BackToTop.tsx
+│  │  ├─ BarChart.tsx
+│  │  ├─ BarList.tsx
+│  │  ├─ Bracket.tsx
+│  │  ├─ BuyTicketButton.tsx
+│  │  ├─ Candles.tsx
+│  │  ├─ CardMatches.tsx
+│  │  ├─ ChartCard.tsx
+│  │  ├─ ChartGrid.tsx
+│  │  ├─ CohortGrid.tsx
+│  │  ├─ CommentForm.tsx
+│  │  ├─ CommentSection.tsx
+│  │  ├─ CompetitionSidebar.tsx
+│  │  ├─ CompetitionView.tsx
+│  │  ├─ ContactForm.tsx
+│  │  ├─ DataStoryBlock.tsx
+│  │  ├─ DataTable.tsx
+│  │  ├─ DivergingBar.tsx
+│  │  ├─ Donut.tsx
+│  │  ├─ DotPlot.tsx
+│  │  ├─ DotRows.tsx
+│  │  ├─ EmbedFrame.tsx
+│  │  ├─ EventBanner.tsx
+│  │  ├─ EventCard.tsx
+│  │  ├─ FacetTable.tsx
+│  │  ├─ FlashNotice.tsx
+│  │  ├─ Footer.tsx
+│  │  ├─ FormBits.tsx
+│  │  ├─ FundingTimeline.tsx
+│  │  ├─ Funnel.tsx
+│  │  ├─ GanttChart.tsx
+│  │  ├─ GateChart.tsx
+│  │  ├─ Header.tsx
+│  │  ├─ Heatmap.tsx
+│  │  ├─ HomeBlocks.tsx
+│  │  ├─ ImportFixturesForm.tsx
+│  │  ├─ ImportRaisesForm.tsx
+│  │  ├─ JobCard.tsx
+│  │  ├─ JsonLd.tsx
+│  │  ├─ KpiStrip.tsx
+│  │  ├─ LeaderTable.tsx
+│  │  ├─ LineChart.tsx
+│  │  ├─ LiveFeed.tsx
+│  │  ├─ LiveRefresh.tsx
+│  │  ├─ Livescore.tsx
+│  │  ├─ LogoutButton.tsx
+│  │  ├─ MatchCalendar.tsx
+│  │  ├─ NewsletterForm.tsx
+│  │  ├─ OfferTicker.tsx
+│  │  ├─ page.tsx
+│  │  ├─ PageTracker.tsx
+│  │  ├─ PastGrid.tsx
+│  │  ├─ PlatformShell.tsx
+│  │  ├─ PollBuilder.tsx
+│  │  ├─ PollCard.tsx
+│  │  ├─ PollResults.tsx
+│  │  ├─ PollVoteForm.tsx
+│  │  ├─ QuestionsEditor.tsx
+│  │  ├─ QuizBuilder.tsx
+│  │  ├─ QuizNav.tsx
+│  │  ├─ QuizPlayer.tsx
+│  │  ├─ RaiseChart.tsx
+│  │  ├─ RaiseDetails.tsx
+│  │  ├─ RaiseExplorer.tsx
+│  │  ├─ RangeChart.tsx
+│  │  ├─ RankedSpark.tsx
+│  │  ├─ ReportQuestion.tsx
+│  │  ├─ RichBody.tsx
+│  │  ├─ RoleGrid.tsx
+│  │  ├─ Scatter.tsx
+│  │  ├─ ScoreBubbles.tsx
+│  │  ├─ ScorelineCharts.tsx
+│  │  ├─ ScoringHeatmap.tsx
+│  │  ├─ SectionFeed.tsx
+│  │  ├─ SectionSubNav.tsx
+│  │  ├─ ShareButtons.tsx
+│  │  ├─ SocialLinks.tsx
+│  │  ├─ SparkCards.tsx
+│  │  ├─ SportsSidebar.tsx
+│  │  ├─ StackedBars.tsx
+│  │  ├─ StadiumMapCard.tsx
+│  │  ├─ StadiumTabs.tsx
+│  │  ├─ StandingsTabs.tsx
+│  │  ├─ SubTabs.tsx
+│  │  ├─ TeamLines.tsx
+│  │  ├─ TeamStatsTab.tsx
+│  │  ├─ ThemeToggle.tsx
+│  │  ├─ ThirdPartyAnalytics.tsx
+│  │  ├─ TickerBar.tsx
+│  │  ├─ TickerTape.tsx
+│  │  ├─ TierRanges.tsx
+│  │  ├─ Treemap.tsx
+│  │  ├─ Turnstile.tsx
+│  │  ├─ ViewTracker.tsx
+│  │  ├─ VisualBlock.tsx
+│  │  ├─ VisualChart.tsx
+│  │  ├─ VisualEmbed.tsx
+│  │  ├─ VisualMap.tsx
+│  │  ├─ VisualThumb.tsx
+│  │  ├─ VisualTimeline.tsx
+│  │  └─ Wordmark.tsx
+│  ├─ globals
+│  │  ├─ AnalyticsSettings.ts
+│  │  ├─ LivescoreSettings.ts
+│  │  └─ TickerSettings.ts
+│  ├─ lib
+│  │  ├─ abbrev.ts
+│  │  ├─ analystMenu.ts
+│  │  ├─ analytics.ts
+│  │  ├─ apiFootball.ts
+│  │  ├─ apiTeams.ts
+│  │  ├─ articles.ts
+│  │  ├─ auth.ts
+│  │  ├─ bracket.ts
+│  │  ├─ chartImage.ts
+│  │  ├─ chartTheme.ts
+│  │  ├─ coachLicences.ts
+│  │  ├─ coachLists.ts
+│  │  ├─ coachRecord.ts
+│  │  ├─ coachStats.ts
+│  │  ├─ compCharts.ts
+│  │  ├─ competitionData.ts
+│  │  ├─ constituencies.ts
+│  │  ├─ contact.ts
+│  │  ├─ counties.ts
+│  │  ├─ countries.ts
+│  │  ├─ csv.ts
+│  │  ├─ defaultSelectValues.ts
+│  │  ├─ embeds.ts
+│  │  ├─ events.ts
+│  │  ├─ fixedLists.ts
+│  │  ├─ format.ts
+│  │  ├─ gateAnalysis.ts
+│  │  ├─ gateFields.ts
+│  │  ├─ gateStats.ts
+│  │  ├─ gateSync.ts
+│  │  ├─ gkStats.ts
+│  │  ├─ groundInsights.ts
+│  │  ├─ hireOwner.ts
+│  │  ├─ injuryStats.ts
+│  │  ├─ jobs.ts
+│  │  ├─ licences.ts
+│  │  ├─ lineupCopy.ts
+│  │  ├─ lineupFormats.ts
+│  │  ├─ lineupTrends.ts
+│  │  ├─ livescore.ts
+│  │  ├─ matchLists.ts
+│  │  ├─ minutes.ts
+│  │  ├─ money.ts
+│  │  ├─ newsletter.ts
+│  │  ├─ newsletterTemplate.ts
+│  │  ├─ notify.ts
+│  │  ├─ ogImages.ts
+│  │  ├─ playerAnalytics.ts
+│  │  ├─ pollChart.ts
+│  │  ├─ polls.ts
+│  │  ├─ pollServer.ts
+│  │  ├─ promoFields.ts
+│  │  ├─ quizAccess.ts
+│  │  ├─ quizAi.ts
+│  │  ├─ quizApi.ts
+│  │  ├─ quizBank.ts
+│  │  ├─ quizBuild.ts
+│  │  ├─ quizCore.ts
+│  │  ├─ quizData.ts
+│  │  ├─ quizFields.ts
+│  │  ├─ quizNav.ts
+│  │  ├─ quizRank.ts
+│  │  ├─ quizTopics.ts
+│  │  ├─ raises.ts
+│  │  ├─ raiseStats.ts
+│  │  ├─ refereeStats.ts
+│  │  ├─ richtext.ts
+│  │  ├─ scoreStats.ts
+│  │  ├─ season.ts
+│  │  ├─ sectionData.ts
+│  │  ├─ sections.ts
+│  │  ├─ seo.ts
+│  │  ├─ site.ts
+│  │  ├─ sms.ts
+│  │  ├─ social.ts
+│  │  ├─ socialEmbed.ts
+│  │  ├─ sportsSide.ts
+│  │  ├─ stadiumLists.ts
+│  │  ├─ stadiumPerformance.ts
+│  │  ├─ stadiumUsage.ts
+│  │  ├─ standings.ts
+│  │  ├─ standingsViews.ts
+│  │  ├─ tableData.ts
+│  │  ├─ teamCounties.ts
+│  │  ├─ teamResults.ts
+│  │  ├─ teamStats.ts
+│  │  ├─ ticketInfo.ts
+│  │  ├─ ticketPlatformData.ts
+│  │  ├─ ticketPlatformStats.ts
+│  │  ├─ ticketPromos.ts
+│  │  ├─ turnstile.ts
+│  │  ├─ upload.ts
+│  │  ├─ venueSpend.ts
+│  │  └─ visualData.ts
+│  ├─ migrations
+│  │  ├─ 20261019_171125.json
+│  │  ├─ 20261019_171125.ts
+│  │  ├─ 20261020_141142_add_gender.json
+│  │  ├─ 20261020_141142_add_gender.ts
+│  │  ├─ 20261022_061946_add_team_gender.json
+│  │  ├─ 20261022_061946_add_team_gender.ts
+│  │  ├─ 20261022_113920.json
+│  │  ├─ 20261022_113920.ts
+│  │  ├─ 20261022_113952_add_cointy_and_stadium_ownership.json
+│  │  ├─ 20261022_113952_add_cointy_and_stadium_ownership.ts
+│  │  ├─ 20261024_031733.json
+│  │  ├─ 20261024_031733.ts
+│  │  ├─ 20261025_084321.json
+│  │  ├─ 20261025_084321.ts
+│  │  ├─ 20261026_024051_add_hire_cost_promos_clicks.json
+│  │  ├─ 20261026_024051_add_hire_cost_promos_clicks.ts
+│  │  ├─ 20261027_173617_add_coach_licences.json
+│  │  ├─ 20261027_173617_add_coach_licences.ts
+│  │  ├─ 20261029_034754_add_lineup_complete.json
+│  │  ├─ 20261029_034754_add_lineup_complete.ts
+│  │  ├─ 20261029_093109_add_competition_organiser.json
+│  │  ├─ 20261029_093109_add_competition_organiser.ts
+│  │  ├─ 20261029_131833_add_events_organiser.json
+│  │  ├─ 20261029_131833_add_events_organiser.ts
+│  │  ├─ 20261101_111005_add_squad_nationality_history.json
+│  │  ├─ 20261101_111005_add_squad_nationality_history.ts
+│  │  ├─ 20261101_113334_add_ownership_constituency_free_use.json
+│  │  ├─ 20261101_113334_add_ownership_constituency_free_use.ts
+│  │  ├─ 20261101_161042_add_livescore_order_tags.json
+│  │  ├─ 20261101_161042_add_livescore_order_tags.ts
+│  │  ├─ 20261101_161401_add_competition_logo_parent_relegation.json
+│  │  ├─ 20261101_161401_add_competition_logo_parent_relegation.ts
+│  │  ├─ 20261101_161745_add_competition_zone_fields.json
+│  │  ├─ 20261101_161745_add_competition_zone_fields.ts
+│  │  ├─ 20261102_063236_add_lineup_format.json
+│  │  ├─ 20261102_063236_add_lineup_format.ts
+│  │  ├─ 20261102_161029_add_lineup_format_more.json
+│  │  ├─ 20261102_161029_add_lineup_format_more.ts
+│  │  ├─ 20261103_030954_add_competition_scope_participants_charts_promoted.json
+│  │  ├─ 20261103_030954_add_competition_scope_participants_charts_promoted.ts
+│  │  ├─ 20261103_111237_add_national_team_fields.json
+│  │  ├─ 20261103_111237_add_national_team_fields.ts
+│  │  ├─ 20261104_055604_add_lineup_new_player.json
+│  │  ├─ 20261104_055604_add_lineup_new_player.ts
+│  │  ├─ 20261105_074132_add_injury_types.json
+│  │  ├─ 20261105_074132_add_injury_types.ts
+│  │  ├─ 20261105_083134_add_lineup_goalkeeper.json
+│  │  ├─ 20261105_083134_add_lineup_goalkeeper.ts
+│  │  ├─ 20261108_035133_add_sub_off_player.json
+│  │  ├─ 20261108_035133_add_sub_off_player.ts
+│  │  ├─ 20261108_092311_add_squad_players_injuries.json
+│  │  ├─ 20261108_092311_add_squad_players_injuries.ts
+│  │  ├─ 20261109_050305_add_display_label_and_call_ups.json
+│  │  ├─ 20261109_050305_add_display_label_and_call_ups.ts
+│  │  ├─ 20261109_102024_add_result_type.json
+│  │  ├─ 20261109_102024_add_result_type.ts
+│  │  ├─ 20261109_200126_add_paybill.json
+│  │  ├─ 20261109_200126_add_paybill.ts
+│  │  ├─ 20261110_095259_add_sponsorship_deals.json
+│  │  ├─ 20261110_095259_add_sponsorship_deals.ts
+│  │  ├─ 20261110_110419_add_startups.json
+│  │  ├─ 20261110_110419_add_startups.ts
+│  │  ├─ 20261111_143802_add_performance_indexes.json
+│  │  ├─ 20261111_143802_add_performance_indexes.ts
+│  │  ├─ 20261112_122025_add_stadium_country.json
+│  │  ├─ 20261112_122025_add_stadium_country.ts
+│  │  └─ index.ts
+│  ├─ payload-types.ts
+│  └─ payload.config.ts
+├─ tests
+│  ├─ e2e
+│  │  ├─ admin.e2e.spec.ts
+│  │  └─ frontend.e2e.spec.ts
+│  ├─ helpers
+│  │  ├─ login.ts
+│  │  └─ seedUser.ts
+│  └─ int
+│     └─ api.int.spec.ts
+├─ tsconfig.json
+├─ vitest.config.mts
+└─ vitest.setup.ts
+
+```
