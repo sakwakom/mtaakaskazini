@@ -1,6 +1,6 @@
-﻿import 'dotenv/config'
+import 'dotenv/config'
 import { getPayload } from 'payload'
-import config from '../src/payload.config.ts'
+import config from '../../src/payload.config.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 

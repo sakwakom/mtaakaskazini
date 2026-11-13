@@ -1,6 +1,6 @@
-﻿import 'dotenv/config'
+import 'dotenv/config'
 import { getPayload } from 'payload'
-import config from '../src/payload.config.ts'
+import config from '../../src/payload.config.ts'
 
 const APPLY = process.argv.includes('--apply')
 const KO = 'T16:00:00+03:00'

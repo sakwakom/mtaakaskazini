@@ -1,6 +1,6 @@
-﻿import 'dotenv/config'
+import 'dotenv/config'
 import { getPayload } from 'payload'
-import config from '../src/payload.config.ts'
+import config from '../../src/payload.config.ts'
 
 const NAME_MAP = {
   'kenya harlequin fc': 'Kenya Harlequins',

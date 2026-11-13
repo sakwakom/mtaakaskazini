@@ -1,6 +1,6 @@
-﻿import 'dotenv/config'
+import 'dotenv/config'
 import { getPayload } from 'payload'
-import config from '../src/payload.config.ts'
+import config from '../../src/payload.config.ts'
 
 // 1. Initialize Payload (this establishes the correct DB connection)
 const payload = await getPayload({ config })

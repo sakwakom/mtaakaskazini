@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import { getPayload } from 'payload'
-import config from '../src/payload.config.ts'
+import config from '../../src/payload.config.ts'
 
 const payload = await getPayload({ config })
 const KO = '2026-12-05T16:00:00+03:00'

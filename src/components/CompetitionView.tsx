@@ -127,13 +127,13 @@ function Games({ list }: { list: any[] }) {
               <span className="kicker w-36 shrink-0 text-neutral-500">{when(m.kickoff)}</span>
               <span className="kicker text-neutral-500">{m.round ?? ''}</span>
             </div>
-            <div className="mt-1 flex items-center justify-center gap-3 font-bold">
+            <Link href={`/match/${m.id}`} className="mt-1 flex items-center justify-center gap-3 font-bold transition-colors hover:text-accent">
               <span className="min-w-0 flex-1 truncate text-right">{m.home}</span>
               <strong className="w-8 text-center">{m.homeScore ?? ''}</strong>
               <span aria-hidden="true">–</span>
               <strong className="w-8 text-center">{m.awayScore ?? ''}</strong>
               <span className="min-w-0 flex-1 truncate text-left">{m.away}</span>
-            </div>
+            </Link>
             {(sc.home.length > 0 || sc.away.length > 0) && (
               <div className="mt-1 flex justify-center gap-3 text-xs text-neutral-500">
                 <ul className="min-w-0 flex-1 text-right">

@@ -1,7 +1,7 @@
-﻿import 'dotenv/config'
+import 'dotenv/config'
 import { getPayload } from 'payload'
-import config from '../src/payload.config.ts'
-import { COUNTY_OPTIONS } from '../src/lib/counties.ts'
+import config from '../../src/payload.config.ts'
+import { COUNTY_OPTIONS } from '../../src/lib/counties.ts'
 
 const payload = await getPayload({ config })
 
