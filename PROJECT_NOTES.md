@@ -47,12 +47,13 @@ Theme: dark green, a little blue (--ki-* tokens in styles.css). Site: "Kaskazini
 Livescores (calendar, sidebar by sport), standings, competitions, teams, national teams and call-ups, stadiums (owners, constituency, hire cost, Paybill), matches (neutral, round list, free entry, offers, result type, subs with minutes), lineups, coaches, referees (+ analysis), players (by league, positions, minutes and subs, line-up trends, injuries, analytics page), gate tracker, ticket platforms, venue spend, The Analyst menu, startup raises analysis, jobs analysis, sponsorship deals, startups (profiles, directory, list-yours), investors.
 Added recently: ChartGrid on team performance, gate tracker, injuries, stadium analysis, stadium insights, free-and-gate; startup names link to profiles in raise details; /privacy page; fixtures importer neutral/leg/hire columns; section loading skeletons (sports, quiz, startups, jobs, polls, events); Pata Grao maps (load near view, open after 5s, ordered by usage); footer socials (X, Facebook, LinkedIn); .ki-drop dropdown fix. One-off cron routes and MatchEvents removed.
 ## Open / next
-1. Ticket-platforms teams page: check whether ChartGrid was applied (`Select-String ChartGrid` on the file). Either the plain two-grid patch OR a redesign (spread -> Donut, loyalty -> Scatter, pairs -> Heatmap), not both.
-2. cron-job.org: notifications job must call /cron/notifications/api.
-3. Migration 20261111_143802_add_performance_indexes: check `npx payload migrate:status`; if pending, back up, scan up SQL, migrate.
-4. Repo hygiene: add to .gitignore supabase_csv_exports/ (holds users, subscribers, contact messages), kickoff-dump.txt, export.txt, migrate.log, insights.patch, patch.ps1. Decide on scripts/*.mjs and the player analytics work (commit or ignore).
-5. Template leftovers: README.md (Mongo text), src/app/my-route, src/components/page.tsx, tests/.
-6. Quick checks: /privacy and footer link, stadium analysis Fill/Ownership, startup links, importer test CSV (dry run, bad leg=3).
-7. Footer: Instagram, YouTube, TikTok URLs when accounts exist. Privacy page: mention Cookie settings button once its behaviour is known.
-8. Data: 49 players have no gender.
-9. Optional: CRON_SECRET rotation (old secret and no header must give 401); chart-type upgrades; stadium usage keyed by team id.
+1. Ticket-platforms teams page: DONE (Commit 6e2ff39).
+2. cron-job.org: notifications job must call /cron/notifications/api (DONE).
+3. Migration 20261111_143802_add_performance_indexes: DONE (All applied).
+4. Repo hygiene: DONE (Triage complete, CSV exports ignored, scripts organized).
+5. Template leftovers: DONE (my-route and components/page.tsx removed).
+6. CSV Fixture Importer: DONE (Supports TBC, DD/MM/YYYY, FKF Div 1).
+7. Goalkeeper Clean Sheets: DONE (Fixed gkStats.ts to read lineup.goalkeeper, filtered cs > 0).
+8. Data: 49 players without gender: DONE.
+9. Footer: Instagram, YouTube, TikTok URLs when accounts exist.
+10. Optional: CRON_SECRET rotation test.
