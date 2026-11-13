@@ -9,6 +9,7 @@
  */
 import Link from 'next/link'
 import { ChartCard } from '@/components/ChartCard'
+import { ChartGrid } from '@/components/ChartGrid'
 import { PlatformShell } from '@/components/PlatformShell'
 import { pageMeta } from '@/lib/seo'
 import { loadPlatformData } from '@/lib/ticketPlatformData'
@@ -90,90 +91,92 @@ export default async function Page({
         </p>
       ) : (
         <>
-          <ChartCard
-            id="most-platforms"
-            title="Teams using the most platforms"
-            what="How many different ticket platforms each team has used for its home matches."
-            how="A longer bar means a team spreads its sales across more platforms. A bar of 1 means it uses one platform only."
-            quick={
-              mostPlatforms[0]
-                ? `${mostPlatforms[0].name} has used the most platforms: ${mostPlatforms[0].platformsUsed} across ${plural(mostPlatforms[0].matches, 'home match', 'home matches')}.`
-                : undefined
-            }
-            rows={mostPlatforms.map((t) => ({
-              label: t.name,
-              value: t.platformsUsed,
-              note: `${plural(t.matches, 'home match', 'home matches')} · most used ${t.top}`,
-              hot: t.platformsUsed === mostPlatforms[0].platformsUsed && t.platformsUsed > 1,
-            }))}
-          />
-
-          <ChartCard
-            id="switches"
-            title="Teams that switch platform most often"
-            what="How many times each team changed ticket platform from one home match to the next."
-            how="Each bar counts a switch: two home matches in a row on different platforms. A short bar means a team keeps the same platform."
-            quick={
-              mostSwitches[0] && mostSwitches[0].switches > 0
-                ? `${mostSwitches[0].name} switched most: ${plural(mostSwitches[0].switches, 'time', 'times')} in ${plural(mostSwitches[0].matches, 'home match', 'home matches')}.`
-                : 'No team has switched platform yet.'
-            }
-            rows={mostSwitches
-              .filter((t) => t.switches > 0)
-              .map((t) => ({
+          <ChartGrid cols={3}>
+            <ChartCard
+              id="most-platforms"
+              title="Teams using the most platforms"
+              what="How many different ticket platforms each team has used for its home matches."
+              how="A longer bar means a team spreads its sales across more platforms. A bar of 1 means it uses one platform only."
+              quick={
+                mostPlatforms[0]
+                  ? `${mostPlatforms[0].name} has used the most platforms: ${mostPlatforms[0].platformsUsed} across ${plural(mostPlatforms[0].matches, 'home match', 'home matches')}.`
+                  : undefined
+              }
+              rows={mostPlatforms.map((t) => ({
                 label: t.name,
-                value: t.switches,
-                note: `${plural(t.matches, 'home match', 'home matches')} · ${t.platformsUsed} platforms`,
+                value: t.platformsUsed,
+                note: `${plural(t.matches, 'home match', 'home matches')} · most used ${t.top}`,
+                hot: t.platformsUsed === mostPlatforms[0].platformsUsed && t.platformsUsed > 1,
               }))}
-            empty="No team has switched platform yet."
-          />
+            />
 
-          <ChartCard
-            id="spread"
-            title="How many platforms do teams use?"
-            what="The number of teams that used exactly 1, 2, 3 or more platforms."
-            how="A long bar on '1 platform' means most teams stay with one platform."
-            quick={`${plural(onlyOne, 'team uses', 'teams use')} only one platform, out of ${teams.length}.`}
-            rows={spreadRows.map(([n, c]) => ({
-              label: `${n} platform${n === 1 ? '' : 's'}`,
-              value: c,
-              hot: n === 1,
-            }))}
-          />
+            <ChartCard
+              id="switches"
+              title="Teams that switch platform most often"
+              what="How many times each team changed ticket platform from one home match to the next."
+              how="Each bar counts a switch: two home matches in a row on different platforms. A short bar means a team keeps the same platform."
+              quick={
+                mostSwitches[0] && mostSwitches[0].switches > 0
+                  ? `${mostSwitches[0].name} switched most: ${plural(mostSwitches[0].switches, 'time', 'times')} in ${plural(mostSwitches[0].matches, 'home match', 'home matches')}.`
+                  : 'No team has switched platform yet.'
+              }
+              rows={mostSwitches
+                .filter((t) => t.switches > 0)
+                .map((t) => ({
+                  label: t.name,
+                  value: t.switches,
+                  note: `${plural(t.matches, 'home match', 'home matches')} · ${t.platformsUsed} platforms`,
+                }))}
+              empty="No team has switched platform yet."
+            />
 
-          <ChartCard
-            id="loyalty"
-            title="How loyal teams are to their favourite platform"
-            what="The share of a team's home matches that used its most used platform. Teams with fewer than 3 matches are left out."
-            how="A bar near 100% means the team nearly always uses the same platform. A short bar means it moves around."
-            quick={
-              loyal.length
-                ? `${loyal[0].name} is the most loyal: ${loyal[0].loyalty}% of its home matches on ${loyal[0].top}.`
-                : undefined
-            }
-            rows={loyal.map((t) => ({
-              label: t.name,
-              value: t.loyalty,
-              note: `${t.top} · ${plural(t.matches, 'home match', 'home matches')}`,
-              hot: t.loyalty === 100,
-            }))}
-            unit="%"
-            empty="No team has 3 home matches with a platform yet."
-          />
+            <ChartCard
+              id="spread"
+              title="How many platforms do teams use?"
+              what="The number of teams that used exactly 1, 2, 3 or more platforms."
+              how="A long bar on '1 platform' means most teams stay with one platform."
+              quick={`${plural(onlyOne, 'team uses', 'teams use')} only one platform, out of ${teams.length}.`}
+              rows={spreadRows.map(([n, c]) => ({
+                label: `${n} platform${n === 1 ? '' : 's'}`,
+                value: c,
+                hot: n === 1,
+              }))}
+            />
 
-          <ChartCard
-            id="pairs"
-            title="Most common platform switches"
-            what="Which change of platform happens most often, from one platform to another."
-            how="Each bar is a change from the first platform to the second, between two home matches of the same team."
-            quick={
-              switches[0]
-                ? `The most common switch is from ${switches[0].from} to ${switches[0].to}, ${plural(switches[0].n, 'time', 'times')}.`
-                : 'No switches yet.'
-            }
-            rows={switches.map((s) => ({ label: `${s.from} to ${s.to}`, value: s.n }))}
-            empty="No switches yet."
-          />
+            <ChartCard
+              id="loyalty"
+              title="How loyal teams are to their favourite platform"
+              what="The share of a team's home matches that used its most used platform. Teams with fewer than 3 matches are left out."
+              how="A bar near 100% means the team nearly always uses the same platform. A short bar means it moves around."
+              quick={
+                loyal.length
+                  ? `${loyal[0].name} is the most loyal: ${loyal[0].loyalty}% of its home matches on ${loyal[0].top}.`
+                  : undefined
+              }
+              rows={loyal.map((t) => ({
+                label: t.name,
+                value: t.loyalty,
+                note: `${t.top} · ${plural(t.matches, 'home match', 'home matches')}`,
+                hot: t.loyalty === 100,
+              }))}
+              unit="%"
+              empty="No team has 3 home matches with a platform yet."
+            />
+
+            <ChartCard
+              id="pairs"
+              title="Most common platform switches"
+              what="Which change of platform happens most often, from one platform to another."
+              how="Each bar is a change from the first platform to the second, between two home matches of the same team."
+              quick={
+                switches[0]
+                  ? `The most common switch is from ${switches[0].from} to ${switches[0].to}, ${plural(switches[0].n, 'time', 'times')}.`
+                  : 'No switches yet.'
+              }
+              rows={switches.map((s) => ({ label: `${s.from} to ${s.to}`, value: s.n }))}
+              empty="No switches yet."
+            />
+          </ChartGrid>
 
           <section id="table" className="mb-10 border-t-4 border-ink pt-4">
             <h2 className="headline mb-2 text-2xl md:text-3xl">
