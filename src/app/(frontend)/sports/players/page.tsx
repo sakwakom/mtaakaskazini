@@ -61,18 +61,21 @@ const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 const tab = (on: boolean) =>
   `kicker whitespace-nowrap border-b-4 px-3 py-3 ${on ? 'ki-tab-on border-accent font-bold' : 'border-transparent hover:border-rule'}`
 
-type S = { goals: number; tries: number; og: number; yellow: number; red: number }
-const blank = (): S => ({ goals: 0, tries: 0, og: 0, yellow: 0, red: 0 })
+type S = { goals: number; tries: number; og: number; yellow: number; red: number; conv: number; pk: number; dg: number }
+const blank = (): S => ({ goals: 0, tries: 0, og: 0, yellow: 0, red: 0, conv: 0, pk: 0, dg: 0 })
 
-function tally(matches: any[]): Map<string, S> {
+function tally(matches: any[], rugby = false): Map<string, S> {
   const map = new Map<string, S>()
   for (const m of matches)
     for (const e of m.events ?? []) {
       const ref = idOf(e.playerRef)
       if (!ref) continue
       const s = map.get(String(ref)) ?? blank()
-      if (e.type === 'goal' || e.type === 'penalty') s.goals++
+      if (e.type === 'goal' || (e.type === 'penalty' && !rugby)) s.goals++
       else if (e.type === 'try') s.tries++
+      else if (rugby && e.type === 'conversion') s.conv++
+      else if (rugby && e.type === 'penalty') s.pk++
+      else if (rugby && e.type === 'drop-goal') s.dg++
       else if (e.type === 'own-goal') s.og++
       else if (e.type === 'yellow') s.yellow++
       else if (e.type === 'red' || e.type === 'second-yellow') s.red++
@@ -159,7 +162,7 @@ export default async function Page({
   const teamIds = [
     ...new Set(matches.flatMap((m) => [idOf(m.homeTeam), idOf(m.awayTeam)]).filter(Boolean)),
   ]
-  const stats = tally(matches)
+  const stats = tally(matches, rugby)
 
   const gender = sp.gender === 'male' || sp.gender === 'female' ? sp.gender : undefined
   const q = (sp.q ?? '').trim().slice(0, 60)
