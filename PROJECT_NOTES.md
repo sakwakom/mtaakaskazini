@@ -32,6 +32,9 @@ Theme: dark green, a little blue (--ki-* tokens in styles.css). Site: "Kaskazini
   - Deleted routes linger in `.next\types`: `Remove-Item -LiteralPath .next\types -Recurse -Force`.
   - Header rules in styles.css (`header a`, `!important`) beat Tailwind classes; menus use the dedicated `.ki-drop` class.
   - Next.js: a `page.tsx` and `route.ts` cannot share a folder (notifications route lives at /cron/notifications/api).
+  - Never paste command OUTPUT (lines like `526: ...` or `--- heading`) into PowerShell; paste only scripts. Long scripts are split into pieces that each check the previous piece ran.
+  - Select fields are varchar here (events.type, etc.): adding options needs no migration. New arrays/tables DO need one (back up, scan up SQL; `down` becomes `SELECT 1`; the scan will match the DROPs inside `down`, which is expected).
+  - Never commit backups/ or data exports (personal data); check `git log --stat origin/main..HEAD | Select-String "backups/"` before pushing.
 
 ## Data rules decided
 - Hire cost is a minimum; home team of a non-neutral match pays; neutral matches charge no team; owner-team home or "free use" = 0.
@@ -46,14 +49,13 @@ Theme: dark green, a little blue (--ki-* tokens in styles.css). Site: "Kaskazini
 ## Built (summary)
 Livescores (calendar, sidebar by sport), standings, competitions, teams, national teams and call-ups, stadiums (owners, constituency, hire cost, Paybill), matches (neutral, round list, free entry, offers, result type, subs with minutes), lineups, coaches, referees (+ analysis), players (by league, positions, minutes and subs, line-up trends, injuries, analytics page), gate tracker, ticket platforms, venue spend, The Analyst menu, startup raises analysis, jobs analysis, sponsorship deals, startups (profiles, directory, list-yours), investors.
 Added recently: ChartGrid on team performance, gate tracker, injuries, stadium analysis, stadium insights, free-and-gate; startup names link to profiles in raise details; /privacy page; fixtures importer neutral/leg/hire columns; section loading skeletons (sports, quiz, startups, jobs, polls, events); Pata Grao maps (load near view, open after 5s, ordered by usage); footer socials (X, Facebook, LinkedIn); .ki-drop dropdown fix. One-off cron routes and MatchEvents removed.
+Added since: /match/[id] page (tabs Details/Stats/Line-ups/Table via ?tab=, results link to it, in sitemap; basketball = 4x15 quarters + OT; events by half; stats tab only when data); Match stats tab on Matches (periodScores, teamStats; lists in lib/matchStats.ts); rugby event types (conversion, drop-goal, missed variants) and assist, limited per sport by EVENTS_FOR_SPORT with validation on save; rugby player columns (Conv, Pens, DG) and rugbyDiscipline cards on team performance; player career profile /sports/players/[id] (merges records linked by samePerson); Pata Grao maps load near view.
+
 ## Open / next
-1. Ticket-platforms teams page: DONE (Commit 6e2ff39).
-2. cron-job.org: notifications job must call /cron/notifications/api (DONE).
-3. Migration 20261111_143802_add_performance_indexes: DONE (All applied).
-4. Repo hygiene: DONE (Triage complete, CSV exports ignored, scripts organized).
-5. Template leftovers: DONE (my-route and components/page.tsx removed).
-6. CSV Fixture Importer: DONE (Supports TBC, DD/MM/YYYY, FKF Div 1).
-7. Goalkeeper Clean Sheets: DONE (Fixed gkStats.ts to read lineup.goalkeeper, filtered cs > 0).
-8. Data: 49 players without gender: DONE.
-9. Footer: Instagram, YouTube, TikTok URLs when accounts exist.
-10. Optional: CRON_SECRET rotation test.
+1. Sport-aware event dropdown in the Events tab (needs a custom Payload select component; today wrong-sport types are only rejected on save).
+2. Rugby team stats beyond discipline (conversion success rate); possession etc. only where staff enter them.
+3. Check: signed-out /match/<id> loads (else overrideAccess: true); rugby performance cards; player profile with linked records.
+4. cron-job.org notifications job must call /cron/notifications/api.
+5. Data: 49 players have no gender; set samePerson whenever a player moves club.
+6. Footer: Instagram, YouTube, TikTok URLs; privacy page: mention Cookie settings button.
+7. Optional: CRON_SECRET rotation; chart-type upgrades on ticket-platforms teams page; stadium usage keyed by team id.

@@ -62,6 +62,8 @@ const STATIC = [
   '/sports/ticket-platforms/teams',
   '/sports/ticket-platforms/trends',
   '/sports/ticket-platforms/free-and-gate',
+  '/sports/national-teams',
+  '/sports/players/analytics',
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -95,6 +97,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }),
   ])
 
+  const matches = (
+    await payload.find({
+      collection: 'matches',
+      where: { and: [{ status: { equals: 'finished' } }, { hidden: { not_equals: true } }] },
+      sort: '-kickoff',
+      limit: 5000,
+      pagination: false,
+      depth: 0,
+      select: { updatedAt: true } as any,
+    })
+  ).docs as any[]
+
   const sectionPages = Object.values(SECTIONS).flatMap((s) =>
     s.items.filter((i) => i.slug).map((i) => i.href),
   )
@@ -112,5 +126,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...events.map((e) => entry(`/events/${e.slug}`, e.updatedAt)),
     ...polls.map((p) => entry(`/polls/${p.slug}`, p.updatedAt)),
     ...quizzes.map((q) => entry(`/quiz/${q.slug}`, q.updatedAt)),
+    ...matches.map((m) => entry(`/match/${m.id}`, m.updatedAt)),
   ]
 }
