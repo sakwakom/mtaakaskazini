@@ -9,13 +9,14 @@ import type { TeamRes } from '@/lib/teamResults'
 import { zonePositions, type Tables, type Views } from '@/lib/standingsViews'
 
 type Scorer = { name: string; team: string; count: number; group?: string }
-type Sub = keyof Views | 'scorers' | 'keepers'
+type Sub = keyof Views | 'scorers' | 'keepers' | 'assists'
 const SUBS: [Sub, string][] = [
   ['league', 'League'],
   ['home', 'Home'],
   ['away', 'Away'],
   ['form', 'Form (last 5)'],
   ['scorers', 'Top scorers'],
+  ['assists', 'Assists'],
   ['keepers', 'Goalkeepers'],
 ]
 
@@ -66,6 +67,9 @@ export function StandingsTabs({
   promoted = '',
   scorers = [],
   keepers = [],
+  assists = [],
+  showTabs = {},
+  rugby = false,
   results = {},
   matches = [],
 }: {
@@ -75,6 +79,9 @@ export function StandingsTabs({
   promoted?: string
   scorers?: Scorer[]
   keepers?: Keeper[]
+  assists?: Scorer[]
+  showTabs?: Record<string, boolean | null | undefined>
+  rugby?: boolean
   results?: Record<string, TeamRes>
   matches?: any[]
 }) {
@@ -84,7 +91,12 @@ export function StandingsTabs({
   if (!views.league.length && !scorers.length && !keepers.length)
     return <p className="kicker text-neutral-500">The table appears when matches have finished.</p>
 
-  const tables: Tables = sub === 'scorers' || sub === 'keepers' ? [] : views[sub]
+  const vis = (k: Sub) =>
+    k === 'scorers' ? showTabs.scorers !== false : k === 'keepers' ? showTabs.gkcleansheets !== false : k === 'assists' ? showTabs.assists === true : true
+  const subs = SUBS.filter(([k]) => vis(k)).map(
+    ([k, l]) => [k, k === 'scorers' && rugby ? 'Top try scorers' : l] as [Sub, string],
+  )
+  const tables: Tables = sub === 'scorers' || sub === 'keepers' || sub === 'assists' ? [] : views[sub]
 
   const Logo = ({ team }: { team: string }) => {
     const l = logos[team.trim().toLowerCase()]
@@ -277,7 +289,7 @@ export function StandingsTabs({
         role="tablist"
         aria-label="Table type"
       >
-        {SUBS.map(([k, label]) => {
+        {subs.map(([k, label]) => {
           const on = sub === k
           return (
             <button
@@ -335,6 +347,42 @@ export function StandingsTabs({
                       key={`${s.name}${s.team}${i}`}
                       className="border-b border-rule last:border-0 hover:bg-neutral-50 dark:hover:bg-neutral-900/50"
                     >
+                      <td className="px-2 py-3 tabular-nums text-neutral-500">{i + 1}</td>
+                      <td className="px-2 py-3 font-bold text-text">{s.name}</td>
+                      <td className="px-2 py-3">
+                        <span className="flex items-center gap-2">
+                          <Logo team={s.team} />
+                          {s.team}
+                        </span>
+                      </td>
+                      <td className={`${td} font-bold text-text`}>{s.count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))
+        ))}
+
+      {sub === 'assists' &&
+        (assists.length === 0 ? (
+          <p className="kicker text-neutral-500">No assists recorded yet.</p>
+        ) : (
+          split(assists).map(([g, list], _i, all) => (
+            <div key={g} className="mb-8 overflow-x-auto rounded-sm border border-rule">
+              <Head g={g} n={all.length} />
+              <table className="w-full text-[13px]">
+                <thead className="bg-[#002D04] text-white">
+                  <tr className="border-b border-[#002D04] text-left">
+                    <th className={th}>#</th>
+                    <th className={`${th} text-left`}>Player</th>
+                    <th className={`${th} text-left`}>Team</th>
+                    <th className={th}>Assists</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((s, i) => (
+                    <tr key={`${s.name}${s.team}${i}`} className="border-b border-rule last:border-0 hover:bg-neutral-50 dark:hover:bg-neutral-900/50">
                       <td className="px-2 py-3 tabular-nums text-neutral-500">{i + 1}</td>
                       <td className="px-2 py-3 font-bold text-text">{s.name}</td>
                       <td className="px-2 py-3">

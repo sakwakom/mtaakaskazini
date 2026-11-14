@@ -210,7 +210,7 @@ export function CompetitionView({
 }) {
   const { comp, matches, events, lineups } = data
   const football =
-    /^football/i.test(typeof comp.sport === 'object' && comp.sport ? String(comp.sport.slug ?? '') : '')
+    (typeof comp.sport === 'object' && comp.sport ? comp.sport.slug : '') === 'football'
   const hasBracket = buildBracket(matches).hasKnockout
   const tabs = TABS.filter(
     ([k]) => (football || !FOOTBALL_ONLY.includes(k)) && (k !== 'bracket' || hasBracket),
@@ -260,6 +260,9 @@ export function CompetitionView({
           logos={data.logos ?? {}}
           scorers={scorers}
           keepers={keepers}
+          assists={data.precomputed?.assists ?? []}
+          showTabs={comp.showTabs ?? {}}
+          rugby={/rugby/i.test(typeof comp.sport === 'object' && comp.sport ? String(comp.sport.slug ?? '') : '')}
           results={results}
           matches={matches} // <-- Ensure this is passed
           relegated={String(comp.relegatedPositions ?? '')}
