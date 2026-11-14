@@ -1143,6 +1143,7 @@ export const Matches: CollectionConfig = {
                   required: true,
                   defaultValue: 'goal',
                   options: EVENT_TYPES,
+                  admin: { components: { Field: '/components/admin/EventTypeField' } },
                 },
                 {
                   name: 'teamRef',
