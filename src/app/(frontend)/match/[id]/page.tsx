@@ -10,6 +10,8 @@ import { getPayloadClient } from '@/lib/articles'
 import { buildTables } from '@/lib/standingsViews'
 import { defaultFormat, formatByValue } from '@/lib/lineupFormats'
 import { STAT_DEFS, statKind } from '@/lib/matchStats'
+import { AssistIcon } from '@/components/AssistIcon'
+import { sportKind } from '@/lib/matchLists'
 
 export const revalidate = 60
 export const metadata = { title: 'Match' }
@@ -24,6 +26,9 @@ const HALF: Record<string, number> = { 'football-11': 45, 'football-5': 45, 'rug
 const MARK: Record<string, { t: string; c: string; label: string }> = {
   goal: { t: 'G', c: 'text-emerald-500', label: 'Goal' },
   assist: { t: 'A', c: 'text-accent', label: 'Assist' },
+  'field-goal': { t: 'FG', c: 'text-emerald-500', label: 'Field goal' },
+  'three-pointer': { t: '3P', c: 'text-emerald-500', label: 'Three-pointer' },
+  'free-throw': { t: 'FT', c: 'text-emerald-500', label: 'Free throw' },
   penalty: { t: 'P', c: 'text-emerald-500', label: 'Penalty' },
   'own-goal': { t: 'OG', c: 'text-red-500', label: 'Own goal' },
   try: { t: 'T', c: 'text-emerald-500', label: 'Try' },
@@ -59,6 +64,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
   const events: any[] = asList(m.events).filter((e) => e.team === 'home' || e.team === 'away')
   const started = ['live', 'halftime', 'finished'].includes(m.status)
   const kind = statKind(sportSlug)
+  const iconKind = sportKind(sportSlug)
   const entered = asList(m.teamStats)
   const qs = asList(m.periodScores)
   type SRow = { label: string; h: number; a: number; hOf?: number | null; aOf?: number | null }
@@ -73,9 +79,14 @@ export default async function MatchPage({ params, searchParams }: Props) {
     ['Goals', ['goal', 'penalty']], ['Tries', ['try']], ['Conversions', ['conversion']],
     ['Missed conversions', ['conversion-missed']], ['Penalties scored', ['penalty']],
     ['Penalties missed', ['penalty-missed']], ['Drop goals', ['drop-goal']], ['Own goals', ['own-goal']],
-    ['Assists', ['assist']], ['Yellow cards', ['yellow']], ['Red cards', ['red', 'second-yellow']],
+    ['Yellow cards', ['yellow']], ['Red cards', ['red', 'second-yellow']],
     ['Substitutions', ['sub']],
   ]
+  {
+    const ah = events.filter((e) => e.team === 'home' && (e.type === 'assist' || e.assistRef)).length
+    const aa = events.filter((e) => e.team === 'away' && (e.type === 'assist' || e.assistRef)).length
+    if (ah + aa > 0 && !statRows.some((r) => r.label === 'Assists')) statRows.push({ label: 'Assists', h: ah, a: aa })
+  }
   for (const [label, types] of evDefs) {
     const h = events.filter((e) => e.team === 'home' && types.includes(e.type)).length
     const a = events.filter((e) => e.team === 'away' && types.includes(e.type)).length
@@ -134,7 +145,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
               <span className="text-emerald-500">{on}</span>
             </>
           ) : (
-            <span>{on}{e.type === 'own-goal' ? ' (OG)' : ''}</span>
+            <><span>{on}{e.type === 'own-goal' ? ' (OG)' : ''}</span>{nameOf(e.assistRef) && <span className="flex items-center gap-1 text-xs text-accent"><AssistIcon kind={iconKind} />{nameOf(e.assistRef)}</span>}</>
           )}
         </span>
       )
@@ -183,7 +194,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
             <li key={r.label}>
               <div className="flex items-baseline justify-between font-mono tabular-nums">
                 <strong>{fmtV(r.h, r.hOf)} <span className="text-xs font-normal text-neutral-600 dark:text-neutral-300">{pctV(r.h, r.hOf)}</span></strong>
-                <span className="kicker font-sans">{r.label}</span>
+                <span className="kicker flex items-center gap-1 font-sans">{r.label === 'Assists' && <AssistIcon kind={iconKind} />}{r.label}</span>
                 <strong><span className="text-xs font-normal text-neutral-600 dark:text-neutral-300">{pctV(r.a, r.aOf)}</span> {fmtV(r.a, r.aOf)}</strong>
               </div>
               <div className="mt-1 flex h-2 gap-1" aria-hidden="true">

@@ -39,7 +39,7 @@ import { APIError, type CollectionConfig, type Payload, type Where } from 'paylo
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { gateDetailFieldsFor } from '../lib/gateFields'
 import { syncGateReport } from '../lib/gateSync'
-import { EVENT_TYPES, EVENTS_FOR_SPORT, OFFICIAL_ROLES, sportKind } from '../lib/matchLists'
+import { ASSIST_TYPES, EVENT_TYPES, EVENTS_FOR_SPORT, LEGACY_EVENT_TYPES, OFFICIAL_ROLES, sportKind } from '../lib/matchLists'
 import { PERIOD_OPTIONS, STAT_OPTIONS } from '../lib/matchStats'
 import { formatMoney, parseMoney } from '../lib/money'
 import { promoFields } from '../lib/promoFields'
@@ -592,7 +592,7 @@ export const Matches: CollectionConfig = {
           if (sportDoc) {
             const allowed = EVENTS_FOR_SPORT[sportKind(String(sportDoc.slug ?? ''))]
             for (const r of rows) {
-              if (!allowed.includes(String(r.type)))
+              if (!allowed.includes(String(r.type)) && !LEGACY_EVENT_TYPES.includes(String(r.type)))
                 throw new APIError(
                   `"${r.type}" is not an event type for ${sportDoc.name ?? 'this sport'}. Remove or change that event.`,
                   400,
@@ -1226,6 +1226,31 @@ export const Matches: CollectionConfig = {
                       siblingData?.teamRef &&
                       String(idOf(p.team)) !== String(idOf(siblingData.teamRef))
                     )
+                      return `${p.name} is not in the squad of the team chosen on that event.`
+                    return true
+                  }) as any,
+                },
+                {
+                  name: 'assistRef',
+                  type: 'relationship',
+                  relationTo: 'squad-players',
+                  label: 'Assisted by (optional)',
+                  filterOptions: teamSquad as any,
+                  admin: {
+                    condition: (_d: any, s: any) => ASSIST_TYPES.includes(String(s?.type)),
+                    description:
+                      'Optional. The player who set up the goal, try, field goal or three-pointer, from the same team. Leave empty when there was no assist.',
+                  },
+                  validate: (async (v: unknown, { siblingData, req }: any) => {
+                    if (!v) return true
+                    if (!ASSIST_TYPES.includes(String(siblingData?.type)))
+                      return 'An assist can only go on a goal, try, field goal or three-pointer.'
+                    if (String(idOf(v)) === String(idOf(siblingData?.playerRef)))
+                      return 'The scorer cannot assist his own score.'
+                    const p: any = await req.payload
+                      .findByID({ collection: 'squad-players', id: idOf(v), depth: 0, overrideAccess: true })
+                      .catch(() => null)
+                    if (p && siblingData?.teamRef && String(idOf(p.team)) !== String(idOf(siblingData.teamRef)))
                       return `${p.name} is not in the squad of the team chosen on that event.`
                     return true
                   }) as any,

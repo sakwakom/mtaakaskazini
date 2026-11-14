@@ -2151,6 +2151,9 @@ export interface Match {
           | 'drop-goal-missed'
           | 'assist'
           | 'penalty-missed'
+          | 'field-goal'
+          | 'three-pointer'
+          | 'free-throw'
           | 'yellow'
           | 'second-yellow'
           | 'red'
@@ -2172,6 +2175,10 @@ export interface Match {
          * For a substitution: the player coming ON is "Player (from squad)" above, the player coming OFF is picked here. Both must be from the team chosen on this row.
          */
         offRef?: (number | null) | SquadPlayer;
+        /**
+         * Optional. The player who set up the goal, try, field goal or three-pointer, from the same team. Leave empty when there was no assist.
+         */
+        assistRef?: (number | null) | SquadPlayer;
         minute?: number | null;
         id?: string | null;
       }[]
@@ -5178,6 +5185,7 @@ export interface MatchesSelect<T extends boolean = true> {
         playerRef?: T;
         player?: T;
         offRef?: T;
+        assistRef?: T;
         minute?: T;
         id?: T;
       };

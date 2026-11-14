@@ -33,6 +33,7 @@ import * as migration_20261111_143802_add_performance_indexes from './20261111_1
 import * as migration_20261112_122025_add_stadium_country from './20261112_122025_add_stadium_country';
 import * as migration_20261113_032637_add_match_stats from './20261113_032637_add_match_stats';
 import * as migration_20261113_172701_referee_country_update from './20261113_172701_referee_country_update';
+import * as migration_20261114_132915_add_assist_ref from './20261114_132915_add_assist_ref';
 
 export const migrations = [
   {
@@ -208,6 +209,11 @@ export const migrations = [
   {
     up: migration_20261113_172701_referee_country_update.up,
     down: migration_20261113_172701_referee_country_update.down,
-    name: '20261113_172701_referee_country_update'
+    name: '20261113_172701_referee_country_update',
+  },
+  {
+    up: migration_20261114_132915_add_assist_ref.up,
+    down: migration_20261114_132915_add_assist_ref.down,
+    name: '20261114_132915_add_assist_ref'
   },
 ];

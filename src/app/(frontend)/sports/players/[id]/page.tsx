@@ -57,7 +57,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const withEvents = (
     await payload.find({
       collection: 'matches',
-      where: { 'events.playerRef': { in: ids } } as any,
+      where: { or: [{ 'events.playerRef': { in: ids } }, { 'events.assistRef': { in: ids } }] } as any,
       select: { id: true } as any, depth: 0, limit: 3000, pagination: false,
     })
   ).docs as any[]
@@ -95,13 +95,14 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     for (const r of records) {
       const key = String(r.id)
       const evs = ms.flatMap((m) => asList(m.events).filter((e) => String(idOf(e.playerRef)) === key))
+      const asst = ms.flatMap((m) => asList(m.events).filter((e) => String(idOf(e.assistRef)) === key)).length
       const p = pm.get(key)
-      if (!evs.length && !p) continue
+      if (!evs.length && !p && !asst) continue
       const n = (types: string[]) => evs.filter((e) => types.includes(e.type)).length
       rows.push({
         key: `${cid}|${key}`, season: String(comp?.season ?? ''), comp: String(comp?.name ?? ''), club: nm(r.team), rugby,
         apps: p ? p.apps : null, minutes: p ? p.minutes : null,
-        goals: rugby ? 0 : n(['goal', 'penalty']), tries: n(['try']), assists: n(['assist']),
+        goals: rugby ? 0 : n(['goal', 'penalty']), tries: n(['try']), assists: n(['assist']) + asst,
         yellow: n(['yellow']), second: n(['second-yellow']), red: n(['red']),
         conv: rugby ? n(['conversion']) : 0, pk: rugby ? n(['penalty']) : 0, dg: rugby ? n(['drop-goal']) : 0,
       })

@@ -37,7 +37,7 @@ export default function EventTypeField(props: any) {
   }, [compId])
 
   const allowed = slug === null ? null : EVENTS_FOR_SPORT[sportKind(slug)]
-  const list = allowed ? EVENT_TYPES.filter((o) => allowed.includes(o.value) || o.value === value) : EVENT_TYPES
+  const list = allowed ? EVENT_TYPES.filter((o) => allowed.includes(o.value) || o.value === value) : EVENT_TYPES.filter((o) => o.value !== 'assist' || o.value === value)
 
   useEffect(() => {
     if (allowed && value === 'goal' && !allowed.includes('goal')) setValue(allowed[0])

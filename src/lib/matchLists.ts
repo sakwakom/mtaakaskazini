@@ -13,8 +13,11 @@ export const EVENT_TYPES = [
   { label: 'Missed conversion', value: 'conversion-missed' },
   { label: 'Drop goal', value: 'drop-goal' },
   { label: 'Missed drop goal', value: 'drop-goal-missed' },
-  { label: 'Assist', value: 'assist' },
+  { label: 'Assist (old rows)', value: 'assist' },
   { label: 'Penalty missed', value: 'penalty-missed' },
+  { label: 'Field goal', value: 'field-goal' },
+  { label: 'Three-pointer', value: 'three-pointer' },
+  { label: 'Free throw', value: 'free-throw' },
   { label: 'Yellow card', value: 'yellow' },
   { label: 'Second yellow (sent off)', value: 'second-yellow' },
   { label: 'Red card', value: 'red' },
@@ -22,13 +25,19 @@ export const EVENT_TYPES = [
 ]
 
 /** Which event types each kind of sport may use. Other sports get cards and substitutions only. */
-export const EVENTS_FOR_SPORT: Record<'football' | 'rugby' | 'other', string[]> = {
-  football: ['goal', 'assist', 'penalty', 'own-goal', 'penalty-missed', 'yellow', 'second-yellow', 'red', 'sub'],
-  rugby: ['try', 'assist', 'conversion', 'conversion-missed', 'penalty', 'penalty-missed', 'drop-goal', 'drop-goal-missed', 'yellow', 'second-yellow', 'red', 'sub'],
+export type SportKind = 'football' | 'rugby' | 'basketball' | 'other'
+export const EVENTS_FOR_SPORT: Record<SportKind, string[]> = {
+  football: ['goal', 'penalty', 'own-goal', 'penalty-missed', 'yellow', 'second-yellow', 'red', 'sub'],
+  rugby: ['try', 'conversion', 'conversion-missed', 'penalty', 'penalty-missed', 'drop-goal', 'drop-goal-missed', 'yellow', 'second-yellow', 'red', 'sub'],
+  basketball: ['field-goal', 'three-pointer', 'free-throw', 'yellow', 'second-yellow', 'red', 'sub'],
   other: ['yellow', 'second-yellow', 'red', 'sub'],
 }
-export const sportKind = (slug: string): 'football' | 'rugby' | 'other' =>
-  /^football/i.test(slug) ? 'football' : /^rugby/i.test(slug) ? 'rugby' : 'other'
+/** Old stand-alone assist rows stay valid on save but are no longer offered for new rows. */
+export const LEGACY_EVENT_TYPES = ['assist']
+/** Scoring types that can carry an optional "Assisted by" player. */
+export const ASSIST_TYPES = ['goal', 'try', 'field-goal', 'three-pointer']
+export const sportKind = (slug: string): SportKind =>
+  /^football/i.test(slug) ? 'football' : /rugby/i.test(slug) ? 'rugby' : /basket/i.test(slug) ? 'basketball' : 'other'
 
 export const OFFICIAL_ROLES = [
   { label: 'Match commissioner (MC)', value: 'mc' },
