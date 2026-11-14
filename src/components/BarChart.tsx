@@ -70,8 +70,8 @@ export function BarChart({
                 onClick={() => pick(k)}
                 className={`rounded-sm border px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${
                   sort === k
-                    ? 'border-ink bg-ink text-white dark:border-emerald-600 dark:bg-emerald-700'
-                    : 'border-rule text-neutral-500 hover:border-ink hover:text-text dark:hover:border-emerald-600'
+                    ? 'border-[#0a7cff] bg-[#0a7cff] text-white'
+                    : 'border-[#9fd0a3] text-[#9fd0a3] hover:border-[#0a7cff] hover:text-white'
                 }`}
               >
                 {label}
@@ -84,7 +84,7 @@ export function BarChart({
                 setAll((v) => !v)
                 setActive(null)
               }}
-              className="ml-auto rounded-sm border border-rule px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-accent transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800"
+              className="ml-auto rounded-sm border border-[#9fd0a3] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#0a7cff] transition-colors hover:bg-[#0a7cff] hover:text-white"
             >
               {all ? `Show top ${max}` : `Show all ${rows.length}`}
             </button>
@@ -107,7 +107,7 @@ export function BarChart({
                 onBlur={() => setActive(null)}
                 onClick={() => setActive(i)}
                 className={`group grid w-full grid-cols-[minmax(5.5rem,11rem)_1fr_auto] items-center gap-3 rounded-sm px-2 py-1.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
-                  on ? 'bg-neutral-100 dark:bg-neutral-800/50' : ''
+                  on ? 'bg-white/10' : ''
                 }`}
               >
                 <span className="truncate text-[13px] font-bold text-text" title={r.label}>
@@ -115,7 +115,7 @@ export function BarChart({
                 </span>
                 <span
                   aria-hidden="true"
-                  className="block h-3 w-full rounded-sm bg-neutral-100 dark:bg-neutral-800"
+                  className="block h-3 w-full rounded-sm bg-[#001A03]"
                 >
                   <span
                     className="block h-3 rounded-sm transition-[width,filter] duration-700 ease-out group-hover:brightness-110 group-focus-visible:brightness-110 motion-reduce:transition-none"
@@ -138,12 +138,12 @@ export function BarChart({
 
       <div
         aria-live="polite"
-        className="mt-4 min-h-[3rem] rounded-sm border border-rule bg-neutral-50 px-3 py-2 text-[12px] leading-relaxed text-neutral-500 dark:bg-neutral-900/50 dark:text-neutral-400"
+        className="mt-4 min-h-[3rem] rounded-sm border border-[#9fd0a3] bg-[#002D04] px-3 py-2 text-[12px] leading-relaxed text-[#9fd0a3]"
       >
         {cur ? (
           <>
-            <strong className="text-text">{cur.label}</strong>:{' '}
-            <span className="font-mono font-bold text-accent">
+            <strong className="text-white">{cur.label}</strong>:{' '}
+            <span className="font-mono font-bold text-[#0a7cff]">
               {fmt(cur.value)}
               {unit}
             </span>

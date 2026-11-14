@@ -179,3 +179,155 @@ html.dark {
 header .ki-drop { background-color: #002d04 !important; border-color: rgba(255, 255, 255, 0.15) !important; }
 header .ki-drop a { color: #ffffff !important; background-color: transparent !important; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
 header .ki-drop a:hover, header .ki-drop a:focus-visible { color: #ffffff !important; background-color: #0a7cff !important; outline: none; }
+/* THEME FIXES: Dropdowns, Text, & Tooltips */
+/* 1. Fix Native Dropdowns (Screenshot 1) */
+/* Rule 14: Bigger hit areas. Rule 6, 9, 40: Snappy feedback. */
+select {
+  background-color: #002D04 !important;
+  color: #ffffff !important;
+  border: 1px solid #9fd0a3 !important;
+  padding: 0.6rem 1rem !important; 
+  min-height: 44px; /* Touch-friendly */
+  border-radius: 4px;
+  transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1); 
+}
+
+select:focus, select:hover {
+  border-color: #0a7cff !important; /* Rule 31: Accent Colour */
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(10, 124, 255, 0.2);
+}
+
+/* Force the dropdown menu list to be dark */
+select option {
+  background-color: #002D04 !important;
+  color: #ffffff !important;
+}
+
+/* 2. Legibility Fixes for Greyish Text (Screenshot 5) */
+/* Rule 35: Improve text contrast */
+.text-neutral-500,
+.text-gray-500,
+.text-neutral-400,
+.text-gray-400,
+.text-neutral-600,
+.text-gray-600 {
+  color: #9fd0a3 !important; 
+}
+
+/* Rule 38: Use tabular nums for data tables */
+table td, .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Recharts Tooltips (Screenshots 2 & 3) */
+.recharts-default-tooltip {
+  background-color: #002D04 !important;
+  border: 1px solid #9fd0a3 !important;
+  border-radius: 6px !important; /* Rule 34: Balanced radius */
+  padding: 8px 12px !important; /* Rule 34: Balanced padding */
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5) !important;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1); /* Rule 40: Smooth feedback */
+}
+
+.recharts-tooltip-item,
+.recharts-tooltip-label {
+  color: #ffffff !important;
+  font-family: 'Space Mono', monospace !important; /* Rule 24: Mono only where needed */
+  font-variant-numeric: tabular-nums !important; /* Rule 38 */
+}
+
+/* 4. Chart Hover Cursors */
+.recharts-tooltip-cursor {
+  fill: rgba(10, 124, 255, 0.15) !important; /* Rule 31: Blue accent cursor */
+}
+/* THEME FIXES: Dropdowns, Text, & Tooltips */
+/* 1. Fix Native Dropdowns (Screenshot 1) */
+/* Removed heavy padding to prevent layout widening */
+select {
+  background-color: #002D04 !important;
+  color: #ffffff !important;
+  border: 1px solid #9fd0a3 !important;
+  padding: 0.5rem 0.75rem !important; 
+  border-radius: 4px;
+  transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1); 
+}
+
+select:focus, select:hover {
+  border-color: #0a7cff !important; 
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(10, 124, 255, 0.2);
+}
+
+/* Force the dropdown menu list to be dark */
+select option {
+  background-color: #002D04 !important;
+  color: #ffffff !important;
+}
+
+/* 2. Legibility Fixes for Greyish Text (Screenshot 2) */
+/* Changed from light green to a solid, legible dark green */
+.text-neutral-500,
+.text-gray-500,
+.text-neutral-400,
+.text-gray-400,
+.text-neutral-600,
+.text-gray-600 {
+  color: #1a7f2e !important; 
+}
+
+/* 3. Recharts Tooltips */
+.recharts-default-tooltip {
+  background-color: #002D04 !important;
+  border: 1px solid #9fd0a3 !important;
+  border-radius: 6px !important; 
+  padding: 8px 12px !important; 
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5) !important;
+}
+
+.recharts-tooltip-item,
+.recharts-tooltip-label {
+  color: #ffffff !important;
+  font-family: 'Space Mono', monospace !important; 
+  font-variant-numeric: tabular-nums !important; 
+}
+
+.recharts-tooltip-cursor {
+  fill: rgba(10, 124, 255, 0.15) !important; 
+}
+/* SAFE THEME FIXES */
+/* Fix Dropdowns without breaking layout */
+select {
+  background-color: #002D04 !important;
+  color: #ffffff !important;
+  border: 1px solid #9fd0a3 !important;
+}
+select option {
+  background-color: #002D04 !important;
+  color: #ffffff !important;
+}
+
+/* Fix Legibility: Change unreadable light green to a darker, readable green */
+.text-neutral-500,
+.text-gray-500,
+.text-neutral-400,
+.text-gray-400 {
+  color: #1a7f2e !important; 
+}
+
+/* Fix Recharts Tooltips */
+.recharts-default-tooltip {
+  background-color: #002D04 !important;
+  border: 1px solid #9fd0a3 !important;
+  border-radius: 4px !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5) !important;
+}
+.recharts-tooltip-item,
+.recharts-tooltip-label {
+  color: #ffffff !important;
+}
+
+/* ROOT FONT AT EXACTLY 13.5PX */
+html {
+  font-size: 13.5px !important; 
+}

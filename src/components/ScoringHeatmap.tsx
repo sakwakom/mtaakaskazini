@@ -85,9 +85,8 @@ export function ScoringHeatmap({
       </header>
 
       {read && (
-        <p className="mb-5 rounded-sm border-l-4 border-accent bg-blue-50 px-4 py-2 text-[13px] font-bold text-blue-900 dark:bg-blue-900/20 dark:text-blue-100">
-          <span className="mr-2 font-mono text-[10px] uppercase tracking-widest text-accent">
-            Quick read
+        <p className="mb-5 rounded-sm border-l-4 border-[#0a7cff] bg-[#002D04] border-l-4 border-[#9fd0a3] px-4 py-2 text-[13px] font-bold text-[#1a7f2e]">
+          <span className="mr-2 font-mono text-[10px] uppercase tracking-widest text-[#0a7cff]">Quick read
           </span>
           {read}
         </p>
@@ -116,7 +115,7 @@ export function ScoringHeatmap({
       </div>
 
       <div className="w-full overflow-x-auto pb-4">
-        <table className="w-full min-w-[34rem] border-collapse text-sm">
+        <table className="w-full w-full border-collapse text-sm">
           <thead>
             <tr>
               <th
@@ -168,13 +167,13 @@ export function ScoringHeatmap({
                       textClass = 'text-neutral-300 dark:text-neutral-600'
                     } else if (rank === 0) {
                       bgClass = 'bg-red-500'
-                      textClass = 'text-white'
+                      textClass = 'text-[#1a7f2e]'
                     } else if (rank === 1) {
                       bgClass = 'bg-yellow-400'
                       textClass = 'text-yellow-950'
                     } else if (rank === 2) {
                       bgClass = 'bg-emerald-600'
-                      textClass = 'text-white'
+                      textClass = 'text-[#1a7f2e]'
                     } else {
                       bgClass = 'bg-emerald-400'
                       textClass = 'text-emerald-950'
@@ -187,7 +186,7 @@ export function ScoringHeatmap({
                         >
                           {v}
                         </span>
-                        <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-neutral-900 px-2 py-1 text-xs font-medium text-white shadow-lg group-hover:block dark:bg-white dark:text-black">
+                        <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-[#002D04] border border-[#9fd0a3] px-2 py-1 text-xs font-medium text-[#1a7f2e] shadow-lg group-hover:block">
                           {t.teamName}, {INTERVALS[i]} min: {v} goal{v === 1 ? '' : 's'}
                         </div>
                       </td>
@@ -211,16 +210,16 @@ export function ScoringHeatmap({
           {summary.map((s) => (
             <div
               key={s.label}
-              className="flex flex-col rounded-sm border border-rule bg-neutral-50 p-3 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"
+              className="flex flex-col rounded-sm border border-[#9fd0a3] bg-[#002D04] p-3 shadow-sm"
             >
-              <dt className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">
+              <dt className="text-[10px] font-bold uppercase tracking-wide text-[#9fd0a3]">
                 {s.label} min
               </dt>
-              <dd className="mt-1 text-[13px] font-bold leading-snug text-text">
+              <dd className="mt-1 text-[13px] font-bold leading-snug text-[#1a7f2e]">
                 {s.teams.length ? s.teams.join(', ') : '-'}
               </dd>
               {s.teams.length > 0 && (
-                <span className="mt-auto pt-2 text-[11px] font-semibold text-accent">
+                <span className="mt-auto pt-2 text-[11px] font-semibold text-[#0a7cff]">
                   {s.best} goal{s.best === 1 ? '' : 's'}
                   {s.teams.length > 1 ? ' (tied)' : ''}
                 </span>

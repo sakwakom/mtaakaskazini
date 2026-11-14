@@ -2,17 +2,17 @@
  * Stadiums.ts
  * Grounds and pitches: name, location, county, optional Google Maps link, capacity, the cost of
  * hiring it per match, whether the ground is public or private, and who manages it (a county
- * government, national government via Sports Kenya, another government body such as KPA, or a
- * private owner, with the authority's name). When the authority is a county government, the county
- * is picked from the 47 counties and fills the authority name. The hire cost is a MINIMUM spend:
- * security, generator, ambulance and other provisions are not included. It is copied onto each
- * match when the match is saved (see Matches), so a later change of rate does not rewrite past
- * spend. Matches and gate reports point to a stadium so usage can be tracked across competitions
- * and months. Staff can add one on the spot from the match or gate report form ("Create new");
- * editors manage and delete them. "Home teams" lists the teams that use the ground as home (more
- * than one is allowed): it feeds the public Pata Grao directory. "Matches played here" is read
- * from the matches saved at this stadium, newest first. The usage charts, and usage by team, are
- * on the public /sports/stadiums page.
+ * government, national government via Sports Kenya, another government body such as KPA, an NGO, 
+ * a community trust, or a private owner, with the authority's name). When the authority is a county 
+ * government, the county is picked from the 47 counties and fills the authority name. The hire cost 
+ * is a MINIMUM spend: security, generator, ambulance and other provisions are not included. It is 
+ * copied onto each match when the match is saved (see Matches), so a later change of rate does not 
+ * rewrite past spend. Matches and gate reports point to a stadium so usage can be tracked across 
+ * competitions and months. Staff can add one on the spot from the match or gate report form 
+ * ("Create new"); editors manage and delete them. "Home teams" lists the teams that use the ground 
+ * as home (more than one is allowed): it feeds the public Pata Grao directory. "Matches played here" 
+ * is read from the matches saved at this stadium, newest first. The usage charts, and usage by team, 
+ * are on the public /sports/stadiums page.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { CollectionConfig } from 'payload'
@@ -28,7 +28,13 @@ const PUBLIC_TYPES = [
   'government-body',
   'public-school',
 ]
-const AUTHORITY_TYPES = [...PUBLIC_TYPES, 'private-owner']
+const PRIVATE_TYPES = [
+  'private-owner',
+  'private-school',
+  'ngo',
+  'community-trust',
+]
+const AUTHORITY_TYPES = [...PUBLIC_TYPES, ...PRIVATE_TYPES]
 
 export const Stadiums: CollectionConfig = {
   slug: 'stadiums',
@@ -210,7 +216,9 @@ export const Stadiums: CollectionConfig = {
         { label: 'Other government body (e.g. KPA)', value: 'government-body' },
         { label: 'Public school', value: 'public-school' },
         { label: 'Private owner', value: 'private-owner' },
-        { label: 'Private School', value: 'private-school' }, // Fixed duplicate value
+        { label: 'Private school', value: 'private-school' },
+        { label: 'NGO', value: 'ngo' },
+        { label: 'Community Trust', value: 'community-trust' },
       ],
       validate: (v: unknown, { siblingData }: { siblingData: Record<string, any> }) => {
         if (!v) return true
@@ -218,8 +226,8 @@ export const Stadiums: CollectionConfig = {
         const own = siblingData?.ownership
         if (own === 'public' && !PUBLIC_TYPES.includes(String(v)))
           return 'A public ground is managed by a county, the national government or another government body.'
-        if (own === 'private' && v !== 'private-owner' && v !== 'private-school')
-          return 'A private ground has a private owner. Choose Private owner.'
+        if (own === 'private' && !PRIVATE_TYPES.includes(String(v)))
+          return 'A private ground has a private owner, school, NGO or community trust.'
         return true
       },
     },

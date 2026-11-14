@@ -58,9 +58,8 @@ export function ChartCard({
       </div>
 
       {quick && (
-        <p className="mb-5 rounded-sm border-l-4 border-accent bg-blue-50 px-4 py-2 text-[13px] font-bold text-blue-900 dark:bg-blue-900/20 dark:text-blue-100">
-          <span className="mr-2 font-mono text-[10px] uppercase tracking-widest text-accent">
-            Quick read
+        <p className="mb-5 rounded-sm border-l-4 border-[#0a7cff] bg-[#eaf3ec] px-4 py-2 text-[13px] font-bold text-[#002D04] dark:bg-blue-900/20 dark:text-[#1a7f2e]">
+          <span className="mr-2 font-mono text-[10px] uppercase tracking-widest text-[#0a7cff]">Quick read
           </span>
           {quick}
         </p>

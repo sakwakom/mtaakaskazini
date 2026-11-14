@@ -268,7 +268,7 @@ export default async function Page({
                   from the match before it. Look down the column to see when and how often it
                   changed.
                 </p>
-                <p className="mb-4 border-l-4 border-accent pl-3 font-bold">
+                <p className="mb-4 border-l-4 border-[#0a7cff] pl-3 font-bold">
                   <span className="kicker mr-2 font-normal text-neutral-500">Quick read</span>
                   {chosen.switches === 0
                     ? `${chosen.name} used the same platform in all its home matches.`

@@ -66,7 +66,7 @@ export function PlatformShell({
             key={href}
             href={qs(href, filters)}
             aria-current={href === path ? 'page' : undefined}
-            className={`kicker whitespace-nowrap border-b-4 px-3 py-3 ${href === path ? 'border-accent font-bold' : 'border-transparent hover:border-rule'}`}
+            className={`kicker whitespace-nowrap border-b-4 px-3 py-3 ${href === path ? 'border-[#0a7cff] font-bold' : 'border-transparent hover:border-rule'}`}
           >
             {label}
           </Link>
@@ -135,7 +135,7 @@ export function PlatformShell({
         </select>
         {extra}
         <div className="flex items-center gap-4">
-          <button className="kicker bg-ink px-4 py-3 text-white hover:bg-accent">Filter</button>
+          <button className="kicker bg-ink px-4 py-3 text-[#1a7f2e] hover:bg-accent">Filter</button>
           {filtered && (
             <Link href={path} className="kicker underline">
               Clear

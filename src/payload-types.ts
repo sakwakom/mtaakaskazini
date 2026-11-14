@@ -1142,6 +1142,8 @@ export interface Stadium {
         | 'public-school'
         | 'private-owner'
         | 'private-school'
+        | 'ngo'
+        | 'community-trust'
       )
     | null;
   /**

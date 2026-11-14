@@ -31,7 +31,7 @@ export function Heatmap({
 
   return (
     <div className="w-full overflow-x-auto pb-4">
-      <table className="w-full min-w-[34rem] border-collapse text-sm" aria-label={name}>
+      <table className="w-full w-full border-collapse text-sm" aria-label={name}>
         <thead>
           <tr>
             <th className="p-2"></th>
@@ -61,7 +61,7 @@ export function Heatmap({
                       {v > 0 ? v : ''}
                     </span>
                     {v > 0 && (
-                      <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-neutral-900 px-2 py-1 text-xs font-medium text-white shadow-lg group-hover:block dark:bg-white dark:text-black">
+                      <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-[#002D04] border border-[#9fd0a3] px-2 py-1 text-xs font-medium text-white shadow-lg group-hover:block">
                         {r}, {c}: {v} {unit}
                       </div>
                     )}
