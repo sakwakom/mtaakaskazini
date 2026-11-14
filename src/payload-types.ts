@@ -1852,6 +1852,21 @@ export interface Competition {
    */
   logo?: (number | null) | Media;
   /**
+   * Untick a tab when you do not have the data for it. Assists is off until you tick it.
+   */
+  showTabs?: {
+    standings?: boolean | null;
+    scorers?: boolean | null;
+    assists?: boolean | null;
+    cleansheets?: boolean | null;
+    gkcleansheets?: boolean | null;
+    fixtures?: boolean | null;
+    results?: boolean | null;
+    teamstats?: boolean | null;
+    scorelines?: boolean | null;
+    bracket?: boolean | null;
+  };
+  /**
    * For a league split into zones that are separate competitions here (e.g. WNSL Zone A and Zone B), pick the same parent for each zone. Their tables then show together, one per zone. Leave empty otherwise.
    */
   parent?: (number | null) | Competition;
@@ -5067,6 +5082,20 @@ export interface CompetitionsSelect<T extends boolean = true> {
   displayOrder?: T;
   listing?: T;
   logo?: T;
+  showTabs?:
+    | T
+    | {
+        standings?: T;
+        scorers?: T;
+        assists?: T;
+        cleansheets?: T;
+        gkcleansheets?: T;
+        fixtures?: T;
+        results?: T;
+        teamstats?: T;
+        scorelines?: T;
+        bracket?: T;
+      };
   parent?: T;
   relegatedPositions?: T;
   lineupFormat?: T;
