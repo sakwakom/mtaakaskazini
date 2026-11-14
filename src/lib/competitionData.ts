@@ -155,6 +155,23 @@ export async function loadCompetition(id: number) {
   const events = eventsOf(matches)
   const tables = buildTables(matches, comp.pointsWin ?? 3, comp.pointsDraw ?? 1)
   const groups = byGroup(matches, lineups)
+  const assistIds = new Set<number>()
+  for (const m of matches) for (const e of m.events ?? []) { const a = idOf(e.assistRef); if (a) assistIds.add(Number(a)) }
+  const assistNames = new Map<number, string>()
+  if (assistIds.size) {
+    const ar = await payload.find({ collection: 'squad-players', where: { id: { in: [...assistIds] } }, limit: assistIds.size, pagination: false, depth: 0, select: { name: true } as any })
+    for (const p of ar.docs as any[]) assistNames.set(p.id, String(p.name))
+  }
+  const assistMap = new Map<number, { name: string; team: string; count: number }>()
+  for (const m of matches)
+    for (const e of m.events ?? []) {
+      const a = Number(idOf(e.assistRef))
+      if (!a) continue
+      const r = assistMap.get(a) ?? { name: assistNames.get(a) ?? 'Unknown', team: String((e.team === 'home' ? m.home : m.away) ?? ''), count: 0 }
+      r.count++
+      assistMap.set(a, r)
+    }
+  const assists = [...assistMap.values()].sort((x, y) => y.count - x.count || x.name.localeCompare(y.name))
 
   return {
     comp,
@@ -167,6 +184,7 @@ export async function loadCompetition(id: number) {
       scorers: groups.scorers,
       keepers: groups.keepers,
       results: teamResults(matches),
+      assists,
     },
   }
 }

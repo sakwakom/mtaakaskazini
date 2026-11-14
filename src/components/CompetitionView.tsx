@@ -16,6 +16,7 @@ import { buyTicket, fixtureNoteOf, openOffers } from '@/lib/ticketInfo'
 const TABS = [
   ['standings', 'Standings'],
   ['scorers', 'Top scorers'],
+  ['assists', 'Assists'],
   ['cleansheets', 'Clean sheets'],
   ['gkcleansheets', 'Goalkeeper clean sheets'],
   ['fixtures', 'Fixtures'],
@@ -210,12 +211,16 @@ export function CompetitionView({
 }) {
   const { comp, matches, events, lineups } = data
   const football =
-    (typeof comp.sport === 'object' && comp.sport ? comp.sport.slug : '') === 'football'
+    /^football/i.test(typeof comp.sport === 'object' && comp.sport ? String(comp.sport.slug ?? '') : '')
   const hasBracket = buildBracket(matches).hasKnockout
+  const shown = (k: string) => {
+    const v = comp.showTabs?.[k]
+    return k === 'assists' ? v === true : v !== false
+  }
   const tabs = TABS.filter(
-    ([k]) => (football || !FOOTBALL_ONLY.includes(k)) && (k !== 'bracket' || hasBracket),
+    ([k]) => (football || !FOOTBALL_ONLY.includes(k)) && (k !== 'bracket' || hasBracket) && shown(k),
   )
-  const current = tabs.some(([k]) => k === tab) ? tab : 'standings'
+  const current = tabs.some(([k]) => k === tab) ? tab : (tabs[0]?.[0] ?? 'standings')
   const href = (k: string) => `/livescores?c=${comp.id}&tab=${k}`
 
   const finished = matches.filter((m) => m.status === 'finished')
@@ -269,6 +274,9 @@ export function CompetitionView({
 
       {current === 'scorers' && (
         <Counts rows={scorers} label="Goals" showTeam empty="No goals recorded yet." />
+      )}
+      {current === 'assists' && (
+        <Counts rows={data.precomputed?.assists ?? []} label="Assists" showTeam empty="No assists recorded yet." />
       )}
       {current === 'cleansheets' && (
         <Counts

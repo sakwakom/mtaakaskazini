@@ -16,14 +16,5 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
-   ALTER TABLE "competitions" DROP COLUMN IF EXISTS "show_tabs_standings";
-  ALTER TABLE "competitions" DROP COLUMN IF EXISTS "show_tabs_scorers";
-  ALTER TABLE "competitions" DROP COLUMN IF EXISTS "show_tabs_assists";
-  ALTER TABLE "competitions" DROP COLUMN IF EXISTS "show_tabs_cleansheets";
-  ALTER TABLE "competitions" DROP COLUMN IF EXISTS "show_tabs_gkcleansheets";
-  ALTER TABLE "competitions" DROP COLUMN IF EXISTS "show_tabs_fixtures";
-  ALTER TABLE "competitions" DROP COLUMN IF EXISTS "show_tabs_results";
-  ALTER TABLE "competitions" DROP COLUMN IF EXISTS "show_tabs_teamstats";
-  ALTER TABLE "competitions" DROP COLUMN IF EXISTS "show_tabs_scorelines";
-  ALTER TABLE "competitions" DROP COLUMN IF EXISTS "show_tabs_bracket";`)
+   SELECT 1;`)
 }
