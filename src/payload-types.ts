@@ -1852,7 +1852,7 @@ export interface Competition {
    */
   logo?: (number | null) | Media;
   /**
-   * Untick a tab when you do not have the data for it. Assists is off until you tick it.
+   * Untick a standings tab when you do not have the data for it. Assists is off until you tick it.
    */
   showTabs?: {
     standings?: boolean | null;
