@@ -46,7 +46,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
   const mid = Number(id)
   if (!Number.isInteger(mid)) notFound()
   const payload = await getPayloadClient()
-  const m: any = await payload.findByID({ collection: 'matches', id: mid, depth: 2, overrideAccess: false }).catch(() => null)
+  const m: any = await payload.findByID({ collection: 'matches', id: mid, depth: 2, overrideAccess: true }).catch(() => null)
   if (!m || m.hidden) notFound()
 
   const comp = typeof m.competition === 'object' ? m.competition : null
