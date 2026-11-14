@@ -61,13 +61,19 @@ const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 const tab = (on: boolean) =>
   `kicker whitespace-nowrap border-b-4 px-3 py-3 ${on ? 'ki-tab-on border-accent font-bold' : 'border-transparent hover:border-rule'}`
 
-type S = { goals: number; tries: number; og: number; yellow: number; red: number; conv: number; pk: number; dg: number }
-const blank = (): S => ({ goals: 0, tries: 0, og: 0, yellow: 0, red: 0, conv: 0, pk: 0, dg: 0 })
+type S = { goals: number; tries: number; og: number; yellow: number; red: number; conv: number; pk: number; dg: number; assists: number }
+const blank = (): S => ({ goals: 0, tries: 0, og: 0, yellow: 0, red: 0, conv: 0, pk: 0, dg: 0, assists: 0 })
 
 function tally(matches: any[], rugby = false): Map<string, S> {
   const map = new Map<string, S>()
   for (const m of matches)
     for (const e of m.events ?? []) {
+      const aref = idOf(e.assistRef)
+      if (aref) {
+        const as = map.get(String(aref)) ?? blank()
+        as.assists++
+        map.set(String(aref), as)
+      }
       const ref = idOf(e.playerRef)
       if (!ref) continue
       const s = map.get(String(ref)) ?? blank()
@@ -77,6 +83,7 @@ function tally(matches: any[], rugby = false): Map<string, S> {
       else if (rugby && e.type === 'penalty') s.pk++
       else if (rugby && e.type === 'drop-goal') s.dg++
       else if (e.type === 'own-goal') s.og++
+      else if (e.type === 'assist') s.assists++
       else if (e.type === 'yellow') s.yellow++
       else if (e.type === 'red' || e.type === 'second-yellow') s.red++
       map.set(String(ref), s)
@@ -284,6 +291,7 @@ export default async function Page({
       c.s.tries += s.tries
       c.s.og += s.og
       c.s.yellow += s.yellow
+      c.s.assists += s.assists
       c.s.red += s.red
       c.s.conv += s.conv
       c.s.pk += s.pk
@@ -426,6 +434,7 @@ export default async function Page({
                     <th className="py-2 pr-3">Country and side</th>
                     <th className="py-2 pr-3">Formats</th>
                     <th className={th}>{label}</th>
+                    <th className={th}>Assists</th>
                     <th className={th}>Yellow</th>
                     <th className={th}>Red</th>
                   </tr>
@@ -438,6 +447,7 @@ export default async function Page({
                       <td className="py-2 pr-3">{[...r.teams].join(', ')}</td>
                       <td className="py-2 pr-3">{[...r.formats].join(', ') || '-'}</td>
                       <td className={`${th} font-bold`}>{score(r.s)}</td>
+                      <td className={th}>{r.s.assists}</td>
                       <td className={th}>{r.s.yellow}</td>
                       <td className={th}>{r.s.red}</td>
                     </tr>
@@ -542,6 +552,7 @@ export default async function Page({
                           {rugby && <th className={th}>Pens</th>}
                           {rugby && <th className={th}>DG</th>}
                           <th className={th}>OG</th>
+                          <th className={th}>Assists</th>
                           <th className={th}>Yellow</th>
                           <th className={th}>Red</th>
                         </tr>
@@ -562,6 +573,7 @@ export default async function Page({
                               {rugby && <td className={th}>{s.pk}</td>}
                               {rugby && <td className={th}>{s.dg}</td>}
                               <td className={th}>{s.og}</td>
+                              <td className={th}>{s.assists}</td>
                               <td className={th}>{s.yellow}</td>
                               <td className={th}>{s.red}</td>
                             </tr>
