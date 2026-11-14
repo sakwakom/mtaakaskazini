@@ -50,12 +50,9 @@ Theme: dark green, a little blue (--ki-* tokens in styles.css). Site: "Kaskazini
 Livescores (calendar, sidebar by sport), standings, competitions, teams, national teams and call-ups, stadiums (owners, constituency, hire cost, Paybill), matches (neutral, round list, free entry, offers, result type, subs with minutes), lineups, coaches, referees (+ analysis), players (by league, positions, minutes and subs, line-up trends, injuries, analytics page), gate tracker, ticket platforms, venue spend, The Analyst menu, startup raises analysis, jobs analysis, sponsorship deals, startups (profiles, directory, list-yours), investors.
 Added recently: ChartGrid on team performance, gate tracker, injuries, stadium analysis, stadium insights, free-and-gate; startup names link to profiles in raise details; /privacy page; fixtures importer neutral/leg/hire columns; section loading skeletons (sports, quiz, startups, jobs, polls, events); Pata Grao maps (load near view, open after 5s, ordered by usage); footer socials (X, Facebook, LinkedIn); .ki-drop dropdown fix. One-off cron routes and MatchEvents removed.
 Added since: /match/[id] page (tabs Details/Stats/Line-ups/Table via ?tab=, results link to it, in sitemap; basketball = 4x15 quarters + OT; events by half; stats tab only when data); Match stats tab on Matches (periodScores, teamStats; lists in lib/matchStats.ts); rugby event types (conversion, drop-goal, missed variants) and assist, limited per sport by EVENTS_FOR_SPORT with validation on save; rugby player columns (Conv, Pens, DG) and rugbyDiscipline cards on team performance; player career profile /sports/players/[id] (merges records linked by samePerson); Pata Grao maps load near view.
+Assists: optional "Assisted by" (assistRef) on goal/try/field-goal/three-pointer events, with a sport icon (components/AssistIcon.tsx); old stand-alone assist rows were merged into it and deleted (type kept as legacy). Basketball scoring types field-goal, three-pointer, free-throw. Sport-aware Type dropdown in the Events tab (components/admin/EventTypeField.tsx, EVENTS_FOR_SPORT in lib/matchLists.ts). Migration add_assist_ref applied.
 
 ## Open / next
-1. Sport-aware event dropdown in the Events tab (needs a custom Payload select component; today wrong-sport types are only rejected on save).
-2. Rugby team stats beyond discipline (conversion success rate); possession etc. only where staff enter them.
-3. Check: signed-out /match/<id> loads (else overrideAccess: true); rugby performance cards; player profile with linked records.
-4. cron-job.org notifications job must call /cron/notifications/api.
-5. Data: 49 players have no gender; set samePerson whenever a player moves club.
-6. Footer: Instagram, YouTube, TikTok URLs; privacy page: mention Cookie settings button.
-7. Optional: CRON_SECRET rotation; chart-type upgrades on ticket-platforms teams page; stadium usage keyed by team id.
+1. Optional: Assists column on the players list page.
+2. Optional: CRON_SECRET rotation; chart-type upgrades on ticket-platforms teams page; stadium usage keyed by team id.
+3. Footer: Instagram, YouTube, TikTok URLs when accounts exist.
