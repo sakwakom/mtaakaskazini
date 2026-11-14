@@ -551,7 +551,7 @@ export default async function Page({
                           const s = of(p.id)
                           return (
                             <tr key={p.id} className="border-b border-rule">
-                              <td className="py-2 pr-3 font-bold">{p.name}</td>
+                              <td className="py-2 pr-3 font-bold"><Link href={`/sports/players/${p.id}`} className="transition-colors hover:text-accent hover:underline">{p.name}</Link></td>
                               <td className="py-2 pr-3">{tname(p)}</td>
                               <td className={th}>{p.shirtNumber ?? '-'}</td>
                               <td className="py-2 pr-3">
