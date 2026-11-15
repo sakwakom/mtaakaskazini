@@ -1878,6 +1878,28 @@ export interface Competition {
    * How many starters a lineup has. Leave empty to use the sport’s usual format (football 11, rugby 15s, basketball, hockey). Set Rugby 7s or Football 5-a-side here.
    */
   lineupFormat?: ('football-11' | 'football-5' | 'rugby-15' | 'rugby-7' | 'basketball' | 'hockey') | null;
+  /**
+   * e.g. Kenya Cup or FKF Division One. Use the exact same text for every season, so a team can be followed across seasons.
+   */
+  series?: string | null;
+  /**
+   * 1 = top flight, 2 = second division, and so on. Leave empty for cups.
+   */
+  tier?: number | null;
+  /**
+   * Add every team entered this season. Once a competition has teams here, matches can only use these teams. In a cup, tick Eliminated when a team is knocked out: it can then no longer be picked for new matches, and its earlier matches stay.
+   */
+  entries?:
+    | {
+        team: number | Team;
+        eliminated?: boolean | null;
+        /**
+         * e.g. Quarter-final.
+         */
+        outRound?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   active?: boolean | null;
   /**
    * Continental and world events stay out of the Kenyan county and domestic pages. Set the Country for a domestic competition (Kenya, Tanzania...).
@@ -5099,6 +5121,16 @@ export interface CompetitionsSelect<T extends boolean = true> {
   parent?: T;
   relegatedPositions?: T;
   lineupFormat?: T;
+  series?: T;
+  tier?: T;
+  entries?:
+    | T
+    | {
+        team?: T;
+        eliminated?: T;
+        outRound?: T;
+        id?: T;
+      };
   active?: T;
   scope?: T;
   participants?: T;

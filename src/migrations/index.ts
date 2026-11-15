@@ -35,6 +35,7 @@ import * as migration_20261113_032637_add_match_stats from './20261113_032637_ad
 import * as migration_20261113_172701_referee_country_update from './20261113_172701_referee_country_update';
 import * as migration_20261114_132915_add_assist_ref from './20261114_132915_add_assist_ref';
 import * as migration_20261114_140123_add_competition_tabs from './20261114_140123_add_competition_tabs';
+import * as migration_20261115_101239_add_competition_entries from './20261115_101239_add_competition_entries';
 
 export const migrations = [
   {
@@ -220,6 +221,11 @@ export const migrations = [
   {
     up: migration_20261114_140123_add_competition_tabs.up,
     down: migration_20261114_140123_add_competition_tabs.down,
-    name: '20261114_140123_add_competition_tabs'
+    name: '20261114_140123_add_competition_tabs',
+  },
+  {
+    up: migration_20261115_101239_add_competition_entries.up,
+    down: migration_20261115_101239_add_competition_entries.down,
+    name: '20261115_101239_add_competition_entries'
   },
 ];
