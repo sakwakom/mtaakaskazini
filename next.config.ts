@@ -23,8 +23,10 @@ const nextConfig: NextConfig = {
 
     return webpackConfig
   },
-  turbopack: {
-    root: path.resolve(dirname),
+  experimental: {
+    turbo: {
+      root: path.resolve(dirname),
+    },
   },
 }
 

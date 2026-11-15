@@ -419,6 +419,35 @@ export const Lineups: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [
+      async ({ doc, previousDoc, req }) => {
+        // If a lineup is marked complete, generate a draft for the team's NEXT scheduled match
+        if (doc.complete === true && (!previousDoc || previousDoc.complete !== true)) {
+          const payload = req.payload as Payload
+          const m = await matchOf(payload, doc.match)
+          if (!m) return
+          const team = await sideTeam(payload, m, doc.side)
+          if (!team) return
+          const nextMatches = await payload.find({
+            collection: 'matches',
+            where: {
+              and: [
+                { status: { equals: 'scheduled' } },
+                { kickoff: { greater_than: m.kickoff } },
+                { or: [{ homeTeam: { equals: team } }, { awayTeam: { equals: team } }] }
+              ]
+            },
+            sort: 'kickoff',
+            limit: 1,
+            depth: 0,
+            overrideAccess: true
+          })
+          if (nextMatches.docs.length > 0) {
+            await draftLineups(payload, nextMatches.docs[0])
+          }
+        }
+      }
+    ],
   },
   fields: [
     { name: 'label', type: 'text', admin: { hidden: true } },
