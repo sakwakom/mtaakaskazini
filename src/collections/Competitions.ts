@@ -188,6 +188,31 @@ export const Competitions: CollectionConfig = {
       options: FORMATS.map((x) => ({ label: x.label, value: x.value })),
       admin: { description: 'How many starters a lineup has. Leave empty to use the sport\u2019s usual format (football 11, rugby 15s, basketball, hockey). Set Rugby 7s or Football 5-a-side here.' },
     },
+    {
+      name: 'series',
+      type: 'text',
+      index: true,
+      label: 'Series (same name every season)',
+      admin: { description: 'e.g. Kenya Cup or FKF Division One. Use the exact same text for every season, so a team can be followed across seasons.' },
+    },
+    {
+      name: 'tier',
+      type: 'number',
+      min: 1,
+      label: 'Division level',
+      admin: { description: '1 = top flight, 2 = second division, and so on. Leave empty for cups.' },
+    },
+    {
+      name: 'entries',
+      type: 'array',
+      label: 'Teams in this competition',
+      admin: { description: 'Add every team entered this season. Once a competition has teams here, matches can only use these teams. In a cup, tick Eliminated when a team is knocked out: it can then no longer be picked for new matches, and its earlier matches stay.' },
+      fields: [
+        { name: 'team', type: 'relationship', relationTo: 'teams', required: true },
+        { name: 'eliminated', type: 'checkbox', defaultValue: false, label: 'Eliminated (cups)' },
+        { name: 'outRound', type: 'text', label: 'Out in round (optional)', admin: { description: 'e.g. Quarter-final.' } },
+      ],
+    },
     { name: 'active', type: 'checkbox', defaultValue: true, index: true },
     {
       name: 'scope',
