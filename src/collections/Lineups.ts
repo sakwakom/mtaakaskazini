@@ -16,7 +16,7 @@
 import { APIError, type CollectionConfig, type Payload } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { FORMATS, defaultFormat, formatByValue } from '../lib/lineupFormats'
-import { lastLineup } from '../lib/lineupCopy'
+import { lastLineup, draftLineups } from '../lib/lineupCopy'
 
 const idOf = (v: any): any => (v && typeof v === 'object' ? (v.id ?? v.value) : v)
 const GK_MESSAGE = 'First player must be set as GoalKeeper'
