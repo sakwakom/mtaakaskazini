@@ -1,10 +1,7 @@
 'use client'
 /**
  * Scatter.tsx
- * Scatter plot with quadrants. The two dashed lines sit at the medians of the points, splitting the
- * chart into four labelled quadrants (for example "busy and full"). Hover, tap or Tab to a dot to
- * read its label and both values. Needs at least 4 points to draw quadrants; fewer are plotted
- * without them.
+ * Pacer Dark Theme.
  */
 import { useState } from 'react'
 import { T, fmt } from '@/lib/chartTheme'
@@ -31,11 +28,16 @@ export function Scatter({
   xLabel: string
   yLabel: string
   yUnit?: string
-  quads: [string, string, string, string] // top-left, top-right, bottom-left, bottom-right
+  quads: [string, string, string, string]
   name: string
 }) {
   const [on, setOn] = useState<number | null>(null)
-  if (!points.length) return <p className="text-sm">Not enough data yet to draw this.</p>
+  if (!points.length)
+    return (
+      <p className="font-mono text-[12px] text-white/40 uppercase">
+        Not enough data yet to draw this.
+      </p>
+    )
   const xs = points.map((p) => p.x)
   const ys = points.map((p) => p.y)
   const x0 = Math.min(...xs),
@@ -48,7 +50,8 @@ export function Scatter({
   const mx = q ? median(xs) : 0
   const my = q ? median(ys) : 0
   const cur = on !== null ? points[on] : null
-  const txt = { fill: T.text3, fontFamily: T.mono } as const
+  const txt = { fill: 'rgba(255,255,255,0.4)', fontFamily: T.mono } as const
+
   return (
     <div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={name}>
@@ -58,7 +61,7 @@ export function Scatter({
           width={W - P.l - P.r}
           height={H - P.t - P.b}
           fill="none"
-          style={{ stroke: T.border }}
+          style={{ stroke: 'rgba(255,255,255,0.15)', strokeDasharray: '4 4' }}
         />
         {q && (
           <>
@@ -68,7 +71,7 @@ export function Scatter({
               y1={P.t}
               y2={H - P.b}
               strokeDasharray="4 4"
-              style={{ stroke: T.strong }}
+              style={{ stroke: 'rgba(255,255,255,0.3)' }}
             />
             <line
               x1={P.l}
@@ -76,7 +79,7 @@ export function Scatter({
               y1={sy(my)}
               y2={sy(my)}
               strokeDasharray="4 4"
-              style={{ stroke: T.strong }}
+              style={{ stroke: 'rgba(255,255,255,0.3)' }}
             />
             <text x={P.l + 6} y={P.t + 12} fontSize="10" style={txt}>
               {quads[0]}
@@ -133,9 +136,9 @@ export function Scatter({
             onBlur={() => setOn(null)}
             onClick={() => setOn(i)}
             style={{
-              fill: T.a,
-              fillOpacity: 0.8,
-              stroke: T.field,
+              fill: '#83c68e',
+              fillOpacity: 0.9,
+              stroke: '#101a14',
               strokeWidth: 1.5,
               cursor: 'pointer',
               outline: 'none',
@@ -145,21 +148,25 @@ export function Scatter({
       </svg>
       <div
         aria-live="polite"
-        className="mt-2 min-h-[2.5rem] rounded border px-3 py-2 text-[12.5px]"
-        style={{ borderColor: T.border, background: T.raised, color: T.text2 }}
+        className="mt-4 min-h-[3rem] border border-dotted border-white/15 bg-white/5 px-4 py-3 text-[12px]"
       >
         {cur ? (
           <>
-            <strong style={{ color: T.text }}>{cur.label}</strong>: {xLabel}{' '}
-            <span style={{ color: T.hot, fontFamily: T.mono }}>{fmt(cur.x)}</span> · {yLabel}{' '}
-            <span style={{ color: T.hot, fontFamily: T.mono }}>
+            <strong className="text-white font-sans">{cur.label}</strong>:{' '}
+            <span className="font-mono text-white/50">{xLabel}</span>{' '}
+            <span className="text-[#83c68e] font-mono">{fmt(cur.x)}</span> ·{' '}
+            <span className="font-mono text-white/50">{yLabel}</span>{' '}
+            <span className="text-[#83c68e] font-mono">
               {fmt(cur.y)}
               {yUnit}
             </span>
-            {cur.note && <> · {cur.note}</>}
+            {cur.note && <span className="text-white/40 font-mono ml-2">· {cur.note}</span>}
           </>
         ) : (
-          `Hover, tap or press Tab on a dot.${q ? ' The dashed lines are the medians.' : ' Quadrants appear from 4 points.'}`
+          <span className="font-mono text-white/30 uppercase tracking-widest">
+            Hover, tap or press Tab on a dot.
+            {q ? ' The dashed lines are the medians.' : ' Quadrants appear from 4 points.'}
+          </span>
         )}
       </div>
     </div>

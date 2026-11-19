@@ -1,13 +1,12 @@
 ﻿/**
  * Header.tsx
- * Layer 1 of the site menu. Works in light and dark mode.
+ * Layer 1 of the site menu. Pacer Dark Theme with Mega-Menu.
  */
 import Link from 'next/link'
 import { getCurrentUser } from '@/lib/auth'
 import { isEditorOrAdmin, isStaff } from '@/access/roles'
 import { SECTIONS, SECTION_KEYS } from '@/lib/sections'
 import { LogoutButton } from './LogoutButton'
-import { ThemeToggle } from './ThemeToggle'
 import { SectionSubNav } from './SectionSubNav'
 import { Wordmark } from './Wordmark'
 
@@ -22,7 +21,7 @@ const EXTRA = [
 ]
 
 const menuLink =
-  'block px-3 py-2 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-sm transition-colors'
+  'block px-4 py-2.5 font-mono text-[11px] uppercase tracking-widest text-white/60 hover:text-[#83c68e] hover:bg-white/5 transition-colors'
 
 export async function Header() {
   const user = await getCurrentUser()
@@ -32,20 +31,21 @@ export async function Header() {
   ]
 
   return (
-    <header className="border-b border-rule bg-paper sticky top-0 z-50 transition-colors duration-300">
-      <div className="bg-ink py-2 border-b border-rule">
-        <ul className="font-mono text-xs flex justify-center gap-4 text-white uppercase tracking-widest">
+    <header className="border-b border-dotted border-white/15 bg-[#101a14] sticky top-0 z-50">
+      {/* Top Utility Bar */}
+      <div className="bg-[#0a0a0a] py-2 border-b border-dotted border-white/15">
+        <ul className="font-mono text-[10px] flex justify-center gap-4 text-white/60 uppercase tracking-widest">
           {SECTION_KEYS.map((k, i) => (
             <li key={k} className="flex gap-4">
               {i > 0 && (
-                <span aria-hidden="true" className="opacity-50">
+                <span aria-hidden="true" className="opacity-30">
                   |
                 </span>
               )}
               <Link
                 href={SECTIONS[k].base}
                 prefetch={false}
-                className="hover:text-accent transition-colors"
+                className="hover:text-[#83c68e] transition-colors"
               >
                 {SECTIONS[k].title}
               </Link>
@@ -54,37 +54,254 @@ export async function Header() {
         </ul>
       </div>
 
-      <div className="mx-auto flex max-w-[1400px] items-center gap-4 px-4 py-3 md:gap-6 md:px-8">
-        {/* Logo and Brand Name */}
-        <Link href="/" aria-label="Kaskazini Intel home" className="hover:opacity-80">
-          <Wordmark className="text-lg" />
+      {/* Main Nav Bar */}
+      <div className="mx-auto flex max-w-[1400px] items-center gap-6 px-4 py-4 md:px-8">
+        {/* Logo */}
+        <Link href="/" aria-label="Kaskazini Intel home" className="hover:opacity-80 shrink-0">
+          <Wordmark className="text-lg text-white" />
         </Link>
 
-        <nav className="hidden items-center gap-1 xl:flex ml-4">
+        {/* Desktop Navigation */}
+        <nav className="hidden items-center gap-2 xl:flex ml-6">
+          {/* Pacer Mega-Menu Trigger */}
+          <div className="group relative">
+            <button
+              type="button"
+              className="flex items-center gap-1.5 px-3 py-2 font-mono text-[13px] uppercase tracking-widest text-white/60 hover:text-white transition-colors"
+            >
+              The Analyst
+              <svg
+                className="h-3 w-3 stroke-current stroke-2 fill-none transition-transform group-hover:rotate-180"
+                viewBox="0 0 24 24"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            {/* MEGA MENU DROPDOWN */}
+            <div className="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100">
+              <div className="w-[1200px] -translate-x-1/4 border border-dotted border-white/20 bg-[#0a0f0c] shadow-2xl">
+                <div className="grid grid-cols-[1fr_1fr_380px] gap-12 p-10">
+                  {/* Column 1: Statistics */}
+                  <div className="flex flex-col gap-2">
+                    <h4 className="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-white/40 mb-4">
+                      Statistics
+                    </h4>
+
+                    <Link
+                      href="/sports/teams"
+                      className="group/item flex items-center gap-4 p-2 -m-2 hover:bg-white/5 transition-colors"
+                    >
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-dotted border-white/20 bg-white/5 group-hover/item:border-white/40">
+                        <svg
+                          className="h-5 w-5 stroke-white stroke-[1.5] fill-none opacity-80"
+                          viewBox="0 0 24 24"
+                        >
+                          <path d="M18 20V10M12 20V4M6 20v-6" />
+                        </svg>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="font-sans text-[16px] font-semibold text-white">
+                          Team Performance
+                        </span>
+                        <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 mt-1">
+                          xG, possession & heatmaps
+                        </span>
+                      </div>
+                      <span className="ml-auto text-[#83c68e] opacity-0 transition-transform -translate-x-2 group-hover/item:translate-x-0 group-hover/item:opacity-100">
+                        →
+                      </span>
+                    </Link>
+
+                    <Link
+                      href="/sports/players"
+                      className="group/item flex items-center gap-4 p-2 -m-2 hover:bg-white/5 transition-colors"
+                    >
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-dotted border-white/20 bg-white/5 group-hover/item:border-white/40">
+                        <svg
+                          className="h-5 w-5 stroke-white stroke-[1.5] fill-none opacity-80"
+                          viewBox="0 0 24 24"
+                        >
+                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                          <circle cx="12" cy="7" r="4" />
+                        </svg>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="font-sans text-[16px] font-semibold text-white">
+                          Player Stats
+                        </span>
+                        <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 mt-1">
+                          Goals, assists & minutes
+                        </span>
+                      </div>
+                      <span className="ml-auto text-[#83c68e] opacity-0 transition-transform -translate-x-2 group-hover/item:translate-x-0 group-hover/item:opacity-100">
+                        →
+                      </span>
+                    </Link>
+
+                    <Link
+                      href="/livescores"
+                      className="group/item flex items-center gap-4 p-2 -m-2 hover:bg-white/5 transition-colors"
+                    >
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-dotted border-white/20 bg-white/5 group-hover/item:border-white/40">
+                        <svg
+                          className="h-5 w-5 stroke-white stroke-[1.5] fill-none opacity-80"
+                          viewBox="0 0 24 24"
+                        >
+                          <rect x="3" y="3" width="18" height="18" rx="2" />
+                          <path d="M9 3v18M15 3v18" />
+                        </svg>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="font-sans text-[16px] font-semibold text-white">
+                          League Tables
+                        </span>
+                        <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 mt-1">
+                          Standings & form guides
+                        </span>
+                      </div>
+                      <span className="ml-auto text-[#83c68e] opacity-0 transition-transform -translate-x-2 group-hover/item:translate-x-0 group-hover/item:opacity-100">
+                        →
+                      </span>
+                    </Link>
+                  </div>
+
+                  {/* Column 2: Tools & Trends */}
+                  <div className="flex flex-col gap-2">
+                    <h4 className="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-white/40 mb-4">
+                      Tools & Trends
+                    </h4>
+
+                    <Link
+                      href="/sports/lineups"
+                      className="group/item flex items-center gap-4 p-2 -m-2 hover:bg-white/5 transition-colors"
+                    >
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-dotted border-white/20 bg-white/5 group-hover/item:border-white/40">
+                        <svg
+                          className="h-5 w-5 stroke-white stroke-[1.5] fill-none opacity-80"
+                          viewBox="0 0 24 24"
+                        >
+                          <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                        </svg>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="font-sans text-[16px] font-semibold text-white">
+                          Line-up Trends
+                        </span>
+                        <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 mt-1">
+                          Formations & tactical shifts
+                        </span>
+                      </div>
+                      <span className="ml-auto text-[#83c68e] opacity-0 transition-transform -translate-x-2 group-hover/item:translate-x-0 group-hover/item:opacity-100">
+                        →
+                      </span>
+                    </Link>
+
+                    <Link
+                      href="/sports/subs"
+                      className="group/item flex items-center gap-4 p-2 -m-2 hover:bg-white/5 transition-colors"
+                    >
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-dotted border-white/20 bg-white/5 group-hover/item:border-white/40">
+                        <svg
+                          className="h-5 w-5 stroke-white stroke-[1.5] fill-none opacity-80"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle cx="12" cy="12" r="10" />
+                          <path d="M12 6v6l4 2" />
+                        </svg>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="font-sans text-[16px] font-semibold text-white">
+                          Minutes & Subs
+                        </span>
+                        <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 mt-1">
+                          Substitution impact analysis
+                        </span>
+                      </div>
+                      <span className="ml-auto text-[#83c68e] opacity-0 transition-transform -translate-x-2 group-hover/item:translate-x-0 group-hover/item:opacity-100">
+                        →
+                      </span>
+                    </Link>
+
+                    <Link
+                      href="/gate-tracker"
+                      className="group/item flex items-center gap-4 p-2 -m-2 hover:bg-white/5 transition-colors"
+                    >
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-dotted border-white/20 bg-white/5 group-hover/item:border-white/40">
+                        <svg
+                          className="h-5 w-5 stroke-white stroke-[1.5] fill-none opacity-80"
+                          viewBox="0 0 24 24"
+                        >
+                          <rect x="2" y="6" width="20" height="12" rx="2" />
+                          <path d="M12 12h.01M6 12h.01M18 12h.01" />
+                        </svg>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="font-sans text-[16px] font-semibold text-white">
+                          Gate Tracker
+                        </span>
+                        <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 mt-1">
+                          Club attendance & revenue
+                        </span>
+                      </div>
+                      <span className="ml-auto text-[#83c68e] opacity-0 transition-transform -translate-x-2 group-hover/item:translate-x-0 group-hover/item:opacity-100">
+                        →
+                      </span>
+                    </Link>
+                  </div>
+
+                  {/* Column 3: Featured */}
+                  <div className="flex flex-col border border-dotted border-white/20 bg-white/5">
+                    <div className="relative flex h-[160px] items-center justify-center border-b border-dotted border-white/20 bg-[#1a3322]">
+                      <span className="font-mono text-[14px] uppercase tracking-[0.3em] text-white/10">
+                        Data Story
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-3 p-5">
+                      <span className="font-mono text-[10px] uppercase tracking-widest text-[#83c68e]">
+                        Analysis
+                      </span>
+                      <span className="font-sans text-[18px] font-semibold leading-snug text-white">
+                        The scrum is winning Kabras the title.
+                      </span>
+                      <Link
+                        href="/data"
+                        className="mt-2 font-mono text-[11px] uppercase tracking-widest text-[#83c68e] hover:underline"
+                      >
+                        Read the full story →
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {EXTRA.filter((l) => l.desktop).map((l) => (
             <Link
               key={l.href}
               href={l.href}
               prefetch={false}
-              className="px-3 py-1.5 text-sm font-bold text-neutral-700 dark:text-neutral-300 hover:text-text hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded transition-all"
+              className="px-3 py-2 font-mono text-[13px] uppercase tracking-widest text-white/60 hover:text-white transition-colors"
             >
               {l.label}
             </Link>
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 md:gap-4">
+        {/* Right Side Actions */}
+        <div className="ml-auto flex items-center gap-3 md:gap-4">
           <Link
             href="/#newsletter"
             prefetch={false}
-            className="font-mono text-xs uppercase text-neutral-500 hover:text-accent transition-colors hidden md:inline"
+            className="font-mono text-[11px] uppercase tracking-widest text-white/40 hover:text-[#83c68e] transition-colors hidden md:inline"
           >
             Newsletter
           </Link>
           <Link
             href="/subscribe"
             prefetch={false}
-            className="font-mono text-xs uppercase text-white bg-accent hover:opacity-90 px-3 py-1.5 rounded transition-colors hidden sm:inline"
+            className="font-mono text-[11px] uppercase tracking-widest text-[#101a14] bg-[#83c68e] hover:opacity-90 px-3 py-1.5 transition-colors hidden sm:inline"
           >
             Subscribe
           </Link>
@@ -92,14 +309,14 @@ export async function Header() {
             href="/search"
             prefetch={false}
             aria-label="Search"
-            className="flex h-8 w-8 items-center justify-center border border-rule bg-paper rounded hover:border-accent text-neutral-500 hover:text-accent transition-all"
+            className="flex h-8 w-8 items-center justify-center border border-dotted border-white/30 bg-transparent hover:border-[#83c68e] text-white/60 hover:text-[#83c68e] transition-all"
           >
             <svg
               viewBox="0 0 24 24"
               className="h-4 w-4"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.5"
               strokeLinecap="round"
             >
               <circle cx="11" cy="11" r="7" />
@@ -107,29 +324,28 @@ export async function Header() {
             </svg>
           </Link>
 
-          <ThemeToggle />
-
+          {/* Account Dropdown */}
           <details className="relative">
             <summary
               aria-label="Account"
-              className="flex h-8 w-8 cursor-pointer list-none items-center justify-center border border-rule bg-paper rounded hover:border-accent text-neutral-500 hover:text-accent transition-all [&::-webkit-details-marker]:hidden"
+              className="flex h-8 w-8 cursor-pointer list-none items-center justify-center border border-dotted border-white/30 bg-transparent hover:border-[#83c68e] text-white/60 hover:text-[#83c68e] transition-all [&::-webkit-details-marker]:hidden"
             >
               <svg
                 viewBox="0 0 24 24"
                 className="h-4 w-4"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="1.5"
                 strokeLinecap="round"
               >
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
             </summary>
-            <div className="absolute right-0 z-30 mt-2 w-56 border border-rule bg-paper p-2 shadow-xl rounded-md">
+            <div className="absolute right-0 z-30 mt-2 w-56 border border-dotted border-white/30 bg-[#101a14] p-2 shadow-2xl">
               {user ? (
                 <>
-                  <p className="font-mono text-xs truncate border-b border-rule px-2 py-2 text-neutral-500">
+                  <p className="font-mono text-[11px] uppercase tracking-widest truncate border-b border-dotted border-white/15 px-3 py-2 text-white/60">
                     {user.name}
                   </p>
                   {isStaff(user) && (
@@ -145,22 +361,9 @@ export async function Header() {
                       <Link href="/gate-analysis" prefetch={false} className={menuLink}>
                         Gate analysis
                       </Link>
-                    </>
-                  )}
-                  {isEditorOrAdmin(user) && (
-                    <Link href="/sports/teams-sync" prefetch={false} className={menuLink}>
-                      Sync teams
-                    </Link>
-                  )}
-                  {isStaff(user) && (
-                    <>
-                      <Link href="/match-desk" prefetch={false} className={menuLink}>
-                        Match desk
+                      <Link href="/sports/teams-sync" prefetch={false} className={menuLink}>
+                        Sync teams
                       </Link>
-                    </>
-                  )}
-                  {isEditorOrAdmin(user) && (
-                    <>
                       <Link href="/import-fixtures" prefetch={false} className={menuLink}>
                         Import fixtures
                       </Link>
@@ -169,10 +372,15 @@ export async function Header() {
                       </Link>
                     </>
                   )}
+                  {isStaff(user) && (
+                    <Link href="/match-desk" prefetch={false} className={menuLink}>
+                      Match desk
+                    </Link>
+                  )}
                   <Link href="/quiz/profile" prefetch={false} className={menuLink}>
                     Quiz profile
                   </Link>
-                  <div className="px-2 py-2">
+                  <div className="px-3 py-2 mt-2 border-t border-dotted border-white/15">
                     <LogoutButton />
                   </div>
                 </>
@@ -189,11 +397,12 @@ export async function Header() {
             </div>
           </details>
 
+          {/* Mobile Menu Trigger */}
           <details className="relative xl:hidden">
-            <summary className="font-mono text-xs cursor-pointer list-none border border-rule px-3 py-1.5 rounded text-neutral-700 dark:text-neutral-300 hover:text-text [&::-webkit-details-marker]:hidden">
+            <summary className="font-mono text-[11px] uppercase tracking-widest cursor-pointer list-none border border-dotted border-white/30 px-3 py-1.5 text-white/60 hover:text-white [&::-webkit-details-marker]:hidden">
               Menu
             </summary>
-            <ul className="absolute right-0 z-20 mt-2 max-h-[70vh] w-52 overflow-y-auto border border-rule bg-paper p-2 shadow-xl rounded-md">
+            <ul className="absolute right-0 z-20 mt-2 max-h-[70vh] w-52 overflow-y-auto border border-dotted border-white/30 bg-[#101a14] p-2 shadow-2xl">
               {mobile.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} prefetch={false} className={menuLink}>
@@ -205,6 +414,7 @@ export async function Header() {
           </details>
         </div>
       </div>
+
       <SectionSubNav />
     </header>
   )

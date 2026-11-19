@@ -1,6 +1,6 @@
 /**
  * MatchCalendar.tsx
- * The "Jump to date" button and its month calendar pop-over for the livescores page.
+ * Pacer Dark Theme.
  */
 import Link from 'next/link'
 
@@ -21,15 +21,15 @@ export function MatchCalendar({
   today,
   open = false,
 }: {
-  date: string // selected day, YYYY-MM-DD
-  month: string // month shown, YYYY-MM
+  date: string
+  month: string
   sport?: string
-  days: Set<string> // days of that month with matches
+  days: Set<string>
   today: string
   open?: boolean
 }) {
   const [y, m] = month.split('-').map(Number)
-  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7 // Monday first
+  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7
   const count = new Date(Date.UTC(y, m, 0)).getUTCDate()
   const cells: (string | null)[] = [
     ...Array<null>(lead).fill(null),
@@ -48,14 +48,14 @@ export function MatchCalendar({
 
   return (
     <details open={open} className="relative shrink-0">
-      <summary className="kicker flex cursor-pointer list-none items-center gap-2 whitespace-nowrap rounded-sm border border-rule px-4 py-2 text-neutral-600 transition-colors hover:border-ink hover:text-text dark:text-neutral-300 dark:hover:border-emerald-600 dark:hover:text-white [&::-webkit-details-marker]:hidden">
+      <summary className="font-mono text-[11px] uppercase tracking-widest flex cursor-pointer list-none items-center gap-2 whitespace-nowrap border border-dotted border-white/30 px-4 py-2 text-white/60 transition-colors hover:border-white hover:text-white [&::-webkit-details-marker]:hidden">
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
           className="h-4 w-4"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
+          strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
@@ -65,20 +65,19 @@ export function MatchCalendar({
         Jump to date
       </summary>
 
-      {/* Using global theme tokens so it inherits dark mode perfectly */}
-      <div className="absolute right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-sm border border-rule bg-paper p-4 text-text shadow-xl dark:bg-[#0b1410]">
+      <div className="absolute right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] border border-dotted border-white/30 bg-[#101a14] p-4 text-white shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <Link
             href={monthHref(shiftMonth(month, -1))}
-            className="rounded-sm px-2 py-1 text-lg leading-none text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-accent dark:hover:bg-neutral-800"
+            className="px-2 py-1 text-lg leading-none text-white/40 transition-colors hover:text-white"
             aria-label="Previous month"
           >
             ‹
           </Link>
-          <span className="text-sm font-bold">{label}</span>
+          <span className="font-mono text-[12px] font-bold uppercase tracking-widest">{label}</span>
           <Link
             href={monthHref(shiftMonth(month, 1))}
-            className="rounded-sm px-2 py-1 text-lg leading-none text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-accent dark:hover:bg-neutral-800"
+            className="px-2 py-1 text-lg leading-none text-white/40 transition-colors hover:text-white"
             aria-label="Next month"
           >
             ›
@@ -89,7 +88,7 @@ export function MatchCalendar({
           {DOW.map((d) => (
             <span
               key={d}
-              className="kicker py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500"
+              className="font-mono text-[9px] font-bold uppercase tracking-widest py-2 text-white/30"
             >
               {d}
             </span>
@@ -100,16 +99,15 @@ export function MatchCalendar({
             const selected = d === date
             const isToday = d === today
 
-            // Rule #15: High contrast for selected vs hover states
             const cls = [
-              'relative mx-auto flex h-8 w-8 items-center justify-center rounded-sm text-[13px] transition-colors',
+              'relative mx-auto flex h-8 w-8 items-center justify-center font-mono text-[12px] transition-colors',
               selected
-                ? 'bg-accent font-bold text-white shadow-sm'
+                ? 'bg-[#83c68e] font-bold text-[#101a14]'
                 : isToday
-                  ? 'font-bold text-accent ring-1 ring-accent'
+                  ? 'font-bold text-[#83c68e] border border-dotted border-[#83c68e]'
                   : has
-                    ? 'font-bold text-text hover:bg-neutral-100 dark:hover:bg-neutral-800'
-                    : 'text-neutral-400 hover:bg-neutral-100 dark:text-neutral-600 dark:hover:bg-neutral-800',
+                    ? 'font-bold text-white hover:bg-white/10'
+                    : 'text-white/20 hover:bg-white/5',
             ].join(' ')
 
             return (
@@ -124,7 +122,7 @@ export function MatchCalendar({
                 {has && (
                   <span
                     aria-hidden="true"
-                    className={`absolute bottom-1 h-1 w-1 rounded-full ${selected ? 'bg-white' : 'bg-accent'}`}
+                    className={`absolute bottom-1 h-1 w-1 rounded-full ${selected ? 'bg-[#101a14]' : 'bg-[#83c68e]'}`}
                   />
                 )}
               </Link>
@@ -132,10 +130,10 @@ export function MatchCalendar({
           })}
         </div>
 
-        <div className="mt-4 border-t border-rule pt-3 text-center">
+        <div className="mt-4 border-t border-dotted border-white/15 pt-4 text-center">
           <Link
             href={`/livescores?date=${today}${sportQ}`}
-            className="kicker font-bold text-accent hover:underline"
+            className="font-mono text-[11px] uppercase tracking-widest font-bold text-[#83c68e] hover:underline"
           >
             Jump to today
           </Link>

@@ -134,7 +134,7 @@ const check =
     const pid = idOf(v)
     const typed = String((kind === 'gk' ? data?.goalkeeperNew : siblingData?.newName) ?? '').trim()
     if (!pid)
-      return kind === 'gk' || typed ? true : 'Pick a player from the squad, or type a new name.'
+      return kind === 'gk' || typed ? true : 'This slot is empty. Please select a player from the squad dropdown, or type their name in the box.'
     try {
       const payload = req.payload as Payload
       if (everyone(data).filter((id) => String(id) === String(pid)).length > 1)
@@ -149,7 +149,7 @@ const check =
         return `${p.name} is not in the squad of the ${data?.side === 'away' ? 'away' : 'home'} team.`
       if (kind === 'gk' && p.position && p.position !== 'GK') return GK_MESSAGE
       if (kind === 'start' && p.position === 'GK' && (await formatOf(payload, m, data?.format)).gk)
-        return `${p.name} is a goalkeeper: pick them in the Goalkeeper box.`
+        return `${p.name} is a goalkeeper. You cannot use them as an outfield player. Please move them to the Goalkeeper box.`
       return true
     } catch {
       return true

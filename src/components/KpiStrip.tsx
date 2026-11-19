@@ -1,7 +1,6 @@
 /**
  * KpiStrip.tsx
- * The headline numbers under a page title: a tiny uppercase label and a large tabular number in a thin
- * border.
+ * Pacer Dark Theme.
  */
 import { T } from '@/lib/chartTheme'
 
@@ -19,19 +18,19 @@ export function KpiStrip({
           key={s.label}
           title={s.hint}
           tabIndex={s.hint ? 0 : undefined}
-          className="rounded-sm border border-rule bg-paper p-4 shadow-sm transition-all hover:border-ink dark:hover:border-emerald-600"
+          className="border border-dotted border-white/15 bg-white/5 p-5 transition-all hover:border-white/30"
         >
-          <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+          <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-white/40">
             {s.label}
           </dt>
           <dd
-            className="mt-2 break-words text-3xl font-bold leading-none tabular-nums md:text-4xl"
+            className="mt-2 break-words font-mono text-[28px] font-bold leading-none tabular-nums text-white"
             style={{ color: TONES[i % TONES.length], fontFamily: T.mono }}
           >
             {s.value}
           </dd>
           {s.hint && (
-            <p className="mt-2 truncate text-[11px] text-neutral-500 dark:text-neutral-400">
+            <p className="mt-3 truncate font-mono text-[10px] text-white/30 uppercase tracking-widest">
               {s.hint}
             </p>
           )}

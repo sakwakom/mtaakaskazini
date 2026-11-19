@@ -1,99 +1,118 @@
 /*
  * styles.css
- * Global styles: Tailwind, the Kaskazini theme, dual Light/Dark modes.
+ * Global styles: Kaskazini Intel / Pacer Dark Theme (Dark Mode Only)
  */
 @import 'tailwindcss';
 
-@theme {
-  /* Original Wired Typography Suite */
-  --font-display: var(--font-anton), 'Impact', sans-serif;
-  --font-body: var(--font-serif), Georgia, serif;
-  --font-mono: var(--font-spacemono), ui-monospace, monospace;
-
-  /* Light Mode Defaults */
-  --color-brand: #002d04;
-  --color-ink: #002d04;
-  --color-text: #111111;
-  --color-paper: #ffffff;
-  --color-rule: #d9d9d9;
-  --color-accent: #0a7cff;
-  
-  /* Pata Grao Surfaces - Light Mode */
-  --color-surface-canvas: #f4f6f4;
-  --color-surface-card: #ffffff;
-  --color-surface-elevated: #eaefea;
-  --color-surface-border: #d1dbd4;
-  --color-text-primary: #0f1713;
-  --color-text-secondary: #516258;
+/* =========================================
+   1. BASE FONT SIZE
+   ========================================= */
+html {
+  font-size: 13.5px;
 }
 
-/* Dark Mode Overrides (Pata Grao Tactical Dark) */
-.dark {
+/* =========================================
+   2. CORE THEME (Pacer Dark)
+   ========================================= */
+@theme {
+  /* Typography */
+  --font-display: 'Anton', sans-serif;
+  --font-body: 'Source Serif 4', Georgia, serif;
+  --font-mono: 'Space Mono', monospace;
+
+  /* Pacer Colors */
+  --color-bg: #101a14;                 /* Deep green canvas */
+  --color-accent: #83c68e;             /* Pacer Mint */
+  --color-accent-2: #7ab28e;
+  --color-mint: #efffee;
+  
+  --color-text-main: #ffffff;
+  --color-text-sub: rgba(255, 255, 255, 0.6);
+  --color-text-muted: rgba(255, 255, 255, 0.4);
+  
+  --color-grid: rgba(255, 255, 255, 0.13);
+  --color-grid-strong: rgba(255, 255, 255, 0.26);
+  --color-panel: rgba(255, 255, 255, 0.03);
+
+  /* Legacy Mappings (For existing components to avoid breaking) */
+  --color-brand: #101a14;
+  --color-ink: #101a14;
+  --color-text: #ffffff;
+  --color-text-primary: #ffffff;
+  --color-text-secondary: rgba(255, 255, 255, 0.6);
+  --color-paper: #101a14;
+  --color-surface: rgba(255, 255, 255, 0.03);
+  --color-surface-canvas: #101a14;
+  --color-surface-card: rgba(255, 255, 255, 0.03);
+  --color-rule: rgba(255, 255, 255, 0.13);
+
+  /* Legacy Chart Variables */
+  --ki-surface-field: rgba(255, 255, 255, 0.03);
+  --ki-surface-raised: rgba(255, 255, 255, 0.06);
+  --ki-track: rgba(255, 255, 255, 0.1);
+  --ki-border: rgba(255, 255, 255, 0.13);
+  --ki-border-strong: rgba(255, 255, 255, 0.26);
+  --ki-text: #ffffff;
+  --ki-text-2: rgba(255, 255, 255, 0.6);
+  --ki-text-3: rgba(255, 255, 255, 0.4);
+  --ki-a: #83c68e;
+  --ki-hot: #83c68e;
+  --ki-grid: rgba(255, 255, 255, 0.13);
+}
+
+/* =========================================
+   3. BASE STYLES
+   ========================================= */
+html {
   color-scheme: dark;
-  --color-brand: #00E5FF;
-  --color-ink: #27362E;
-  --color-text: #F4F7F5;
-  --color-paper: #070A08;
-  --color-rule: #1B2621;
-  --color-accent: #00E5FF;
-  
-  --color-surface-canvas: #070A08;
-  --color-surface-card: #111714;
-  --color-surface-elevated: #1A221E;
-  --color-surface-border: #27362E;
-  --color-text-primary: #F4F7F5;
-  --color-text-secondary: #8FA397;
-  
-  /* Dark Mode Neutral Overrides for Tailwind classes */
-  --color-neutral-50: #121a14;
-  --color-neutral-100: #1a221b;
-  --color-neutral-200: #243026;
-  --color-neutral-300: #3a4a3c;
-  --color-neutral-400: #8a9a8c;
-  --color-neutral-500: #9fada1;
-  --color-neutral-600: #b4c0b6;
-  --color-neutral-700: #c8d2ca;
-  --color-neutral-800: #dbe3dc;
-  --color-neutral-900: #eef2ee;
 }
 
 body {
   font-family: var(--font-body);
-  color: var(--color-text-primary);
-  background-color: var(--color-surface-canvas);
-  transition: background-color 0.3s, color 0.3s;
+  font-weight: 300;
+  color: var(--color-text-main);
+  background-color: var(--color-bg);
+  line-height: 1.3;
+  -webkit-font-smoothing: antialiased;
 }
 
+::selection {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+:focus-visible {
+  outline: 1px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* =========================================
+   4. TYPOGRAPHY & PROSE
+   ========================================= */
 .headline {
   font-family: var(--font-display);
   line-height: 1.05;
   letter-spacing: 0.01em;
   text-transform: none;
-  color: var(--color-text-primary);
+  color: var(--color-text-main);
 }
+
+h1.headline, .headline-h1 { font-size: 38px; line-height: 38px; letter-spacing: -0.04em; }
+h2.headline, .headline-h2 { font-size: 24px; line-height: 30px; letter-spacing: -0.04em; }
 
 .kicker {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--color-text-secondary);
+  color: var(--color-accent);
 }
 
-/* Chart Bar Animations */
-@keyframes grow-bar {
-  from { width: 0; }
-  to { width: 100%; }
-}
-.animate-bar {
-  animation: grow-bar 1s ease-out forwards;
-}
-
-/* Article body typography */
 .prose-article {
-  font-size: 1.125rem;
+  font-size: 1rem;
   line-height: 1.7;
-  color: var(--color-text-primary);
+  color: var(--color-text-main);
 }
 .prose-article > * + * { margin-top: 1.1em; }
 .prose-article h2 {
@@ -118,7 +137,28 @@ body {
   font-style: italic;
 }
 
-/* Ticker tape */
+/* =========================================
+   5. BORDERS & UTILITIES
+   ========================================= */
+.border-dotted-grid { border: 1px dotted var(--color-grid); }
+.border-b-dotted { border-bottom: 1px dotted var(--color-grid); }
+.border-t-dotted { border-top: 1px dotted var(--color-grid); }
+
+table td, .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================
+   6. ANIMATIONS
+   ========================================= */
+@keyframes grow-bar {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.animate-bar {
+  animation: grow-bar 1s ease-out forwards;
+}
+
 .ticker-track {
   display: flex;
   width: max-content;
@@ -129,205 +169,95 @@ body {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
-/* Kaskazini Intel theme: dark green first, with a little blue (light default, dark under .dark) */
-:root {
-  --color-paper: #f3f9f4; --color-ink: #0b4a14; --color-text: #0c1a0f; --color-rule: #cfe0d2;
-  --color-brand: #002d04; --color-accent: #0a7cff;
-  --color-neutral-50: #e9f3eb; --color-neutral-100: #dcebdf; --color-neutral-200: #c9ddcd;
-  --ki-surface-field: #ffffff; --ki-surface-raised: #eaf3ec; --ki-surface-highlight: #dcebdf; --ki-track: #dcebdf;
-  --ki-border: #cfe0d2; --ki-border-strong: #a9c4af;
-  --ki-text: #0c1a0f; --ki-text-2: #3b4f40; --ki-text-3: #5c7062; --ki-text-inverse: #ffffff;
-  --ki-a: #1a7f2e; --ki-b: #0a7cff; --ki-c: #0b4a14; --ki-d: #b45309;
-  --ki-hot: #0a7cff; --ki-bad: #dc2626;
-  --ki-grid: #cfe0d2; --ki-glow: rgba(10, 124, 255, 0.2);
-}
-html.dark {
-  --color-paper: #07200c; --color-ink: #1a7a2e; --color-text: #e8f3ea; --color-rule: #1d4a27;
-  --color-brand: #031f06; --color-accent: #3b97ff;
-  --color-neutral-50: #0a2a11; --color-neutral-100: #0e3516; --color-neutral-200: #14421d;
-  --color-neutral-300: #2b5a36; --color-neutral-400: #6f9a7a; --color-neutral-500: #8fb39a;
-  --color-neutral-600: #a9c7b2; --color-neutral-700: #c3dccb; --color-neutral-800: #dbeedf; --color-neutral-900: #eef8f0;
-  --ki-surface-field: #0b2a12; --ki-surface-raised: #10361a; --ki-surface-highlight: #174524; --ki-track: #123019;
-  --ki-border: #1d4a27; --ki-border-strong: #2f6b3c;
-  --ki-text: #e8f3ea; --ki-text-2: #a9c7b2; --ki-text-3: #86a893; --ki-text-inverse: #04140700;
-  --ki-a: #2fbf5b; --ki-b: #3b97ff; --ki-c: #8be0a4; --ki-d: #ffb020;
-  --ki-hot: #3b97ff; --ki-bad: #ff5a5a;
-  --ki-grid: #1d4a27; --ki-glow: rgba(59, 151, 255, 0.25);
-}
-html.dark { --ki-text-inverse: #031f06; }
 
-/* theme v2: readable menus, green active tabs, blue hover, brighter dark charts */
-html.dark { --color-text: #f2f8f3; }
-html.dark header a, html.dark header summary, html.dark header button, html.dark header label { color: #f2f8f3; }
-html:not(.dark) header a, html:not(.dark) header summary, html:not(.dark) header button { color: #0a1a0d; }
-header .bg-ink a, header a.bg-accent, header .bg-ink span { color: #ffffff !important; }
-header .bg-brand a { color: #ffffff !important; }
-header a:not([aria-label$="home"]):hover, header summary:hover, header button:hover { color: #ffffff !important; background-color: var(--color-accent) !important; }
-header .bg-brand a:hover { background-color: transparent !important; }
-header [aria-current="page"] { box-shadow: inset 0 -3px 0 var(--color-accent); }
-header a.ki-tab-on, header a.ki-tab-on:hover { background-color: var(--color-ink) !important; color: #ffffff !important; }
-.kicker.bg-ink, button.bg-ink, a.bg-ink, .kicker.bg-ink:hover { color: #ffffff !important; }
-:root { --ki-text: #0a1a0d; --ki-text-2: #2f4234; --ki-text-3: #4a5f50; }
-html.dark {
-  --ki-surface-field: #0f3318; --ki-surface-raised: #134020; --ki-surface-highlight: #1b5229; --ki-track: #1f4f2c;
-  --ki-border: #2d6a3c; --ki-border-strong: #43905a;
-  --ki-text: #f2f8f3; --ki-text-2: #c4dccb; --ki-text-3: #9cc0a8;
-  --ki-a: #3be07a; --ki-b: #4aa8ff; --ki-c: #9ae6b4; --ki-d: #ffc247;
-  --ki-hot: #4aa8ff; --ki-grid: #2f6b3c; --ki-glow: rgba(74, 168, 255, 0.35); --ki-text-inverse: #04140a;
-}
-/* Sports menu dropdowns: fixed dark panel, readable in light and dark mode */
-header .ki-drop { background-color: #002d04 !important; border-color: rgba(255, 255, 255, 0.15) !important; }
-header .ki-drop a { color: #ffffff !important; background-color: transparent !important; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-header .ki-drop a:hover, header .ki-drop a:focus-visible { color: #ffffff !important; background-color: #0a7cff !important; outline: none; }
-/* THEME FIXES: Dropdowns, Text, & Tooltips */
-/* 1. Fix Native Dropdowns (Screenshot 1) */
-/* Rule 14: Bigger hit areas. Rule 6, 9, 40: Snappy feedback. */
+/* =========================================
+   7. FIX NATIVE SELECT DROPDOWNS
+   ========================================= */
 select {
-  background-color: #002D04 !important;
+  background-color: var(--color-bg) !important;
   color: #ffffff !important;
-  border: 1px solid #9fd0a3 !important;
-  padding: 0.6rem 1rem !important; 
-  min-height: 44px; /* Touch-friendly */
-  border-radius: 4px;
-  transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1); 
+  border: 1px dotted var(--color-grid-strong) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  padding: 10px 14px !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  cursor: pointer;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 14px !important;
+  padding-right: 32px !important;
 }
 
 select:focus, select:hover {
-  border-color: #0a7cff !important; /* Rule 31: Accent Colour */
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(10, 124, 255, 0.2);
+  border-color: var(--color-accent) !important;
 }
 
-/* Force the dropdown menu list to be dark */
 select option {
-  background-color: #002D04 !important;
+  background-color: var(--color-bg) !important;
   color: #ffffff !important;
+  font-family: var(--font-mono) !important;
+  padding: 10px !important;
 }
 
-/* 2. Legibility Fixes for Greyish Text (Screenshot 5) */
-/* Rule 35: Improve text contrast */
-.text-neutral-500,
-.text-gray-500,
-.text-neutral-400,
-.text-gray-400,
-.text-neutral-600,
-.text-gray-600 {
-  color: #9fd0a3 !important; 
+select option:checked,
+select option:hover,
+select option:focus {
+  background-color: var(--color-accent) !important;
+  color: var(--color-bg) !important;
+  font-weight: bold;
 }
 
-/* Rule 38: Use tabular nums for data tables */
-table td, .tabular-nums {
-  font-variant-numeric: tabular-nums;
+/* =========================================
+   8. PACER TOOLTIPS (Fixing hover legibility)
+   ========================================= */
+.group:hover .group-hover\:block,
+.recharts-default-tooltip,
+.tooltip {
+  background-color: var(--color-bg) !important;
+  border: 1px dotted var(--color-grid-strong) !important;
+  color: #ffffff !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8) !important;
+  z-index: 100 !important;
+  border-radius: 0 !important;
+  padding: 8px 12px !important;
 }
 
-/* 3. Recharts Tooltips (Screenshots 2 & 3) */
-.recharts-default-tooltip {
-  background-color: #002D04 !important;
-  border: 1px solid #9fd0a3 !important;
-  border-radius: 6px !important; /* Rule 34: Balanced radius */
-  padding: 8px 12px !important; /* Rule 34: Balanced padding */
-  box-shadow: 0 4px 12px rgba(0,0,0,0.5) !important;
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1); /* Rule 40: Smooth feedback */
-}
-
+.group:hover .group-hover\:block *,
 .recharts-tooltip-item,
 .recharts-tooltip-label {
   color: #ffffff !important;
-  font-family: 'Space Mono', monospace !important; /* Rule 24: Mono only where needed */
-  font-variant-numeric: tabular-nums !important; /* Rule 38 */
-}
-
-/* 4. Chart Hover Cursors */
-.recharts-tooltip-cursor {
-  fill: rgba(10, 124, 255, 0.15) !important; /* Rule 31: Blue accent cursor */
-}
-/* THEME FIXES: Dropdowns, Text, & Tooltips */
-/* 1. Fix Native Dropdowns (Screenshot 1) */
-/* Removed heavy padding to prevent layout widening */
-select {
-  background-color: #002D04 !important;
-  color: #ffffff !important;
-  border: 1px solid #9fd0a3 !important;
-  padding: 0.5rem 0.75rem !important; 
-  border-radius: 4px;
-  transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1); 
-}
-
-select:focus, select:hover {
-  border-color: #0a7cff !important; 
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(10, 124, 255, 0.2);
-}
-
-/* Force the dropdown menu list to be dark */
-select option {
-  background-color: #002D04 !important;
-  color: #ffffff !important;
-}
-
-/* 2. Legibility Fixes for Greyish Text (Screenshot 2) */
-/* Changed from light green to a solid, legible dark green */
-.text-neutral-500,
-.text-gray-500,
-.text-neutral-400,
-.text-gray-400,
-.text-neutral-600,
-.text-gray-600 {
-  color: #1a7f2e !important; 
-}
-
-/* 3. Recharts Tooltips */
-.recharts-default-tooltip {
-  background-color: #002D04 !important;
-  border: 1px solid #9fd0a3 !important;
-  border-radius: 6px !important; 
-  padding: 8px 12px !important; 
-  box-shadow: 0 4px 12px rgba(0,0,0,0.5) !important;
-}
-
-.recharts-tooltip-item,
-.recharts-tooltip-label {
-  color: #ffffff !important;
-  font-family: 'Space Mono', monospace !important; 
-  font-variant-numeric: tabular-nums !important; 
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
 }
 
 .recharts-tooltip-cursor {
-  fill: rgba(10, 124, 255, 0.15) !important; 
-}
-/* SAFE THEME FIXES */
-/* Fix Dropdowns without breaking layout */
-select {
-  background-color: #002D04 !important;
-  color: #ffffff !important;
-  border: 1px solid #9fd0a3 !important;
-}
-select option {
-  background-color: #002D04 !important;
-  color: #ffffff !important;
+  fill: rgba(131, 198, 142, 0.1) !important;
 }
 
-/* Fix Legibility: Change unreadable light green to a darker, readable green */
-.text-neutral-500,
-.text-gray-500,
-.text-neutral-400,
-.text-gray-400 {
-  color: #1a7f2e !important; 
+/* =========================================
+   9. HEADER NAVIGATION (Legacy overrides)
+   ========================================= */
+header a, header summary, header button, header label {
+  color: var(--color-text-main);
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
-
-/* Fix Recharts Tooltips */
-.recharts-default-tooltip {
-  background-color: #002D04 !important;
-  border: 1px solid #9fd0a3 !important;
-  border-radius: 4px !important;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.5) !important;
+header a:hover, header summary:hover, header button:hover {
+  color: var(--color-bg) !important;
+  background-color: var(--color-accent) !important;
 }
-.recharts-tooltip-item,
-.recharts-tooltip-label {
+header [aria-current="page"] {
+  box-shadow: inset 0 -3px 0 var(--color-accent);
+}
+header a.ki-tab-on, header a.ki-tab-on:hover {
+  background-color: var(--color-ink) !important;
   color: #ffffff !important;
-}
-
-/* ROOT FONT AT EXACTLY 13.5PX */
-html {
-  font-size: 13.5px !important; 
 }

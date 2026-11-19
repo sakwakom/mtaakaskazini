@@ -91,6 +91,38 @@ const teamSquad = ({ data, siblingData }: any) => {
  * sport or no gender set yet stays available until it is backfilled. Nothing is offered until the
  * competition is picked.
  */
+/** Field-level team validation: catches sport/gender mismatch on save. */
+const teamRule =
+  (which: 'home' | 'away') =>
+  async (v: unknown, { siblingData, req, id, operation }: any): Promise<string | true> => {
+    if (!v || req?.context?.skipSportCheck) return true
+    const teamId = idOf(v)
+    let compId = idOf(siblingData?.competition)
+    if (operation === 'update' && id && compId === undefined) {
+      const cur = await savedMatch(req, id)
+      compId = idOf(cur?.competition)
+    }
+    if (!compId) return true // competition field reports its own error
+    const payload = req.payload as Payload
+    const comp: any = await payload
+      .findByID({ collection: 'competitions', id: compId, depth: 1, overrideAccess: true })
+      .catch(() => null)
+    const team: any = await payload
+      .findByID({ collection: 'teams', id: teamId, depth: 1, overrideAccess: true })
+      .catch(() => null)
+    if (!comp || !team) return true
+    const compSport = idOf(comp.sport)
+    const teamSport = idOf(team.sport)
+    if (compSport && teamSport && String(compSport) !== String(teamSport)) {
+      return `${team.name} is a ${sportName(team.sport) || 'different-sport'} team, but ${comp.name} is a ${sportName(comp.sport) || 'different-sport'} competition.`
+    }
+    const compGender = teamGenderOf(comp)
+    if (compGender && (team.gender === 'men' || team.gender === 'women') && team.gender !== compGender) {
+      return `${team.name} is a ${GENDER_WORD(team.gender)} team, but ${comp.name} is a ${GENDER_WORD(compGender)} competition.`
+    }
+    return true
+  }
+
 const sportTeams = async ({ data, req }: any): Promise<any> => {
   const compId = idOf(data?.competition)
   if (!compId) return { id: { in: [0] } }
@@ -102,6 +134,11 @@ const sportTeams = async ({ data, req }: any): Promise<any> => {
   if (sport) and.push({ or: [{ sport: { equals: sport } }, { sport: { exists: false } }] })
   const gender = teamGenderOf(comp)
   if (gender) and.push({ or: [{ gender: { equals: gender } }, { gender: { exists: false } }] })
+  const entered: any[] = Array.isArray(comp?.entries) ? comp.entries : []
+  if (entered.length) {
+    const ids = entered.filter((e) => !e?.eliminated).map((e) => idOf(e.team)).filter(Boolean)
+    and.push({ id: { in: ids.length ? ids : [0] } })
+  }
   return and.length ? { and } : true
 }
 
@@ -442,6 +479,42 @@ export const Matches: CollectionConfig = {
       },
     ],
     beforeChange: [
+      // a team must be entered (and not eliminated) when the competition has entries; no entries = no restriction
+      async ({ data, originalDoc, req }) => {
+        if (req.context?.skipEntryCheck) return data
+        const compId = idOf(data.competition ?? originalDoc?.competition)
+        if (!compId) return data
+        const compChanged =
+          data.competition !== undefined && String(idOf(data.competition)) !== String(idOf(originalDoc?.competition))
+        const payload = req.payload as Payload
+        let comp: any
+        for (const [key, label] of [
+          ['homeTeam', 'Home'],
+          ['awayTeam', 'Away'],
+        ] as const) {
+          const teamChanged =
+            data[key] !== undefined && String(idOf(data[key])) !== String(idOf(originalDoc?.[key]))
+          if (!compChanged && !teamChanged) continue
+          const tid = idOf(data[key] ?? originalDoc?.[key])
+          if (!tid) continue
+          if (comp === undefined)
+            comp = await payload
+              .findByID({ collection: 'competitions', id: compId, depth: 0, overrideAccess: true })
+              .catch(() => null)
+          const entered: any[] = Array.isArray(comp?.entries) ? comp.entries : []
+          if (!entered.length) return data
+          const row = entered.find((e) => String(idOf(e?.team)) === String(tid))
+          if (row && !row.eliminated) continue
+          const t: any = await payload
+            .findByID({ collection: 'teams', id: tid, depth: 0, overrideAccess: true })
+            .catch(() => null)
+          throw new APIError(
+            `${label} team ${t?.name ?? tid} is ${row ? 'eliminated from' : 'not entered in'} ${comp?.name ?? 'this competition'}.`,
+            400,
+          )
+        }
+        return data
+      },
       // a finished match must have both scores (the same rule as on the score fields, kept here
       // so API and script writes cannot save a finished match with a missing score either)
       async ({ data, originalDoc, req }) => {
@@ -1204,7 +1277,7 @@ export const Matches: CollectionConfig = {
                   },
                   validate: (async (v: unknown, { siblingData, req }: any) => {
                     if (siblingData?.type !== 'sub') return true
-                    if (!v) return 'Pick the player coming off.'
+                    if (!v) return 'Substitution error: Please select the player coming OFF (the player being replaced).'
                     if (String(idOf(v)) === String(idOf(siblingData?.playerRef)))
                       return 'The player coming off cannot be the player coming on.'
                     if (

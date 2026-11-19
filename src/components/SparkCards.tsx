@@ -1,10 +1,7 @@
 'use client'
 /**
  * SparkCards.tsx
- * Sparkline cards with a detail panel: one small card per item (label, total and a mini line of its
- * values over the months). Click, tap or press Enter on a card to open its detail panel: the value
- * for every month as bars, the peak month and the change from the month before. Server pages pass
- * plain numbers in.
+ * Pacer Dark Theme.
  */
 import { useState } from 'react'
 import { T, fmt } from '@/lib/chartTheme'
@@ -27,7 +24,7 @@ function Line({ v, w = 110, h = 30 }: { v: number[]; w?: number; h?: number }) {
         strokeWidth="1.8"
         strokeLinejoin="round"
         strokeLinecap="round"
-        style={{ stroke: T.a }}
+        style={{ stroke: '#83c68e' }}
       />
     </svg>
   )
@@ -43,35 +40,38 @@ export function SparkCards({
   name: string
 }) {
   const [on, setOn] = useState(0)
-  if (!items.length) return <p className="text-sm">Not enough data yet to draw this.</p>
+  if (!items.length)
+    return (
+      <p className="font-mono text-[12px] text-white/40 uppercase">
+        Not enough data yet to draw this.
+      </p>
+    )
   const cur = items[Math.min(on, items.length - 1)]
   const max = Math.max(1, ...cur.values)
   const peak = cur.values.indexOf(Math.max(...cur.values))
   const last = cur.values[cur.values.length - 1] ?? 0
   const prev = cur.values[cur.values.length - 2] ?? 0
+
   return (
     <div>
-      <ul className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label={name}>
+      <ul className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={name}>
         {items.map((s, i) => (
           <li key={s.label}>
             <button
               type="button"
               aria-pressed={on === i}
               onClick={() => setOn(i)}
-              className="flex w-full items-center justify-between gap-3 rounded border p-3 text-left"
-              style={{
-                background: on === i ? T.hover : T.field,
-                borderColor: on === i ? T.a : T.border,
-              }}
+              className={`flex w-full items-center justify-between gap-3 border p-4 text-left transition-all ${
+                on === i
+                  ? 'border-[#83c68e] bg-white/10'
+                  : 'border-dotted border-white/15 bg-transparent hover:bg-white/5'
+              }`}
             >
               <span className="min-w-0">
-                <span className="block truncate text-sm font-bold" style={{ color: T.text }}>
+                <span className="block truncate font-sans text-[14px] font-semibold text-white">
                   {s.label}
                 </span>
-                <span
-                  className="block text-xl font-bold tabular-nums"
-                  style={{ color: T.hot, fontFamily: T.mono }}
-                >
+                <span className="block font-mono text-[20px] font-bold text-white mt-1">
                   {fmt(s.values.reduce((a, b) => a + b, 0))}
                 </span>
               </span>
@@ -80,37 +80,33 @@ export function SparkCards({
           </li>
         ))}
       </ul>
-      <div className="rounded border p-4" style={{ borderColor: T.border, background: T.raised }}>
-        <p className="mb-1 text-sm font-bold" style={{ color: T.text }}>
-          {cur.label}
-        </p>
-        <p className="mb-3 text-[12.5px]" style={{ color: T.text2 }}>
-          Busiest month: <strong>{months[peak]}</strong> ({cur.values[peak]}). Last month {last},
-          month before {prev}
+      <div className="border border-dotted border-white/15 bg-white/5 p-5">
+        <p className="mb-2 font-sans text-[16px] font-semibold text-white">{cur.label}</p>
+        <p className="mb-6 font-mono text-[11px] uppercase tracking-widest text-white/50">
+          Busiest month: <strong className="text-white">{months[peak]}</strong> ({cur.values[peak]}
+          ). Last month {last}, month before {prev}
           {prev > 0
             ? ` (${last >= prev ? '+' : ''}${Math.round(((last - prev) / prev) * 100)}%)`
             : ''}
           .{cur.note ? ` ${cur.note}` : ''}
         </p>
-        <ol className="space-y-1">
+        <ol className="space-y-2">
           {cur.values.map((v, i) => (
             <li
               key={months[i]}
-              className="grid grid-cols-[4.5rem_1fr_2rem] items-center gap-2 text-xs"
+              className="grid grid-cols-[4.5rem_1fr_2rem] items-center gap-3 text-[12px]"
             >
-              <span style={{ color: T.text3, fontFamily: T.mono }}>{months[i]}</span>
-              <span className="block h-2.5 rounded-sm" style={{ background: T.track }}>
+              <span className="font-mono uppercase tracking-widest text-white/40">{months[i]}</span>
+              <span className="block h-2.5 bg-white/10">
                 <span
-                  className="block h-2.5 rounded-sm"
-                  style={{ width: `${(v / max) * 100}%`, background: i === peak ? T.hot : T.a }}
+                  className="block h-2.5"
+                  style={{
+                    width: `${(v / max) * 100}%`,
+                    background: i === peak ? '#83c68e' : 'rgba(131, 198, 142, 0.4)',
+                  }}
                 />
               </span>
-              <span
-                className="text-right tabular-nums"
-                style={{ color: T.text, fontFamily: T.mono }}
-              >
-                {v}
-              </span>
+              <span className="text-right font-mono tabular-nums text-white/80">{v}</span>
             </li>
           ))}
         </ol>

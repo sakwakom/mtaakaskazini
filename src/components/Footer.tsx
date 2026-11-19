@@ -1,9 +1,6 @@
 /**
  * Footer.tsx
- * Wired-style footer. A newsletter band, then a brand-green (#002D04) footer with the wordmark,
- * the tagline, a short description and link columns: Sports, Tech, People, Opportunities and
- * More. Below that: the copyright line, a "Cookie settings" button and social icons. To show
- * your own social accounts, fill in SOCIALS below.
+ * Pacer Dark Theme footer.
  */
 import Link from 'next/link'
 import { SITE_NAME, TAGLINE } from '@/lib/site'
@@ -11,7 +8,6 @@ import { NewsletterForm } from './NewsletterForm'
 import { CookieSettingsButton } from './ThirdPartyAnalytics'
 import { Wordmark } from './Wordmark'
 
-// Fill in your accounts. Entries with an empty address are hidden.
 const SOCIALS = [
   { label: 'X', short: 'X', href: 'https://x.com/KaskaziniIntel' },
   { label: 'Facebook', short: 'f', href: 'https://www.facebook.com/kaskaziniIntel' },
@@ -88,43 +84,50 @@ export function Footer() {
 
   return (
     <>
-      <section id="newsletter" className="mt-10 border-t-4 border-ink bg-neutral-50">
-        <div className="mx-auto max-w-[1400px] px-4 py-8 md:px-8">
-          <h3 className="headline text-3xl">Get the {SITE_NAME} digest</h3>
-          <p className="mb-4 text-neutral-700">
+      <section
+        id="newsletter"
+        className="mt-12 border-t border-dotted border-white/15 bg-[#101a14]"
+      >
+        <div className="mx-auto max-w-[1400px] px-4 py-10 md:px-8">
+          <h3 className="font-display text-[32px] text-white">Get the {SITE_NAME} digest</h3>
+          <p className="mb-4 font-sans text-[14px] text-white/60">
             Sports, tech and people stories, straight to your inbox.
           </p>
           <NewsletterForm />
         </div>
       </section>
 
-      <footer className="bg-brand text-white">
-        <div className="mx-auto max-w-[1400px] px-4 py-10 md:px-8">
+      <footer className="bg-[#101a14] text-white">
+        <div className="mx-auto max-w-[1400px] px-4 py-12 md:px-8">
           <p className="text-center">
             <Link
               href="/"
               aria-label={`${SITE_NAME} home`}
               className="inline-block hover:opacity-80"
             >
-              <Wordmark className="text-3xl" tone="light" tagline={false} />
+              <Wordmark className="text-[32px] text-white" tone="light" tagline={false} />
             </Link>
           </p>
-          <p className="kicker mb-4 mt-1 text-center text-white/80">{TAGLINE}</p>
-          <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-white/80">
+          <p className="font-mono text-[11px] uppercase tracking-widest mb-6 mt-4 text-center text-white/40">
+            {TAGLINE}
+          </p>
+          <p className="mx-auto max-w-2xl text-center font-sans text-[14px] leading-relaxed text-white/60">
             {SITE_NAME} follows sports, tech and the people behind the stories: live scores, gate
             collections, startup funding and the data that explains them, reported close to home.
           </p>
 
-          <div className="mt-8 grid gap-8 border-t border-white/20 pt-8 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-10 grid gap-8 border-t border-dotted border-white/15 pt-10 sm:grid-cols-2 lg:grid-cols-5">
             {COLUMNS.map((col) => (
               <nav key={col.title} aria-label={col.title}>
-                <h4 className="kicker mb-3 text-white">{col.title}</h4>
-                <ul className="space-y-2">
+                <h4 className="font-mono text-[11px] uppercase tracking-widest text-[#83c68e] mb-4">
+                  {col.title}
+                </h4>
+                <ul className="space-y-3">
                   {col.links.map((l) => (
                     <li key={l.href}>
                       <Link
                         href={l.href}
-                        className="text-sm text-white/70 hover:text-white hover:underline"
+                        className="font-sans text-[14px] text-white/50 hover:text-white transition-colors"
                       >
                         {l.label}
                       </Link>
@@ -135,8 +138,8 @@ export function Footer() {
             ))}
           </div>
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-white/20 pt-6 sm:flex-row">
-            <p className="kicker flex flex-wrap items-center gap-4 text-white/60">
+          <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-dotted border-white/15 pt-6 sm:flex-row">
+            <p className="font-mono text-[10px] uppercase tracking-widest flex flex-wrap items-center gap-4 text-white/30">
               <span>
                 © {new Date().getFullYear()} {SITE_NAME}
               </span>
@@ -151,7 +154,7 @@ export function Footer() {
                       target="_blank"
                       rel="noopener noreferrer me"
                       aria-label={s.label}
-                      className="kicker flex h-9 min-w-9 items-center justify-center rounded-sm border border-white/60 px-2 text-white! transition-colors hover:border-accent hover:bg-accent hover:text-white!"
+                      className="font-mono text-[11px] uppercase flex h-9 min-w-9 items-center justify-center border border-dotted border-white/20 px-2 text-white/60 transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
                     >
                       {s.short}
                     </a>
@@ -165,4 +168,3 @@ export function Footer() {
     </>
   )
 }
-

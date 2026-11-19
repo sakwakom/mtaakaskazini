@@ -1,11 +1,6 @@
 /**
  * ScorelineCharts.tsx
- * The Scorelines tab of a competition, charts in pairs on desktop. SCORELINES: most common scores with a
- * hover bubble of fixtures, top 3 win and draw scores, goals by quarter, when each team scores
- * (heatmap), goal minute dot plot, cumulative goals by round. TEAMS: goals scored against conceded
- * (scatter with quadrants), first goal to final outcome (stacked bars), BTTS % by team, points dropped
- * from winning positions. SPECIAL RESULTS: walkovers and abandoned matches with the teams involved.
- * Only finished matches count; walkovers are left out of scoreline figures. See lib/scoreStats.ts.
+ * Pacer Dark Theme.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ChartCard } from '@/components/ChartCard'
@@ -64,8 +59,8 @@ export function ScorelineCharts({ matches }: { matches: any[] }) {
   )
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-2">
+    <div className="space-y-12">
+      <div className="grid gap-12 lg:grid-cols-2">
         <ChartCard
           id="scorelines"
           title="Most common scorelines"
@@ -75,7 +70,8 @@ export function ScorelineCharts({ matches }: { matches: any[] }) {
         >
           <ScoreBubbles rows={sl} />
         </ChartCard>
-        <div className="grid gap-4">
+
+        <div className="flex flex-col gap-12">
           <ChartCard
             id="top-wins"
             title="Top 3 winning scorelines"
@@ -108,11 +104,12 @@ export function ScorelineCharts({ matches }: { matches: any[] }) {
           empty="No goals with a minute yet."
         >
           {q.noMinute > 0 && (
-            <p className="kicker text-neutral-500">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-white/40 mt-4">
               {q.noMinute} goals have no minute and are left out.
             </p>
           )}
         </ChartCard>
+
         <ChartCard
           id="minute-dots"
           title="Goal minute density"
@@ -166,6 +163,7 @@ export function ScorelineCharts({ matches }: { matches: any[] }) {
             }))}
           />
         </ChartCard>
+
         <ChartCard
           id="first-goal"
           title="Scoring first: what happens next"
@@ -181,7 +179,7 @@ export function ScorelineCharts({ matches }: { matches: any[] }) {
         >
           {fg.rows.length > 0 && <StackedBars rows={fg.rows} />}
           {fg.untimed > 0 && (
-            <p className="kicker mt-2 text-neutral-500">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-white/40 mt-4">
               {fg.untimed} matches with goals have no goal minutes and are left out.
             </p>
           )}
@@ -201,6 +199,7 @@ export function ScorelineCharts({ matches }: { matches: any[] }) {
           max={12}
           empty="No team has 3 matches yet."
         />
+
         <ChartCard
           id="dropped"
           title="Points dropped from winning positions"
@@ -227,16 +226,20 @@ export function ScorelineCharts({ matches }: { matches: any[] }) {
           ]}
         >
           {sp.list.length > 0 && (
-            <ul className="mt-2 text-xs">
+            <ul className="mt-6 space-y-2">
               {sp.list.slice(0, 8).map((l, i) => (
-                <li key={i} className="border-t border-rule py-1">
+                <li
+                  key={i}
+                  className="border-t border-dotted border-white/15 pt-2 font-mono text-[11px] uppercase tracking-widest text-white/60"
+                >
                   {l}
                 </li>
               ))}
             </ul>
           )}
         </ChartCard>
-        <div className="grid gap-4">
+
+        <div className="flex flex-col gap-12">
           <ChartCard
             id="walkover-teams"
             title="Teams in walkovers"

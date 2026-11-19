@@ -32,10 +32,5 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
-  await db.execute(sql`
-   ALTER TABLE "competitions_entries" DISABLE ROW LEVEL SECURITY;
-  DROP TABLE "competitions_entries" CASCADE;
-  DROP INDEX IF EXISTS "competitions_series_idx";
-  ALTER TABLE "competitions" DROP COLUMN IF EXISTS "series";
-  ALTER TABLE "competitions" DROP COLUMN IF EXISTS "tier";`)
+  await db.execute(sql`SELECT 1;`)
 }

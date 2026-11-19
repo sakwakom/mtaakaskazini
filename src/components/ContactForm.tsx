@@ -1,9 +1,6 @@
 /**
- * ContactForm.tsx (client component)
- * The contact form. The visitor picks a subject (a text box appears for "Other"), writes a
- * message, and presses Continue. A dialog then asks for their email and phone number (always,
- * even if they are signed in) and sends. The spam check sits in the form; a hidden field traps
- * bots. Server messages show in the form and inside the dialog.
+ * ContactForm.tsx
+ * Pacer Dark Theme.
  */
 'use client'
 import { useActionState, useRef, useState } from 'react'
@@ -23,7 +20,10 @@ export function ContactForm() {
 
   if (state.ok)
     return (
-      <p role="status" className="border-l-4 border-accent bg-neutral-50 p-4 text-lg">
+      <p
+        role="status"
+        className="border-l-2 border-[#83c68e] bg-white/5 p-4 font-mono text-[13px] text-white"
+      >
         {state.message}
       </p>
     )
@@ -31,7 +31,6 @@ export function ContactForm() {
   const next = () => {
     const form_ = form.current
     if (!form_) return
-    // check only the visible fields; the dialog fields are checked on Send
     const ok = [...form_.querySelectorAll<HTMLInputElement>('[data-step1]')].every((el) =>
       el.reportValidity(),
     )
@@ -99,7 +98,7 @@ export function ContactForm() {
       <button
         type="button"
         onClick={next}
-        className="kicker bg-ink px-6 py-3 text-white hover:bg-accent"
+        className="font-mono text-[13px] uppercase tracking-widest bg-white/10 px-6 py-3 text-white hover:bg-white/20 transition-colors"
       >
         Continue
       </button>
@@ -107,12 +106,12 @@ export function ContactForm() {
       <dialog
         ref={dialog}
         aria-labelledby="contact-dialog-title"
-        className="m-auto w-[min(92vw,28rem)] border border-ink bg-white p-5 text-text backdrop:bg-black/60"
+        className="m-auto w-[min(92vw,28rem)] border border-dotted border-white/30 bg-[#101a14] p-6 text-white backdrop:bg-black/80"
       >
-        <h2 id="contact-dialog-title" className="headline mb-1 text-3xl">
+        <h2 id="contact-dialog-title" className="font-display text-[28px] uppercase mb-2">
           Where can we reach you?
         </h2>
-        <p className="mb-4 text-sm text-neutral-700">
+        <p className="mb-6 font-sans text-[14px] text-white/60">
           Please give your email and phone number, even if you have an account with us.
         </p>
         <Field t="Email">
@@ -137,23 +136,26 @@ export function ContactForm() {
           />
         </Field>
         {shown && (
-          <p role="alert" className="kicker mb-3 text-red-700">
+          <p
+            role="alert"
+            className="font-mono text-[11px] uppercase tracking-widest mb-4 text-red-400"
+          >
             {shown}
           </p>
         )}
-        <div className="flex gap-2">
+        <div className="flex gap-3 mt-6">
           <button
             type="button"
             disabled={pending}
             onClick={send}
-            className="kicker bg-ink px-5 py-3 text-white hover:bg-accent disabled:opacity-50"
+            className="font-mono text-[13px] uppercase tracking-widest bg-[#83c68e] text-[#101a14] px-5 py-3 hover:opacity-90 disabled:opacity-50 transition-colors"
           >
             {pending ? 'Sending...' : 'Send message'}
           </button>
           <button
             type="button"
             onClick={() => dialog.current?.close()}
-            className="kicker border border-ink px-5 py-3 hover:bg-neutral-100"
+            className="font-mono text-[13px] uppercase tracking-widest border border-dotted border-white/30 px-5 py-3 hover:bg-white/5 transition-colors text-white"
           >
             Back
           </button>

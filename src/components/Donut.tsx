@@ -1,14 +1,12 @@
 'use client'
 /**
  * Donut.tsx
- * Donut chart with a live centre total. The centre shows the total; hover, tap or Tab to a slice
- * or a legend item and it shows that slice's name, count and share instead. Plain SVG with a
- * legend of buttons, so keyboard and screen reader users get the same numbers.
+ * Pacer Dark Theme.
  */
 import { useState } from 'react'
 import { T, fmt } from '@/lib/chartTheme'
 
-const PALETTE = [T.a, T.b, T.c, T.d, '#9b8cff', '#ff7a90', '#5ad1c8', '#c9a227']
+const PALETTE = ['#83c68e', '#ffffff', '#9fd0a3', '#5b6b5d', '#d1d5db', '#4b554b']
 export type Seg = { label: string; value: number }
 
 export function Donut({
@@ -23,11 +21,16 @@ export function Donut({
   const [on, setOn] = useState<number | null>(null)
   const segs = segments.filter((s) => s.value > 0)
   const total = segs.reduce((n, s) => n + s.value, 0)
-  if (!total) return <p className="text-sm">Not enough data yet to draw this.</p>
+  if (!total)
+    return (
+      <p className="font-mono text-[12px] text-white/40 uppercase">
+        Not enough data yet to draw this.
+      </p>
+    )
   let acc = 0
   const cur = on !== null ? segs[on] : null
   return (
-    <div className="flex flex-wrap items-center gap-6">
+    <div className="flex flex-wrap items-center gap-8">
       <svg
         viewBox="0 0 160 160"
         width="200"
@@ -37,7 +40,14 @@ export function Donut({
         className="shrink-0"
       >
         <g transform="rotate(-90 80 80)">
-          <circle cx="80" cy="80" r="60" fill="none" strokeWidth="22" style={{ stroke: T.track }} />
+          <circle
+            cx="80"
+            cy="80"
+            r="60"
+            fill="none"
+            strokeWidth="22"
+            style={{ stroke: 'rgba(255,255,255,0.05)' }}
+          />
           {segs.map((s, i) => {
             const pct = (s.value / total) * 100
             const el = (
@@ -75,7 +85,7 @@ export function Donut({
           textAnchor="middle"
           fontSize="22"
           fontWeight="700"
-          style={{ fill: T.text, fontFamily: T.mono }}
+          style={{ fill: '#ffffff', fontFamily: T.mono }}
         >
           {fmt(cur ? cur.value : total)}
         </text>
@@ -84,7 +94,7 @@ export function Donut({
           y="92"
           textAnchor="middle"
           fontSize="9"
-          style={{ fill: T.text2, fontFamily: T.mono }}
+          style={{ fill: 'rgba(255,255,255,0.4)', fontFamily: T.mono }}
         >
           {cur ? `${Math.round((cur.value / total) * 1000) / 10}%` : unit}
         </text>
@@ -94,7 +104,7 @@ export function Donut({
             y="106"
             textAnchor="middle"
             fontSize="8"
-            style={{ fill: T.text3, fontFamily: T.mono }}
+            style={{ fill: 'rgba(255,255,255,0.6)', fontFamily: T.mono }}
           >
             {cur.label.length > 22 ? `${cur.label.slice(0, 21)}…` : cur.label}
           </text>
@@ -109,16 +119,15 @@ export function Donut({
               onMouseLeave={() => setOn(null)}
               onFocus={() => setOn(i)}
               onBlur={() => setOn(null)}
-              className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm"
-              style={{ background: on === i ? T.hover : 'transparent', color: T.text }}
+              className={`flex w-full items-center gap-3 px-3 py-2 text-left font-mono text-[12px] transition-colors ${on === i ? 'bg-white/10 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'}`}
             >
               <span
                 aria-hidden="true"
-                className="h-3 w-3 shrink-0 rounded-sm"
+                className="h-2 w-2 shrink-0 rounded-sm"
                 style={{ background: PALETTE[i % PALETTE.length] }}
               />
-              <span className="min-w-0 flex-1 truncate">{s.label}</span>
-              <span className="tabular-nums" style={{ fontFamily: T.mono }}>
+              <span className="min-w-0 flex-1 truncate uppercase tracking-widest">{s.label}</span>
+              <span className="tabular-nums">
                 {fmt(s.value)} · {Math.round((s.value / total) * 1000) / 10}%
               </span>
             </button>

@@ -1,9 +1,6 @@
 /**
  * livescores/calendar/page.tsx
- * /livescores/calendar: a month grid of fixtures and results. Each day lists its matches with the
- * time or score and two tags set by hand on the match: Derby and Relegation battle. Filters: sport
- * and tag (all, derbies, relegation battles). Month arrows move between months; a day links to
- * that day's livescores. Hidden matches and inactive competitions are left out.
+ * /livescores/calendar: a month grid of fixtures and results. Pacer Dark Theme.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
@@ -36,7 +33,8 @@ const clock = (iso: string) =>
     minute: '2-digit',
     timeZone: 'Africa/Nairobi',
   })
-const sel = 'border border-ink p-2 text-sm'
+const sel =
+  'bg-[#101a14] border border-dotted border-white/30 p-2 font-mono text-[11px] uppercase tracking-widest text-white outline-none focus:border-[#83c68e]'
 
 export default async function Page({
   searchParams,
@@ -47,6 +45,7 @@ export default async function Page({
   const today = todayNairobi()
   const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : today.slice(0, 7)
   const tag = sp.tag === 'derby' || sp.tag === 'relegation' ? sp.tag : ''
+
   const payload = await getPayloadClient()
   const [sportsRes, res] = await Promise.all([
     payload.find({ collection: 'sports', sort: 'name', limit: 50, depth: 0 }),
@@ -76,7 +75,18 @@ export default async function Page({
       depth: 1,
     }),
   ])
-  const sports = [...(sportsRes.docs as any[])].sort((a, b) => (/^football/i.test(a.slug) ? 0 : /rugby/i.test(a.slug) ? 1 : /basket/i.test(a.slug) ? 2 : 3) - (/^football/i.test(b.slug) ? 0 : /rugby/i.test(b.slug) ? 1 : /basket/i.test(b.slug) ? 2 : 3) || a.name.localeCompare(b.name))
+
+  const sports = [...(sportsRes.docs as any[])].sort(
+    (a, b) =>
+      (/^football/i.test(a.slug) ? 0 : /rugby/i.test(a.slug) ? 1 : /basket/i.test(a.slug) ? 2 : 3) -
+        (/^football/i.test(b.slug)
+          ? 0
+          : /rugby/i.test(b.slug)
+            ? 1
+            : /basket/i.test(b.slug)
+              ? 2
+              : 3) || a.name.localeCompare(b.name),
+  )
   const sport = sports.find((s) => s.slug === sp.sport)?.slug as string | undefined
 
   const list = (res.docs as any[]).filter((m) => {
@@ -89,6 +99,7 @@ export default async function Page({
         ? m.isRelegationBattle === true
         : true
   })
+
   const byDay = new Map<string, any[]>()
   for (const m of list) byDay.set(day(m.kickoff), [...(byDay.get(day(m.kickoff)) ?? []), m])
 
@@ -108,6 +119,7 @@ export default async function Page({
       .reduce((n, [, v]) => n + v.length, 0),
   }))
   const busy = [...perDow].sort((a, b) => b.value - a.value)[0]
+
   const link = (p: Record<string, string | undefined>) => {
     const u = new URLSearchParams()
     Object.entries({ month, sport, tag: tag || undefined, ...p }).forEach(
@@ -115,6 +127,7 @@ export default async function Page({
     )
     return `/livescores/calendar?${u.toString()}`
   }
+
   const title = new Date(`${month}-01T12:00:00+03:00`).toLocaleDateString('en-GB', {
     month: 'long',
     year: 'numeric',
@@ -122,142 +135,156 @@ export default async function Page({
   })
 
   return (
-    <div className="py-8">
-      <h1 className="headline mb-3 border-b border-ink pb-4 text-5xl md:text-6xl">
-        Fixtures calendar
-      </h1>
-      <nav className="mb-5 flex gap-1" aria-label="Livescore views">
+    <div className="py-12 max-w-[1400px] mx-auto px-4 md:px-8">
+      <div className="mb-8 border-b border-dotted border-white/15 pb-6">
+        <h1 className="font-display text-[42px] uppercase text-white leading-none">
+          Fixtures Calendar
+        </h1>
+      </div>
+
+      <nav
+        className="mb-8 flex gap-6 border-b border-dotted border-white/15 pb-px"
+        aria-label="Livescore views"
+      >
         <Link
           href="/livescores"
-          className="kicker border-b-4 border-transparent px-3 py-3 hover:border-rule"
+          className="font-mono text-[13px] uppercase tracking-widest pb-3 pt-2 text-white/50 hover:text-white transition-colors"
         >
           Matches
         </Link>
         <Link
           href="/livescores/calendar"
           aria-current="page"
-          className="kicker border-b-4 border-accent px-3 py-3 font-bold"
+          className="font-mono text-[13px] uppercase tracking-widest pb-3 pt-2 text-[#83c68e] relative"
         >
           Calendar
+          <span className="absolute bottom-[-1px] left-0 right-0 h-[1px] bg-[#83c68e]" />
         </Link>
       </nav>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Link
-          href={link({ month: shift(month, -1) })}
-          className="kicker border border-ink px-3 py-2"
-        >
-          ← {shift(month, -1)}
-        </Link>
-        <strong className="headline text-2xl">{title}</strong>
-        <Link
-          href={link({ month: shift(month, 1) })}
-          className="kicker border border-ink px-3 py-2"
-        >
-          {shift(month, 1)} →
-        </Link>
-        <Link href={link({ month: today.slice(0, 7) })} className="kicker underline">
-          This month
-        </Link>
-        <form action="/livescores/calendar" className="ml-auto flex flex-wrap gap-2">
+      {/* Filters */}
+      <div className="mb-8 flex flex-wrap items-center gap-4">
+        <div className="flex items-center gap-2">
+          <Link
+            href={link({ month: shift(month, -1) })}
+            className="flex h-9 w-9 items-center justify-center border border-dotted border-white/30 text-white/50 hover:text-white hover:border-white transition-colors"
+          >
+            ←
+          </Link>
+          <span className="font-mono text-[14px] uppercase tracking-widest text-white min-w-[140px] text-center">
+            {title}
+          </span>
+          <Link
+            href={link({ month: shift(month, 1) })}
+            className="flex h-9 w-9 items-center justify-center border border-dotted border-white/30 text-white/50 hover:text-white hover:border-white transition-colors"
+          >
+            →
+          </Link>
+        </div>
+
+        <form className="flex flex-wrap gap-3 ml-auto">
           <input type="hidden" name="month" value={month} />
-          <select name="sport" defaultValue={sport ?? ''} className={sel} aria-label="Sport">
+          <select name="sport" defaultValue={sport ?? ''} className={sel}>
             <option value="">All sports</option>
             {sports.map((s) => (
-              <option key={s.id} value={s.slug}>
+              <option key={s.slug} value={s.slug}>
                 {s.name}
               </option>
             ))}
           </select>
-          <select name="tag" defaultValue={tag} className={sel} aria-label="Tag">
-            <option value="">All matches</option>
-            <option value="derby">Derbies only</option>
-            <option value="relegation">Relegation battles only</option>
+          <select name="tag" defaultValue={tag} className={sel}>
+            <option value="">All tags</option>
+            <option value="derby">Derbies</option>
+            <option value="relegation">Relegation battles</option>
           </select>
-          <button className="kicker bg-ink px-4 py-2 text-white hover:bg-accent">Filter</button>
+          <button
+            type="submit"
+            className="border border-dotted border-[#83c68e] bg-transparent px-4 py-2 font-mono text-[11px] uppercase tracking-widest text-[#83c68e] hover:bg-[#83c68e] hover:text-[#101a14] transition-colors"
+          >
+            Filter
+          </button>
         </form>
       </div>
 
-      <KpiStrip
-        items={[
-          { label: 'Matches this month', value: list.length },
-          { label: 'Days with matches', value: byDay.size },
-          { label: 'Derbies', value: list.filter((m) => m.isDerby).length },
-          { label: 'Relegation battles', value: list.filter((m) => m.isRelegationBattle).length },
-        ]}
-      />
-
-      <div className="mb-8 overflow-x-auto">
-        <div className="grid min-w-[760px] grid-cols-7 gap-px border border-rule bg-rule">
+      {/* Calendar Grid */}
+      <div className="border border-dotted border-white/15 bg-[#101a14]">
+        {/* Days of Week */}
+        <div className="grid grid-cols-7 border-b border-dotted border-white/15 bg-white/5">
           {DOW.map((d) => (
-            <div key={d} className="kicker bg-paper p-2 text-center text-neutral-500">
+            <div
+              key={d}
+              className="p-3 text-center font-mono text-[10px] font-bold uppercase tracking-widest text-white/40"
+            >
               {d}
             </div>
           ))}
+        </div>
+
+        {/* Days Grid */}
+        <div className="grid grid-cols-7">
           {cells.map((d, i) => {
-            if (d === null) return <div key={i} className="min-h-[96px] bg-neutral-50" />
-            const key = `${month}-${pad(d)}`
-            const ms = byDay.get(key) ?? []
+            const key = d ? `${month}-${pad(d)}` : `empty-${i}`
+            const dayMatches = d ? (byDay.get(key) ?? []) : []
+            const isToday = key === today
+
             return (
               <div
-                key={i}
-                className={`min-h-[96px] bg-paper p-1.5 ${key === today ? 'outline outline-2 outline-accent' : ''}`}
+                key={key}
+                className={`min-h-[140px] border-b border-r border-dotted border-white/15 p-2 relative flex flex-col ${
+                  !d ? 'bg-transparent border-transparent' : 'bg-[#101a14]'
+                } ${i % 7 === 6 ? 'border-r-0' : ''}`}
               >
-                <Link
-                  href={`/livescores?date=${key}`}
-                  className={`kicker block ${ms.length ? 'font-bold underline' : 'text-neutral-500'}`}
-                >
-                  {d}
-                </Link>
-                <ul className="mt-1 space-y-1">
-                  {ms.slice(0, 3).map((m) => {
-                    const done =
-                      m.homeScore != null && m.awayScore != null && m.status !== 'scheduled'
-                    return (
-                      <li key={m.id} className="text-[11px] leading-tight">
-                        <span className="text-neutral-500">
-                          {done ? `${m.homeScore}-${m.awayScore}` : clock(m.kickoff)}
-                        </span>{' '}
-                        <span className="font-bold">
-                          {m.home} v {m.away}
-                        </span>
-                        {m.isDerby && <span className="kicker ml-1 text-accent">D</span>}
-                        {m.isRelegationBattle && (
-                          <span className="kicker ml-1 text-red-600">R</span>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-                {ms.length > 3 && (
-                  <Link href={`/livescores?date=${key}`} className="kicker text-[10px] underline">
-                    +{ms.length - 3} more
-                  </Link>
+                {d && (
+                  <>
+                    <Link
+                      href={`/livescores?date=${key}`}
+                      className={`inline-block self-start font-mono text-[12px] mb-2 px-1.5 py-0.5 transition-colors ${isToday ? 'bg-[#83c68e] text-[#101a14] font-bold' : 'text-white/40 hover:text-white'}`}
+                    >
+                      {d}
+                    </Link>
+
+                    <div className="flex flex-col gap-1 overflow-y-auto max-h-[100px] pr-1 scrollbar-none">
+                      {dayMatches.map((m) => (
+                        <Link
+                          key={m.id}
+                          href={`/match/${m.id}`}
+                          className="group block text-[11px] leading-tight text-white/70 hover:text-[#83c68e] transition-colors"
+                        >
+                          <span className="font-mono text-white/30 mr-1 group-hover:text-[#83c68e]/50">
+                            {clock(m.kickoff)}
+                          </span>
+                          <span className="font-semibold">{m.home}</span> v{' '}
+                          <span className="font-semibold">{m.away}</span>
+                          {m.isDerby && <span className="text-[#83c68e] ml-1">D</span>}
+                          {m.isRelegationBattle && <span className="text-red-400 ml-1">R</span>}
+                        </Link>
+                      ))}
+                    </div>
+                  </>
                 )}
               </div>
             )
           })}
         </div>
-        <p className="kicker mt-2 text-neutral-500">
-          D = derby, R = relegation battle. Both are set by hand on the match in the admin. A day
-          number links to that day's livescores.
-        </p>
       </div>
 
-      <ChartCard
-        id="weekdays"
-        title="Matches by day of the week"
-        what={`How many matches fall on each day of the week in ${title}.`}
-        how="A longer bar means a busier day. Use it to see whether your matches cluster on weekends."
-        quick={
-          busy && busy.value > 0
-            ? `${busy.label} is the busiest day, with ${busy.value} ${busy.value === 1 ? 'match' : 'matches'}.`
-            : undefined
-        }
-        rows={perDow}
-        max={7}
-        empty="No matches this month."
-      />
+      {/* Legend */}
+      <div className="mt-4 font-mono text-[10px] uppercase tracking-widest text-white/30">
+        D = Derby, R = Relegation battle. Both are set by hand on the match in the admin. A day
+        number links to that day's livescores.
+      </div>
+
+      {/* Analytics Section */}
+      <div className="mt-12 grid gap-8 md:grid-cols-2">
+        <ChartCard
+          kicker="Analysis"
+          title="Busiest days of the week"
+          what="How many matches are scheduled on each day of the week for this month."
+          how="A longer bar means more matches."
+          quick={busy ? `${busy.label} is the busiest day with ${busy.value} matches.` : undefined}
+          rows={perDow.map((d) => ({ label: d.label, value: d.value }))}
+        />
+      </div>
     </div>
   )
 }

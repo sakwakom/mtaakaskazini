@@ -66,12 +66,12 @@ export function teamTotals(matches: any[]): TeamRow[] {
     const a = row(m.away)
     h.played++
     a.played++
-    h.gf += m.homeScore
-    h.ga += m.awayScore
-    a.gf += m.awayScore
-    a.ga += m.homeScore
-    if (m.awayScore === 0) h.cs++
-    if (m.homeScore === 0) a.cs++
+    h.gf += Number(m.homeScore)
+    h.ga += Number(m.awayScore)
+    a.gf += Number(m.awayScore)
+    a.ga += Number(m.homeScore)
+    if (Number(m.awayScore) === 0) h.cs++
+    if (Number(m.homeScore) === 0) a.cs++
     for (const e of m.events ?? []) {
       if (e.team !== 'home' && e.team !== 'away') continue
       const me = e.team === 'home' ? h : a

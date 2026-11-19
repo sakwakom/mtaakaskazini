@@ -1,6 +1,6 @@
 /**
  * CompetitionView.tsx
- * One competition: header (name, country) and tabs.
+ * Pacer Dark Theme.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
@@ -37,7 +37,8 @@ const when = (iso: string) =>
     minute: '2-digit',
     timeZone: 'Africa/Nairobi',
   })
-const th = 'py-2 pr-3 text-right'
+const th =
+  'py-3 px-3 text-right font-mono text-[10px] uppercase tracking-widest text-white/40 border-b border-dotted border-white/15'
 
 function scorersBySide(m: any): { home: string[]; away: string[] } {
   const out: Record<'home' | 'away', { text: string; minute: number }[]> = { home: [], away: [] }
@@ -83,114 +84,142 @@ function Counts({
   showTeam: boolean
   empty: string
 }) {
-  if (!rows.length) return <p className="kicker text-neutral-500">{empty}</p>
+  if (!rows.length) return <p className="font-mono text-[12px] text-white/40 uppercase">{empty}</p>
   return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="border-b border-ink text-left">
-          <th className="py-2 pr-3">#</th>
-          <th className="py-2 pr-3">{showTeam ? 'Player' : 'Team'}</th>
-          <th className={th}>{label}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.slice(0, 50).map((r, i) => (
-          <tr key={`${r.name}${r.team}${i}`} className="border-b border-rule">
-            <td className="py-2 pr-3">{i + 1}</td>
-            <td className="py-2 pr-3 font-bold">
-              {r.name}
-              {showTeam && r.team && (
-                <span className="kicker block font-normal text-neutral-500">{r.team}</span>
-              )}
-            </td>
-            <td className="py-2 pr-3 text-right text-lg font-bold">{r.count}</td>
+    <div className="border border-dotted border-white/15">
+      <table className="w-full text-[13px]">
+        <thead>
+          <tr className="bg-white/5">
+            <th className={th + ' text-left'}>#</th>
+            <th className={th + ' text-left'}>{showTeam ? 'Player' : 'Team'}</th>
+            <th className={th}>{label}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.slice(0, 50).map((r, i) => (
+            <tr
+              key={`${r.name}${r.team}${i}`}
+              className="border-b border-dotted border-white/10 last:border-0 hover:bg-white/5"
+            >
+              <td className="py-3 px-3 font-mono text-white/40">{i + 1}</td>
+              <td className="py-3 px-3 font-semibold text-white">
+                {r.name}
+                {showTeam && r.team && (
+                  <span className="block font-mono text-[10px] uppercase tracking-widest text-white/40 mt-1">
+                    {r.team}
+                  </span>
+                )}
+              </td>
+              <td className="py-3 px-3 text-right font-mono text-[14px] font-bold text-[#83c68e]">
+                {r.count}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
 function Games({ list }: { list: any[] }) {
-  if (!list.length) return <p className="kicker text-neutral-500">None.</p>
+  if (!list.length) return <p className="font-mono text-[12px] text-white/40 uppercase">None.</p>
   const now = Date.now()
   return (
-    <ul>
-      {list.map((m) => {
-        const sc = scorersBySide(m)
-        const note = fixtureNoteOf(m, now)
-        const offers = openOffers(m, now)
-        const buy = buyTicket(m, now)
-        return (
-          <li key={m.id} className="border-b border-rule py-3 text-sm">
-            <div className="flex items-center justify-between gap-3">
-              <span className="kicker w-36 shrink-0 text-neutral-500">{when(m.kickoff)}</span>
-              <span className="kicker text-neutral-500">{m.round ?? ''}</span>
-            </div>
-            <Link href={`/match/${m.id}`} className="mt-1 flex items-center justify-center gap-3 font-bold transition-colors hover:text-accent">
-              <span className="min-w-0 flex-1 truncate text-right">{m.home}</span>
-              <strong className="w-8 text-center">{m.homeScore ?? ''}</strong>
-              <span aria-hidden="true">–</span>
-              <strong className="w-8 text-center">{m.awayScore ?? ''}</strong>
-              <span className="min-w-0 flex-1 truncate text-left">{m.away}</span>
-            </Link>
-            {(sc.home.length > 0 || sc.away.length > 0) && (
-              <div className="mt-1 flex justify-center gap-3 text-xs text-neutral-500">
-                <ul className="min-w-0 flex-1 text-right">
-                  {sc.home.map((t, i) => (
-                    <li key={i}>{t}</li>
-                  ))}
-                </ul>
-                <span className="w-24 shrink-0" aria-hidden="true" />
-                <ul className="min-w-0 flex-1 text-left">
-                  {sc.away.map((t, i) => (
-                    <li key={i}>{t}</li>
-                  ))}
-                </ul>
+    <div className="border border-dotted border-white/15 bg-white/5">
+      <ul>
+        {list.map((m) => {
+          const sc = scorersBySide(m)
+          const note = fixtureNoteOf(m, now)
+          const offers = openOffers(m, now)
+          const buy = buyTicket(m, now)
+          return (
+            <li
+              key={m.id}
+              className="border-b border-dotted border-white/10 last:border-0 p-4 text-[13px]"
+            >
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <span className="font-mono text-[11px] text-white/40">{when(m.kickoff)}</span>
+                <span className="font-mono text-[11px] text-white/40 uppercase">
+                  {m.round ?? ''}
+                </span>
               </div>
-            )}
-            {(() => {
-              const cd = cardsBySide(m)
-              return cd.home.length > 0 || cd.away.length > 0 ? (
-                <div className="mt-1 flex justify-center gap-3 text-xs text-neutral-500">
+              <Link
+                href={`/match/${m.id}`}
+                className="flex items-center justify-center gap-4 font-semibold text-white transition-colors hover:text-[#83c68e]"
+              >
+                <span className="min-w-0 flex-1 truncate text-right">{m.home}</span>
+                <strong className="w-8 text-center font-mono text-[15px]">
+                  {m.homeScore ?? ''}
+                </strong>
+                <span aria-hidden="true" className="text-white/20">
+                  –
+                </span>
+                <strong className="w-8 text-center font-mono text-[15px]">
+                  {m.awayScore ?? ''}
+                </strong>
+                <span className="min-w-0 flex-1 truncate text-left">{m.away}</span>
+              </Link>
+              {(sc.home.length > 0 || sc.away.length > 0) && (
+                <div className="mt-2 flex justify-center gap-3 font-mono text-[11px] text-white/50">
                   <ul className="min-w-0 flex-1 text-right">
-                    {cd.home.map((x, i) => (
-                      <li key={i}>{x}</li>
+                    {sc.home.map((t, i) => (
+                      <li key={i}>{t}</li>
                     ))}
                   </ul>
                   <span className="w-24 shrink-0" aria-hidden="true" />
                   <ul className="min-w-0 flex-1 text-left">
-                    {cd.away.map((x, i) => (
-                      <li key={i}>{x}</li>
+                    {sc.away.map((t, i) => (
+                      <li key={i}>{t}</li>
                     ))}
                   </ul>
                 </div>
-              ) : null
-            })()}
-            {(offers.length > 0 || note || buy) && (
-              <div className="mt-2 text-center">
-                {offers.map((o) => (
-                  <p key={o} className="kicker text-accent">
-                    {o}
-                  </p>
-                ))}
-                {note && <p className="mt-1 text-xs text-neutral-500">{note}</p>}
-                {buy && (
-                  <div className="mt-2">
-                    <BuyTicketButton
-                      matchId={m.id}
-                      ticket={buy}
-                      source="competition"
-                      name={`${m.home} v ${m.away}`}
-                    />
+              )}
+              {(() => {
+                const cd = cardsBySide(m)
+                return cd.home.length > 0 || cd.away.length > 0 ? (
+                  <div className="mt-1 flex justify-center gap-3 font-mono text-[11px] text-white/50">
+                    <ul className="min-w-0 flex-1 text-right">
+                      {cd.home.map((x, i) => (
+                        <li key={i}>{x}</li>
+                      ))}
+                    </ul>
+                    <span className="w-24 shrink-0" aria-hidden="true" />
+                    <ul className="min-w-0 flex-1 text-left">
+                      {cd.away.map((x, i) => (
+                        <li key={i}>{x}</li>
+                      ))}
+                    </ul>
                   </div>
-                )}
-              </div>
-            )}
-          </li>
-        )
-      })}
-    </ul>
+                ) : null
+              })()}
+              {(offers.length > 0 || note || buy) && (
+                <div className="mt-3 text-center">
+                  {offers.map((o) => (
+                    <p
+                      key={o}
+                      className="font-mono text-[10px] uppercase tracking-widest text-[#83c68e]"
+                    >
+                      {o}
+                    </p>
+                  ))}
+                  {note && <p className="mt-1 font-mono text-[11px] text-white/40">{note}</p>}
+                  {buy && (
+                    <div className="mt-2 flex justify-center">
+                      <BuyTicketButton
+                        matchId={m.id}
+                        ticket={buy}
+                        source="competition"
+                        name={`${m.home} v ${m.away}`}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
 
@@ -231,25 +260,42 @@ export function CompetitionView({
 
   return (
     <div>
-      <div className="mb-4 border-b border-ink pb-3">
-        <div className="flex items-center gap-3">
+      <div className="mb-6 border-b border-dotted border-white/15 pb-4">
+        <div className="flex items-center gap-4">
           {comp.logo && typeof comp.logo === 'object' && comp.logo.url ? (
-            <img src={comp.logo.url} alt="" className="h-10 w-10 object-contain md:h-12 md:w-12" />
+            <img
+              src={comp.logo.url}
+              alt=""
+              className="h-12 w-12 object-contain md:h-14 md:w-14 opacity-90"
+            />
           ) : null}
-          <h1 className="headline text-4xl md:text-5xl">{comp.name}</h1>
+          <div>
+            <h1 className="font-display text-[38px] uppercase text-white leading-none">
+              {comp.name}
+            </h1>
+            {comp.country && (
+              <p className="font-mono text-[11px] uppercase tracking-widest text-white/40 mt-2">
+                {comp.country}
+              </p>
+            )}
+          </div>
         </div>
-        {comp.country && <p className="kicker text-neutral-500">{comp.country}</p>}
       </div>
 
-      <div className="mb-5 flex gap-1 overflow-x-auto">
+      <div className="mb-6 flex gap-6 overflow-x-auto border-b border-dotted border-white/15 pb-px">
         {tabs.map(([k, l]) => (
           <Link
             key={k}
             href={href(k)}
             aria-current={current === k ? 'page' : undefined}
-            className={`kicker whitespace-nowrap border-b-4 px-3 py-3 ${current === k ? 'border-accent font-bold' : 'border-transparent hover:border-rule'}`}
+            className={`font-mono text-[13px] uppercase tracking-widest whitespace-nowrap pb-3 pt-2 relative transition-colors ${
+              current === k ? 'text-[#83c68e]' : 'text-white/40 hover:text-white'
+            }`}
           >
             {l}
+            {current === k && (
+              <span className="absolute bottom-[-1px] left-0 right-0 h-[1px] bg-[#83c68e]" />
+            )}
           </Link>
         ))}
       </div>
@@ -262,9 +308,11 @@ export function CompetitionView({
           keepers={keepers}
           assists={data.precomputed?.assists ?? []}
           showTabs={comp.showTabs ?? {}}
-          rugby={/rugby/i.test(typeof comp.sport === 'object' && comp.sport ? String(comp.sport.slug ?? '') : '')}
+          rugby={/rugby/i.test(
+            typeof comp.sport === 'object' && comp.sport ? String(comp.sport.slug ?? '') : '',
+          )}
           results={results}
-          matches={matches} // <-- Ensure this is passed
+          matches={matches}
           relegated={String(comp.relegatedPositions ?? '')}
           promoted={String(comp.promotedPositions ?? '')}
         />
@@ -290,7 +338,7 @@ export function CompetitionView({
             empty="No goalkeeper clean sheets yet."
           />
           {missingLineups > 0 && (
-            <p className="kicker mt-4 text-neutral-500">
+            <p className="font-mono text-[11px] uppercase tracking-widest mt-4 text-white/30">
               {missingLineups} finished match{missingLineups === 1 ? '' : 'es'} have no lineup, so
               not counted.
             </p>

@@ -17,8 +17,8 @@ export function teamResults(matches: any[]): Record<string, TeamRes> {
     const date = new Date(m.kickoff).toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' })
     for (const home of [true, false]) {
       const me = key(home ? m.home : m.away)
-      const f = home ? m.homeScore : m.awayScore
-      const a = home ? m.awayScore : m.homeScore
+      const f = Number(home ? m.homeScore : m.awayScore)
+      const a = Number(home ? m.awayScore : m.homeScore)
       if (!out[me]) out[me] = { w: [], d: [], l: [] }
       const r = f > a ? out[me].w : f === a ? out[me].d : out[me].l
       r.push({ date, opp: String(home ? m.away : m.home), home, score: `${f}-${a}`, round: String(m.round ?? '') })

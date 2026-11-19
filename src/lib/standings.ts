@@ -137,8 +137,8 @@ export function standings(
         r.points += draw
       } else r.lost++
     }
-    apply(row(m.home), m.homeScore, m.awayScore)
-    apply(row(m.away), m.awayScore, m.homeScore)
+    apply(row(m.home), Number(m.homeScore), Number(m.awayScore))
+    apply(row(m.away), Number(m.awayScore), Number(m.homeScore))
   }
 
   return [...groups.entries()]
@@ -212,8 +212,8 @@ export function cleanSheets(matches: M[]): CountRow[] {
     map.set(key(team), r)
   }
   for (const m of matches.filter(done)) {
-    if (m.awayScore === 0) add(m.home)
-    if (m.homeScore === 0) add(m.away)
+    if (Number(m.awayScore) === 0) add(m.home)
+    if (Number(m.homeScore) === 0) add(m.away)
   }
   return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
@@ -244,11 +244,11 @@ export function goalkeeperCleanSheets(
     map.set(k, r)
   }
   for (const m of matches.filter(done)) {
-    if (m.awayScore === 0) {
+    if (Number(m.awayScore) === 0) {
       const gk = gkByMatchSide.get(`${m.id}|home`)
       if (gk) add(gk, m.home)
     }
-    if (m.homeScore === 0) {
+    if (Number(m.homeScore) === 0) {
       const gk = gkByMatchSide.get(`${m.id}|away`)
       if (gk) add(gk, m.away)
     }

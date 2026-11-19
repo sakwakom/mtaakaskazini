@@ -1,7 +1,7 @@
 'use client'
 /**
  * ScoringHeatmap.tsx
- * "When each team scores": a full-width heatmap of goals by quarter.
+ * Pacer Dark Theme.
  */
 import { useMemo, useState } from 'react'
 
@@ -66,61 +66,61 @@ export function ScoringHeatmap({
   const read = useMemo(() => quickRead(teams), [teams])
   const summary = useMemo(() => summarize(teams), [teams])
 
-  if (!teams.length) return <p className="text-sm text-neutral-500">No goals with a minute yet.</p>
+  if (!teams.length)
+    return (
+      <p className="font-mono text-[12px] text-white/40 uppercase">No goals with a minute yet.</p>
+    )
 
   return (
     <section
-      className="w-full rounded-sm border border-rule bg-paper p-4 shadow-sm md:p-6"
+      className="w-full border border-dotted border-white/15 bg-white/5 p-6"
       aria-label={title}
     >
-      <header className="mb-4 flex flex-wrap items-end justify-between gap-2">
-        <h2 className="headline text-2xl leading-tight text-text md:text-3xl">{title}</h2>
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <h2 className="font-display text-[24px] uppercase leading-none text-white">{title}</h2>
         <button
           type="button"
           onClick={() => setAz((v) => !v)}
-          className="rounded-sm border border-rule px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500 transition-colors hover:border-ink hover:text-text dark:hover:border-emerald-600"
+          className="border border-dotted border-white/30 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-white/60 transition-colors hover:border-white hover:text-white"
         >
           Sort: {az ? 'A-Z' : 'Most goals'}
         </button>
       </header>
 
       {read && (
-        <p className="mb-5 rounded-sm border-l-4 border-[#0a7cff] bg-[#002D04] border-l-4 border-[#9fd0a3] px-4 py-2 text-[13px] font-bold text-[#1a7f2e]">
-          <span className="mr-2 font-mono text-[10px] uppercase tracking-widest text-[#0a7cff]">Quick read
+        <div className="mb-6 border-l-2 border-[#83c68e] bg-white/5 px-4 py-3">
+          <span className="mr-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[#83c68e]">
+            Quick read
           </span>
-          {read}
-        </p>
+          <span className="text-[14px] text-white/80">{read}</span>
+        </div>
       )}
 
       <div
-        className="mb-4 flex flex-wrap items-center gap-4 text-xs font-medium text-neutral-600 dark:text-neutral-300"
+        className="mb-4 flex flex-wrap items-center gap-4 font-mono text-[10px] font-bold uppercase tracking-widest text-white/40"
         aria-hidden="true"
       >
-        <div className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-sm bg-red-500"></span>
+        <div className="flex items-center gap-2">
+          <span className="h-3 w-3 bg-[#83c68e]"></span>
           <span>Most goals</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-sm bg-yellow-400"></span>
+        <div className="flex items-center gap-2">
+          <span className="h-3 w-3 bg-[#83c68e]/60"></span>
           <span>2nd most</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-sm bg-emerald-600"></span>
+        <div className="flex items-center gap-2">
+          <span className="h-3 w-3 bg-[#83c68e]/30"></span>
           <span>3rd</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-sm bg-emerald-400"></span>
-          <span>4th</span>
         </div>
       </div>
 
       <div className="w-full overflow-x-auto pb-4">
-        <table className="w-full w-full border-collapse text-sm">
+        <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
               <th
                 scope="col"
-                className="px-2 py-3 text-left text-[10px] font-bold uppercase tracking-widest text-neutral-500"
+                className="px-3 py-3 text-left font-mono text-[10px] uppercase tracking-widest text-white/40 border-b border-dotted border-white/15"
               >
                 Team
               </th>
@@ -128,14 +128,14 @@ export function ScoringHeatmap({
                 <th
                   key={h}
                   scope="col"
-                  className="px-2 py-3 text-center text-[10px] font-bold uppercase tracking-widest text-neutral-500"
+                  className="px-3 py-3 text-center font-mono text-[10px] uppercase tracking-widest text-white/40 border-b border-dotted border-white/15"
                 >
                   {h}
                 </th>
               ))}
               <th
                 scope="col"
-                className="px-2 py-3 text-center text-[10px] font-bold uppercase tracking-widest text-neutral-500"
+                className="px-3 py-3 text-center font-mono text-[10px] uppercase tracking-widest text-[#83c68e] border-b border-dotted border-white/15"
               >
                 Total
               </th>
@@ -149,11 +149,11 @@ export function ScoringHeatmap({
               return (
                 <tr
                   key={t.teamName}
-                  className="border-b border-rule last:border-0 hover:bg-neutral-50 dark:hover:bg-neutral-900/50 transition-colors"
+                  className="border-b border-dotted border-white/10 last:border-0 hover:bg-white/5 transition-colors"
                 >
                   <th
                     scope="row"
-                    className="whitespace-nowrap px-2 py-2 text-left text-[13px] font-bold text-text"
+                    className="whitespace-nowrap px-3 py-3 text-left font-sans text-[14px] font-semibold text-white"
                   >
                     {t.teamName}
                   </th>
@@ -164,35 +164,35 @@ export function ScoringHeatmap({
 
                     if (v === 0) {
                       bgClass = 'bg-transparent'
-                      textClass = 'text-neutral-300 dark:text-neutral-600'
+                      textClass = 'text-white/20'
                     } else if (rank === 0) {
-                      bgClass = 'bg-red-500'
-                      textClass = 'text-[#1a7f2e]'
+                      bgClass = 'bg-[#83c68e]'
+                      textClass = 'text-[#101a14]'
                     } else if (rank === 1) {
-                      bgClass = 'bg-yellow-400'
-                      textClass = 'text-yellow-950'
+                      bgClass = 'bg-[#83c68e]/60'
+                      textClass = 'text-white'
                     } else if (rank === 2) {
-                      bgClass = 'bg-emerald-600'
-                      textClass = 'text-[#1a7f2e]'
+                      bgClass = 'bg-[#83c68e]/30'
+                      textClass = 'text-white'
                     } else {
-                      bgClass = 'bg-emerald-400'
-                      textClass = 'text-emerald-950'
+                      bgClass = 'bg-[#83c68e]/10'
+                      textClass = 'text-white/60'
                     }
 
                     return (
-                      <td key={i} className="group relative p-0.5 text-center cursor-default">
+                      <td key={i} className="group relative p-1 text-center cursor-default">
                         <span
-                          className={`block rounded-sm px-2 py-1.5 text-[13px] font-semibold tabular-nums transition-transform group-hover:scale-110 ${bgClass} ${textClass}`}
+                          className={`block px-2 py-2 font-mono text-[12px] font-bold tabular-nums transition-transform group-hover:scale-105 ${bgClass} ${textClass}`}
                         >
                           {v}
                         </span>
-                        <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-[#002D04] border border-[#9fd0a3] px-2 py-1 text-xs font-medium text-[#1a7f2e] shadow-lg group-hover:block">
+                        <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1 hidden -translate-x-1/2 whitespace-nowrap border border-dotted border-white/30 bg-[#101a14] px-3 py-1.5 text-[11px] font-mono text-white shadow-2xl group-hover:block">
                           {t.teamName}, {INTERVALS[i]} min: {v} goal{v === 1 ? '' : 's'}
                         </div>
                       </td>
                     )
                   })}
-                  <td className="px-2 py-2 text-center text-[13px] font-bold tabular-nums text-text">
+                  <td className="px-3 py-3 text-center font-mono text-[13px] font-bold tabular-nums text-white">
                     {total(t)}
                   </td>
                 </tr>
@@ -202,24 +202,24 @@ export function ScoringHeatmap({
         </table>
       </div>
 
-      <div className="mt-6 flex flex-col gap-3">
-        <h3 className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+      <div className="mt-8 flex flex-col gap-4">
+        <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-white/40">
           Summary insights: top scoring team per interval
         </h3>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {summary.map((s) => (
             <div
               key={s.label}
-              className="flex flex-col rounded-sm border border-[#9fd0a3] bg-[#002D04] p-3 shadow-sm"
+              className="flex flex-col border border-dotted border-white/15 bg-white/5 p-4"
             >
-              <dt className="text-[10px] font-bold uppercase tracking-wide text-[#9fd0a3]">
+              <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-white/40">
                 {s.label} min
               </dt>
-              <dd className="mt-1 text-[13px] font-bold leading-snug text-[#1a7f2e]">
+              <dd className="mt-2 font-sans text-[13px] font-semibold leading-snug text-white">
                 {s.teams.length ? s.teams.join(', ') : '-'}
               </dd>
               {s.teams.length > 0 && (
-                <span className="mt-auto pt-2 text-[11px] font-semibold text-[#0a7cff]">
+                <span className="mt-auto pt-3 font-mono text-[11px] font-bold text-[#83c68e]">
                   {s.best} goal{s.best === 1 ? '' : 's'}
                   {s.teams.length > 1 ? ' (tied)' : ''}
                 </span>
