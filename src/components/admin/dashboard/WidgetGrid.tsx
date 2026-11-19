@@ -1,11 +1,19 @@
 import React from 'react'
-import type { PayloadRequest } from 'payload'
+import type { Payload } from 'payload'
+import DataHealth from './DataHealth'
 
 const STAFF_ROLES: string[] = ['admin', 'editor', 'author']
 
-export default function WidgetGrid(props: { req: PayloadRequest }) {
-  const role = (props.req.user as { role?: string } | null | undefined)?.role ?? 'reader'
+type WidgetGridProps = {
+  user?: { role?: string } | null
+  payload: Payload
+}
+
+export default function WidgetGrid(props: WidgetGridProps) {
+  const role = (props.user as { role?: string } | null | undefined)?.role ?? 'reader'
   if (!STAFF_ROLES.includes(role)) return null
+
+  const canSeeDataHealth = role === 'admin' || role === 'editor'
 
   const card: React.CSSProperties = {
     padding: 16,
@@ -22,19 +30,22 @@ export default function WidgetGrid(props: { req: PayloadRequest }) {
   const value: React.CSSProperties = { fontSize: 20, fontWeight: 600, marginTop: 4 }
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-        gap: 16,
-        marginBottom: 24,
-      }}
-    >
-      <div style={card}>
-        <div style={label}>Signed in as</div>
-        <div style={value}>{role}</div>
+    <div style={{ marginBottom: 24 }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: 16,
+          marginBottom: 24,
+        }}
+      >
+        <div style={card}>
+          <div style={label}>Signed in as</div>
+          <div style={value}>{role}</div>
+        </div>
       </div>
-      {/* Real widgets (Data Health, Today's Fixtures, ...) will go here */}
+
+      {canSeeDataHealth && props.payload && <DataHealth payload={props.payload} />}
     </div>
   )
 }

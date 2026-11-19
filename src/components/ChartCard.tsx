@@ -61,9 +61,14 @@ export function ChartCard({
       <div className="w-full">
         {rows && rows.length > 0 ? (
           asLine ? (
-            <LineChart rows={rows} unit={unit} max={max} />
+            <LineChart
+              name={title}
+              x={rows.map((r) => r.label)}
+              series={[{ name: title, values: rows.map((r) => r.value) }]}
+              unit={unit}
+            />
           ) : (
-            <BarChart rows={rows} unit={unit} max={max} />
+            <BarChart rows={rows} unit={unit} max={max} name={title} />
           )
         ) : children ? (
           children

@@ -1840,6 +1840,16 @@ export interface Competition {
   pointsWin?: number | null;
   pointsDraw?: number | null;
   /**
+   * Rugby only. Tick Use, then set Points for a win and draw above (KRU: 4 and 2).
+   */
+  rugbyPoints?: {
+    enabled?: boolean | null;
+    bonusTries?: number | null;
+    bonusTryPoints?: number | null;
+    bonusLossMargin?: number | null;
+    bonusLossPoints?: number | null;
+  };
+  /**
    * Where this competition sits on Livescores. e.g. KPL 1, FKF WPL 2, NSL 3, WNSL 4, then the divisions. Shared across sports, so Kenya Cup could be 10. Empty goes last.
    */
   displayOrder?: number | null;
@@ -1897,9 +1907,18 @@ export interface Competition {
          * e.g. Quarter-final.
          */
         outRound?: string | null;
+        pointsAdjust?: number | null;
         id?: string | null;
       }[]
     | null;
+  /**
+   * Type to search and pick every team entered this season. When set, matches can only use these teams. The older Teams list below is now the manual knock-out override.
+   */
+  entryTeams?: (number | Team)[] | null;
+  eliminationRule?: ('none' | 'single-elimination' | 'stage-then-knockout') | null;
+  qualifyPlaces?: number | null;
+  extraQualifiers?: number | null;
+  stageMeetings?: number | null;
   active?: boolean | null;
   /**
    * Continental and world events stay out of the Kenyan county and domestic pages. Set the Country for a domestic competition (Kenya, Tanzania...).
@@ -5101,6 +5120,15 @@ export interface CompetitionsSelect<T extends boolean = true> {
   apiSeason?: T;
   pointsWin?: T;
   pointsDraw?: T;
+  rugbyPoints?:
+    | T
+    | {
+        enabled?: T;
+        bonusTries?: T;
+        bonusTryPoints?: T;
+        bonusLossMargin?: T;
+        bonusLossPoints?: T;
+      };
   displayOrder?: T;
   listing?: T;
   logo?: T;
@@ -5129,8 +5157,14 @@ export interface CompetitionsSelect<T extends boolean = true> {
         team?: T;
         eliminated?: T;
         outRound?: T;
+        pointsAdjust?: T;
         id?: T;
       };
+  entryTeams?: T;
+  eliminationRule?: T;
+  qualifyPlaces?: T;
+  extraQualifiers?: T;
+  stageMeetings?: T;
   active?: T;
   scope?: T;
   participants?: T;
