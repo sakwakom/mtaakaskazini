@@ -1,6 +1,13 @@
 import React from 'react'
 import type { Payload } from 'payload'
 import DataHealth from './DataHealth'
+import TodayFixtures from './TodayFixtures'
+import LiveNow from './LiveNow'
+import PendingReview from './PendingReview'
+import AdminMetrics from './AdminMetrics'
+import TopPages from './TopPages'
+import KplSnapshot from './KplSnapshot'
+import MyContent from './MyContent'
 
 const STAFF_ROLES: string[] = ['admin', 'editor', 'author']
 
@@ -46,6 +53,13 @@ export default function WidgetGrid(props: WidgetGridProps) {
       </div>
 
       {canSeeDataHealth && props.payload && <DataHealth payload={props.payload} />}
+      {canSeeDataHealth && props.payload && <LiveNow payload={props.payload} />}
+      {canSeeDataHealth && props.payload && <PendingReview payload={props.payload} />}
+      {canSeeDataHealth && props.payload && <AdminMetrics payload={props.payload} />}
+      {canSeeDataHealth && props.payload && <TopPages payload={props.payload} />}
+      {canSeeDataHealth && props.payload && <KplSnapshot payload={props.payload} />}
+      {role === 'author' && props.payload && props.user && <MyContent payload={props.payload} userId={(props.user as any).id} />}
+      {canSeeDataHealth && props.payload && <TodayFixtures payload={props.payload} />}
     </div>
   )
 }
