@@ -1959,6 +1959,16 @@ export interface Match {
   homeScore?: number | null;
   awayScore?: number | null;
   /**
+   * Rugby only. Used for the 4-try bonus point.
+   */
+  homeTries?: number | null;
+  awayTries?: number | null;
+  /**
+   * Knock-out matches only: penalty shoot-out or kicking competition. Leave empty otherwise.
+   */
+  homePens?: number | null;
+  awayPens?: number | null;
+  /**
    * Shown while live, e.g. 67' or Q3 or Set 2
    */
   minute?: string | null;
@@ -5185,6 +5195,10 @@ export interface MatchesSelect<T extends boolean = true> {
   status?: T;
   homeScore?: T;
   awayScore?: T;
+  homeTries?: T;
+  awayTries?: T;
+  homePens?: T;
+  awayPens?: T;
   minute?: T;
   lockScore?: T;
   eventsSynced?: T;

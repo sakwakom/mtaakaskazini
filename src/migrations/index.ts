@@ -36,6 +36,7 @@ import * as migration_20261113_172701_referee_country_update from './20261113_17
 import * as migration_20261114_132915_add_assist_ref from './20261114_132915_add_assist_ref';
 import * as migration_20261114_140123_add_competition_tabs from './20261114_140123_add_competition_tabs';
 import * as migration_20261115_101239_add_competition_entries from './20261115_101239_add_competition_entries';
+import * as migration_20261119_125203_add_entry_teams_rugby from './20261119_125203_add_entry_teams_rugby';
 
 export const migrations = [
   {
@@ -226,6 +227,11 @@ export const migrations = [
   {
     up: migration_20261115_101239_add_competition_entries.up,
     down: migration_20261115_101239_add_competition_entries.down,
-    name: '20261115_101239_add_competition_entries'
+    name: '20261115_101239_add_competition_entries',
+  },
+  {
+    up: migration_20261119_125203_add_entry_teams_rugby.up,
+    down: migration_20261119_125203_add_entry_teams_rugby.down,
+    name: '20261119_125203_add_entry_teams_rugby'
   },
 ];

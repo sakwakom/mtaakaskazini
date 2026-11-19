@@ -1,7 +1,7 @@
 'use client'
 /**
- * StandingsTabs.tsx
- * The Standings tab with six sub tabs: League, Home, Away, Form (last 5), Top scorers and Goalkeepers.
+- StandingsTabs.tsx
+- The Standings tab with six sub tabs: League, Home, Away, Form (last 5), Top scorers and Goalkeepers.
  */
 import { useState, Fragment } from 'react'
 import type { Keeper } from '@/lib/gkStats'
