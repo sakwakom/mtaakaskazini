@@ -15,7 +15,7 @@ Theme: dark green, a little blue (--ki-* tokens in styles.css). Site: "Kaskazini
   5. `npx payload migrate; npm run generate:types; npx tsc --noEmit`.
   Never run migrate:down/refresh/fresh.
 - PowerShell: `git add -A ; git commit -m "before N"` before every batch.
-  - Read/write files with [IO.File]::ReadAllText/WriteAllText/ReadAllLines using `$u8 = [Text.UTF8Encoding]::new($false)`. Define `$u8` in each new session.
+  - Read/write files with [IO.File]::ReadAllText/WriteAllText/ReadAllLines using `System.Text.UTF8Encoding = [Text.UTF8Encoding]::new(False)`. Define `System.Text.UTF8Encoding` in each new session.
   - NEVER name a helper Rd, Sc, Gc, Ls, Rm or any built-in alias (Rd deleted files once).
   - Never patch a file with regex that I (the assistant) have not seen. Ask for the lines first: `Select-String -Path f -Pattern x | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" }`.
   - Line-number patches must verify the lines before writing. `InsertRange` needs `[string[]]`.
@@ -25,8 +25,8 @@ Theme: dark green, a little blue (--ki-* tokens in styles.css). Site: "Kaskazini
 - Paste only error lines, not whole logs. Quote paths containing (frontend) or [slug]; use -LiteralPath for [slug].
 - Restore a damaged file: `git log --format=%h -- file`, then `git restore --source=<hash> -- file`. VS Code Local History also works.
   - Wrap every patch in `& { ... }` so a failed check aborts the whole block (a pasted script keeps running after a `throw` otherwise).
-  - PowerShell variables are case-insensitive: never use `$p` and `$P` together. Use distinct names.
-  - Paste long scripts in short pieces; a cut-off paste stalls at the `>>` prompt (Ctrl+C). Helpers and their calls go in the same paste.
+  - PowerShell variables are case-insensitive: never use `` and `` together. Use distinct names.
+  - Paste long scripts in short pieces; a cut-off paste stalls at the `>> prompt (Ctrl+C). Helpers and their calls go in the same paste.
   - A "before N" commit is skipped when the tree is clean, so a missing commit proves nothing. Check file contents.
   - Patch guards: refuse if the new text (e.g. ChartGrid) is already present, so a re-run cannot double-apply.
   - Deleted routes linger in `.next\types`: `Remove-Item -LiteralPath .next\types -Recurse -Force`.

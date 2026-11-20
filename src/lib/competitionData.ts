@@ -98,6 +98,8 @@ export async function loadCompetition(id: number) {
         label: true,
         note: true,
         resultType: true,
+        homeTries: true,
+        awayTries: true,
       },
     })
   ).docs as any[]
@@ -153,7 +155,21 @@ export async function loadCompetition(id: number) {
     }
 
   const events = eventsOf(matches)
-  const tables = buildTables(matches, comp.pointsWin ?? 3, comp.pointsDraw ?? 1)
+  const rp = comp.rugbyPoints
+  const rugbyOpts = rp?.enabled
+    ? {
+        bonusTries: rp.bonusTries ?? 4,
+        bonusTryPoints: rp.bonusTryPoints ?? 1,
+        bonusLossMargin: rp.bonusLossMargin ?? 7,
+        bonusLossPoints: rp.bonusLossPoints ?? 1,
+        adjust: Object.fromEntries(
+          ((comp.entries ?? []) as any[])
+            .filter((e) => e && typeof e.team === 'object' && e.team && Number(e.pointsAdjust))
+            .map((e) => [String(e.team.name).trim().toLowerCase(), Number(e.pointsAdjust)]),
+        ) as Record<string, number>,
+      }
+    : undefined
+  const tables = buildTables(matches, comp.pointsWin ?? 3, comp.pointsDraw ?? 1, rugbyOpts)
   const groups = byGroup(matches, lineups)
   const assistIds = new Set<number>()
   for (const m of matches) for (const e of m.events ?? []) { const a = idOf(e.assistRef); if (a) assistIds.add(Number(a)) }

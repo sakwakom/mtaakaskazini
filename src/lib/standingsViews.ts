@@ -8,6 +8,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { standings, type StandingRow } from './standings'
+import { rugbyTables, type RugbyOpts } from './rugbyStandings'
 
 export type Row = StandingRow & { form?: string }
 export type Tables = { group: string; rows: Row[] }[]
@@ -98,7 +99,8 @@ function form(matches: any[], win: number, draw: number, n = 5): Tables {
     }))
 }
 
-export function buildTables(matches: any[], win = 3, draw = 1): Views {
+export function buildTables(matches: any[], win = 3, draw = 1, rugby?: RugbyOpts): Views {
+  if (rugby) return rugbyTables(matches, win, draw, rugby)
   return {
     league: standings(matches, win, draw),
     home: bySide(matches, 'home', win, draw),
