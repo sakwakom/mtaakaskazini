@@ -9,6 +9,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getPayloadClient } from './articles'
 import { standings, type StandingRow } from './standings'
+import { rugbyOptsOf, rugbyTables } from './rugbyStandings'
 
 const TZ = 'Africa/Nairobi'
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: TZ })
@@ -111,6 +112,9 @@ export async function leagueTop5(
     .filter((c) => c.active !== false && pattern.test(String(c.name)))
     .sort((a, b) => String(b.season ?? '').localeCompare(String(a.season ?? '')) || b.id - a.id)[0]
   if (!hit) return null
+  const rugbyOpts = hit.rugbyPoints?.enabled
+    ? rugbyOptsOf(await payload.findByID({ collection: 'competitions', id: hit.id, depth: 1 }).catch(() => null))
+    : undefined
   const ms = (
     await payload.find({
       collection: 'matches',
@@ -122,12 +126,13 @@ export async function leagueTop5(
         awayScore: true,
         status: true,
         group: true,
+        ...(rugbyOpts ? { round: true, homeTries: true, awayTries: true, events: true } : {}),
       } as any,
       limit: 2000,
       pagination: false,
       depth: 0,
     })
   ).docs as any[]
-  const table = standings(ms, hit.pointsWin ?? 3, hit.pointsDraw ?? 1)[0]
+  const table = rugbyOpts ? rugbyTables(ms, hit.pointsWin ?? 3, hit.pointsDraw ?? 1, rugbyOpts).league[0] : standings(ms, hit.pointsWin ?? 3, hit.pointsDraw ?? 1)[0]
   return { id: hit.id, name: String(hit.name), rows: (table?.rows ?? []).slice(0, 5) }
 }

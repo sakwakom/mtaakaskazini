@@ -235,3 +235,20 @@ export function rugbyDiscipline(matches: any[]) {
     }))
     .sort((x, y) => y.pensPer - x.pensPer || x.team.localeCompare(y.team))
 }
+/** Players who missed a penalty (football and hockey), most misses first. A linked squad player is counted by id. */
+export function penaltyMissers(matches: any[]): { name: string; team: string; count: number }[] {
+  const map = new Map<string, { name: string; team: string; count: number }>()
+  for (const m of matches.filter(done))
+    for (const e of m.events ?? []) {
+      if (e.type !== 'penalty-missed' || (e.team !== 'home' && e.team !== 'away')) continue
+      const ref = e.playerRef && typeof e.playerRef === 'object' ? e.playerRef : null
+      const name = String(ref?.name ?? e.player ?? '').trim()
+      if (!name) continue
+      const team = String(e.team === 'home' ? m.home : m.away).trim()
+      const k = ref ? `ref:${ref.id}` : `txt:${key(name)}|${key(team)}`
+      const r = map.get(k) ?? { name, team, count: 0 }
+      r.count++
+      map.set(k, r)
+    }
+  return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+}
