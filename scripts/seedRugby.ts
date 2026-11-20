@@ -1,18 +1,11 @@
 /**
- * seedRugby.ts  (run AFTER the entry-teams migration is applied)
+ * seedRugby.ts (v3). Copy over scripts/seedRugby.ts.
  *   Dry run : npx payload run scripts/seedRugby.ts
  *   Apply   : $env:APPLY = '1' ; npx payload run scripts/seedRugby.ts ; Remove-Item Env:APPLY
- *
- * Does, in order:
- *  1. renames "Makueni Ravens RFC" -> "Makueni Ravens"
- *  2. creates missing men's rugby teams (5 for the Mwamba Cup + 12 "II" reserve sides)
- *  3. sets rugby points, knock-out rule and entered teams on Kenya Cup, Kenya Cup Women, KRU Championship
- *  4. creates Eric Shirley Shield, Enterprise Cup, Mwamba Cup (copied from the Kenya Cup record)
- *  5. creates the league fixtures read from the KRU 2026/27 fixtures PDF. Existing matches are skipped
- *     (same competition + same two teams + same round, either way round).
- * Stadium = the ground whose "Home teams" contains the home team (II sides use the main side's ground,
- * women's sides the men's club ground). No ground, or more than one = listed as a problem, never guessed.
- * Cup fixtures are NOT created: the draw is not final. Nationwide is not included.
+ * Safe to re-run. A match is skipped when the same two teams already meet in that competition
+ * (any round label), so existing fixtures are never duplicated.
+ * Gameweek numbers follow the PDF weeks (1,2,3,5,6...12) for Kenya Cup, ESS and Championship.
+ * Women's Kenya Cup uses its own 1 to 7.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getPayloadClient } from '../src/lib/articles'
@@ -21,10 +14,51 @@ const APPLY = process.env.APPLY === '1'
 const SEASON = '2026/27'
 const TIMES = { kc: '15:00', champ: '15:00', ess: '13:00', women: '11:00' } // EDIT if KRU gives times
 
-const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
-const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
+// Team name -> part of the stadium name to use. Fill the blanks, then re-run.
+// (A team with exactly one ground under Stadiums > Home teams needs no entry.)
+const GROUND_CHOICE: Record<string, string> = {
+  'Mombasa RFC': 'Mombasa Sports Club',
+  // 'KCB RFC': 'part of the stadium name',
+  // 'AP Warriors': '',
+  // 'Zetech Oaks': '',
+  // 'Mean Machine': '',
+  // 'Kisii RFC': '',
+  // 'Kenya Prisons RFC': '',
+  // 'MMUST RFC': '',
+  // 'CUEA Monks': '',
+  // 'Kiambaa Ladies': '',
+}
 
-// short code -> team name as saved in the app
+const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
+const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
+const STOP = new Set([
+  'rfc',
+  'rugby',
+  'club',
+  'fc',
+  'the',
+  'of',
+  'women',
+  'womens',
+  'woman',
+  'ladies',
+])
+const toks = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter((w) => w && !STOP.has(w))
+    .map((w) => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w))
+const compact = (s: string) => toks(s).join('')
+const jaccard = (a: string[], b: string[]) => {
+  const A = new Set(a),
+    B = new Set(b)
+  const inter = [...A].filter((x) => B.has(x)).length
+  return inter / (A.size + B.size - inter || 1)
+}
+
 const N: Record<string, string> = {
   JKU: 'JKUAT Cougars',
   NAK: 'Nakuru RFC',
@@ -59,9 +93,10 @@ const N: Record<string, string> = {
   JKW: 'Jackals Women',
   NKL: 'Nakuru Ladies RFC',
 }
-const KC_TEAMS = 'JKU NAK DAY MEN HAR STR IMP NON MWA KUB KAB KCB'.split(' ').map((c) => N[c])
-const CH_TEAMS = 'KIS PRI MMU APW MON ZET HOM MEA NYS KRF SCP MOM'.split(' ').map((c) => N[c])
-const W_TEAMS = 'MWL HAW IMR NSW NYL KIL JKW NKL'.split(' ').map((c) => N[c])
+const codes = (s: string) => s.split(' ').map((c) => N[c])
+const KC_TEAMS = codes('JKU NAK DAY MEN HAR STR IMP NON MWA KUB KAB KCB')
+const CH_TEAMS = codes('KIS PRI MMU APW MON ZET HOM MEA NYS KRF SCP MOM')
+const W_TEAMS = codes('MWL HAW IMR NSW NYL KIL JKW NKL')
 const ENT_CUP = [
   'Kabras RFC',
   'JKUAT Cougars',
@@ -107,7 +142,6 @@ const MISSING_TEAMS = [
   ...KC_TEAMS.map((n) => `${n} II`),
 ]
 
-// women's clubs use the men's club ground when they have none of their own
 const GROUND_ALIAS: Record<string, string> = {
   'Mwamba Ladies': 'Mwamba RFC',
   'Kenya Harlequins (Women)': 'Kenya Harlequins',
@@ -117,7 +151,7 @@ const GROUND_ALIAS: Record<string, string> = {
   'Nakuru Ladies RFC': 'Nakuru RFC',
 }
 
-// [gameweek, date, Kenya Cup pairs (home-away), Championship pairs]. ESS repeats the Kenya Cup pairs with " II".
+// [PDF week = gameweek number, date, Kenya Cup pairs (home-away), Championship pairs]
 const LEAGUE: [number, string, string, string][] = [
   [
     1,
@@ -138,55 +172,54 @@ const LEAGUE: [number, string, string, string][] = [
     'KIS-ZET APW-MEA PRI-KRF MMU-MOM MON-SCP HOM-NYS',
   ],
   [
-    4,
+    5,
     '2027-01-09',
     'KUB-JKU NON-KCB STR-KAB MEN-MWA NAK-IMP DAY-HAR',
     'MEA-KIS KRF-ZET MOM-APW SCP-PRI NYS-MMU HOM-MON',
   ],
   [
-    5,
+    6,
     '2027-01-16',
     'KAB-JKU KCB-MWA KUB-IMP NON-HAR STR-DAY MEN-NAK',
     'KIS-KRF MEA-MOM ZET-SCP APW-NYS PRI-HOM MMU-MON',
   ],
   [
-    6,
+    7,
     '2027-01-30',
     'MEN-JKU NAK-STR DAY-NON HAR-KUB IMP-KCB MWA-KAB',
     'MOM-KIS SCP-KRF NYS-MEA HOM-ZET MON-APW PRI-MMU',
   ],
   [
-    7,
+    8,
     '2027-02-06',
     'JKU-MWA KAB-IMP KCB-HAR KUB-DAY NON-NAK STR-MEN',
     'KIS-SCP MOM-NYS KRF-HOM MEA-MON MMU-ZET APW-PRI',
   ],
   [
-    8,
+    9,
     '2027-02-20',
     'STR-JKU MEN-NON NAK-KUB DAY-KCB HAR-KAB IMP-MWA',
     'NYS-KIS HOM-SCP MON-MOM MMU-KRF PRI-MEA ZET-APW',
   ],
   [
-    9,
+    10,
     '2027-02-27',
     'JKU-IMP MWA-HAR KAB-DAY KCB-NAK KUB-MEN NON-STR',
     'KIS-HOM NYS-MON SCP-MMU MOM-PRI KRF-APW ZET-MEA',
   ],
   [
-    10,
+    11,
     '2027-03-06',
     'NON-JKU STR-KUB MEN-KCB NAK-KAB DAY-MWA HAR-IMP',
     'MON-KIS MMU-HOM PRI-NYS APW-SCP ZET-MOM MEA-KRF',
   ],
   [
-    11,
+    12,
     '2027-03-13',
     'JKU-HAR IMP-DAY MWA-NAK KAB-MEN KCB-STR KUB-NON',
     'KIS-MMU MON-PRI HOM-APW NYS-ZET SCP-MEA KRF-MOM',
   ],
 ]
-// Women's Kenya Cup: gameweek 5 (13 Feb) is the block of four women's matches printed under "ENT CUP 13-Feb"
 const WOMEN: [number, string, string][] = [
   [1, '2026-11-21', 'MWL-NKL JKW-HAW IMR-KIL NYL-NSW'],
   [2, '2026-12-05', 'KIL-MWL JKW-NYL NSW-NKL HAW-IMR'],
@@ -197,10 +230,20 @@ const WOMEN: [number, string, string][] = [
   [7, '2027-03-13', 'MWL-JKW KIL-NKL NYL-HAW NSW-IMR'],
 ]
 
-type Fx = { comp: string; round: string; date: string; time: string; home: string; away: string }
+type G = 'men' | 'women'
+type Fx = {
+  comp: string
+  gender: G
+  round: string
+  date: string
+  time: string
+  home: string
+  away: string
+}
 const fixtures: Fx[] = []
 const add = (
   comp: string,
+  gender: G,
   round: string,
   date: string,
   time: string,
@@ -210,16 +253,17 @@ const add = (
   for (const p of pairs.trim().split(/\s+/)) {
     const [h, a] = p.split('-')
     if (!N[h] || !N[a]) throw new Error(`Bad pair code: ${p}`)
-    fixtures.push({ comp, round, date, time, home: N[h] + suffix, away: N[a] + suffix })
+    fixtures.push({ comp, gender, round, date, time, home: N[h] + suffix, away: N[a] + suffix })
   }
 }
 for (const [gw, date, kc, ch] of LEAGUE) {
   const r = `Gameweek ${gw}`
-  add('Kenya Cup', r, date, TIMES.kc, kc)
-  add('Eric Shirley Shield', r, date, TIMES.ess, kc, ' II')
-  add('KRU Championship', r, date, TIMES.champ, ch)
+  add('Kenya Cup', 'men', r, date, TIMES.kc, kc)
+  add('Eric Shirley Shield', 'men', r, date, TIMES.ess, kc, ' II')
+  add('KRU Championship', 'men', r, date, TIMES.champ, ch)
 }
-for (const [gw, date, w] of WOMEN) add('Kenya Cup Women', `Gameweek ${gw}`, date, TIMES.women, w)
+for (const [gw, date, w] of WOMEN)
+  add('Kenya Cup Women', 'women', `Gameweek ${gw}`, date, TIMES.women, w)
 
 const RUGBY = {
   pointsWin: 4,
@@ -237,8 +281,19 @@ async function main() {
   console.log(APPLY ? '*** APPLY MODE ***' : '*** DRY RUN (nothing is saved) ***')
   const payload: any = await getPayloadClient()
   const problems: string[] = []
+  const needGround = new Map<string, string[]>()
 
-  // ---- sport, teams
+  try {
+    await payload.find({ collection: 'competitions', limit: 1, depth: 0, overrideAccess: true })
+    await payload.find({ collection: 'matches', limit: 1, depth: 0, overrideAccess: true })
+  } catch (e) {
+    console.error(
+      'STOP: the database is missing the new columns. Run "npx payload migrate" first.\n' +
+        String(e).slice(0, 200),
+    )
+    return
+  }
+
   const sports = await payload.find({
     collection: 'sports',
     limit: 100,
@@ -254,24 +309,39 @@ async function main() {
     pagination: false,
     overrideAccess: true,
   })
-  const teamBy = new Map<string, any>(teamsRes.docs.map((t: any) => [key(t.name), t]))
+  const pool: any[] = (teamsRes.docs as any[]).filter(
+    (t) => !t.sport || String(idOf(t.sport)) === String(rugby.id),
+  )
 
-  const mk = teamBy.get(key('Makueni Ravens RFC'))
-  if (mk && !teamBy.has(key('Makueni Ravens'))) {
-    console.log('rename: Makueni Ravens RFC -> Makueni Ravens')
-    if (APPLY)
-      await payload.update({
-        collection: 'teams',
-        id: mk.id,
-        data: { name: 'Makueni Ravens' },
-        overrideAccess: true,
-      })
-    teamBy.delete(key('Makueni Ravens RFC'))
-    teamBy.set(key('Makueni Ravens'), { ...mk, name: 'Makueni Ravens' })
+  const fuzzyLogged = new Set<string>()
+  const resolve = (name: string, gender: G): any | undefined => {
+    const mine = pool.filter((t) => (t.gender || 'men') === gender)
+    const ck = compact(name)
+    const exact = mine.filter((t) => compact(t.name) === ck)
+    if (exact.length) return exact[0]
+    const want = toks(name)
+    const wantII = want.includes('ii')
+    const scored = mine
+      .filter((t) => toks(t.name).includes('ii') === wantII)
+      .map((t) => ({ t, s: jaccard(want, toks(t.name)) }))
+      .filter((x) => x.s >= 0.6)
+      .sort((a, b) => b.s - a.s)
+    if (!scored.length) return undefined
+    if (scored.length > 1 && scored[1].s === scored[0].s) {
+      const msg = `Ambiguous name "${name}": ${scored.map((x) => x.t.name).join(' / ')}`
+      if (!problems.includes(msg)) problems.push(msg)
+      return undefined
+    }
+    const k = `${name}->${scored[0].t.name}`
+    if (!fuzzyLogged.has(k)) {
+      fuzzyLogged.add(k)
+      console.log(`fuzzy: "${name}" -> "${scored[0].t.name}"`)
+    }
+    return scored[0].t
   }
 
   for (const name of MISSING_TEAMS) {
-    if (teamBy.has(key(name))) continue
+    if (resolve(name, 'men')) continue
     console.log(`new team: ${name}`)
     const made = APPLY
       ? await payload.create({
@@ -279,22 +349,21 @@ async function main() {
           data: { name, gender: 'men', sport: rugby.id } as any,
           overrideAccess: true,
         })
-      : { id: null, name, virtual: true }
-    teamBy.set(key(name), made)
+      : { id: null, name, gender: 'men', virtual: true }
+    pool.push(made)
   }
-  const teamIds = (names: string[]) =>
+  const teamIds = (names: string[], g: G) =>
     names
       .map((n) => {
-        const t = teamBy.get(key(n))
+        const t = resolve(n, g)
         if (!t) {
-          problems.push(`Team not found: ${n}`)
+          problems.push(`Team not found: ${n} (${g})`)
           return null
         }
         return t.id
       })
       .filter((x) => x != null)
 
-  // ---- competitions
   const compsRes = await payload.find({
     collection: 'competitions',
     limit: 500,
@@ -302,7 +371,7 @@ async function main() {
     pagination: false,
     overrideAccess: true,
   })
-  const compBy = new Map<string, any>(compsRes.docs.map((c: any) => [key(c.name), c]))
+  const compBy = new Map<string, any>((compsRes.docs as any[]).map((c) => [key(c.name), c]))
 
   const setups = [
     {
@@ -313,7 +382,7 @@ async function main() {
         qualifyPlaces: 6,
         stageMeetings: 1,
         relegatedPositions: '2',
-        entryTeams: teamIds(KC_TEAMS),
+        entryTeams: teamIds(KC_TEAMS, 'men'),
       },
     },
     {
@@ -323,7 +392,7 @@ async function main() {
         eliminationRule: 'stage-then-knockout',
         qualifyPlaces: 8,
         stageMeetings: 1,
-        entryTeams: teamIds(W_TEAMS),
+        entryTeams: teamIds(W_TEAMS, 'women'),
       },
     },
     {
@@ -334,7 +403,7 @@ async function main() {
         qualifyPlaces: 6,
         stageMeetings: 1,
         relegatedPositions: '2',
-        entryTeams: teamIds(CH_TEAMS),
+        entryTeams: teamIds(CH_TEAMS, 'men'),
       },
     },
   ]
@@ -367,7 +436,10 @@ async function main() {
         qualifyPlaces: 6,
         stageMeetings: 1,
         relegatedPositions: null,
-        entryTeams: teamIds(KC_TEAMS.map((n) => `${n} II`)),
+        entryTeams: teamIds(
+          KC_TEAMS.map((n) => `${n} II`),
+          'men',
+        ),
       },
     },
     {
@@ -379,7 +451,7 @@ async function main() {
         eliminationRule: 'single-elimination',
         qualifyPlaces: null,
         relegatedPositions: null,
-        entryTeams: teamIds(ENT_CUP),
+        entryTeams: teamIds(ENT_CUP, 'men'),
       },
     },
     {
@@ -391,7 +463,7 @@ async function main() {
         eliminationRule: 'single-elimination',
         qualifyPlaces: null,
         relegatedPositions: null,
-        entryTeams: teamIds(MWA_CUP),
+        entryTeams: teamIds(MWA_CUP, 'men'),
       },
     },
   ]
@@ -440,20 +512,41 @@ async function main() {
     pagination: false,
     overrideAccess: true,
   })
+  const stadName = new Map<string, string>(
+    (stadiums.docs as any[]).map((s) => [String(s.id), String(s.name)]),
+  )
   const grounds = new Map<string, Set<string>>()
   for (const s of stadiums.docs as any[])
     for (const t of s.homeTeams ?? []) {
       const tid = String(idOf(t))
       grounds.set(tid, (grounds.get(tid) ?? new Set()).add(String(s.id)))
     }
-  const groundOf = (name: string): { id?: string; err?: string } => {
-    const cands = [name, GROUND_ALIAS[name], name.replace(/ II$/, '')].filter(Boolean) as string[]
-    for (const c of cands) {
-      const t = teamBy.get(key(c))
+  const groundOf = (name: string, g: G): { id?: string; err?: string } => {
+    const cands: [string, G][] = [[name, g]]
+    if (GROUND_ALIAS[name]) cands.push([GROUND_ALIAS[name], 'men'])
+    if (/ II$/.test(name)) cands.push([name.replace(/ II$/, ''), 'men'])
+    for (const [c, cg] of cands) {
+      const pick = GROUND_CHOICE[c]
+      if (pick) {
+        const hit = (stadiums.docs as any[]).filter((s) =>
+          String(s.name).toLowerCase().includes(pick.toLowerCase()),
+        )
+        if (hit.length === 1) return { id: String(hit[0].id) }
+        return { err: `ground "${pick}" for ${c} matches ${hit.length} stadiums` }
+      }
+      const t = resolve(c, cg)
       const set = t?.id != null ? grounds.get(String(t.id)) : undefined
       if (set && set.size === 1) return { id: [...set][0] }
-      if (set && set.size > 1) return { err: `${c} has ${set.size} home grounds` }
+      if (set && set.size > 1) {
+        needGround.set(
+          c,
+          [...set].map((id) => stadName.get(id) ?? id),
+        )
+        return { err: `${c} has ${set.size} home grounds` }
+      }
     }
+    const base = cands[cands.length - 1][0]
+    if (!needGround.has(base)) needGround.set(base, [])
     return { err: `no home ground for ${name}` }
   }
 
@@ -479,14 +572,12 @@ async function main() {
     pagination: false,
     overrideAccess: true,
   })
-  const pair = (c: any, h: string, a: string, r: string) =>
-    `${c}|${[key(h), key(a)].sort().join('~')}|${r}`
+  const pairKey = (c: any, h: string, a: string) =>
+    `${c}|${[compact(h), compact(a)].sort().join('~')}`
   const seen = new Set<string>()
   const taken = new Set<string>()
   for (const m of existing.docs as any[]) {
-    seen.add(
-      pair(idOf(m.competition), String(m.home ?? ''), String(m.away ?? ''), String(m.round ?? '')),
-    )
+    seen.add(pairKey(idOf(m.competition), String(m.home ?? ''), String(m.away ?? '')))
     if (m.stadium && m.kickoff)
       taken.add(`${idOf(m.stadium)}|${Math.floor(new Date(m.kickoff).getTime() / 60000)}`)
   }
@@ -496,8 +587,8 @@ async function main() {
   for (const f of fixtures) {
     const label = `${f.comp} ${f.round}: ${f.home} v ${f.away}`
     const comp = compBy.get(key(f.comp))
-    const h = teamBy.get(key(f.home)),
-      a = teamBy.get(key(f.away))
+    const h = resolve(f.home, f.gender),
+      a = resolve(f.away, f.gender)
     if (!comp) {
       problems.push(`${label}: competition missing`)
       continue
@@ -510,12 +601,12 @@ async function main() {
       problems.push(`${label}: round "${f.round}" is not an allowed Round value`)
       continue
     }
-    const pk = pair(comp.id, f.home, f.away, f.round)
+    const pk = pairKey(comp.id, h.name, a.name)
     if (seen.has(pk)) {
       dups++
       continue
     }
-    const g = groundOf(f.home)
+    const g = groundOf(f.home, f.gender)
     if (!g.id) {
       problems.push(`${label}: ${g.err}`)
       continue
@@ -534,8 +625,8 @@ async function main() {
             competition: comp.id,
             homeTeam: h.id,
             awayTeam: a.id,
-            home: f.home,
-            away: f.away,
+            home: h.name,
+            away: a.name,
             kickoff: kickoff.toISOString(),
             status: 'scheduled',
             stadium: g.id,
@@ -555,10 +646,20 @@ async function main() {
   }
 
   console.log(
-    `\n${APPLY ? 'Created' : 'Would create'} ${created} match(es), ${dups} already existed, ${problems.length} problem(s).`,
+    `\n${APPLY ? 'Created' : 'Would create'} ${created} match(es), ${dups} already existed (any round), ${problems.length} problem(s).`,
   )
-  for (const p of problems.slice(0, 80)) console.log(' - ' + p)
-  if (problems.length > 80) console.log(` ...and ${problems.length - 80} more`)
+  if (needGround.size) {
+    console.log(
+      '\nTeams that need a ground (set Stadiums > Home teams, or fill GROUND_CHOICE at the top of this file):',
+    )
+    for (const [t, opts] of needGround)
+      console.log(` - ${t}: ${opts.length ? 'options: ' + opts.join(' | ') : 'no ground set'}`)
+  }
+  const rest = problems.filter((p) => !/home ground/.test(p))
+  if (rest.length) {
+    console.log('\nOther problems:')
+    for (const p of rest.slice(0, 60)) console.log(' - ' + p)
+  }
 }
 
 main()
