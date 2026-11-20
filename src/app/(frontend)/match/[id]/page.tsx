@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayloadClient } from '@/lib/articles'
 import { buildTables } from '@/lib/standingsViews'
+import { rugbyOptsOf } from '@/lib/rugbyStandings'
 import { defaultFormat, formatByValue } from '@/lib/lineupFormats'
 import { STAT_DEFS, statKind } from '@/lib/matchStats'
 import { AssistIcon } from '@/components/AssistIcon'
@@ -250,17 +251,21 @@ export default async function MatchPage({ params, searchParams }: Props) {
   }
 
   if (tab === 'table') {
+    const cmp: any = await payload
+      .findByID({ collection: 'competitions', id: idOf(m.competition), depth: 1, select: { pointsWin: true, pointsDraw: true, rugbyPoints: true, entries: true } as any })
+      .catch(() => null)
+    const rugbyOpts = rugbyOptsOf(cmp)
     const all = (
       await payload.find({
         collection: 'matches',
         where: { and: [{ competition: { equals: idOf(m.competition) } }, { hidden: { not_equals: true } }] },
-        select: { home: true, away: true, homeScore: true, awayScore: true, status: true, group: true, resultType: true },
+        select: { home: true, away: true, homeScore: true, awayScore: true, status: true, group: true, resultType: true, round: true, homeTries: true, awayTries: true, ...(rugbyOpts ? { events: true } : {}) } as any,
         limit: 5000,
         depth: 0,
         pagination: false,
       })
     ).docs as any[]
-    let tables = buildTables(all).league
+    let tables = buildTables(all, cmp?.pointsWin ?? 3, cmp?.pointsDraw ?? 1, rugbyOpts).league
     if (m.group) tables = tables.filter((t) => t.group === m.group)
     const mine = new Set([String(m.home ?? homeName).trim().toLowerCase(), String(m.away ?? awayName).trim().toLowerCase()])
     body = tables.length === 0 ? (

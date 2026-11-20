@@ -216,3 +216,20 @@ export function rugbyTables(matches: any[], win: number, draw: number, o: RugbyO
     form: formTable(ms, win, draw, o) as any,
   }
 }
+
+/** Rugby settings from a competition record (load it at depth 1 so entries.team is populated). Undefined = not a rugby table. */
+export function rugbyOptsOf(comp: any): RugbyOpts | undefined {
+  const rp = comp?.rugbyPoints
+  if (!rp?.enabled) return undefined
+  return {
+    bonusTries: rp.bonusTries ?? 4,
+    bonusTryPoints: rp.bonusTryPoints ?? 1,
+    bonusLossMargin: rp.bonusLossMargin ?? 7,
+    bonusLossPoints: rp.bonusLossPoints ?? 1,
+    adjust: Object.fromEntries(
+      ((comp.entries ?? []) as any[])
+        .filter((e) => e && typeof e.team === 'object' && e.team && Number(e.pointsAdjust))
+        .map((e) => [String(e.team.name).trim().toLowerCase(), Number(e.pointsAdjust)]),
+    ) as Record<string, number>,
+  }
+}
