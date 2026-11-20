@@ -97,7 +97,7 @@ export function StandingsTabs({
     k === 'scorers'
       ? showTabs.scorers !== false
       : k === 'keepers'
-        ? showTabs.gkcleansheets !== false
+        ? showTabs.gkcleansheets !== false && !rugby
         : k === 'assists'
           ? showTabs.assists === true
           : true
@@ -485,7 +485,7 @@ export function StandingsTabs({
               <tr className="text-left">
                 <th className={th}>#</th>
                 <th className={`${th} text-left`}>Team</th>
-                {['P', 'W', 'D', 'L', 'GF', 'GA', 'GD', 'Pts'].map((h) => (
+                {(rugby ? ['P', 'W', 'D', 'L', 'PF', 'PA', 'PD', 'TF', 'B', 'Pts'] : ['P', 'W', 'D', 'L', 'GF', 'GA', 'GD', 'Pts']).map((h) => (
                   <th key={h} className={th}>
                     {h}
                   </th>
@@ -502,7 +502,7 @@ export function StandingsTabs({
                   sub === 'league' && zonePositions(promoted, g.rows.length, 'top').includes(i + 1)
                 const isOpen = open === r.team
                 const res = isOpen ? results[r.team.trim().toLowerCase()] : undefined
-                const colSpan = sub === 'form' ? 11 : 10
+                const colSpan = (sub === 'form' ? 11 : 10) + (rugby ? 2 : 0)
 
                 return (
                   <Fragment key={r.team}>
@@ -541,6 +541,7 @@ export function StandingsTabs({
                         r.gf,
                         r.ga,
                         r.gd > 0 ? `+${r.gd}` : r.gd,
+                        ...(rugby ? [(r as any).tf ?? 0, (r as any).bonus ?? 0] : []),
                       ].map((v, n) => (
                         <td key={n} className={td}>
                           {v}
