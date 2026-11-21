@@ -120,6 +120,10 @@ export interface Config {
     'sponsorship-deals': SponsorshipDeal;
     'call-ups': CallUp;
     'injury-types': InjuryType;
+    'agent-competitions': AgentCompetition;
+    'agent-invites': AgentInvite;
+    'agent-matches': AgentMatch;
+    'match-event-ledger': MatchEventLedger;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -201,6 +205,10 @@ export interface Config {
     'sponsorship-deals': SponsorshipDealsSelect<false> | SponsorshipDealsSelect<true>;
     'call-ups': CallUpsSelect<false> | CallUpsSelect<true>;
     'injury-types': InjuryTypesSelect<false> | InjuryTypesSelect<true>;
+    'agent-competitions': AgentCompetitionsSelect<false> | AgentCompetitionsSelect<true>;
+    'agent-invites': AgentInvitesSelect<false> | AgentInvitesSelect<true>;
+    'agent-matches': AgentMatchesSelect<false> | AgentMatchesSelect<true>;
+    'match-event-ledger': MatchEventLedgerSelect<false> | MatchEventLedgerSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -253,6 +261,15 @@ export interface User {
   id: number;
   name: string;
   role: 'reader' | 'author' | 'editor' | 'admin';
+  /**
+   * Additive roles (Data Engine agents can hold team-agent or super-agent alongside reader/author).
+   */
+  roles?: ('reader' | 'author' | 'editor' | 'admin' | 'team-agent' | 'super-agent')[] | null;
+  agentTier?: ('free' | 'pro' | 'enterprise') | null;
+  /**
+   * Trained/approved Kaskazini data collector.
+   */
+  verifiedAgent?: boolean | null;
   /**
    * Shown under the author's articles.
    */
@@ -4584,6 +4601,142 @@ export interface CallUp {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-competitions".
+ */
+export interface AgentCompetition {
+  id: number;
+  name: string;
+  sport: number | Sport;
+  gender?: ('men' | 'women' | 'mixed') | null;
+  format?: ('league' | 'cup' | 'tournament' | 'friendly') | null;
+  season?: string | null;
+  owner: number | User;
+  invitedAgents?: (number | User)[] | null;
+  approvalStatus?: ('draft' | 'pending_review' | 'approved' | 'rejected') | null;
+  /**
+   * Global competition created on approval (defaults to Other leagues).
+   */
+  promotedCompetition?: (number | null) | Competition;
+  reviewNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-invites".
+ */
+export interface AgentInvite {
+  id: number;
+  token: string;
+  roleToGrant: 'team-agent' | 'super-agent';
+  team?: (number | null) | Team;
+  teamName?: string | null;
+  agentCompetition?: (number | null) | AgentCompetition;
+  createdBy: number | User;
+  invitedEmail?: string | null;
+  status?: ('pending' | 'accepted' | 'revoked' | 'expired') | null;
+  acceptedBy?: (number | null) | User;
+  acceptedAt?: string | null;
+  expiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-matches".
+ */
+export interface AgentMatch {
+  id: number;
+  label?: string | null;
+  sport: number | Sport;
+  sportKind: 'football' | 'rugby';
+  kickoff: string;
+  globalMatch?: (number | null) | Match;
+  competition?: (number | null) | Competition;
+  agentCompetition?: (number | null) | AgentCompetition;
+  homeTeam?: (number | null) | Team;
+  awayTeam?: (number | null) | Team;
+  homeName: string;
+  awayName: string;
+  collectionMode: 'single-agent' | 'dual-agent';
+  createdBy: number | User;
+  homeAgent?: (number | null) | User;
+  awayAgent?: (number | null) | User;
+  /**
+   * When ticked and linked to Global Match, synced events push live to the public site.
+   */
+  liveSyncApproved?: boolean | null;
+  approvalStatus?: ('draft' | 'pending_review' | 'approved' | 'rejected') | null;
+  reviewNote?: string | null;
+  status?: ('scheduled' | 'live' | 'halftime' | 'finished' | 'cancelled') | null;
+  currentMinute?: number | null;
+  homeScore?: number | null;
+  awayScore?: number | null;
+  homeRoster?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  awayRoster?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  compiledStats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  lastCompiledAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "match-event-ledger".
+ */
+export interface MatchEventLedger {
+  id: number;
+  eventUuid: string;
+  agentMatch: number | AgentMatch;
+  sportKind: 'football' | 'rugby';
+  teamSide: 'home' | 'away';
+  playerSlot?: string | null;
+  squadPlayer?: (number | null) | SquadPlayer;
+  playerName?: string | null;
+  category: string;
+  eventType: string;
+  outcome?: string | null;
+  subType?: string | null;
+  secondaryPlayerSlot?: string | null;
+  secondaryPlayerName?: string | null;
+  minute: number;
+  second?: number | null;
+  period?: ('1H' | '2H' | 'ET1' | 'ET2') | null;
+  pitchX?: number | null;
+  pitchY?: number | null;
+  ledgerStatus: 'resolved' | 'pending_outcome' | 'revoked';
+  linkedEventUuid?: string | null;
+  revokesEventUuid?: string | null;
+  recordedBy: number | User;
+  recordedAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
@@ -4808,6 +4961,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'injury-types';
         value: number | InjuryType;
+      } | null)
+    | ({
+        relationTo: 'agent-competitions';
+        value: number | AgentCompetition;
+      } | null)
+    | ({
+        relationTo: 'agent-invites';
+        value: number | AgentInvite;
+      } | null)
+    | ({
+        relationTo: 'agent-matches';
+        value: number | AgentMatch;
+      } | null)
+    | ({
+        relationTo: 'match-event-ledger';
+        value: number | MatchEventLedger;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -4858,6 +5027,9 @@ export interface PayloadMigration {
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
+  roles?: T;
+  agentTier?: T;
+  verifiedAgent?: T;
   bio?: T;
   avatar?: T;
   twitter?: T;
@@ -6274,6 +6446,108 @@ export interface CallUpsSelect<T extends boolean = true> {
 export interface InjuryTypesSelect<T extends boolean = true> {
   name?: T;
   active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-competitions_select".
+ */
+export interface AgentCompetitionsSelect<T extends boolean = true> {
+  name?: T;
+  sport?: T;
+  gender?: T;
+  format?: T;
+  season?: T;
+  owner?: T;
+  invitedAgents?: T;
+  approvalStatus?: T;
+  promotedCompetition?: T;
+  reviewNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-invites_select".
+ */
+export interface AgentInvitesSelect<T extends boolean = true> {
+  token?: T;
+  roleToGrant?: T;
+  team?: T;
+  teamName?: T;
+  agentCompetition?: T;
+  createdBy?: T;
+  invitedEmail?: T;
+  status?: T;
+  acceptedBy?: T;
+  acceptedAt?: T;
+  expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-matches_select".
+ */
+export interface AgentMatchesSelect<T extends boolean = true> {
+  label?: T;
+  sport?: T;
+  sportKind?: T;
+  kickoff?: T;
+  globalMatch?: T;
+  competition?: T;
+  agentCompetition?: T;
+  homeTeam?: T;
+  awayTeam?: T;
+  homeName?: T;
+  awayName?: T;
+  collectionMode?: T;
+  createdBy?: T;
+  homeAgent?: T;
+  awayAgent?: T;
+  liveSyncApproved?: T;
+  approvalStatus?: T;
+  reviewNote?: T;
+  status?: T;
+  currentMinute?: T;
+  homeScore?: T;
+  awayScore?: T;
+  homeRoster?: T;
+  awayRoster?: T;
+  compiledStats?: T;
+  lastCompiledAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "match-event-ledger_select".
+ */
+export interface MatchEventLedgerSelect<T extends boolean = true> {
+  eventUuid?: T;
+  agentMatch?: T;
+  sportKind?: T;
+  teamSide?: T;
+  playerSlot?: T;
+  squadPlayer?: T;
+  playerName?: T;
+  category?: T;
+  eventType?: T;
+  outcome?: T;
+  subType?: T;
+  secondaryPlayerSlot?: T;
+  secondaryPlayerName?: T;
+  minute?: T;
+  second?: T;
+  period?: T;
+  pitchX?: T;
+  pitchY?: T;
+  ledgerStatus?: T;
+  linkedEventUuid?: T;
+  revokesEventUuid?: T;
+  recordedBy?: T;
+  recordedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

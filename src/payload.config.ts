@@ -74,6 +74,10 @@ import { Startups } from './collections/Startups'
 import { SponsorshipDeals } from './collections/SponsorshipDeals'
 import { CallUps } from './collections/CallUps'
 import { InjuryTypes } from './collections/InjuryTypes'
+import { AgentCompetitions } from './collections/AgentCompetitions'
+import { AgentInvites } from './collections/AgentInvites'
+import { AgentMatches } from './collections/AgentMatches'
+import { MatchEventLedger } from './collections/MatchEventLedger'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -152,6 +156,10 @@ export default buildConfig({
     SponsorshipDeals,
     CallUps,
     InjuryTypes,
+    AgentCompetitions,
+    AgentInvites,
+    AgentMatches,
+    MatchEventLedger,
   ],
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 

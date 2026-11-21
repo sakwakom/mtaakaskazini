@@ -1,0 +1,172 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { APIError, type CollectionConfig, type Where } from 'payload'
+import { isAgent, isEditorOrAdmin } from '../access/roles'
+
+const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
+
+export const AgentMatches: CollectionConfig = {
+  slug: 'agent-matches',
+  labels: { singular: 'Agent Match', plural: 'Agent Matches' },
+  admin: {
+    useAsTitle: 'label',
+    defaultColumns: ['label', 'sportKind', 'status', 'liveSyncApproved', 'approvalStatus', 'kickoff'],
+    group: 'Data Engine',
+  },
+  access: {
+    read: ({ req }): boolean | Where => {
+      const u: any = req.user
+      if (isEditorOrAdmin(u)) return true
+      if (!u) return false
+      return {
+        or: [
+          { createdBy: { equals: u.id } },
+          { homeAgent: { equals: u.id } },
+          { awayAgent: { equals: u.id } },
+        ],
+      }
+    },
+    create: ({ req }) => isAgent(req.user),
+    update: ({ req }): boolean | Where => {
+      const u: any = req.user
+      if (isEditorOrAdmin(u)) return true
+      if (!isAgent(u)) return false
+      return {
+        or: [
+          { createdBy: { equals: u.id } },
+          { homeAgent: { equals: u.id } },
+          { awayAgent: { equals: u.id } },
+        ],
+      }
+    },
+    delete: ({ req }) => isEditorOrAdmin(req.user),
+  },
+  hooks: {
+    beforeValidate: [
+      async ({ data, originalDoc, req, operation }) => {
+        if (!data) return data
+        if (operation === 'create' && !idOf(data.createdBy) && (req.user as any)?.id) {
+          data.createdBy = (req.user as any).id
+        }
+        for (const [rel, txt] of [
+          ['homeTeam', 'homeName'],
+          ['awayTeam', 'awayName'],
+        ] as const) {
+          const tid = idOf(data[rel])
+          if (tid && !data[txt]) {
+            const t: any = await req.payload
+              .findByID({ collection: 'teams', id: tid, depth: 0, overrideAccess: true })
+              .catch(() => null)
+            if (t) data[txt] = t.displayName || t.name
+          }
+        }
+        const h = data.homeName ?? originalDoc?.homeName
+        const a = data.awayName ?? originalDoc?.awayName
+        if (h && a) data.label = `${h} v ${a}`
+        return data
+      },
+    ],
+    beforeChange: [
+      ({ data, originalDoc, req }) => {
+        if (!data) return data
+        const nextStatus = data.approvalStatus
+        if (
+          nextStatus &&
+          nextStatus !== originalDoc?.approvalStatus &&
+          ['approved', 'rejected'].includes(nextStatus) &&
+          !isEditorOrAdmin(req.user)
+        ) {
+          throw new APIError('Only an editor or admin can approve or reject an Agent Match.', 403)
+        }
+        return data
+      },
+    ],
+  },
+  fields: [
+    { name: 'label', type: 'text', admin: { hidden: true } },
+    { name: 'sport', type: 'relationship', relationTo: 'sports', required: true, index: true },
+    {
+      name: 'sportKind',
+      type: 'select',
+      required: true,
+      defaultValue: 'football',
+      options: [
+        { label: 'Football', value: 'football' },
+        { label: 'Rugby', value: 'rugby' },
+      ],
+    },
+    { name: 'kickoff', type: 'date', required: true, index: true },
+    { name: 'globalMatch', type: 'relationship', relationTo: 'matches', index: true },
+    { name: 'competition', type: 'relationship', relationTo: 'competitions', index: true },
+    { name: 'agentCompetition', type: 'relationship', relationTo: 'agent-competitions' as any, index: true },
+    { name: 'homeTeam', type: 'relationship', relationTo: 'teams', index: true },
+    { name: 'awayTeam', type: 'relationship', relationTo: 'teams', index: true },
+    { name: 'homeName', type: 'text', required: true },
+    { name: 'awayName', type: 'text', required: true },
+    {
+      name: 'collectionMode',
+      type: 'select',
+      required: true,
+      defaultValue: 'single-agent',
+      options: [
+        { label: 'Single Agent', value: 'single-agent' },
+        { label: 'Dual Agent (Home + Away)', value: 'dual-agent' },
+      ],
+    },
+    { name: 'createdBy', type: 'relationship', relationTo: 'users', required: true, index: true },
+    { name: 'homeAgent', type: 'relationship', relationTo: 'users', index: true },
+    { name: 'awayAgent', type: 'relationship', relationTo: 'users', index: true },
+    {
+      name: 'liveSyncApproved',
+      type: 'checkbox',
+      defaultValue: false,
+      index: true,
+      access: {
+        create: ({ req }) => isEditorOrAdmin(req.user),
+        update: ({ req }) => isEditorOrAdmin(req.user),
+      },
+      admin: {
+        description: 'When ticked and linked to Global Match, synced events push live to the public site.',
+      },
+    },
+    {
+      name: 'approvalStatus',
+      type: 'select',
+      defaultValue: 'draft',
+      index: true,
+      options: [
+        { label: 'Draft', value: 'draft' },
+        { label: 'Pending review', value: 'pending_review' },
+        { label: 'Approved', value: 'approved' },
+        { label: 'Rejected', value: 'rejected' },
+      ],
+    },
+    {
+      name: 'reviewNote',
+      type: 'text',
+      access: {
+        create: ({ req }) => isEditorOrAdmin(req.user),
+        update: ({ req }) => isEditorOrAdmin(req.user),
+      },
+    },
+    {
+      name: 'status',
+      type: 'select',
+      defaultValue: 'scheduled',
+      index: true,
+      options: [
+        { label: 'Scheduled', value: 'scheduled' },
+        { label: 'Live', value: 'live' },
+        { label: 'Half time', value: 'halftime' },
+        { label: 'Finished', value: 'finished' },
+        { label: 'Cancelled', value: 'cancelled' },
+      ],
+    },
+    { name: 'currentMinute', type: 'number', min: 0, max: 150, defaultValue: 0 },
+    { name: 'homeScore', type: 'number', min: 0, defaultValue: 0 },
+    { name: 'awayScore', type: 'number', min: 0, defaultValue: 0 },
+    { name: 'homeRoster', type: 'json' },
+    { name: 'awayRoster', type: 'json' },
+    { name: 'compiledStats', type: 'json' },
+    { name: 'lastCompiledAt', type: 'date' },
+  ],
+}

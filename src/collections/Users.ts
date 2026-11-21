@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Users.ts
  * Everyone with an account: readers (comment), authors, editors and admins. Staff-only
  * admin panel access, email verification, and the profile fields shown in the author box
@@ -6,7 +6,7 @@
  * Facebook, Bluesky). Only admins can change roles.
  */
 import type { CollectionConfig } from 'payload'
-import { isStaff } from '../access/roles'
+import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { BSKY_RE, TWITTER_RE, blueskyHandle, httpsOn, twitterHandle } from '../lib/social'
 import { SITE_NAME } from '@/lib/site'
 
@@ -44,6 +44,21 @@ export const Users: CollectionConfig = {
       },
     },
   },
+  hooks: {
+    beforeChange: [
+      ({ data, originalDoc }) => {
+        if (!data) return data
+        const primary = String(data.role ?? originalDoc?.role ?? 'reader')
+        const existing = Array.isArray(data.roles)
+          ? data.roles
+          : Array.isArray(originalDoc?.roles)
+            ? originalDoc.roles
+            : []
+        data.roles = Array.from(new Set([primary, ...existing.filter(Boolean)]))
+        return data
+      },
+    ],
+  },
   fields: [
     { name: 'name', type: 'text', required: true },
     {
@@ -60,6 +75,54 @@ export const Users: CollectionConfig = {
       access: {
         update: ({ req }) => req.user?.role === 'admin',
         create: ({ req }) => req.user?.role === 'admin',
+      },
+    },
+    {
+      name: 'roles',
+      type: 'select',
+      hasMany: true,
+      defaultValue: ['reader'],
+      options: [
+        { label: 'Reader', value: 'reader' },
+        { label: 'Author', value: 'author' },
+        { label: 'Editor', value: 'editor' },
+        { label: 'Admin', value: 'admin' },
+        { label: 'Team Agent', value: 'team-agent' },
+        { label: 'Super Agent', value: 'super-agent' },
+      ],
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+        create: ({ req }) => req.user?.role === 'admin',
+      },
+      admin: {
+        description: 'Additive roles (Data Engine agents can hold team-agent or super-agent alongside reader/author).',
+      },
+    },
+    {
+      name: 'agentTier',
+      type: 'select',
+      defaultValue: 'free',
+      options: [
+        { label: 'Free Agent', value: 'free' },
+        { label: 'Pro Agent', value: 'pro' },
+        { label: 'Enterprise (Club / League)', value: 'enterprise' },
+      ],
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+        create: ({ req }) => req.user?.role === 'admin',
+      },
+    },
+    {
+      name: 'verifiedAgent',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Verified live data agent',
+      access: {
+        update: ({ req }) => isEditorOrAdmin(req.user),
+        create: ({ req }) => isEditorOrAdmin(req.user),
+      },
+      admin: {
+        description: 'Trained/approved Kaskazini data collector.',
       },
     },
     { name: 'bio', type: 'textarea', admin: { description: "Shown under the author's articles." } },

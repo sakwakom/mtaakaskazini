@@ -1,8 +1,27 @@
-
 import type { User } from '../payload-types'
 
-export const isEditorOrAdmin = (user?: User | null) =>
-  !!user && (user.role === 'editor' || user.role === 'admin')
+type RoleUser = (User & {
+  roles?: string[] | null
+  verifiedAgent?: boolean | null
+  agentTier?: string | null
+}) | null | undefined
 
-export const isStaff = (user?: User | null) =>
-  !!user && ['author', 'editor', 'admin'].includes(user.role)
+export const hasRole = (user: RoleUser, role: string): boolean =>
+  !!user && (user.role === role || (Array.isArray(user.roles) && user.roles.includes(role)))
+
+export const isAdmin = (user?: RoleUser) => hasRole(user, 'admin')
+
+export const isEditorOrAdmin = (user?: RoleUser) =>
+  !!user && (hasRole(user, 'editor') || hasRole(user, 'admin'))
+
+export const isStaff = (user?: RoleUser) =>
+  !!user && (hasRole(user, 'author') || hasRole(user, 'editor') || hasRole(user, 'admin'))
+
+export const isAgent = (user?: RoleUser) =>
+  !!user && (hasRole(user, 'team-agent') || hasRole(user, 'super-agent') || isEditorOrAdmin(user))
+
+export const isSuperAgent = (user?: RoleUser) =>
+  !!user && (hasRole(user, 'super-agent') || isEditorOrAdmin(user))
+
+export const isVerifiedAgent = (user?: RoleUser) =>
+  !!user && (Boolean(user.verifiedAgent) || isEditorOrAdmin(user))
