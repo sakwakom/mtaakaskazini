@@ -6,64 +6,77 @@ import LiveNow from './LiveNow'
 import PendingReview from './PendingReview'
 import AdminMetrics from './AdminMetrics'
 import TopPages from './TopPages'
-import CategoryTraffic from './CategoryTraffic'
 import KplSnapshot from './KplSnapshot'
-import ArticleTraffic from './ArticleTraffic'
 import MyContent from './MyContent'
+import ArticleTraffic from './ArticleTraffic'
+import CategoryTraffic from './CategoryTraffic'
+import LineupHygiene from './LineupHygiene'
+import DashboardSection from './DashboardSection'
 
 const STAFF_ROLES: string[] = ['admin', 'editor', 'author']
 
-type WidgetGridProps = {
-  user?: { role?: string } | null
-  payload: Payload
-}
-
-export default function WidgetGrid(props: WidgetGridProps) {
+export default function WidgetGrid(props: { user?: { role?: string } | null; payload: Payload }) {
   const role = (props.user as { role?: string } | null | undefined)?.role ?? 'reader'
   if (!STAFF_ROLES.includes(role)) return null
 
-  const canSeeDataHealth = role === 'admin' || role === 'editor'
-
-  const card: React.CSSProperties = {
-    padding: 16,
-    border: '1px solid var(--theme-elevation-150, #2a4a3a)',
-    borderRadius: 8,
-    background: 'var(--theme-elevation-50, #0f1a14)',
-  }
-  const label: React.CSSProperties = {
-    fontSize: 11,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    opacity: 0.7,
-  }
-  const value: React.CSSProperties = { fontSize: 20, fontWeight: 600, marginTop: 4 }
+  const isAdminEditor = role === 'admin' || role === 'editor'
 
   return (
-    <div style={{ marginBottom: 24 }}>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: 16,
-          marginBottom: 24,
-        }}
-      >
-        <div style={card}>
-          <div style={label}>Signed in as</div>
-          <div style={value}>{role}</div>
-        </div>
-      </div>
+    <div style={{ marginBottom: 24, maxWidth: 1200 }}>
+      {/* --- DATA HEALTH --- */}
+      {isAdminEditor && props.payload && (
+        <DashboardSection title="Data Health & Integrity" variant="section" defaultOpen>
+          <DataHealth payload={props.payload} />
+        </DashboardSection>
+      )}
 
-      {canSeeDataHealth && props.payload && <DataHealth payload={props.payload} />}
-      {canSeeDataHealth && props.payload && <LiveNow payload={props.payload} />}
-      {canSeeDataHealth && props.payload && <PendingReview payload={props.payload} />}
-      {canSeeDataHealth && props.payload && <AdminMetrics payload={props.payload} />}
-      {canSeeDataHealth && props.payload && <TopPages payload={props.payload} />}
-      {canSeeDataHealth && props.payload && <CategoryTraffic payload={props.payload} />}
-      {canSeeDataHealth && props.payload && <KplSnapshot payload={props.payload} />}
-      {canSeeDataHealth && props.payload && <ArticleTraffic payload={props.payload} />}
-      {role === 'author' && props.payload && props.user && <MyContent payload={props.payload} userId={(props.user as any).id} />}
-      {canSeeDataHealth && props.payload && <TodayFixtures payload={props.payload} />}
+      {/* --- MATCHDAY OPS --- */}
+      {isAdminEditor && props.payload && (
+        <DashboardSection title="Matchday Operations" variant="section" defaultOpen>
+          <DashboardSection title="Today's Fixtures" variant="widget" defaultOpen>
+            <TodayFixtures payload={props.payload} />
+          </DashboardSection>
+          <DashboardSection title="Live Now" variant="widget">
+            <LiveNow payload={props.payload} />
+          </DashboardSection>
+          <DashboardSection title="Lineup Hygiene" variant="widget">
+            <LineupHygiene payload={props.payload} />
+          </DashboardSection>
+          <DashboardSection title="KPL Snapshot" variant="widget">
+            <KplSnapshot payload={props.payload} />
+          </DashboardSection>
+        </DashboardSection>
+      )}
+
+      {/* --- EDITORIAL & REVIEW --- */}
+      {isAdminEditor && props.payload && (
+        <DashboardSection title="Editorial & Review" variant="section">
+          <PendingReview payload={props.payload} />
+        </DashboardSection>
+      )}
+      {role === 'author' && props.payload && props.user && (
+        <DashboardSection title="My Content" variant="section" defaultOpen>
+          <MyContent payload={props.payload} userId={(props.user as any).id} />
+        </DashboardSection>
+      )}
+
+      {/* --- SITE TRAFFIC --- */}
+      {isAdminEditor && props.payload && (
+        <DashboardSection title="Site Traffic & Audience" variant="section">
+          <DashboardSection title="Metrics" variant="widget">
+            <AdminMetrics payload={props.payload} />
+          </DashboardSection>
+          <DashboardSection title="Top Pages" variant="widget">
+            <TopPages payload={props.payload} />
+          </DashboardSection>
+          <DashboardSection title="Article Traffic" variant="widget">
+            <ArticleTraffic payload={props.payload} />
+          </DashboardSection>
+          <DashboardSection title="Categories" variant="widget">
+            <CategoryTraffic payload={props.payload} />
+          </DashboardSection>
+        </DashboardSection>
+      )}
     </div>
   )
 }

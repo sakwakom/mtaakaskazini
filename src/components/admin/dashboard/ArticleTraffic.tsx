@@ -231,7 +231,7 @@ export default async function ArticleTraffic({ payload }: { payload: Payload }) 
           </h2>
         </div>
         <div style={card}>
-          <details open>
+          <details>
             {summary('Currently rising (24h vs prev 24h)', rising.length)}
             <div style={{ marginBottom: 8 }}>{renderList(rising, metas, '#83c68e', 'delta')}</div>
           </details>

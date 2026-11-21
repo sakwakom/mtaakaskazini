@@ -21,6 +21,7 @@ import { BlockquoteFeatureClient as BlockquoteFeatureClient_e70f5e05f09f93e00b99
 import { UploadFeatureClient as UploadFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { HorizontalRuleFeatureClient as HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { InlineToolbarFeatureClient as InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { default as default_e245457704d16f4f72a1faab6b220a66 } from 'src/components/admin/CompetitionAwareNumber'
 import { default as default_9a1e52025310f537714897500a4159f7 } from 'src/components/admin/EventTypeField'
 import { default as default_7f22f993bfdc5a4634e7d6aa7d631f21 } from 'src/components/admin/dashboard/WidgetGrid'
 
@@ -48,6 +49,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UploadFeatureClient": UploadFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#HorizontalRuleFeatureClient": HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#InlineToolbarFeatureClient": InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/components/admin/CompetitionAwareNumber#default": default_e245457704d16f4f72a1faab6b220a66,
   "/components/admin/EventTypeField#default": default_9a1e52025310f537714897500a4159f7,
   "./components/admin/dashboard/WidgetGrid#default": default_7f22f993bfdc5a4634e7d6aa7d631f21
 }
