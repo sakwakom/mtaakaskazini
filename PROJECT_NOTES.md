@@ -57,3 +57,11 @@ Standings sub-tabs (second row in StandingsTabs.tsx): per-competition checkboxes
 1. When rugby data exists: check the Top try scorers sub-tab counts tries (byGroup in lib/gkStats.ts counts goals only; patch if empty).
 2. Optional: CRON_SECRET rotation; chart-type upgrades on ticket-platforms teams page; stadium usage keyed by team id.
 3. Footer: Instagram, YouTube, TikTok URLs when accounts exist.
+---
+## Update: Admin Dashboard Widgets (Nov 2026)
+- **Architecture:** Dashboard widgets live in `src/components/admin/dashboard/`. Wired via `admin.components.beforeDashboard` in `payload.config.ts`.
+- **Payload 3 Gotcha:** `beforeDashboard` components receive `{ user, payload, ... }` directly. They **do not** receive `req` (that was Payload 2).
+- **Roles:** `req.user.role` is singular (reader, author, editor, admin). Readers currently CANNOT access `/admin` (blocked by `Users.access.admin`). Any reader-facing dashboard must be built on the public frontend.
+- **Dashboard Layout:** Uses `DashboardSection.tsx` (native `<details>`/`<summary>` tags for zero-JS collapse) and a black theme (`var(--theme-elevation-0)`). 
+- **Widgets Built:** Data Health, Today's Fixtures, Live Now, Lineup Hygiene, KPL Snapshot, Pending Review, My Content, Admin Metrics, Top Pages, Article Traffic, Category Traffic.
+- **DB URL:** `payload.config.ts` uses `process.env.DATABASE_URL`. (Notes previously said `DATABASE_URI` — check `.env` if DB connects fail).

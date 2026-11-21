@@ -5,7 +5,8 @@
  * starting "Gameweek" or "Group". Knock-out matches never touch the log.
  *
  * Points: win and draw points from the competition, +1 for scoring 4+ tries (win, draw or loss),
- * +1 for losing by 7 points or fewer (both numbers are settings). A team's points adjustment
+ * +1 for losing by 7 points or fewer (both numbers are settings). A match with Result type Walkover gives the
+ * winner the win plus the try bonus and the loser 0, whatever the tries fields hold. A team's points adjustment
  * (e.g. -2 for a no-show) is added in the League view only.
  * Tries come from the match's home/away tries fields; when blank, from its "try" events.
  * Order: points; if exactly two teams are level on points their head-to-head result; then points
@@ -21,6 +22,7 @@ export type RugbyOpts = {
   bonusTryPoints: number
   bonusLossMargin: number
   bonusLossPoints: number
+  walkoverPenalty?: number // points taken from the team that forfeits a walkover (default 2)
   adjust?: Record<string, number> // lower-case team name -> points adjustment
 }
 export type RugbyRow = StandingRow & {
@@ -69,7 +71,27 @@ function applyR(
   win: number,
   draw: number,
   o: RugbyOpts,
+  wo = false,
 ) {
+  if (wo && f !== a) {
+    // walkover: the winner is awarded the win plus the try bonus (deemed 4 tries); the loser gets nothing
+    r.played++
+    r.gf += f
+    r.ga += a
+    r.gd = r.gf - r.ga
+    if (f > a) {
+      r.won++
+      r.points += win + o.bonusTryPoints
+      r.bonus += o.bonusTryPoints
+      r.tf += o.bonusTries
+    } else {
+      r.lost++
+      r.ta += o.bonusTries
+      r.bonus -= o.walkoverPenalty ?? 2
+      r.points -= o.walkoverPenalty ?? 2
+    }
+    return
+  }
   r.played++
   r.gf += f
   r.ga += a
@@ -153,7 +175,17 @@ function table(
       t.set(key(name), r)
       const f = s === 'home' ? m.homeScore : m.awayScore
       const a = s === 'home' ? m.awayScore : m.homeScore
-      applyR(r, f, a, triesOf(m, s), triesOf(m, s === 'home' ? 'away' : 'home'), win, draw, o)
+      applyR(
+        r,
+        f,
+        a,
+        triesOf(m, s),
+        triesOf(m, s === 'home' ? 'away' : 'home'),
+        win,
+        draw,
+        o,
+        m.resultType === 'walkover',
+      )
     }
   }
   return sortedGroups(groups).map(([group, t]) => {
@@ -172,7 +204,7 @@ function table(
 function formTable(ms: any[], win: number, draw: number, o: RugbyOpts, n = 5) {
   const groups = new Map<
     string,
-    Map<string, { k: string; f: number; a: number; tf: number; ta: number }[]>
+    Map<string, { k: string; f: number; a: number; tf: number; ta: number; wo: boolean }[]>
   >()
   const names = new Map<string, string>()
   for (const m of ms) {
@@ -189,6 +221,7 @@ function formTable(ms: any[], win: number, draw: number, o: RugbyOpts, n = 5) {
         a: s === 'home' ? m.awayScore : m.homeScore,
         tf: triesOf(m, s),
         ta: triesOf(m, s === 'home' ? 'away' : 'home'),
+        wo: m.resultType === 'walkover',
       })
       t.set(key(name), list)
     }
@@ -199,7 +232,7 @@ function formTable(ms: any[], win: number, draw: number, o: RugbyOpts, n = 5) {
       .map(([k, list]) => {
         const last = [...list].sort((x, y) => x.k.localeCompare(y.k)).slice(-n)
         const r = blank(names.get(k) ?? k)
-        for (const x of last) applyR(r, x.f, x.a, x.tf, x.ta, win, draw, o)
+        for (const x of last) applyR(r, x.f, x.a, x.tf, x.ta, win, draw, o, x.wo)
         r.form = last.map((x) => (x.f > x.a ? 'W' : x.f === x.a ? 'D' : 'L')).join('')
         return r
       })
