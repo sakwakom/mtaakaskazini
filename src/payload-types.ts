@@ -72,6 +72,7 @@ export interface Config {
     ads: Ad;
     stadiums: Stadium;
     'ticket-platforms': TicketPlatform;
+    'stream-platforms': StreamPlatform;
     'jersey-brands': JerseyBrand;
     jerseys: Jersey;
     offers: Offer;
@@ -152,6 +153,7 @@ export interface Config {
     ads: AdsSelect<false> | AdsSelect<true>;
     stadiums: StadiumsSelect<false> | StadiumsSelect<true>;
     'ticket-platforms': TicketPlatformsSelect<false> | TicketPlatformsSelect<true>;
+    'stream-platforms': StreamPlatformsSelect<false> | StreamPlatformsSelect<true>;
     'jersey-brands': JerseyBrandsSelect<false> | JerseyBrandsSelect<true>;
     jerseys: JerseysSelect<false> | JerseysSelect<true>;
     offers: OffersSelect<false> | OffersSelect<true>;
@@ -2195,9 +2197,10 @@ export interface Match {
    */
   parkingFee?: number | null;
   parkingPayment?: ('online' | 'venue' | 'both') | null;
-  streamPlatform?:
-    | ('youtube' | 'facebook' | 'x' | 'tiktok' | 'showmax' | 'supersport' | 'azam' | 'startimes' | 'kbc' | 'other')
-    | null;
+  /**
+   * Pick one, or use Create new to add a platform (name and website).
+   */
+  streamPlatform?: (number | null) | StreamPlatform;
   /**
    * 0 means free to watch. Leave empty if unknown.
    */
@@ -2361,6 +2364,20 @@ export interface TicketClick {
    */
   host?: string | null;
   source?: ('livescores' | 'competition' | 'other') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Where matches are streamed live. Add one here, or from a match with Create new.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stream-platforms".
+ */
+export interface StreamPlatform {
+  id: number;
+  name: string;
+  website?: string | null;
+  active?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4601,6 +4618,10 @@ export interface PayloadLockedDocument {
         value: number | TicketPlatform;
       } | null)
     | ({
+        relationTo: 'stream-platforms';
+        value: number | StreamPlatform;
+      } | null)
+    | ({
         relationTo: 'jersey-brands';
         value: number | JerseyBrand;
       } | null)
@@ -4997,6 +5018,17 @@ export interface TicketPlatformsSelect<T extends boolean = true> {
   website?: T;
   active?: T;
   clicksList?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stream-platforms_select".
+ */
+export interface StreamPlatformsSelect<T extends boolean = true> {
+  name?: T;
+  website?: T;
+  active?: T;
   updatedAt?: T;
   createdAt?: T;
 }

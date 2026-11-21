@@ -25,6 +25,7 @@ import { LiveEntries } from './collections/LiveEntries'
 import { LivescoreSettings } from './globals/LivescoreSettings'
 import { Stadiums } from './collections/Stadiums'
 import { TicketPlatforms } from './collections/TicketPlatforms'
+import { StreamPlatforms } from './collections/StreamPlatforms'
 import { JerseyBrands } from './collections/JerseyBrands'
 import { Jerseys } from './collections/Jerseys'
 
@@ -103,6 +104,7 @@ export default buildConfig({
     Ads,
     Stadiums,
     TicketPlatforms,
+    StreamPlatforms,
     JerseyBrands,
     Jerseys,
     Offers,

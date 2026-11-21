@@ -126,7 +126,7 @@ export async function leagueTop5(
         awayScore: true,
         status: true,
         group: true,
-        ...(rugbyOpts ? { round: true, homeTries: true, awayTries: true, events: true } : {}),
+        ...(rugbyOpts ? { round: true, homeTries: true, awayTries: true, events: true, resultType: true } : {}),
       } as any,
       limit: 2000,
       pagination: false,
