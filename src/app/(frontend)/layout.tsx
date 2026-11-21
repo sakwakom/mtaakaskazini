@@ -16,6 +16,8 @@ import { CLARITY_RE, DOMAIN_RE, GA4_RE, META_RE, cleanId } from '@/lib/analytics
 import { SITE_NAME, SITE_URL, TAGLINE } from '@/lib/site'
 import { OG_IMAGES } from '@/lib/ogImages'
 import { BackToTop } from '@/components/BackToTop'
+import { getCurrentUser } from '@/lib/auth'
+import PreferenceCenter from '@/components/PreferenceCenter'
 
 const anton = Anton({ weight: '400', subsets: ['latin'], variable: '--font-anton' })
 const serif = Source_Serif_4({ subsets: ['latin'], variable: '--font-serif' })
@@ -46,9 +48,24 @@ const THEME_SCRIPT = `try{if(localStorage.getItem('mk_theme')==='light')document
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const payload = await getPayloadClient()
+  
   const s = await payload
     .findGlobal({ slug: 'analytics-settings', overrideAccess: true })
     .catch(() => null)
+
+  // --- New: Fetch Preference Center data ---
+  const user = await getCurrentUser()
+  let prefs = null
+  let isSubbed = false
+  if (user) {
+    const pRes = await payload.find({ collection: 'notification-prefs', where: { user: { equals: user.id } }, limit: 1, overrideAccess: true })
+    prefs = pRes.docs[0]
+    if (user.email) {
+      const sRes = await payload.find({ collection: 'subscribers', where: { email: { equals: user.email } }, limit: 1, overrideAccess: true })
+      isSubbed = sRes.docs[0]?.status === 'active'
+    }
+  }
+  // ----------------------------------------
 
   return (
     <html
@@ -86,6 +103,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </div>
         <Footer />
         <BackToTop />
+
+        {/* --- New: Global Preference Center Popup --- */}
+        {user && (
+          <PreferenceCenter 
+            initialPrefs={prefs || {}} 
+            isSubscribedToNewsletter={isSubbed} 
+          />
+        )}
+        {/* ------------------------------------------- */}
 
         <PageTracker enabled={s?.firstPartyEnabled !== false} />
         <ThirdPartyAnalytics

@@ -3874,6 +3874,8 @@ export interface NotificationPref {
   events?: boolean | null;
   quizzes?: boolean | null;
   matches?: boolean | null;
+  polls?: boolean | null;
+  jobs?: boolean | null;
   raises?: boolean | null;
   dataUpdates?: boolean | null;
   /**
@@ -5963,6 +5965,8 @@ export interface NotificationPrefsSelect<T extends boolean = true> {
   events?: T;
   quizzes?: T;
   matches?: T;
+  polls?: T;
+  jobs?: T;
   raises?: T;
   dataUpdates?: T;
   followedTeams?: T;

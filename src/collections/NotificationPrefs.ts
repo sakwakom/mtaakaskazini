@@ -26,6 +26,8 @@ export const NotificationPrefs: CollectionConfig = {
     { name: 'events', type: 'checkbox', defaultValue: false },
     { name: 'quizzes', type: 'checkbox', defaultValue: false },
     { name: 'matches', type: 'checkbox', defaultValue: false },
+    { name: 'polls', type: 'checkbox', defaultValue: false },
+    { name: 'jobs', type: 'checkbox', defaultValue: false },
     { name: 'raises', type: 'checkbox', defaultValue: false, label: 'Startup raises' },
     { name: 'dataUpdates', type: 'checkbox', defaultValue: false, label: 'Data updates' },
     { name: 'followedTeams', type: 'textarea', admin: { description: 'One team per line.' } },
