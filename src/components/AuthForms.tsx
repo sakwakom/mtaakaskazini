@@ -58,7 +58,9 @@ export function LoginForm() {
       setError(data?.errors?.[0]?.message || 'Login failed.')
       return
     }
-    router.push('/')
+    const rawNext = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null
+    const safeNext = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/'
+    router.push(safeNext)
     router.refresh()
   }
 
