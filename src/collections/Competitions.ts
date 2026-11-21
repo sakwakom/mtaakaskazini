@@ -139,6 +139,7 @@ export const Competitions: CollectionConfig = {
         { name: 'bonusTryPoints', type: 'number', min: 0, defaultValue: 1, label: 'Points for the attacking bonus', admin: { condition: (_: any, s: any) => s?.enabled === true } },
         { name: 'bonusLossMargin', type: 'number', min: 0, defaultValue: 7, label: 'Losing bonus: lose by this many points or fewer', admin: { condition: (_: any, s: any) => s?.enabled === true } },
         { name: 'bonusLossPoints', type: 'number', min: 0, defaultValue: 1, label: 'Points for the losing bonus', admin: { condition: (_: any, s: any) => s?.enabled === true } },
+        { name: 'walkoverPenalty', type: 'number', min: 0, defaultValue: 2, label: 'Points taken from a team that forfeits (walkover)', admin: { condition: (_: any, s: any) => s?.enabled === true } },
       ],
     },
     {

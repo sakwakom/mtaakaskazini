@@ -475,6 +475,29 @@ export const Matches: CollectionConfig = {
           }
           if (free || owned) data.venueHireCost = 0
         }
+        // walkover: the side that did not show loses by the awarded scoreline (rugby 28-0, 4 tries to the winner). Entered scores are never overwritten.
+        {
+          const d: any = data
+          if ((d.resultType ?? originalDoc?.resultType) === 'walkover') {
+            const absent = d.walkoverTeam ?? (originalDoc as any)?.walkoverTeam
+            if (absent === 'home' || absent === 'away') {
+              const cid = idOf(d.competition ?? originalDoc?.competition)
+              const cmp: any = cid
+                ? await req.payload.findByID({ collection: 'competitions', id: cid, depth: 1, overrideAccess: true }).catch(() => null)
+                : null
+              const slug = cmp?.sport && typeof cmp.sport === 'object' ? String(cmp.sport.slug ?? '') : ''
+              const hsc = d.homeScore !== undefined ? d.homeScore : originalDoc?.homeScore
+              const asc = d.awayScore !== undefined ? d.awayScore : originalDoc?.awayScore
+              if (/rugby/i.test(slug) && isBlank(hsc) && isBlank(asc)) {
+                const homeWins = absent === 'away'
+                d.homeScore = homeWins ? 28 : 0
+                d.awayScore = homeWins ? 0 : 28
+                if (isBlank(d.homeTries ?? originalDoc?.homeTries)) d.homeTries = homeWins ? 4 : 0
+                if (isBlank(d.awayTries ?? originalDoc?.awayTries)) d.awayTries = homeWins ? 0 : 4
+              }
+            }
+          }
+        }
         return data
       },
     ],
@@ -821,6 +844,20 @@ export const Matches: CollectionConfig = {
         condition: (d: any) => d?.status === 'finished',
         description:
           'For a walkover or an abandoned match, enter the scoreline awarded in the score fields.',
+      },
+    },
+    {
+      name: 'walkoverTeam',
+      type: 'select',
+      label: 'Team that did not show',
+      options: [
+        { label: 'Home team', value: 'home' },
+        { label: 'Away team', value: 'away' },
+      ],
+      admin: {
+        position: 'sidebar',
+        condition: (d: any) => d?.status === 'finished' && d?.resultType === 'walkover',
+        description: 'Rugby: when both scores are empty they fill in as 28-0 to the other side, with 4 tries. Other sports: enter the awarded scoreline yourself.',
       },
     },
     {
@@ -1174,6 +1211,55 @@ export const Matches: CollectionConfig = {
             },
             ...hideWhenFree(gateRest as any[]),
             ...promoFields,
+            {
+              name: 'parkingFee',
+              type: 'number',
+              min: 0,
+              label: 'Parking fee (KES, optional)',
+              admin: { description: 'Leave empty if parking is free or not available.' },
+            },
+            {
+              name: 'parkingPayment',
+              type: 'select',
+              label: 'Parking is paid',
+              options: [
+                { label: 'Online', value: 'online' },
+                { label: 'At the venue', value: 'venue' },
+                { label: 'Online or at the venue', value: 'both' },
+              ],
+              admin: { condition: (d: any) => Number(d?.parkingFee) > 0 },
+            },
+            {
+              name: 'streamPlatform',
+              type: 'select',
+              label: 'Live stream platform (optional)',
+              options: [
+                { label: 'YouTube', value: 'youtube' },
+                { label: 'Facebook', value: 'facebook' },
+                { label: 'X (Twitter)', value: 'x' },
+                { label: 'TikTok', value: 'tiktok' },
+                { label: 'Showmax', value: 'showmax' },
+                { label: 'SuperSport (DStv)', value: 'supersport' },
+                { label: 'Azam TV', value: 'azam' },
+                { label: 'StarTimes', value: 'startimes' },
+                { label: 'KBC', value: 'kbc' },
+                { label: 'Other', value: 'other' },
+              ],
+            },
+            {
+              name: 'streamCost',
+              type: 'number',
+              min: 0,
+              label: 'Cost to watch the stream (KES)',
+              admin: { description: '0 means free to watch. Leave empty if unknown.', condition: (d: any) => Boolean(d?.streamPlatform) },
+            },
+            {
+              name: 'streamUrl',
+              type: 'text',
+              label: 'Stream link',
+              validate: ((v: unknown) => (!String(v ?? '').trim() || /^https?:\/\//i.test(String(v).trim()) ? true : 'Use a full link starting with https://')) as any,
+              admin: { condition: (d: any) => Boolean(d?.streamPlatform) },
+            },
             {
               name: 'gateCollectionInput',
               type: 'text',

@@ -37,6 +37,7 @@ import * as migration_20261114_132915_add_assist_ref from './20261114_132915_add
 import * as migration_20261114_140123_add_competition_tabs from './20261114_140123_add_competition_tabs';
 import * as migration_20261115_101239_add_competition_entries from './20261115_101239_add_competition_entries';
 import * as migration_20261119_125203_add_entry_teams_rugby from './20261119_125203_add_entry_teams_rugby';
+import * as migration_20261121_052030_add_parking_streaming_walkover from './20261121_052030_add_parking_streaming_walkover';
 
 export const migrations = [
   {
@@ -232,6 +233,11 @@ export const migrations = [
   {
     up: migration_20261119_125203_add_entry_teams_rugby.up,
     down: migration_20261119_125203_add_entry_teams_rugby.down,
-    name: '20261119_125203_add_entry_teams_rugby'
+    name: '20261119_125203_add_entry_teams_rugby',
+  },
+  {
+    up: migration_20261121_052030_add_parking_streaming_walkover.up,
+    down: migration_20261121_052030_add_parking_streaming_walkover.down,
+    name: '20261121_052030_add_parking_streaming_walkover'
   },
 ];

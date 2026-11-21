@@ -162,6 +162,7 @@ export async function loadCompetition(id: number) {
         bonusTryPoints: rp.bonusTryPoints ?? 1,
         bonusLossMargin: rp.bonusLossMargin ?? 7,
         bonusLossPoints: rp.bonusLossPoints ?? 1,
+        walkoverPenalty: rp.walkoverPenalty ?? 2,
         adjust: Object.fromEntries(
           ((comp.entries ?? []) as any[])
             .filter((e) => e && typeof e.team === 'object' && e.team && Number(e.pointsAdjust))

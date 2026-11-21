@@ -1848,6 +1848,7 @@ export interface Competition {
     bonusTryPoints?: number | null;
     bonusLossMargin?: number | null;
     bonusLossPoints?: number | null;
+    walkoverPenalty?: number | null;
   };
   /**
    * Where this competition sits on Livescores. e.g. KPL 1, FKF WPL 2, NSL 3, WNSL 4, then the divisions. Shared across sports, so Kenya Cup could be 10. Empty goes last.
@@ -1947,6 +1948,10 @@ export interface Match {
    * For a walkover or an abandoned match, enter the scoreline awarded in the score fields.
    */
   resultType?: ('normal' | 'walkover' | 'abandoned') | null;
+  /**
+   * Rugby: when both scores are empty they fill in as 28-0 to the other side, with 4 tries. Other sports: enter the awarded scoreline yourself.
+   */
+  walkoverTeam?: ('home' | 'away') | null;
   abandonedAt?: number | null;
   /**
    * e.g. Team withdrew, floodlight failure, crowd trouble.
@@ -2185,6 +2190,19 @@ export interface Match {
     quantity?: number | null;
     sold?: number | null;
   };
+  /**
+   * Leave empty if parking is free or not available.
+   */
+  parkingFee?: number | null;
+  parkingPayment?: ('online' | 'venue' | 'both') | null;
+  streamPlatform?:
+    | ('youtube' | 'facebook' | 'x' | 'tiktok' | 'showmax' | 'supersport' | 'azam' | 'startimes' | 'kbc' | 'other')
+    | null;
+  /**
+   * 0 means free to watch. Leave empty if unknown.
+   */
+  streamCost?: number | null;
+  streamUrl?: string | null;
   /**
    * Type it with or without commas, e.g. 1,250,000. Never shown publicly. Saving a finished match with a collection creates its Gate report.
    */
@@ -5138,6 +5156,7 @@ export interface CompetitionsSelect<T extends boolean = true> {
         bonusTryPoints?: T;
         bonusLossMargin?: T;
         bonusLossPoints?: T;
+        walkoverPenalty?: T;
       };
   displayOrder?: T;
   listing?: T;
@@ -5190,6 +5209,7 @@ export interface CompetitionsSelect<T extends boolean = true> {
 export interface MatchesSelect<T extends boolean = true> {
   label?: T;
   resultType?: T;
+  walkoverTeam?: T;
   abandonedAt?: T;
   resultReason?: T;
   status?: T;
@@ -5281,6 +5301,11 @@ export interface MatchesSelect<T extends boolean = true> {
         quantity?: T;
         sold?: T;
       };
+  parkingFee?: T;
+  parkingPayment?: T;
+  streamPlatform?: T;
+  streamCost?: T;
+  streamUrl?: T;
   gateCollectionInput?: T;
   gateCollection?: T;
   gateNote?: T;
