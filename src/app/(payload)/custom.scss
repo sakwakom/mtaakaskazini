@@ -1,0 +1,8 @@
+
+/* Dashboard Collapsible Chevron */
+details .ki-dash-chevron {
+  transform: rotate(-90deg);
+}
+details[open] .ki-dash-chevron {
+  transform: rotate(0deg);
+}
