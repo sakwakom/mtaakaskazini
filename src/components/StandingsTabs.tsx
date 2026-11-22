@@ -68,6 +68,7 @@ export function StandingsTabs({
   assists = [],
   showTabs = {},
   rugby = false,
+  goalkeepers = true,
   results = {},
   matches = [],
 }: {
@@ -80,6 +81,7 @@ export function StandingsTabs({
   assists?: Scorer[]
   showTabs?: Record<string, boolean | null | undefined>
   rugby?: boolean
+  goalkeepers?: boolean
   results?: Record<string, TeamRes>
   matches?: any[]
 }) {
@@ -97,7 +99,7 @@ export function StandingsTabs({
     k === 'scorers'
       ? showTabs.scorers !== false
       : k === 'keepers'
-        ? showTabs.gkcleansheets !== false && !rugby
+        ? showTabs.gkcleansheets !== false && goalkeepers && !rugby
         : k === 'assists'
           ? showTabs.assists === true
           : true

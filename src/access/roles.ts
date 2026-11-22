@@ -4,6 +4,7 @@ type RoleUser = (User & {
   roles?: string[] | null
   verifiedAgent?: boolean | null
   agentTier?: string | null
+  departments?: string[] | null
 }) | null | undefined
 
 export const hasRole = (user: RoleUser, role: string): boolean =>
@@ -25,3 +26,17 @@ export const isSuperAgent = (user?: RoleUser) =>
 
 export const isVerifiedAgent = (user?: RoleUser) =>
   !!user && (Boolean(user.verifiedAgent) || isEditorOrAdmin(user))
+// Department-level access
+export const isSportsStaff = (user?: RoleUser) => {
+  if (!user) return false
+  if (isAdmin(user)) return true
+  if (!isStaff(user)) return false
+  return Array.isArray(user.departments) && user.departments.includes('sports')
+}
+
+export const isTechStaff = (user?: RoleUser) => {
+  if (!user) return false
+  if (isAdmin(user)) return true
+  if (!isStaff(user)) return false
+  return Array.isArray(user.departments) && user.departments.includes('tech')
+}

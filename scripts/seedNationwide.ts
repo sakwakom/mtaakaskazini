@@ -56,6 +56,9 @@ const POSTER: Record<string, [string, string?]> = {
   'Olive Rugby': ['Chania Boys High School'],
   'Masaku Rugby': ['ASK Showground, Machakos'],
   'Stormers RFC': ['Whitestar School, Sabaki'],
+  'Kaya Rugby': ['Seacrest Ground Diani', '12:00'],
+  'Malindi Turtles': ['Town Secondary School, Malindi'],
+  'KCNP': ['Khamis High School'],
 }
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)

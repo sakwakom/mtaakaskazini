@@ -490,6 +490,11 @@ export const Lineups: CollectionConfig = {
       },
     },
     {
+      name: 'quickEdit',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/LineupQuickEdit' } },
+    },
+    {
       name: 'goalkeeper',
       type: 'relationship',
       relationTo: 'squad-players',

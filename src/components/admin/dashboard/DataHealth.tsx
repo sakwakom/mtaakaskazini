@@ -44,9 +44,29 @@ export default async function DataHealth({ payload }: { payload: Payload }) {
     safeCount(payload, { collection: 'competitions', where: { series: { exists: false } } }),
   ])
 
+  let phId: number | string | null = null
+  try {
+    const ph = await payload.find({ collection: 'stadiums', where: { name: { like: 'Ground to be confirmed' } }, limit: 1, depth: 0 })
+    phId = (ph.docs[0] as any)?.id ?? null
+  } catch {
+    phId = null
+  }
+  const noGround = phId
+    ? await safeCount(payload, { collection: 'matches', where: { and: [{ status: { in: ACTIVE } }, { stadium: { equals: phId } }] } })
+    : null
   const activeQs = 'where[and][0][status][in][0]=scheduled&where[and][0][status][in][1]=live&where[and][0][status][in][2]=halftime'
 
   const tiles: Tile[] = [
+    ...(phId
+      ? [
+          {
+            label: 'Fixtures at the placeholder ground',
+            hint: 'Ground not confirmed yet. Set the real ground, or add the team under Stadiums > Home teams.',
+            count: noGround,
+            href: `/admin/collections/matches?where[and][0][stadium][equals]=${phId}&where[and][1][status][in][0]=scheduled&where[and][1][status][in][1]=live&where[and][1][status][in][2]=halftime`,
+          } as Tile,
+        ]
+      : []),
     {
       label: 'Fixtures missing stadium',
       hint: 'Active matches with no stadium set.',

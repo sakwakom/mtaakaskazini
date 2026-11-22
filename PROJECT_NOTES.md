@@ -65,3 +65,13 @@ Standings sub-tabs (second row in StandingsTabs.tsx): per-competition checkboxes
 - **Dashboard Layout:** Uses `DashboardSection.tsx` (native `<details>`/`<summary>` tags for zero-JS collapse) and a black theme (`var(--theme-elevation-0)`). 
 - **Widgets Built:** Data Health, Today's Fixtures, Live Now, Lineup Hygiene, KPL Snapshot, Pending Review, My Content, Admin Metrics, Top Pages, Article Traffic, Category Traffic.
 - **DB URL:** `payload.config.ts` uses `process.env.DATABASE_URL`. (Notes previously said `DATABASE_URI` — check `.env` if DB connects fail).
+
+---
+## Update: Admin Dashboard & User Preferences (Nov 2026)
+- **Custom Admin Dashboard**: Created `/admin-dashboard` (route: `src/app/(frontend)/admin-dashboard/`). Fully protected by roles (admin/editor). Uses a bespoke dark UI, not Payload's default.
+- **Dashboard Sections**: Uses `DashboardSection.tsx` (native `<details>`/`<summary>`) to group widgets.
+- **Widgets**: Data Health, Today's Fixtures, Live Now, Pending Review, Admin Metrics, Top Pages, Article Traffic, Category Traffic, My Content, Lineup Hygiene, KPL Snapshot.
+- **Export**: League Dashboard includes CSV and PDF exports (`/api/export/competitions` and `/competitions-pdf`).
+- **User Preferences (Preference Center)**: Added a global popup (triggered via `localStorage`) and `/account` page allowing users to manage Newsletter, Events, Quizzes, Polls, Jobs, Raises, Matches, and Data Updates.
+- **Departments**: Added `departments` (select/hasMany: sports, tech, news) to the `Users` collection for role-based access control.
+- **NotificationPrefs**: Added `polls` and `jobs` checkboxes.

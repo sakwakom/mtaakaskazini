@@ -26,20 +26,32 @@
  * gets a linked Gate report automatically. "Lock score" stops the API overwriting manual edits;
  * "Goals saved" is set by the API job. The home and away text fields are filled from the teams and
  * are what the rest of the site reads. API matches carry the text only.
+ * HOME GROUND: the moment the home team is picked on the form, the Stadium is filled with that
+ * team's home ground (components/admin/HomeGroundAutofill); on save an empty stadium is also filled
+ * from the home team's ground. A walkover (Result type) with "Team that did not show" set fills the
+ * awarded scoreline when both scores are empty: rugby 28-0 (4 tries to the winner), football 2-0.
  * Rules: a stadium cannot host two matches at the same kickoff time (postponed matches do not
- * count); a team can only play in competitions of its own sport and gender (teams with no sport or
- * gender set yet are allowed until they are backfilled); a finished match needs both scores; API
- * matches are exempt from the stadium and round rules. Scripts that fix old data can set
- * req.context.skipStadiumCheck (skips the stadium and round rules), req.context.skipClashCheck
- * (skips the same-kickoff rule), req.context.skipSportCheck (skips the sport and gender rules)
- * and req.context.skipScoreCheck (skips the finished-needs-scores rule).
+ * count, and the placeholder ground "Ground to be confirmed" is exempt); a team can only play in
+ * competitions of its own sport and gender (teams with no sport or gender set yet are allowed until
+ * they are backfilled); a finished match needs both scores; API matches are exempt from the stadium
+ * and round rules. Scripts that fix old data can set req.context.skipStadiumCheck (skips the
+ * stadium and round rules), req.context.skipClashCheck (skips the same-kickoff rule),
+ * req.context.skipSportCheck (skips the sport and gender rules) and req.context.skipScoreCheck
+ * (skips the finished-needs-scores rule).
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { APIError, type CollectionConfig, type Payload, type Where } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { gateDetailFieldsFor } from '../lib/gateFields'
 import { syncGateReport } from '../lib/gateSync'
-import { ASSIST_TYPES, EVENT_TYPES, EVENTS_FOR_SPORT, LEGACY_EVENT_TYPES, OFFICIAL_ROLES, sportKind } from '../lib/matchLists'
+import {
+  ASSIST_TYPES,
+  EVENT_TYPES,
+  EVENTS_FOR_SPORT,
+  LEGACY_EVENT_TYPES,
+  OFFICIAL_ROLES,
+  sportKind,
+} from '../lib/matchLists'
 import { PERIOD_OPTIONS, STAT_OPTIONS } from '../lib/matchStats'
 import { formatMoney, parseMoney } from '../lib/money'
 import { promoFields } from '../lib/promoFields'
@@ -117,7 +129,11 @@ const teamRule =
       return `${team.name} is a ${sportName(team.sport) || 'different-sport'} team, but ${comp.name} is a ${sportName(comp.sport) || 'different-sport'} competition.`
     }
     const compGender = teamGenderOf(comp)
-    if (compGender && (team.gender === 'men' || team.gender === 'women') && team.gender !== compGender) {
+    if (
+      compGender &&
+      (team.gender === 'men' || team.gender === 'women') &&
+      team.gender !== compGender
+    ) {
       return `${team.name} is a ${GENDER_WORD(team.gender)} team, but ${comp.name} is a ${GENDER_WORD(compGender)} competition.`
     }
     return true
@@ -136,7 +152,10 @@ const sportTeams = async ({ data, req }: any): Promise<any> => {
   if (gender) and.push({ or: [{ gender: { equals: gender } }, { gender: { exists: false } }] })
   const entered: any[] = Array.isArray(comp?.entries) ? comp.entries : []
   if (entered.length) {
-    const ids = entered.filter((e) => !e?.eliminated).map((e) => idOf(e.team)).filter(Boolean)
+    const ids = entered
+      .filter((e) => !e?.eliminated)
+      .map((e) => idOf(e.team))
+      .filter(Boolean)
     and.push({ id: { in: ids.length ? ids : [0] } })
   }
   return and.length ? { and } : true
@@ -256,6 +275,12 @@ async function kickoffRule(
     if (status === undefined) status = cur?.status
   }
   if (!stadium || status === 'postponed') return true
+  {
+    const ph: any = await (req.payload as Payload)
+      .findByID({ collection: 'stadiums', id: stadium, depth: 0, overrideAccess: true })
+      .catch(() => null)
+    if (String(ph?.name ?? '').startsWith('Ground to be confirmed')) return true // placeholder ground: many matches share it
+  }
   const t = new Date(String(v)).getTime()
   if (Number.isNaN(t)) return true
   const start = Math.floor(t / 60000) * 60000
@@ -475,7 +500,7 @@ export const Matches: CollectionConfig = {
           }
           if (free || owned) data.venueHireCost = 0
         }
-        // walkover: the side that did not show loses by the awarded scoreline (rugby 28-0, 4 tries to the winner). Entered scores are never overwritten.
+        // walkover: the side that did not show loses by the awarded scoreline (rugby 28-0 with 4 tries to the winner, football 2-0). Entered scores are never overwritten.
         {
           const d: any = data
           if ((d.resultType ?? originalDoc?.resultType) === 'walkover') {
@@ -483,17 +508,29 @@ export const Matches: CollectionConfig = {
             if (absent === 'home' || absent === 'away') {
               const cid = idOf(d.competition ?? originalDoc?.competition)
               const cmp: any = cid
-                ? await req.payload.findByID({ collection: 'competitions', id: cid, depth: 1, overrideAccess: true }).catch(() => null)
+                ? await req.payload
+                    .findByID({
+                      collection: 'competitions',
+                      id: cid,
+                      depth: 1,
+                      overrideAccess: true,
+                    })
+                    .catch(() => null)
                 : null
-              const slug = cmp?.sport && typeof cmp.sport === 'object' ? String(cmp.sport.slug ?? '') : ''
+              const slug =
+                cmp?.sport && typeof cmp.sport === 'object' ? String(cmp.sport.slug ?? '') : ''
+              const isRugby = /rugby/i.test(slug)
+              const award = isRugby ? 28 : 2
               const hsc = d.homeScore !== undefined ? d.homeScore : originalDoc?.homeScore
               const asc = d.awayScore !== undefined ? d.awayScore : originalDoc?.awayScore
-              if (/rugby/i.test(slug) && isBlank(hsc) && isBlank(asc)) {
+              if ((isRugby || /^football/i.test(slug)) && isBlank(hsc) && isBlank(asc)) {
                 const homeWins = absent === 'away'
-                d.homeScore = homeWins ? 28 : 0
-                d.awayScore = homeWins ? 0 : 28
-                if (isBlank(d.homeTries ?? originalDoc?.homeTries)) d.homeTries = homeWins ? 4 : 0
-                if (isBlank(d.awayTries ?? originalDoc?.awayTries)) d.awayTries = homeWins ? 0 : 4
+                d.homeScore = homeWins ? award : 0
+                d.awayScore = homeWins ? 0 : award
+                if (isRugby && isBlank(d.homeTries ?? originalDoc?.homeTries))
+                  d.homeTries = homeWins ? 4 : 0
+                if (isRugby && isBlank(d.awayTries ?? originalDoc?.awayTries))
+                  d.awayTries = homeWins ? 0 : 4
               }
             }
           }
@@ -508,7 +545,8 @@ export const Matches: CollectionConfig = {
         const compId = idOf(data.competition ?? originalDoc?.competition)
         if (!compId) return data
         const compChanged =
-          data.competition !== undefined && String(idOf(data.competition)) !== String(idOf(originalDoc?.competition))
+          data.competition !== undefined &&
+          String(idOf(data.competition)) !== String(idOf(originalDoc?.competition))
         const payload = req.payload as Payload
         let comp: any
         for (const [key, label] of [
@@ -641,7 +679,7 @@ export const Matches: CollectionConfig = {
             )
           if (comp.lineupFormat && t.format && t.format !== comp.lineupFormat)
             throw new APIError(
-              ` is a ${t.format} side, but ${comp.name} is played as ${comp.lineupFormat}. A team can only play in competitions of its own discipline.`,
+              `${t.name} is a ${t.format} side, but ${comp.name} is played as ${comp.lineupFormat}. A team can only play in competitions of its own discipline.`,
               400,
             )
           if (compGender && (t.gender === 'men' || t.gender === 'women') && t.gender !== compGender)
@@ -683,7 +721,9 @@ export const Matches: CollectionConfig = {
         {
           const sportId = idOf(comp?.sport)
           const sportDoc: any = sportId
-            ? await payload.findByID({ collection: 'sports', id: sportId, depth: 0, overrideAccess: true }).catch(() => null)
+            ? await payload
+                .findByID({ collection: 'sports', id: sportId, depth: 0, overrideAccess: true })
+                .catch(() => null)
             : null
           if (sportDoc) {
             const allowed = EVENTS_FOR_SPORT[sportKind(String(sportDoc.slug ?? ''))]
@@ -857,7 +897,8 @@ export const Matches: CollectionConfig = {
       admin: {
         position: 'sidebar',
         condition: (d: any) => d?.status === 'finished' && d?.resultType === 'walkover',
-        description: 'Rugby: when both scores are empty they fill in as 28-0 to the other side, with 4 tries. Other sports: enter the awarded scoreline yourself.',
+        description:
+          'When both scores are empty they fill in for the team that showed up: rugby 28-0 (with 4 tries), football 2-0. Other sports: enter the awarded scoreline yourself.',
       },
     },
     {
@@ -921,7 +962,11 @@ export const Matches: CollectionConfig = {
       type: 'number',
       min: 0,
       label: 'Home tries',
-      admin: { position: 'sidebar', components: { Field: '/components/admin/CompetitionAwareNumber' }, description: 'Rugby only. Used for the 4-try bonus point.' },
+      admin: {
+        position: 'sidebar',
+        components: { Field: '/components/admin/CompetitionAwareNumber' },
+        description: 'Rugby only. Used for the 4-try bonus point.',
+      },
     },
     {
       name: 'awayTries',
@@ -929,7 +974,10 @@ export const Matches: CollectionConfig = {
       type: 'number',
       min: 0,
       label: 'Away tries',
-      admin: { position: 'sidebar', components: { Field: '/components/admin/CompetitionAwareNumber' } },
+      admin: {
+        position: 'sidebar',
+        components: { Field: '/components/admin/CompetitionAwareNumber' },
+      },
     },
     {
       name: 'homePens',
@@ -937,7 +985,12 @@ export const Matches: CollectionConfig = {
       type: 'number',
       min: 0,
       label: 'Home penalties or kicks won (shoot-out)',
-      admin: { position: 'sidebar', components: { Field: '/components/admin/CompetitionAwareNumber' }, description: 'Knock-out matches only: penalty shoot-out or kicking competition. Leave empty otherwise.' },
+      admin: {
+        position: 'sidebar',
+        components: { Field: '/components/admin/CompetitionAwareNumber' },
+        description:
+          'Knock-out matches only: penalty shoot-out or kicking competition. Leave empty otherwise.',
+      },
     },
     {
       name: 'awayPens',
@@ -945,7 +998,10 @@ export const Matches: CollectionConfig = {
       type: 'number',
       min: 0,
       label: 'Away penalties or kicks won (shoot-out)',
-      admin: { position: 'sidebar', components: { Field: '/components/admin/CompetitionAwareNumber' } },
+      admin: {
+        position: 'sidebar',
+        components: { Field: '/components/admin/CompetitionAwareNumber' },
+      },
     },
     {
       name: 'minute',
@@ -1056,6 +1112,12 @@ export const Matches: CollectionConfig = {
               },
               validate: (v: unknown, { siblingData }: { siblingData: Record<string, any> }) =>
                 v || siblingData?.home ? true : 'Pick the home team.',
+            },
+            // fills the Stadium with the home team's ground as soon as the home team is picked
+            {
+              name: 'homeGroundAuto',
+              type: 'ui',
+              admin: { components: { Field: '/components/admin/HomeGroundAutofill' } },
             },
             {
               name: 'awayTeam',
@@ -1235,20 +1297,28 @@ export const Matches: CollectionConfig = {
               relationTo: 'stream-platforms',
               index: true,
               label: 'Live stream platform (optional)',
-              admin: { description: 'Pick one, or use Create new to add a platform (name and website).' },
+              admin: {
+                description: 'Pick one, or use Create new to add a platform (name and website).',
+              },
             },
             {
               name: 'streamCost',
               type: 'number',
               min: 0,
               label: 'Cost to watch the stream (KES)',
-              admin: { description: '0 means free to watch. Leave empty if unknown.', condition: (d: any) => Boolean(d?.streamPlatform) },
+              admin: {
+                description: '0 means free to watch. Leave empty if unknown.',
+                condition: (d: any) => Boolean(d?.streamPlatform),
+              },
             },
             {
               name: 'streamUrl',
               type: 'text',
               label: 'Stream link',
-              validate: ((v: unknown) => (!String(v ?? '').trim() || /^https?:\/\//i.test(String(v).trim()) ? true : 'Use a full link starting with https://')) as any,
+              validate: ((v: unknown) =>
+                !String(v ?? '').trim() || /^https?:\/\//i.test(String(v).trim())
+                  ? true
+                  : 'Use a full link starting with https://') as any,
               admin: { condition: (d: any) => Boolean(d?.streamPlatform) },
             },
             {
@@ -1386,7 +1456,8 @@ export const Matches: CollectionConfig = {
                   },
                   validate: (async (v: unknown, { siblingData, req }: any) => {
                     if (siblingData?.type !== 'sub') return true
-                    if (!v) return 'Substitution error: Please select the player coming OFF (the player being replaced).'
+                    if (!v)
+                      return 'Substitution error: Please select the player coming OFF (the player being replaced).'
                     if (String(idOf(v)) === String(idOf(siblingData?.playerRef)))
                       return 'The player coming off cannot be the player coming on.'
                     if (
@@ -1430,9 +1501,18 @@ export const Matches: CollectionConfig = {
                     if (String(idOf(v)) === String(idOf(siblingData?.playerRef)))
                       return 'The scorer cannot assist his own score.'
                     const p: any = await req.payload
-                      .findByID({ collection: 'squad-players', id: idOf(v), depth: 0, overrideAccess: true })
+                      .findByID({
+                        collection: 'squad-players',
+                        id: idOf(v),
+                        depth: 0,
+                        overrideAccess: true,
+                      })
                       .catch(() => null)
-                    if (p && siblingData?.teamRef && String(idOf(p.team)) !== String(idOf(siblingData.teamRef)))
+                    if (
+                      p &&
+                      siblingData?.teamRef &&
+                      String(idOf(p.team)) !== String(idOf(siblingData.teamRef))
+                    )
                       return `${p.name} is not in the squad of the team chosen on that event.`
                     return true
                   }) as any,
@@ -1449,7 +1529,9 @@ export const Matches: CollectionConfig = {
               name: 'periodScores',
               type: 'array',
               label: 'Points by period (basketball)',
-              admin: { description: 'One row per quarter or overtime. The total is the match score.' },
+              admin: {
+                description: 'One row per quarter or overtime. The total is the match score.',
+              },
               fields: [
                 { name: 'label', type: 'select', required: true, options: PERIOD_OPTIONS },
                 { name: 'home', type: 'number', required: true, min: 0 },

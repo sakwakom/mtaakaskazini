@@ -510,37 +510,37 @@
       "Malindi Turtles",
       "Shanzu Marlins",
       "Tum Marines",
-      "Wundanyi RC"
+      "Wundanyi RFC"
     ],
     "fixtures": [
-      { "w": 1, "d": "2026-11-21", "h": "KCNP", "a": "Wundanyi RC" },
+      { "w": 1, "d": "2026-11-21", "h": "KCNP", "a": "Wundanyi RFC" },
       { "w": 1, "d": "2026-11-21", "h": "Kaya Rugby", "a": "Tum Marines" },
       { "w": 1, "d": "2026-11-21", "h": "Kilifi Titans", "a": "Shanzu Marlins" },
       { "w": 1, "d": "2026-11-21", "h": "Malindi Turtles", "a": "Jackals Likoni" },
-      { "w": 3, "d": "2026-12-05", "h": "Jackals Likoni", "a": "Wundanyi RC" },
+      { "w": 3, "d": "2026-12-05", "h": "Jackals Likoni", "a": "Wundanyi RFC" },
       { "w": 3, "d": "2026-12-05", "h": "Kaya Rugby", "a": "Shanzu Marlins" },
       { "w": 3, "d": "2026-12-05", "h": "Malindi Turtles", "a": "Kilifi Titans" },
       { "w": 3, "d": "2026-12-05", "h": "Tum Marines", "a": "KCNP" },
       { "w": 5, "d": "2027-01-09", "h": "Kilifi Titans", "a": "Kaya Rugby" },
       { "w": 5, "d": "2027-01-09", "h": "Shanzu Marlins", "a": "KCNP" },
       { "w": 5, "d": "2027-01-09", "h": "Tum Marines", "a": "Jackals Likoni" },
-      { "w": 5, "d": "2027-01-09", "h": "Wundanyi RC", "a": "Malindi Turtles" },
+      { "w": 5, "d": "2027-01-09", "h": "Wundanyi RFC", "a": "Malindi Turtles" },
       { "w": 7, "d": "2027-01-30", "h": "KCNP", "a": "Jackals Likoni" },
-      { "w": 7, "d": "2027-01-30", "h": "Kaya Rugby", "a": "Wundanyi RC" },
+      { "w": 7, "d": "2027-01-30", "h": "Kaya Rugby", "a": "Wundanyi RFC" },
       { "w": 7, "d": "2027-01-30", "h": "Kilifi Titans", "a": "Tum Marines" },
       { "w": 7, "d": "2027-01-30", "h": "Shanzu Marlins", "a": "Malindi Turtles" },
       { "w": 8, "d": "2027-02-06", "h": "Jackals Likoni", "a": "Kaya Rugby" },
       { "w": 8, "d": "2027-02-06", "h": "Malindi Turtles", "a": "KCNP" },
       { "w": 8, "d": "2027-02-06", "h": "Tum Marines", "a": "Shanzu Marlins" },
-      { "w": 8, "d": "2027-02-06", "h": "Wundanyi RC", "a": "Kilifi Titans" },
+      { "w": 8, "d": "2027-02-06", "h": "Wundanyi RFC", "a": "Kilifi Titans" },
       { "w": 10, "d": "2027-02-27", "h": "KCNP", "a": "Kaya Rugby" },
       { "w": 10, "d": "2027-02-27", "h": "Kilifi Titans", "a": "Jackals Likoni" },
       { "w": 10, "d": "2027-02-27", "h": "Malindi Turtles", "a": "Tum Marines" },
-      { "w": 10, "d": "2027-02-27", "h": "Shanzu Marlins", "a": "Wundanyi RC" },
+      { "w": 10, "d": "2027-02-27", "h": "Shanzu Marlins", "a": "Wundanyi RFC" },
       { "w": 12, "d": "2027-03-13", "h": "Jackals Likoni", "a": "Shanzu Marlins" },
       { "w": 12, "d": "2027-03-13", "h": "KCNP", "a": "Kilifi Titans" },
       { "w": 12, "d": "2027-03-13", "h": "Kaya Rugby", "a": "Malindi Turtles" },
-      { "w": 12, "d": "2027-03-13", "h": "Wundanyi RC", "a": "Tum Marines" }
+      { "w": 12, "d": "2027-03-13", "h": "Wundanyi RFC", "a": "Tum Marines" }
     ]
   }
 }

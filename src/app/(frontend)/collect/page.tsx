@@ -3,6 +3,7 @@ import { isAgent, isEditorOrAdmin, isSuperAgent } from '@/access/roles'
 import { CollectorHub } from '@/components/dataEngine/CollectorHub'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
+import { getScopedMatchesWhere, getSuperAgentOversight } from '@/lib/dataEngine/scope'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,9 +15,9 @@ export default async function CollectPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-10">
+      <div className="mx-auto max-w-6xl px-4 py-10">
         <p className="kicker">Kaskazini Data Engine</p>
-        <h1 className="headline mb-6 text-5xl">Match Collector</h1>
+        <h1 className="headline mb-6 text-5xl">Agent Workspace</h1>
         <CollectorHub
           user={null}
           sports={[]}
@@ -25,6 +26,7 @@ export default async function CollectPage() {
           agentComps={[]}
           matches={[]}
           invites={[]}
+          oversight={{ overseenAgents: 0, ownedComps: 0 }}
         />
       </div>
     )
@@ -34,17 +36,24 @@ export default async function CollectPage() {
   const superAgent = isSuperAgent(user)
   const admin = isEditorOrAdmin(user)
 
+  const [scopedWhere, oversight] = agent
+    ? await Promise.all([
+        getScopedMatchesWhere(payload, user),
+        getSuperAgentOversight(payload, user),
+      ])
+    : [undefined, { overseenAgentIds: [], ownedCompIds: [] }]
+
   const [sportsRes, teamsRes, gCompsRes, aCompsRes, matchesRes, invitesRes] = await Promise.all([
     payload.find({ collection: 'sports', limit: 50, depth: 0, overrideAccess: true }),
     agent
-      ? payload.find({ collection: 'teams', sort: 'name', limit: 500, depth: 0, overrideAccess: true })
+      ? payload.find({ collection: 'teams', sort: 'name', limit: 1000, depth: 0, overrideAccess: true })
       : Promise.resolve({ docs: [] }),
     agent
       ? payload.find({
           collection: 'competitions',
           where: { active: { not_equals: false } },
           sort: 'name',
-          limit: 200,
+          limit: 300,
           depth: 0,
           overrideAccess: true,
         })
@@ -64,17 +73,9 @@ export default async function CollectPage() {
     agent
       ? payload.find({
           collection: 'agent-matches',
-          where: admin
-            ? undefined
-            : ({
-                or: [
-                  { createdBy: { equals: user.id } },
-                  { homeAgent: { equals: user.id } },
-                  { awayAgent: { equals: user.id } },
-                ],
-              } as any),
+          where: scopedWhere as any,
           sort: '-kickoff',
-          limit: 100,
+          limit: 150,
           depth: 0,
           overrideAccess: true,
         })
@@ -92,9 +93,7 @@ export default async function CollectPage() {
   ])
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <p className="kicker">Kaskazini Data Engine</p>
-      <h1 className="headline mb-6 text-5xl">Match Collector</h1>
+    <div className="mx-auto max-w-6xl px-4 py-8">
       <CollectorHub
         user={{
           id: user.id,
@@ -106,16 +105,31 @@ export default async function CollectPage() {
           tier: String(user.agentTier || 'free'),
         }}
         sports={(sportsRes.docs as any[]).map((s) => ({ id: s.id, name: s.name, slug: s.slug }))}
-        teams={(teamsRes.docs as any[]).map((t) => ({ id: t.id, name: t.name, sportId: idOf(t.sport) }))}
-        globalComps={(gCompsRes.docs as any[]).map((c) => ({
-          id: c.id,
-          name: c.name,
-          sportId: idOf(c.sport),
+        teams={(teamsRes.docs as any[]).map((t) => ({
+          id: t.id,
+          name: t.name,
+          sportId: idOf(t.sport),
+          gender: t.gender === 'women' ? 'women' : t.gender === 'men' ? 'men' : null,
         }))}
+        globalComps={(gCompsRes.docs as any[]).map((c) => {
+          const et = Array.isArray(c.entryTeams) ? c.entryTeams.map(idOf).filter(Boolean) : []
+          const er = Array.isArray(c.entries)
+            ? c.entries.filter((e: any) => !e?.eliminated).map((e: any) => idOf(e?.team)).filter(Boolean)
+            : []
+          const enteredTeamIds = Array.from(new Set([...et, ...er].map(String)))
+          return {
+            id: c.id,
+            name: c.name,
+            sportId: idOf(c.sport),
+            gender: c.gender === 'women' ? 'women' : c.gender === 'men' ? 'men' : 'mixed',
+            enteredTeamIds,
+          }
+        })}
         agentComps={(aCompsRes.docs as any[]).map((c) => ({
           id: c.id,
           name: c.name,
           sportId: idOf(c.sport),
+          gender: c.gender === 'women' ? 'women' : c.gender === 'men' ? 'men' : 'mixed',
           approvalStatus: c.approvalStatus || 'draft',
         }))}
         matches={(matchesRes.docs as any[]).map((m) => ({
@@ -130,6 +144,8 @@ export default async function CollectPage() {
           liveSyncApproved: Boolean(m.liveSyncApproved),
           approvalStatus: m.approvalStatus || 'draft',
           globalMatchId: idOf(m.globalMatch),
+          homeName: m.homeName,
+          awayName: m.awayName,
         }))}
         invites={(invitesRes.docs as any[]).map((i) => ({
           id: i.id,
@@ -138,6 +154,10 @@ export default async function CollectPage() {
           teamName: i.teamName || null,
           status: i.status || 'pending',
         }))}
+        oversight={{
+          overseenAgents: oversight.overseenAgentIds.length,
+          ownedComps: oversight.ownedCompIds.length,
+        }}
       />
     </div>
   )

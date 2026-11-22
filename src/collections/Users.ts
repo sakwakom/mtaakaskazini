@@ -62,6 +62,23 @@ export const Users: CollectionConfig = {
   fields: [
     { name: 'name', type: 'text', required: true },
     {
+      name: 'departments',
+      type: 'select',
+      hasMany: true,
+      options: [
+        { label: 'Sports Data', value: 'sports' },
+        { label: 'Tech & Business', value: 'tech' },
+        { label: 'Editorial & News', value: 'news' },
+      ],
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+        create: ({ req }) => req.user?.role === 'admin',
+      },
+      admin: {
+        description: 'Limits what this user can see in the custom Admin Dashboard.',
+      },
+    },
+    {
       name: 'role',
       type: 'select',
       required: true,

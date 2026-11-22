@@ -260,6 +260,10 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name: string;
+  /**
+   * Limits what this user can see in the custom Admin Dashboard.
+   */
+  departments?: ('sports' | 'tech' | 'news')[] | null;
   role: 'reader' | 'author' | 'editor' | 'admin';
   /**
    * Additive roles (Data Engine agents can hold team-agent or super-agent alongside reader/author).
@@ -1968,7 +1972,7 @@ export interface Match {
    */
   resultType?: ('normal' | 'walkover' | 'abandoned') | null;
   /**
-   * Rugby: when both scores are empty they fill in as 28-0 to the other side, with 4 tries. Other sports: enter the awarded scoreline yourself.
+   * When both scores are empty they fill in for the team that showed up: rugby 28-0 (with 4 tries), football 2-0. Other sports: enter the awarded scoreline yourself.
    */
   walkoverTeam?: ('home' | 'away') | null;
   abandonedAt?: number | null;
@@ -5026,6 +5030,7 @@ export interface PayloadMigration {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  departments?: T;
   role?: T;
   roles?: T;
   agentTier?: T;

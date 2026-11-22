@@ -308,6 +308,7 @@ export function CompetitionView({
           keepers={keepers}
           assists={data.precomputed?.assists ?? []}
           showTabs={comp.showTabs ?? {}}
+          goalkeepers={/football|hockey/i.test(typeof comp.sport === 'object' && comp.sport ? String(comp.sport.slug ?? '') : '')}
           rugby={/rugby/i.test(
             typeof comp.sport === 'object' && comp.sport ? String(comp.sport.slug ?? '') : '',
           )}
