@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Header.tsx
  * Layer 1 of the site menu. Pacer Dark Theme with Mega-Menu.
  */
@@ -51,6 +51,20 @@ export async function Header() {
               </Link>
             </li>
           ))}
+          {user && (
+            <li className="flex gap-4">
+              <span aria-hidden="true" className="opacity-30">
+                |
+              </span>
+              <Link
+                href="/collect"
+                prefetch={false}
+                className="hover:text-[#83c68e] transition-colors"
+              >
+                Data Collector
+              </Link>
+            </li>
+          )}
         </ul>
       </div>
 

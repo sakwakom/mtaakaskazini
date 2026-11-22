@@ -25,12 +25,12 @@ describe('Data Engine Ledger Compiler', () => {
     expect(triggersPendingOutcome('football', 'shot-in-box', 'off-target')).toBe(false)
   })
 
-  it('derives football score, own goals, assists, revokes, and teamStats without double-counting linked shots', () => {
+  it('derives football score, own goals, assists, revokes, spatial zones, and teamStats', () => {
     const shotUuid = newEventUuid(1700000001000)
     const revokedGoalUuid = newEventUuid(1700000002000)
 
     const rows: LedgerRow[] = [
-      base({ eventUuid: shotUuid, teamSide: 'home', category: 'shot', eventType: 'shot-in-box', outcome: 'on-target', minute: 12, playerName: 'Ali' }),
+      base({ eventUuid: shotUuid, teamSide: 'home', category: 'shot', eventType: 'shot-in-box', outcome: 'on-target', minute: 12, playerName: 'Ali', pitchX: 84, pitchY: 50 }),
       base({ teamSide: 'home', category: 'goal', eventType: 'goal', subType: 'open-play', linkedEventUuid: shotUuid, minute: 12, playerName: 'Ali', secondaryPlayerName: 'Bora' }),
       base({ eventUuid: revokedGoalUuid, teamSide: 'away', category: 'goal', eventType: 'goal', minute: 20, playerName: 'Chuma' }),
       base({ teamSide: 'away', category: 'revoke', eventType: 'revoke', revokesEventUuid: revokedGoalUuid, minute: 21 }),
@@ -38,6 +38,7 @@ describe('Data Engine Ledger Compiler', () => {
       base({ teamSide: 'home', category: 'distribution', eventType: 'progressive-pass', outcome: 'complete', minute: 40, playerName: 'Bora' }),
       base({ teamSide: 'home', category: 'distribution', eventType: 'progressive-pass', outcome: 'incomplete', minute: 41, playerName: 'Bora' }),
       base({ teamSide: 'away', category: 'shot', eventType: 'shot-out-box', outcome: 'blocked', minute: 55, playerName: 'Chuma' }),
+      base({ teamSide: 'home', category: 'distribution', eventType: 'dribble', outcome: 'won', minute: 62, playerName: 'Ali', pitchX: 84, pitchY: 17 }),
     ]
 
     const res = compileMatchLedger(rows, 'football')
@@ -45,35 +46,50 @@ describe('Data Engine Ledger Compiler', () => {
     expect(res.awayScore).toBe(0)
     expect(res.revokedCount).toBe(2)
     expect(res.globalEvents.map((e) => e.type)).toEqual(['goal', 'own-goal'])
+    expect(res.zones.home.attacks.flanks).toEqual({ left: 1, center: 1, right: 0 })
 
     const shots = res.teamStats.find((s) => s.key === 'shots-on-target')
     expect(shots).toEqual({ key: 'shots-on-target', home: 1, away: 0, homeOf: 1, awayOf: 1 })
-
     const passes = res.teamStats.find((s) => s.key === 'passes')
     expect(passes).toEqual({ key: 'passes', home: 1, away: 0, homeOf: 2, awayOf: 0 })
   })
 
-  it('derives rugby scores, tries, lineouts, and scrums', () => {
+  it('derives rugby scores, try sources/origins, set pieces, penalties, possession, and minutes played', () => {
     const rows: LedgerRow[] = [
-      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-score', eventType: 'try', minute: 8, playerName: 'Kip' }),
-      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-score', eventType: 'conversion', outcome: 'made', minute: 9, playerName: 'Sam' }),
-      base({ sportKind: 'rugby', teamSide: 'away', category: 'rugby-score', eventType: 'penalty-goal', outcome: 'made', minute: 18, playerName: 'Tom' }),
-      base({ sportKind: 'rugby', teamSide: 'away', category: 'rugby-score', eventType: 'drop-goal', outcome: 'missed', minute: 30, playerName: 'Tom' }),
-      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-play', eventType: 'lineout', outcome: 'won', minute: 22 }),
-      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-play', eventType: 'lineout', outcome: 'lost', minute: 28 }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'meta', eventType: 'possession-state', subType: 'opp-half', outcome: 'in-play', minute: 0, second: 0 }),
+      base({ sportKind: 'rugby', teamSide: 'away', category: 'meta', eventType: 'possession-state', subType: 'own-half', outcome: 'in-play', minute: 40, second: 0 }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-score', eventType: 'try', subType: 'lineout', minute: 8, playerSlot: 'h8', playerName: 'Kip', pitchX: 85, pitchY: 17 }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-score', eventType: 'conversion', outcome: 'made', minute: 9, playerSlot: 'h10', playerName: 'Sam', pitchX: 85, pitchY: 50 }),
+      base({ sportKind: 'rugby', teamSide: 'away', category: 'rugby-score', eventType: 'penalty-goal', outcome: 'made', minute: 18, playerSlot: 'a10', playerName: 'Tom', pitchX: 60, pitchY: 50 }),
+      base({ sportKind: 'rugby', teamSide: 'away', category: 'discipline', eventType: 'penalty-conceded', subType: 'scrum', outcome: 'kick-to-touch', minute: 25 }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-setpiece', eventType: 'lineout', subType: 'own-release', outcome: 'won', minute: 22 }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-setpiece', eventType: 'lineout', subType: 'own-maul', outcome: 'lost', minute: 28 }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'sub', eventType: 'sub', playerSlot: 'h20', playerName: 'Ben', secondaryPlayerSlot: 'h8', secondaryPlayerName: 'Kip', minute: 60 }),
     ]
 
-    const res = compileMatchLedger(rows, 'rugby')
+    const res = compileMatchLedger(rows, 'rugby', {
+      rosters: {
+        home: [
+          { slotId: 'h8', name: 'Kip', shirtNumber: 8, position: 'FWD', isStarter: true },
+          { slotId: 'h10', name: 'Sam', shirtNumber: 10, position: 'FH', isStarter: true },
+          { slotId: 'h20', name: 'Ben', shirtNumber: 20, position: 'FWD', isStarter: false },
+        ],
+      },
+    })
     expect(res.homeScore).toBe(7)
     expect(res.awayScore).toBe(3)
-    expect(res.homeTries).toBe(1)
-    expect(res.awayTries).toBe(0)
-    expect(res.teamStats.find((s) => s.key === 'lineouts')).toEqual({
-      key: 'lineouts',
-      home: 1,
-      away: 0,
-      homeOf: 2,
-      awayOf: 0,
-    })
+    expect(res.rugby.home.trySources.lineout).toBe(1)
+    expect(res.rugby.home.tryOrigins.inside22).toBe(1)
+    expect(res.rugby.home.tryUnits.forwards).toBe(1)
+    expect(res.rugby.away.penaltyByFacet.scrum).toBe(1)
+    expect(res.rugby.away.penaltyOptions['kick-to-touch']).toBe(1)
+    expect(res.kickMap.length).toBe(2)
+    expect(res.possession.tracked).toBe(true)
+    expect(res.possession.homePossessionPct).toBe(50)
+
+    const kip = res.playerStats.find((p) => p.playerName === 'Kip')
+    const ben = res.playerStats.find((p) => p.playerName === 'Ben')
+    expect(kip?.minutesPlayed).toBe(60)
+    expect(ben?.minutesPlayed).toBe(20)
   })
 })

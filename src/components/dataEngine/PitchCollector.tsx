@@ -46,13 +46,20 @@ export interface CollectorMatchProp {
 
 const DEFAULT_FOOTBALL_POS = ['GK', 'RB', 'CB', 'CB', 'LB', 'MID', 'MID', 'MID', 'RW', 'S', 'LW']
 
+function defaultRugbyPos(shirt: number): string {
+  if (shirt <= 8) return 'FWD'
+  if (shirt === 9) return 'SH'
+  if (shirt === 10) return 'FH'
+  return 'BACK'
+}
+
 function buildFallbackRoster(side: 'home' | 'away', sportKind: EngineSportKind): RosterSlot[] {
   const count = sportKind === 'rugby' ? 15 : 11
   return Array.from({ length: count }, (_, i) => ({
     slotId: `${side}-${i + 1}`,
     name: `${side === 'home' ? 'Home' : 'Away'} #${i + 1}`,
     shirtNumber: i + 1,
-    position: sportKind === 'football' ? DEFAULT_FOOTBALL_POS[i] || 'MID' : 'P',
+    position: sportKind === 'football' ? DEFAULT_FOOTBALL_POS[i] || 'MID' : defaultRugbyPos(i + 1),
     isStarter: true,
   }))
 }
@@ -79,9 +86,14 @@ export function PitchCollector({
 
   const [selectedSlot, setSelectedSlot] = useState<{ side: 'home' | 'away'; player: RosterSlot } | null>(null)
   const [selectedDef, setSelectedDef] = useState<EventDef | null>(null)
+  const [modalCat, setModalCat] = useState<string>('all')
   const [chosenOutcome, setChosenOutcome] = useState<string>('')
   const [chosenSubType, setChosenSubType] = useState<string>('')
   const [secondarySlotId, setSecondarySlotId] = useState<string>('')
+  const [pitchZone, setPitchZone] = useState<{ x: number; y: number; label: string } | null>(null)
+
+  const [showPossBar, setShowPossBar] = useState(false)
+  const [possState, setPossState] = useState<string>('dead')
 
   const [pendingGkShot, setPendingGkShot] = useState<{
     shotUuid: string
@@ -92,7 +104,7 @@ export function PitchCollector({
   const [showRosterEdit, setShowRosterEdit] = useState(false)
   const [newPlayerName, setNewPlayerName] = useState('')
   const [newPlayerShirt, setNewPlayerShirt] = useState('')
-  const [newPlayerPos, setNewPlayerPos] = useState('MID')
+  const [newPlayerPos, setNewPlayerPos] = useState(initialMatch.sportKind === 'rugby' ? 'FWD' : 'MID')
 
   const homeRoster = match.homeRoster.length
     ? match.homeRoster
@@ -202,6 +214,8 @@ export function PitchCollector({
         minute: q.minute,
         second: q.second ?? 0,
         period: q.period ?? '1H',
+        pitchX: q.pitchX,
+        pitchY: q.pitchY,
         ledgerStatus: triggersPendingOutcome(match.sportKind, q.eventType, q.outcome)
           ? 'pending_outcome'
           : 'resolved',
@@ -214,8 +228,11 @@ export function PitchCollector({
   }, [match.sportKind, queued, serverLedger])
 
   const compiled = useMemo(
-    () => compileMatchLedger(mergedLedger, match.sportKind),
-    [mergedLedger, match.sportKind],
+    () =>
+      compileMatchLedger(mergedLedger, match.sportKind, {
+        rosters: { home: homeRoster, away: awayRoster },
+      }),
+    [awayRoster, homeRoster, match.sportKind, mergedLedger],
   )
 
   const pendingPrompts = useMemo(() => {
@@ -230,7 +247,13 @@ export function PitchCollector({
       if (r.ledgerStatus === 'revoked') revoked.add(r.eventUuid)
     }
     return mergedLedger
-      .filter((r) => !r.revokesEventUuid && r.eventType !== 'revoke' && !revoked.has(r.eventUuid))
+      .filter(
+        (r) =>
+          !r.revokesEventUuid &&
+          r.eventType !== 'revoke' &&
+          r.eventType !== 'possession-state' &&
+          !revoked.has(r.eventUuid),
+      )
       .sort((a, b) => b.minute - a.minute || b.eventUuid.localeCompare(a.eventUuid))
   }, [mergedLedger])
 
@@ -254,6 +277,26 @@ export function PitchCollector({
     }
   }
 
+  async function switchPossession(
+    key: string,
+    teamSide: 'home' | 'away',
+    outcome: 'in-play' | 'dead',
+    subType?: 'own-half' | 'opp-half',
+  ) {
+    setPossState(key)
+    await recordEvent({
+      eventUuid: newEventUuid(),
+      teamSide,
+      eventType: 'possession-state',
+      outcome,
+      subType,
+      minute,
+      second: new Date().getSeconds(),
+      period,
+      recordedAt: new Date().toISOString(),
+    })
+  }
+
   async function submitModalEvent() {
     if (!selectedSlot || !selectedDef) return
     const uuid = newEventUuid()
@@ -274,6 +317,8 @@ export function PitchCollector({
       subType: subTypeVal,
       secondaryPlayerSlot: secPlayer?.slotId,
       secondaryPlayerName: secPlayer?.name,
+      pitchX: pitchZone?.x,
+      pitchY: pitchZone?.y,
       minute,
       second: new Date().getSeconds(),
       period,
@@ -290,6 +335,8 @@ export function PitchCollector({
     setChosenOutcome('')
     setChosenSubType('')
     setSecondarySlotId('')
+    setPitchZone(null)
+    setModalCat('all')
 
     if (needsSingleGkPrompt) {
       setPendingGkShot({ shotUuid: uuid, shotTeamSide: shotSide, minute })
@@ -309,6 +356,7 @@ export function PitchCollector({
       squadPlayerId: gk?.squadPlayerId ?? undefined,
       playerName: gk?.name || 'Goalkeeper',
       eventType: 'gk-save',
+      subType: 'normal',
       outcome,
       minute: pendingGkShot.minute,
       period,
@@ -363,7 +411,9 @@ export function PitchCollector({
     setNewPlayerShirt('')
   }
 
-  const eventsList = match.sportKind === 'football' ? FOOTBALL_EVENTS : RUGBY_EVENTS
+  const eventsList = (match.sportKind === 'football' ? FOOTBALL_EVENTS : RUGBY_EVENTS).filter(
+    (d) => d.category !== 'meta',
+  )
   const shownRoster = activeSide === 'home' ? homeRoster : awayRoster
   const starters = shownRoster.filter((p) => p.isStarter)
   const bench = shownRoster.filter((p) => !p.isStarter)
@@ -393,6 +443,12 @@ export function PitchCollector({
           >
             {syncing ? 'Syncing...' : 'Sync Now'}
           </button>
+          <Link
+            href={`/collect/${match.id}/report`}
+            className="kicker rounded-sm border border-rule px-3 py-1.5 transition-colors hover:border-accent hover:text-accent"
+          >
+            Report / PDF
+          </Link>
           {canExportCsv && (
             <a
               href={`/api/data-engine/matches/${match.id}/export`}
@@ -417,6 +473,11 @@ export function PitchCollector({
               </span>
               <span className="headline text-2xl sm:text-3xl">{match.awayName}</span>
             </div>
+            {compiled.possession.tracked && (
+              <p className="mt-1 font-mono text-xs tabular-nums text-white/80">
+                Possession: {compiled.possession.homePossessionPct}% - {compiled.possession.awayPossessionPct}% · Territory: {compiled.possession.homeTerritoryPct}% - {compiled.possession.awayTerritoryPct}%
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -505,14 +566,48 @@ export function PitchCollector({
             {match.awayName}
           </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowRosterEdit((v) => !v)}
-          className="kicker rounded-sm border border-rule bg-paper px-3 py-2 transition-colors hover:border-accent"
-        >
-          {showRosterEdit ? 'Close Roster' : '+ Add / Edit Players'}
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setShowPossBar((v) => !v)}
+            className={`kicker rounded-sm border px-3 py-2 transition-colors ${
+              showPossBar ? 'border-accent bg-accent/10 text-accent' : 'border-rule bg-paper'
+            }`}
+          >
+            Possession / Territory
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowRosterEdit((v) => !v)}
+            className="kicker rounded-sm border border-rule bg-paper px-3 py-2 transition-colors hover:border-accent"
+          >
+            {showRosterEdit ? 'Close Roster' : '+ Add / Edit Players'}
+          </button>
+        </div>
       </div>
+
+      {showPossBar && (
+        <div className="grid grid-cols-5 gap-1.5 rounded-sm border border-rule bg-paper p-2">
+          {[
+            { k: 'h-own', label: `${match.homeName} Own`, side: 'home' as const, out: 'in-play' as const, sub: 'own-half' as const },
+            { k: 'h-opp', label: `${match.homeName} Opp`, side: 'home' as const, out: 'in-play' as const, sub: 'opp-half' as const },
+            { k: 'dead', label: 'Ball Dead', side: 'home' as const, out: 'dead' as const, sub: undefined },
+            { k: 'a-opp', label: `${match.awayName} Opp`, side: 'away' as const, out: 'in-play' as const, sub: 'opp-half' as const },
+            { k: 'a-own', label: `${match.awayName} Own`, side: 'away' as const, out: 'in-play' as const, sub: 'own-half' as const },
+          ].map((btn) => (
+            <button
+              key={btn.k}
+              type="button"
+              onClick={() => switchPossession(btn.k, btn.side, btn.out, btn.sub)}
+              className={`kicker rounded-sm py-2 text-[10px] ${
+                possState === btn.k ? 'bg-accent text-white' : 'border border-rule'
+              }`}
+            >
+              {btn.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {showRosterEdit && (
         <form onSubmit={addRosterPlayer} className="flex flex-wrap gap-2 rounded-sm border border-rule bg-paper p-3">
@@ -535,10 +630,21 @@ export function PitchCollector({
             onChange={(e) => setNewPlayerPos(e.target.value)}
             className="rounded-sm border border-rule bg-paper px-3 py-2 text-sm"
           >
-            <option value="GK">GK</option>
-            <option value="CB">DEF</option>
-            <option value="MID">MID</option>
-            <option value="S">FWD</option>
+            {match.sportKind === 'rugby' ? (
+              <>
+                <option value="FWD">FWD (1-8)</option>
+                <option value="SH">SH (9)</option>
+                <option value="FH">FH (10)</option>
+                <option value="BACK">BACK (11-15)</option>
+              </>
+            ) : (
+              <>
+                <option value="GK">GK</option>
+                <option value="CB">DEF</option>
+                <option value="MID">MID</option>
+                <option value="S">FWD</option>
+              </>
+            )}
           </select>
           <button type="submit" className="kicker rounded-sm bg-accent px-4 py-2 text-white">
             Add Player
@@ -604,6 +710,7 @@ export function PitchCollector({
                   <span className="kicker text-neutral-600 dark:text-neutral-300">{ev.teamSide}</span>
                   <span>
                     <strong>{ev.playerName || 'Team'}</strong> · {ev.eventType}
+                    {ev.subType ? ` [${ev.subType}]` : ''}
                     {ev.outcome ? ` (${ev.outcome})` : ''}
                     {ev.secondaryPlayerName ? ` -> ${ev.secondaryPlayerName}` : ''}
                   </span>
@@ -644,29 +751,62 @@ export function PitchCollector({
             </div>
 
             {!selectedDef ? (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {eventsList.map((def) => (
-                  <button
-                    key={def.eventType}
-                    type="button"
-                    onClick={() => {
-                      setSelectedDef(def)
-                      setChosenOutcome(def.outcomes?.[0] || '')
-                      setChosenSubType(def.subTypes?.[0] || '')
-                      setSecondarySlotId('')
-                    }}
-                    className="kicker min-h-[52px] rounded-sm border border-rule bg-paper px-2 py-3 text-center transition-colors hover:border-accent hover:bg-accent hover:text-white"
-                  >
-                    {def.label}
-                  </button>
-                ))}
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {(match.sportKind === 'football'
+                    ? [
+                        { id: 'all', label: 'All' },
+                        { id: 'goal,shot', label: 'Scoring / Shots' },
+                        { id: 'distribution,cross', label: 'Pass / Dribble' },
+                        { id: 'defense,gk', label: 'Defense / GK' },
+                        { id: 'other,discipline,sub', label: 'Set Piece / Cards' },
+                      ]
+                    : [
+                        { id: 'all', label: 'All' },
+                        { id: 'rugby-score', label: 'Scoring' },
+                        { id: 'rugby-attack', label: 'Attack' },
+                        { id: 'rugby-defense,rugby-play', label: 'Defense / Ruck' },
+                        { id: 'rugby-setpiece,discipline,sub', label: 'Set Piece / Cards' },
+                      ]
+                  ).map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setModalCat(c.id)}
+                      className={`kicker rounded-sm px-2.5 py-1 text-[10px] ${
+                        modalCat === c.id ? 'bg-accent text-white' : 'border border-rule'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {eventsList
+                    .filter((def) => modalCat === 'all' || modalCat.split(',').includes(def.category))
+                    .map((def) => (
+                      <button
+                        key={def.eventType}
+                        type="button"
+                        onClick={() => {
+                          setSelectedDef(def)
+                          setChosenOutcome(def.outcomes?.[0] || '')
+                          setChosenSubType(def.subTypes?.[0] || '')
+                          setSecondarySlotId('')
+                        }}
+                        className="kicker min-h-[52px] rounded-sm border border-rule bg-paper px-2 py-3 text-center transition-colors hover:border-accent hover:bg-accent hover:text-white"
+                      >
+                        {def.label}
+                      </button>
+                    ))}
+                </div>
               </div>
             ) : (
               <div className="space-y-4">
                 <p className="headline text-xl">{selectedDef.label}</p>
                 {selectedDef.subTypes && (
                   <div>
-                    <p className="kicker mb-1.5">Type</p>
+                    <p className="kicker mb-1.5">Type / Source / Facet</p>
                     <div className="flex flex-wrap gap-2">
                       {selectedDef.subTypes.map((st) => (
                         <button
@@ -725,6 +865,49 @@ export function PitchCollector({
                     </select>
                   </div>
                 )}
+
+                <div>
+                  <p className="kicker mb-1.5">Pitch Zone (optional, for Shot/Try/Kick maps)</p>
+                  <div className="grid grid-cols-3 gap-1 rounded-sm border border-rule bg-[#002d04] p-1.5">
+                    {(match.sportKind === 'rugby'
+                      ? [
+                          { label: 'In 22m L', x: 85, y: 17 },
+                          { label: 'In 22m C', x: 85, y: 50 },
+                          { label: 'In 22m R', x: 85, y: 83 },
+                          { label: 'HW-22 L', x: 60, y: 17 },
+                          { label: 'HW-22 C', x: 60, y: 50 },
+                          { label: 'HW-22 R', x: 60, y: 83 },
+                          { label: 'Own L', x: 25, y: 17 },
+                          { label: 'Own C', x: 25, y: 50 },
+                          { label: 'Own R', x: 25, y: 83 },
+                        ]
+                      : [
+                          { label: 'Final L', x: 84, y: 17 },
+                          { label: 'Final C', x: 84, y: 50 },
+                          { label: 'Final R', x: 84, y: 83 },
+                          { label: 'Mid L', x: 50, y: 17 },
+                          { label: 'Mid C', x: 50, y: 50 },
+                          { label: 'Mid R', x: 50, y: 83 },
+                          { label: 'Own L', x: 17, y: 17 },
+                          { label: 'Own C', x: 17, y: 50 },
+                          { label: 'Own R', x: 17, y: 83 },
+                        ]
+                    ).map((z) => (
+                      <button
+                        key={z.label}
+                        type="button"
+                        onClick={() => setPitchZone(pitchZone?.label === z.label ? null : z)}
+                        className={`kicker rounded-sm py-1.5 text-[10px] transition-colors ${
+                          pitchZone?.label === z.label
+                            ? 'bg-accent text-white'
+                            : 'border border-white/20 text-white/80 hover:border-white'
+                        }`}
+                      >
+                        {z.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
                 <div className="flex gap-2 pt-2">
                   <button
