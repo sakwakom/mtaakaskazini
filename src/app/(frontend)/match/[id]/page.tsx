@@ -13,6 +13,7 @@ import { defaultFormat, formatByValue } from '@/lib/lineupFormats'
 import { STAT_DEFS, statKind } from '@/lib/matchStats'
 import { AssistIcon } from '@/components/AssistIcon'
 import { sportKind } from '@/lib/matchLists'
+import { PublicMatchInsights } from '@/components/dataEngine/PublicMatchInsights'
 
 export const revalidate = 60
 export const metadata = { title: 'Match' }
@@ -95,7 +96,21 @@ export default async function MatchPage({ params, searchParams }: Props) {
   }
 
   const tabs: [string, string][] = [['details', 'Details']]
-  if (statRows.length) tabs.push(['stats', 'Stats'])
+  const amRes = await payload.find({
+    collection: 'agent-matches',
+    where: {
+      and: [
+        { globalMatch: { equals: mid } },
+        { or: [{ liveSyncApproved: { equals: true } }, { approvalStatus: { equals: 'approved' } }] },
+      ],
+    },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  }).catch(() => ({ docs: [] }))
+  const engineStats = (amRes.docs[0] as any)?.compiledStats ?? null
+
+  if (statRows.length || engineStats) tabs.push(['stats', 'Stats'])
   if (lineups.length) tabs.push(['lineups', 'Line-ups'])
   tabs.push(['table', 'Table'])
   const tab = tabs.some(([k]) => k === sp.tab) ? (sp.tab as string) : 'details'
@@ -188,6 +203,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
     const fmtV = (v: number, of?: number | null) => (of != null ? `${v}/${of}` : String(v))
     const pctV = (v: number, of?: number | null) => (of ? `${Math.round((v / of) * 100)}%` : '')
     body = (
+      <>
       <ul className="space-y-4">
         {statRows.map((r) => {
           const tot = r.h + r.a
@@ -206,6 +222,8 @@ export default async function MatchPage({ params, searchParams }: Props) {
           )
         })}
       </ul>
+      {engineStats && <PublicMatchInsights homeName={homeName} awayName={awayName} stats={engineStats} />}
+      </>
     )
   }
 
