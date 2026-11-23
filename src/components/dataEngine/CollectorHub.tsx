@@ -327,20 +327,20 @@ export function CollectorHub({
   }
 
   const cardCls =
-    'rounded-sm border border-neutral-300 bg-white text-neutral-900 dark:border-white/20 dark:bg-[#111714] dark:text-white'
+    'rounded-sm border border-white/15 bg-[#0a0f0c] text-white'
   const inputCls =
-    'w-full rounded-sm border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-[#0a7cff] focus:outline-none dark:border-white/20 dark:bg-[#0a0f0c] dark:text-white'
+    'w-full rounded-sm border border-white/20 bg-[#101a14] px-3 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#83c68e] focus:outline-none'
   const btnPrimary =
-    'kicker rounded-sm bg-[#0a7cff] px-4 py-2.5 text-white transition-colors hover:bg-[#0866d6] disabled:opacity-50'
+    'inline-flex items-center justify-center rounded-sm bg-[#83c68e] px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] transition-opacity hover:opacity-90 disabled:opacity-50'
   const btnForest =
-    'kicker rounded-sm bg-[#002d04] px-4 py-2.5 text-white border border-white/20 transition-colors hover:bg-[#004407] disabled:opacity-50'
+    'inline-flex items-center justify-center rounded-sm border border-white/25 bg-[#101a14] px-4 py-2.5 font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:text-[#83c68e] disabled:opacity-50'
 
   if (!user) {
     return (
       <div className={`${cardCls} p-6`}>
-        <p className="kicker text-[#0a7cff] dark:text-[#83c68e]">Zero-Barrier Onboarding</p>
-        <h2 className="headline mt-1 text-3xl">Sign in to open the Agent Workspace</h2>
-        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+        <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">Zero-Barrier Onboarding</p>
+        <h2 className="headline mt-1 text-3xl text-white">Sign in to open the Agent Workspace</h2>
+        <p className="mt-2 text-sm text-white/60">
           Works offline on iOS, Android, macOS, and Windows. Log in or create a free account to collect match data and view team/player insights.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
@@ -349,7 +349,7 @@ export function CollectorHub({
           </Link>
           <Link
             href="/signup"
-            className="kicker rounded-sm border border-neutral-300 px-4 py-2.5 dark:border-white/25"
+            className="inline-flex items-center justify-center rounded-sm border border-white/25 px-4 py-2.5 font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
           >
             Create account
           </Link>
@@ -361,15 +361,15 @@ export function CollectorHub({
   if (!user.isAgent) {
     return (
       <div className={`${cardCls} p-6`}>
-        <p className="kicker text-[#0a7cff] dark:text-[#83c68e]">Instant Agent Onboarding</p>
-        <h2 className="headline mt-1 text-3xl">Activate your Agent profile</h2>
-        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
-          Signed in as <strong>{user.name}</strong>. Activate your agent role to create fixtures, tag live events, and view your stats dashboard.
+        <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">Instant Agent Onboarding</p>
+        <h2 className="headline mt-1 text-3xl text-white">Activate your Agent profile</h2>
+        <p className="mt-2 text-sm text-white/60">
+          Signed in as <strong className="text-white">{user.name}</strong>. Activate your agent role to create fixtures, tag live events, and view your stats dashboard.
         </p>
         <button type="button" onClick={activateAgent} disabled={busy} className={`${btnPrimary} mt-5`}>
           {busy ? 'Activating...' : 'Activate Agent Account'}
         </button>
-        {err && <p className="kicker mt-3 text-red-500">{err}</p>}
+        {err && <p className="mt-3 font-mono text-xs uppercase tracking-widest text-red-400">{err}</p>}
       </div>
     )
   }
@@ -383,12 +383,12 @@ export function CollectorHub({
   return (
     <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
       {/* LEFT WORKSPACE SIDEBAR */}
-      <aside className="flex flex-col justify-between rounded-sm border border-neutral-300 bg-[#0b110d] p-4 text-white dark:border-white/20">
+      <aside className="flex flex-col justify-between rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
         <div className="space-y-5">
           <div>
-            <p className="kicker text-[#83c68e]">Kaskazini Engine</p>
+            <p className="font-mono text-[11px] uppercase tracking-widest text-[#83c68e]">Kaskazini Engine</p>
             <h1 className="headline mt-0.5 text-3xl text-white">Agent Desk</h1>
-            <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-white/70">
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-white/60">
               {scopeLabel}
             </p>
           </div>
@@ -405,10 +405,10 @@ export function CollectorHub({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`kicker w-auto rounded-sm px-3 py-2 text-left text-xs transition-colors lg:w-full ${
+                className={`w-auto rounded-sm px-3 py-2 text-left font-mono text-xs uppercase tracking-widest transition-colors lg:w-full ${
                   tab === item.id
-                    ? 'bg-[#83c68e] font-bold text-[#0a0f0c]'
-                    : 'text-white/80 hover:bg-white/10 hover:text-white'
+                    ? 'bg-[#83c68e] font-semibold text-[#101a14]'
+                    : 'text-white/75 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 {item.label}
@@ -419,13 +419,13 @@ export function CollectorHub({
 
             <Link
               href="/collect/analytics"
-              className="kicker rounded-sm px-3 py-2 text-xs text-white/80 transition-colors hover:bg-white/10 hover:text-[#83c68e]"
+              className="rounded-sm px-3 py-2 font-mono text-xs uppercase tracking-widest text-white/75 transition-colors hover:bg-white/10 hover:text-[#83c68e]"
             >
               Season &amp; Set-Piece Stats &rarr;
             </Link>
             <Link
               href="/collect/players"
-              className="kicker rounded-sm px-3 py-2 text-xs text-white/80 transition-colors hover:bg-white/10 hover:text-[#83c68e]"
+              className="rounded-sm px-3 py-2 font-mono text-xs uppercase tracking-widest text-white/75 transition-colors hover:bg-white/10 hover:text-[#83c68e]"
             >
               Player Profiles &rarr;
             </Link>
@@ -434,28 +434,28 @@ export function CollectorHub({
 
         <div className="mt-6 space-y-2 border-t border-white/15 pt-4">
           <div className="flex flex-wrap gap-1.5">
-            <span className="kicker rounded-sm bg-[#83c68e] px-2 py-0.5 text-[10px] font-bold text-[#0a0f0c]">
+            <span className="rounded-sm bg-[#83c68e] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#101a14]">
               Tier: {user.tier}
             </span>
             {user.verifiedAgent && (
-              <span className="kicker rounded-sm bg-emerald-600 px-2 py-0.5 text-[10px] text-white">
+              <span className="rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-[#83c68e]">
                 Verified Live
               </span>
             )}
           </div>
-          <p className="truncate font-mono text-xs text-white/75">{user.name}</p>
+          <p className="truncate font-mono text-xs text-white/60">{user.name}</p>
         </div>
       </aside>
 
       {/* MAIN WORKSPACE CANVAS */}
       <main className="space-y-6">
         {msg && (
-          <p className="kicker rounded-sm border border-emerald-500/40 bg-emerald-500/15 p-3 text-emerald-800 dark:text-emerald-200">
+          <p className="rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/15 p-3 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
             {msg}
           </p>
         )}
         {err && (
-          <p className="kicker rounded-sm border border-red-500/40 bg-red-500/15 p-3 text-red-700 dark:text-red-300">
+          <p className="rounded-sm border border-red-400/40 bg-red-500/15 p-3 font-mono text-xs uppercase tracking-widest text-red-300">
             {err}
           </p>
         )}
@@ -464,8 +464,8 @@ export function CollectorHub({
         {tab === 'overview' && (
           <div className="space-y-6">
             <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
-              <div className="rounded-sm border border-neutral-300 bg-[#002d04] p-5 text-white dark:border-white/20">
-                <p className="kicker text-[#83c68e]">Workspace Summary</p>
+              <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-5 text-white">
+                <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">Workspace Summary</p>
                 <h2 className="headline mt-1 text-3xl text-white">
                   {matches[0] ? `Latest: ${matches[0].label}` : 'Ready to collect your first game'}
                 </h2>
@@ -478,7 +478,7 @@ export function CollectorHub({
                   {matches[0] && (
                     <Link
                       href={`/collect/${matches[0].id}`}
-                      className="kicker rounded-sm bg-[#83c68e] px-4 py-2 font-bold text-[#0a0f0c] hover:opacity-90"
+                      className={btnPrimary}
                     >
                       Open Pitch Tagger
                     </Link>
@@ -486,14 +486,14 @@ export function CollectorHub({
                   <button
                     type="button"
                     onClick={() => setTab('new')}
-                    className={btnPrimary}
+                    className={btnForest}
                   >
                     + New Match
                   </button>
                   <button
                     type="button"
                     onClick={() => setTab('film')}
-                    className="kicker rounded-sm border border-white/30 px-4 py-2 text-white hover:bg-white/10"
+                    className={btnForest}
                   >
                     Upload Film
                   </button>
@@ -501,23 +501,23 @@ export function CollectorHub({
               </div>
 
               <div className={`${cardCls} p-5`}>
-                <p className="kicker text-neutral-600 dark:text-neutral-300">Agent Desk</p>
+                <p className="font-mono text-xs uppercase tracking-widest text-white/60">Agent Desk</p>
                 <div className="mt-3 space-y-2.5 text-sm">
-                  <div className="flex justify-between border-b border-neutral-200 pb-1.5 dark:border-white/10">
-                    <span>Matches Tracked</span>
-                    <strong className="font-mono tabular-nums">{stats.total}</strong>
+                  <div className="flex justify-between border-b border-white/10 pb-1.5">
+                    <span className="text-white/75">Matches Tracked</span>
+                    <strong className="font-mono tabular-nums text-white">{stats.total}</strong>
                   </div>
-                  <div className="flex justify-between border-b border-neutral-200 pb-1.5 dark:border-white/10">
-                    <span>Live Right Now</span>
-                    <strong className="font-mono tabular-nums text-emerald-600 dark:text-[#83c68e]">{stats.liveCount}</strong>
+                  <div className="flex justify-between border-b border-white/10 pb-1.5">
+                    <span className="text-white/75">Live Right Now</span>
+                    <strong className="font-mono tabular-nums text-[#83c68e]">{stats.liveCount}</strong>
                   </div>
-                  <div className="flex justify-between border-b border-neutral-200 pb-1.5 dark:border-white/10">
-                    <span>Approved / Public</span>
-                    <strong className="font-mono tabular-nums">{stats.approvedCount}</strong>
+                  <div className="flex justify-between border-b border-white/10 pb-1.5">
+                    <span className="text-white/75">Approved / Public</span>
+                    <strong className="font-mono tabular-nums text-white">{stats.approvedCount}</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span>Awaiting Review</span>
-                    <strong className="font-mono tabular-nums text-amber-600 dark:text-amber-300">{stats.pendingCount}</strong>
+                    <span className="text-white/75">Awaiting Review</span>
+                    <strong className="font-mono tabular-nums text-amber-300">{stats.pendingCount}</strong>
                   </div>
                 </div>
               </div>
@@ -532,8 +532,8 @@ export function CollectorHub({
                 { k: 'Private Leagues', v: String(agentComps.length) },
               ].map((kpi) => (
                 <div key={kpi.k} className={`${cardCls} p-4`}>
-                  <p className="kicker text-neutral-600 dark:text-neutral-300">{kpi.k}</p>
-                  <p className="mt-1 font-mono text-2xl font-bold tabular-nums">{kpi.v}</p>
+                  <p className="font-mono text-[11px] uppercase tracking-widest text-white/60">{kpi.k}</p>
+                  <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-white">{kpi.v}</p>
                 </div>
               ))}
             </div>
@@ -541,39 +541,39 @@ export function CollectorHub({
             {/* Recent Fixtures List */}
             <div className={`${cardCls} p-5`}>
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="headline text-2xl">Recent Fixtures</h3>
+                <h3 className="headline text-2xl text-white">Recent Fixtures</h3>
                 <button
                   type="button"
                   onClick={() => setTab('matches')}
-                  className="kicker text-xs text-[#0a7cff] underline dark:text-[#83c68e]"
+                  className="font-mono text-xs uppercase tracking-widest text-[#83c68e] underline"
                 >
                   View all &rarr;
                 </button>
               </div>
               {!matches.length ? (
-                <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                  No matches yet. Click <strong>+ New Match</strong> to start collecting.
+                <p className="text-sm text-white/60">
+                  No matches yet. Click <strong className="text-white">+ New Match</strong> to start collecting.
                 </p>
               ) : (
-                <div className="divide-y divide-neutral-200 dark:divide-white/10">
+                <div className="divide-y divide-white/10">
                   {matches.slice(0, 6).map((m) => (
                     <div key={String(m.id)} className="flex flex-wrap items-center justify-between gap-3 py-3">
                       <div>
-                        <p className="font-semibold">{m.label}</p>
-                        <p className="font-mono text-xs text-neutral-600 dark:text-neutral-300">
+                        <p className="font-semibold text-white">{m.label}</p>
+                        <p className="font-mono text-xs text-white/60">
                           {m.sportKind.toUpperCase()} · {m.homeScore}-{m.awayScore} ({m.status}) · {m.liveSyncApproved ? 'LIVE PUBLIC' : m.approvalStatus}
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <Link
                           href={`/collect/${m.id}`}
-                          className="kicker rounded-sm bg-[#83c68e] px-3 py-1.5 text-xs font-bold text-[#0a0f0c]"
+                          className="rounded-sm bg-[#83c68e] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
                         >
                           Tagger
                         </Link>
                         <Link
                           href={`/collect/${m.id}/report`}
-                          className="kicker rounded-sm border border-neutral-300 px-3 py-1.5 text-xs dark:border-white/25"
+                          className="rounded-sm border border-white/25 px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
                         >
                           Report
                         </Link>
@@ -595,10 +595,10 @@ export function CollectorHub({
                   key={f}
                   type="button"
                   onClick={() => setMatchFilter(f)}
-                  className={`kicker rounded-sm px-3 py-1.5 text-xs ${
+                  className={`rounded-sm px-3 py-1.5 font-mono text-xs uppercase tracking-widest transition-colors ${
                     matchFilter === f
-                      ? 'bg-[#83c68e] font-bold text-[#0a0f0c]'
-                      : 'border border-neutral-300 bg-white text-neutral-900 dark:border-white/20 dark:bg-[#111714] dark:text-white'
+                      ? 'bg-[#83c68e] font-semibold text-[#101a14]'
+                      : 'border border-white/20 bg-[#0a0f0c] text-white/75 hover:border-[#83c68e] hover:text-white'
                   }`}
                 >
                   {f}
@@ -610,14 +610,14 @@ export function CollectorHub({
               {shownMatches.map((m) => (
                 <div key={String(m.id)} className={`${cardCls} p-5`}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="kicker text-neutral-600 dark:text-neutral-300">
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-white/60">
                       {m.sportKind} · {m.collectionMode}
                     </span>
                     <span
-                      className={`kicker rounded-sm px-2 py-0.5 text-[10px] ${
+                      className={`rounded-sm px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest ${
                         m.liveSyncApproved
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-neutral-200 text-neutral-800 dark:bg-white/15 dark:text-white'
+                          ? 'border border-[#83c68e]/40 bg-[#83c68e]/15 text-[#83c68e]'
+                          : 'bg-white/10 text-white/75'
                       }`}
                     >
                       {m.liveSyncApproved ? 'Live Approved' : m.approvalStatus}
@@ -626,11 +626,11 @@ export function CollectorHub({
                   <h3 className="headline mt-2 text-2xl">{m.label}</h3>
                   <p className="mt-1 font-mono text-2xl font-bold tabular-nums">
                     {m.homeScore} - {m.awayScore}{' '}
-                    <span className="kicker ml-2 text-xs text-neutral-600 dark:text-neutral-300">
+                    <span className="ml-2 font-mono text-xs uppercase tracking-widest text-white/60">
                       ({m.status})
                     </span>
                   </p>
-                  <p className="mt-1 font-mono text-xs tabular-nums text-neutral-600 dark:text-neutral-300">
+                  <p className="mt-1 font-mono text-xs tabular-nums text-white/60">
                     {new Date(m.kickoff).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -639,7 +639,7 @@ export function CollectorHub({
                     </Link>
                     <Link
                       href={`/collect/${m.id}/report`}
-                      className="kicker rounded-sm border border-neutral-300 px-3 py-2 dark:border-white/25"
+                      className={btnForest}
                     >
                       Report / PDF
                     </Link>
@@ -666,7 +666,7 @@ export function CollectorHub({
             <h2 className="headline mb-4 text-3xl">Create Collector Fixture</h2>
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <label className="kicker mb-1 block">Sport</label>
+                <label className="mb-1 block font-mono text-xs uppercase tracking-widest text-[#83c68e]">Sport</label>
                 <select
                   value={sportKind}
                   onChange={(e) => {
@@ -682,7 +682,7 @@ export function CollectorHub({
                 </select>
               </div>
               <div>
-                <label className="kicker mb-1 block">Collection Mode</label>
+                <label className="mb-1 block font-mono text-xs uppercase tracking-widest text-[#83c68e]">Collection Mode</label>
                 <select
                   value={collectionMode}
                   onChange={(e) => setCollectionMode(e.target.value as any)}
@@ -694,7 +694,7 @@ export function CollectorHub({
               </div>
 
               <div className="md:col-span-2">
-                <label className="kicker mb-1 block">Competition (optional)</label>
+                <label className="mb-1 block font-mono text-xs uppercase tracking-widest text-[#83c68e]">Competition (optional)</label>
                 <select
                   value={compChoice}
                   onChange={(e) => {
@@ -721,14 +721,14 @@ export function CollectorHub({
                     ))}
                 </select>
                 {lockedEntries && (
-                  <p className="kicker mt-1.5 text-xs text-emerald-700 dark:text-[#83c68e]">
+                  <p className="mt-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
                     Showing only the {sportTeams.length} team(s) entered in {pickedGlobalComp?.name}. Non-entered teams are blocked.
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="kicker mb-1 block">Home Team</label>
+                <label className="mb-1 block font-mono text-xs uppercase tracking-widest text-[#83c68e]">Home Team</label>
                 <select
                   value={homeTeamId}
                   onChange={(e) => {
@@ -762,7 +762,7 @@ export function CollectorHub({
               </div>
 
               <div>
-                <label className="kicker mb-1 block">Away Team (same gender only)</label>
+                <label className="mb-1 block font-mono text-xs uppercase tracking-widest text-[#83c68e]">Away Team (same gender only)</label>
                 <select
                   value={awayTeamId}
                   onChange={(e) => setAwayTeamId(e.target.value)}
@@ -786,7 +786,7 @@ export function CollectorHub({
               </div>
 
               <div>
-                <label className="kicker mb-1 block">Kickoff</label>
+                <label className="mb-1 block font-mono text-xs uppercase tracking-widest text-[#83c68e]">Kickoff</label>
                 <input
                   type="datetime-local"
                   value={kickoff}
@@ -798,7 +798,7 @@ export function CollectorHub({
 
               {user.isAdmin && (
                 <div>
-                  <label className="kicker mb-1 block">Global Match ID (optional, for live sync)</label>
+                  <label className="mb-1 block font-mono text-xs uppercase tracking-widest text-[#83c68e]">Global Match ID (optional, for live sync)</label>
                   <input
                     value={globalMatchId}
                     onChange={(e) => setGlobalMatchId(e.target.value)}
@@ -817,37 +817,37 @@ export function CollectorHub({
         {/* TAB: UPLOAD FILM / VIDEO ANALYSIS SLOT (Localss "Drop off a match" inspired) */}
         {tab === 'film' && (
           <div className={`${cardCls} p-6`}>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-3 dark:border-white/15">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
               <div>
-                <p className="kicker text-[#0a7cff] dark:text-[#83c68e]">Phase 2 Ready</p>
-                <h2 className="headline text-3xl">Drop Off a Match (Video Analysis)</h2>
+                <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">Phase 2 Ready</p>
+                <h2 className="headline text-3xl text-white">Drop Off a Match (Video Analysis)</h2>
               </div>
-              <span className="kicker rounded-sm bg-[#83c68e] px-3 py-1 text-xs font-bold text-[#0a0f0c]">
+              <span className="rounded-sm bg-[#83c68e] px-3 py-1 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14]">
                 Video Tagger Queue
               </span>
             </div>
 
             <div className="grid gap-6 lg:grid-cols-3">
               <div className="space-y-3">
-                <p className="kicker text-neutral-600 dark:text-neutral-300">1. Match &amp; Film Source</p>
+                <p className="font-mono text-xs uppercase tracking-widest text-white/60">1. Match &amp; Film Source</p>
                 <input
                   value={filmUrl}
                   onChange={(e) => setFilmUrl(e.target.value)}
                   placeholder="YouTube, Veo, or MP4 link"
                   className={inputCls}
                 />
-                <p className="text-xs text-neutral-600 dark:text-neutral-300">
+                <p className="text-xs text-white/60">
                   Dense post-match metrics (11×11 pass matrix, pass sequences, xG/xA, PPDA, metres carried, ruck seconds) will ingest from tagged film directly into the same Match Event Ledger.
                 </p>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <p className="kicker text-neutral-600 dark:text-neutral-300">2. Formation</p>
+                  <p className="font-mono text-xs uppercase tracking-widest text-white/60">2. Formation</p>
                   <select
                     value={filmFormation}
                     onChange={(e) => setFilmFormation(e.target.value)}
-                    className="rounded-sm border border-neutral-300 bg-white px-2 py-1 text-xs text-neutral-900 dark:border-white/20 dark:bg-[#0a0f0c] dark:text-white"
+                    className="rounded-sm border border-white/20 bg-[#101a14] px-2 py-1 text-xs text-white focus:border-[#83c68e] focus:outline-none"
                   >
                     <option value="4-2-3-1">4-2-3-1</option>
                     <option value="4-3-3">4-3-3</option>
@@ -855,15 +855,15 @@ export function CollectorHub({
                     <option value="3-5-2">3-5-2</option>
                   </select>
                 </div>
-                <div className="flex h-52 flex-col items-center justify-between rounded-sm border border-white/20 bg-[#002d04] p-4 text-white">
-                  <span className="kicker rounded-sm border border-white/30 px-2 py-0.5 text-[10px]">ATTACK</span>
+                <div className="flex h-52 flex-col items-center justify-between rounded-sm border border-white/20 bg-[#101a14] p-4 text-white">
+                  <span className="rounded-sm border border-white/30 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-white/75">ATTACK</span>
                   <span className="font-mono text-sm text-[#83c68e]">{filmFormation} Tactical Shape</span>
-                  <span className="kicker rounded-sm border border-white/30 px-2 py-0.5 text-[10px]">GK</span>
+                  <span className="rounded-sm border border-white/30 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-white/75">GK</span>
                 </div>
               </div>
 
               <div className="space-y-3">
-                <p className="kicker text-neutral-600 dark:text-neutral-300">3. Notes for Tagger</p>
+                <p className="font-mono text-xs uppercase tracking-widest text-white/60">3. Notes for Tagger</p>
                 <textarea
                   rows={5}
                   value={filmNotes}
@@ -887,8 +887,8 @@ export function CollectorHub({
         {tab === 'org' && user.isSuperAgent && (
           <div className="grid gap-6 md:grid-cols-2">
             <form onSubmit={createCompetition} className={`${cardCls} p-5`}>
-              <h2 className="headline mb-2 text-2xl">New Private Tournament</h2>
-              <p className="mb-4 text-xs text-neutral-600 dark:text-neutral-300">
+              <h2 className="headline mb-2 text-2xl text-white">New Private Tournament</h2>
+              <p className="mb-4 text-xs text-white/60">
                 Appears under &ldquo;Other leagues&rdquo; on Livescores once approved by an admin.
               </p>
               <input
@@ -921,8 +921,8 @@ export function CollectorHub({
             </form>
 
             <form onSubmit={createInvite} className={`${cardCls} p-5`}>
-              <h2 className="headline mb-2 text-2xl">Invite Team Agent</h2>
-              <p className="mb-4 text-xs text-neutral-600 dark:text-neutral-300">
+              <h2 className="headline mb-2 text-2xl text-white">Invite Team Agent</h2>
+              <p className="mb-4 text-xs text-white/60">
                 Generate a link for a collector to join your team or competition.
               </p>
               <input
@@ -955,8 +955,8 @@ export function CollectorHub({
               </button>
 
               {createdInviteUrl && (
-                <div className="mt-4 rounded-sm border border-emerald-500/40 bg-emerald-500/10 p-3">
-                  <p className="kicker mb-1 text-emerald-700 dark:text-[#83c68e]">Share this link</p>
+                <div className="mt-4 rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/10 p-3">
+                  <p className="mb-1 font-mono text-xs uppercase tracking-widest text-[#83c68e]">Share this link</p>
                   <div className="flex gap-2">
                     <input
                       readOnly
@@ -971,7 +971,7 @@ export function CollectorHub({
                         setCopiedInv(true)
                         setTimeout(() => setCopiedInv(false), 2000)
                       }}
-                      className="kicker shrink-0 rounded-sm bg-[#83c68e] px-3 py-2 text-xs font-bold text-[#0a0f0c]"
+                      className="shrink-0 rounded-sm bg-[#83c68e] px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
                     >
                       {copiedInv ? 'Copied!' : 'Copy'}
                     </button>
@@ -980,13 +980,13 @@ export function CollectorHub({
               )}
 
               {invites.length > 0 && (
-                <div className="mt-4 border-t border-neutral-200 pt-3 dark:border-white/15">
-                  <p className="kicker mb-2 text-neutral-600 dark:text-neutral-300">Recent Invites</p>
-                  <ul className="space-y-1 text-xs">
+                <div className="mt-4 border-t border-white/15 pt-3">
+                  <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/60">Recent Invites</p>
+                  <ul className="space-y-1 text-xs text-white/80">
                     {invites.slice(0, 6).map((inv) => (
                       <li key={String(inv.id)} className="flex justify-between font-mono">
                         <span>{inv.teamName || inv.roleToGrant}</span>
-                        <span className={inv.status === 'accepted' ? 'text-emerald-600 dark:text-[#83c68e]' : ''}>
+                        <span className={inv.status === 'accepted' ? 'text-[#83c68e]' : 'text-white/60'}>
                           {inv.status}
                         </span>
                       </li>

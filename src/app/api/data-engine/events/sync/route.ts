@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server'
-import { isAgent, isEditorOrAdmin } from '@/access/roles'
-import { authenticateRequest, idOf, jsonError } from '@/lib/dataEngine/auth'
+import { isAgent } from '@/access/roles'
+import { authenticateRequest, jsonError } from '@/lib/dataEngine/auth'
 import { getEventDef, triggersPendingOutcome, type EngineSportKind } from '@/lib/dataEngine/dictionary'
 import { recompileAndSyncAgentMatch } from '@/lib/dataEngine/promote'
+import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
 
 interface IncomingEvent {
   eventUuid: string
@@ -26,15 +27,7 @@ interface IncomingEvent {
   recordedAt?: string
 }
 
-function canAccessMatch(user: any, am: any): boolean {
-  if (isEditorOrAdmin(user)) return true
-  const uid = String(user.id)
-  return (
-    String(idOf(am.createdBy)) === uid ||
-    String(idOf(am.homeAgent)) === uid ||
-    String(idOf(am.awayAgent)) === uid
-  )
-}
+
 
 export async function POST(req: Request) {
   const { payload, user } = await authenticateRequest(req)
@@ -51,7 +44,7 @@ export async function POST(req: Request) {
     .findByID({ collection: 'agent-matches', id: agentMatchId, depth: 0, overrideAccess: true })
     .catch(() => null)
   if (!am) return jsonError('Agent match not found.', 404)
-  if (!canAccessMatch(user, am)) return jsonError('Not assigned to this match.', 403)
+  if (!(await canAccessAgentMatch(payload, user, am))) return jsonError('Not assigned to this match.', 403)
 
   const sportKind = (am.sportKind || 'football') as EngineSportKind
   const accepted: string[] = []

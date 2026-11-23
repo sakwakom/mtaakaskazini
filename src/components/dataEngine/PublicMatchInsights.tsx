@@ -24,42 +24,42 @@ export function PublicMatchInsights({
     .slice(0, 6)
 
   return (
-    <div className="mt-8 space-y-6 border-t border-rule pt-6">
+    <div className="mt-8 space-y-6 border-t border-white/15 pt-6">
       <div>
-        <p className="kicker text-accent">Kaskazini Data Engine</p>
-        <h3 className="headline text-2xl">Advanced Match Insights</h3>
+        <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">Kaskazini Data Engine</p>
+        <h3 className="headline text-2xl text-white">Advanced Match Insights</h3>
       </div>
 
       {poss?.tracked && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-sm border border-rule bg-paper p-4">
+          <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
             <div className="flex justify-between font-mono text-sm font-bold tabular-nums">
               <span>{poss.homePossessionPct}%</span>
-              <span className="kicker font-sans">Possession</span>
-              <span className="text-accent">{poss.awayPossessionPct}%</span>
+              <span className="font-mono text-xs uppercase tracking-widest text-white/60">Possession</span>
+              <span className="text-[#83c68e]">{poss.awayPossessionPct}%</span>
             </div>
-            <div className="mt-2 flex h-2.5 overflow-hidden rounded-sm bg-neutral-200 dark:bg-neutral-800">
+            <div className="mt-2 flex h-2.5 overflow-hidden rounded-sm bg-white/10">
               <div className="bg-emerald-600" style={{ width: `${poss.homePossessionPct}%` }} />
-              <div className="bg-accent" style={{ width: `${poss.awayPossessionPct}%` }} />
+              <div className="bg-[#83c68e]" style={{ width: `${poss.awayPossessionPct}%` }} />
             </div>
           </div>
-          <div className="rounded-sm border border-rule bg-paper p-4">
+          <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
             <div className="flex justify-between font-mono text-sm font-bold tabular-nums">
               <span>{poss.homeTerritoryPct}%</span>
-              <span className="kicker font-sans">Territory</span>
-              <span className="text-accent">{poss.awayTerritoryPct}%</span>
+              <span className="font-mono text-xs uppercase tracking-widest text-white/60">Territory</span>
+              <span className="text-[#83c68e]">{poss.awayTerritoryPct}%</span>
             </div>
-            <div className="mt-2 flex h-2.5 overflow-hidden rounded-sm bg-neutral-200 dark:bg-neutral-800">
+            <div className="mt-2 flex h-2.5 overflow-hidden rounded-sm bg-white/10">
               <div className="bg-emerald-600" style={{ width: `${poss.homeTerritoryPct}%` }} />
-              <div className="bg-accent" style={{ width: `${poss.awayTerritoryPct}%` }} />
+              <div className="bg-[#83c68e]" style={{ width: `${poss.awayTerritoryPct}%` }} />
             </div>
           </div>
         </div>
       )}
 
       {stats.sportKind !== 'rugby' && buckets.length > 0 && buckets.some((b) => b.homeShots + b.awayShots > 0) && (
-        <div className="rounded-sm border border-rule bg-paper p-4">
-          <p className="kicker mb-3">15-Min Shot Momentum ({homeName} vs {awayName})</p>
+        <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+          <p className="mb-3 font-mono text-xs uppercase tracking-widest text-[#83c68e]">15-Min Shot Momentum ({homeName} vs {awayName})</p>
           <div className="grid grid-cols-6 gap-2">
             {buckets.map((b) => (
               <div key={b.bucket} className="flex flex-col items-center gap-1">
@@ -84,8 +84,8 @@ export function PublicMatchInsights({
       )}
 
       {shotMap.length > 0 && (
-        <div className="rounded-sm border border-rule bg-[#002d04] p-4 text-white">
-          <p className="kicker mb-2 text-white/80">
+        <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+          <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/75">
             Shot Map ({shotMap.length}) · Gold = Goal · Emerald = {homeName} · Blue = {awayName}
           </p>
           <svg viewBox="0 0 100 66" className="w-full max-w-lg rounded-sm border border-white/40 bg-[#013b07]">
@@ -108,8 +108,8 @@ export function PublicMatchInsights({
       )}
 
       {kickMap.length > 0 && (
-        <div className="rounded-sm border border-rule bg-[#002d04] p-4 text-white">
-          <p className="kicker mb-2 text-white/80">
+        <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+          <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/75">
             Goal Kicking Map ({kickMap.length}) · Gold = Made · Red = Missed
           </p>
           <svg viewBox="0 0 100 66" className="w-full max-w-lg rounded-sm border border-white/40 bg-[#013b07]">
@@ -130,11 +130,11 @@ export function PublicMatchInsights({
       )}
 
       {topPerformers.length > 0 && (
-        <div className="overflow-x-auto rounded-sm border border-rule bg-paper p-4">
-          <p className="kicker mb-2">Top Match Performers</p>
-          <table className="w-full text-left text-xs">
+        <div className="overflow-x-auto rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+          <p className="mb-2 font-mono text-xs uppercase tracking-widest text-[#83c68e]">Top Match Performers</p>
+          <table className="w-full text-left text-xs text-white">
             <thead>
-              <tr className="bg-neutral-50 text-[10px] uppercase tracking-widest dark:bg-neutral-900">
+              <tr className="bg-white/[0.04] font-mono text-[10px] uppercase tracking-widest text-white/60">
                 <th className="p-2">Player</th>
                 <th className="p-2">Side</th>
                 <th className="p-2 text-right">MP</th>

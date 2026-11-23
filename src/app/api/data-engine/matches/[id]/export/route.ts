@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { isAgent, isEditorOrAdmin } from '@/access/roles'
-import { authenticateRequest, idOf, jsonError, parseId } from '@/lib/dataEngine/auth'
+import { isAgent } from '@/access/roles'
+import { authenticateRequest, jsonError, parseId } from '@/lib/dataEngine/auth'
+import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
 import { getTierLimits } from '@/lib/dataEngine/tiers'
 
 const csvCell = (v: unknown) => {
@@ -26,13 +27,9 @@ export async function GET(
     .catch(() => null)
   if (!am) return jsonError('Agent match not found.', 404)
 
-  const uid = String(user.id)
-  const allowed =
-    isEditorOrAdmin(user) ||
-    String(idOf(am.createdBy)) === uid ||
-    String(idOf(am.homeAgent)) === uid ||
-    String(idOf(am.awayAgent)) === uid
-  if (!allowed) return jsonError('Not assigned to this match.', 403)
+  if (!(await canAccessAgentMatch(payload, user, am))) {
+    return jsonError('Not assigned to this match.', 403)
+  }
 
   const ledger = await payload.find({
     collection: 'match-event-ledger',

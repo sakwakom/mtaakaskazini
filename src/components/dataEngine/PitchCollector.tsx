@@ -92,7 +92,7 @@ export function PitchCollector({
   const [secondarySlotId, setSecondarySlotId] = useState<string>('')
   const [pitchZone, setPitchZone] = useState<{ x: number; y: number; label: string } | null>(null)
 
-  const [showPossBar, setShowPossBar] = useState(false)
+  const [showPossBar, setShowPossBar] = useState(initialMatch.sportKind === 'rugby')
   const [possState, setPossState] = useState<string>('dead')
 
   const [pendingGkShot, setPendingGkShot] = useState<{
@@ -421,38 +421,41 @@ export function PitchCollector({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/collect" className="kicker text-accent underline">
-          &larr; Collector Hub
+        <Link
+          href="/collect"
+          className="font-mono text-xs uppercase tracking-widest text-[#83c68e] underline"
+        >
+          &larr; Agent Hub
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`kicker rounded-sm px-2 py-1 ${
-              online ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300'
+            className={`rounded-sm px-2 py-1 font-mono text-[11px] uppercase tracking-widest ${
+              online ? 'border border-[#83c68e]/40 bg-[#83c68e]/15 text-[#83c68e]' : 'border border-amber-400/40 bg-amber-500/15 text-amber-300'
             }`}
           >
             {online ? 'Online' : 'Offline Mode'}
           </span>
-          <span className="kicker rounded-sm border border-rule px-2 py-1 font-mono tabular-nums">
+          <span className="rounded-sm border border-white/20 bg-[#0a0f0c] px-2 py-1 font-mono text-[11px] uppercase tracking-widest tabular-nums text-white/80">
             Queue: {queued.length}
           </span>
           <button
             type="button"
             onClick={syncNow}
             disabled={syncing || !online}
-            className="kicker rounded-sm bg-accent px-3 py-1.5 text-white transition-colors hover:opacity-90 disabled:opacity-50"
+            className="rounded-sm bg-[#83c68e] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {syncing ? 'Syncing...' : 'Sync Now'}
           </button>
           <Link
             href={`/collect/${match.id}/report`}
-            className="kicker rounded-sm border border-rule px-3 py-1.5 transition-colors hover:border-accent hover:text-accent"
+            className="rounded-sm border border-white/25 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
           >
             Report / PDF
           </Link>
           {canExportCsv && (
             <a
               href={`/api/data-engine/matches/${match.id}/export`}
-              className="kicker rounded-sm border border-rule px-3 py-1.5 transition-colors hover:border-accent hover:text-accent"
+              className="rounded-sm border border-white/25 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
             >
               CSV
             </a>
@@ -460,10 +463,10 @@ export function PitchCollector({
         </div>
       </div>
 
-      <div className="rounded-sm border border-rule bg-brand p-4 text-white">
+      <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="kicker text-white/75">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-white/60">
               {match.sportKind} · {match.collectionMode} {match.liveSyncApproved ? '· LIVE PUBLIC' : '· SHADOW'}
             </p>
             <div className="mt-1 flex items-baseline gap-3">
@@ -484,18 +487,18 @@ export function PitchCollector({
             <select
               value={period}
               onChange={(e) => setPeriod(e.target.value as any)}
-              className="kicker rounded-sm border border-white/25 bg-black/30 px-2 py-2 text-white"
+              className="rounded-sm border border-white/25 bg-[#101a14] px-2.5 py-2 font-mono text-xs uppercase tracking-widest text-white focus:border-[#83c68e] focus:outline-none"
             >
               <option value="1H">1H</option>
               <option value="2H">2H</option>
               <option value="ET1">ET1</option>
               <option value="ET2">ET2</option>
             </select>
-            <span className="font-mono text-2xl font-bold tabular-nums">{minute}&apos;</span>
+            <span className="font-mono text-2xl font-bold tabular-nums text-white">{minute}&apos;</span>
             <button
               type="button"
               onClick={() => setMinute((m) => Math.min(150, m + 1))}
-              className="kicker rounded-sm border border-white/30 px-2.5 py-2 hover:bg-white/10"
+              className="rounded-sm border border-white/25 px-2.5 py-2 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] hover:text-[#83c68e]"
             >
               +1&apos;
             </button>
@@ -506,7 +509,7 @@ export function PitchCollector({
                 setClockRunning(nextRunning)
                 updateMatchMeta({ status: nextRunning ? 'live' : 'halftime', currentMinute: minute })
               }}
-              className="kicker rounded-sm bg-accent px-3 py-2 text-white"
+              className="rounded-sm bg-[#83c68e] px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
             >
               {clockRunning ? 'Pause / HT' : 'Kick Off / Live'}
             </button>
@@ -516,7 +519,7 @@ export function PitchCollector({
                 setClockRunning(false)
                 updateMatchMeta({ status: 'finished', currentMinute: minute, approvalStatus: 'pending_review' })
               }}
-              className="kicker rounded-sm border border-white/30 px-3 py-2 hover:bg-white/10"
+              className="rounded-sm border border-white/25 px-3 py-2 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] hover:text-[#83c68e]"
             >
               Finish
             </button>
@@ -525,10 +528,10 @@ export function PitchCollector({
       </div>
 
       {pendingPrompts.length > 0 && (
-        <div className="rounded-sm border-2 border-yellow-500 bg-yellow-500/15 p-3">
+        <div className="rounded-sm border border-amber-400/50 bg-amber-500/15 p-3">
           {pendingPrompts.map((p) => (
             <div key={p.eventUuid} className="flex flex-wrap items-center justify-between gap-2">
-              <p className="kicker text-yellow-800 dark:text-yellow-200">
+              <p className="font-mono text-xs uppercase tracking-widest text-amber-200">
                 Action Needed ({p.minute}&apos;): {p.teamSide.toUpperCase()} Shot on Target — Record Opponent GK Action
               </p>
               <button
@@ -536,7 +539,7 @@ export function PitchCollector({
                 onClick={() =>
                   setPendingGkShot({ shotUuid: p.eventUuid, shotTeamSide: p.teamSide, minute: p.minute })
                 }
-                className="kicker rounded-sm bg-accent px-3 py-2 text-white"
+                className="rounded-sm bg-[#83c68e] px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
               >
                 Resolve GK Action
               </button>
@@ -550,8 +553,8 @@ export function PitchCollector({
           <button
             type="button"
             onClick={() => setActiveSide('home')}
-            className={`kicker rounded-sm px-4 py-2.5 transition-colors ${
-              activeSide === 'home' ? 'bg-brand text-white' : 'border border-rule bg-paper'
+            className={`rounded-sm px-4 py-2.5 font-mono text-xs uppercase tracking-widest transition-colors ${
+              activeSide === 'home' ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 bg-[#0a0f0c] text-white/80 hover:border-[#83c68e] hover:text-white'
             }`}
           >
             {match.homeName}
@@ -559,8 +562,8 @@ export function PitchCollector({
           <button
             type="button"
             onClick={() => setActiveSide('away')}
-            className={`kicker rounded-sm px-4 py-2.5 transition-colors ${
-              activeSide === 'away' ? 'bg-brand text-white' : 'border border-rule bg-paper'
+            className={`rounded-sm px-4 py-2.5 font-mono text-xs uppercase tracking-widest transition-colors ${
+              activeSide === 'away' ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 bg-[#0a0f0c] text-white/80 hover:border-[#83c68e] hover:text-white'
             }`}
           >
             {match.awayName}
@@ -570,16 +573,16 @@ export function PitchCollector({
           <button
             type="button"
             onClick={() => setShowPossBar((v) => !v)}
-            className={`kicker rounded-sm border px-3 py-2 transition-colors ${
-              showPossBar ? 'border-accent bg-accent/10 text-accent' : 'border-rule bg-paper'
+            className={`rounded-sm border px-3 py-2 font-mono text-xs uppercase tracking-widest transition-colors ${
+              showPossBar ? 'border-[#83c68e] bg-[#83c68e]/15 text-[#83c68e]' : 'border-white/20 bg-[#0a0f0c] text-white/80 hover:border-[#83c68e]'
             }`}
           >
-            Possession / Territory
+            Possession ({possState === 'dead' ? 'Dead' : possState.toUpperCase()})
           </button>
           <button
             type="button"
             onClick={() => setShowRosterEdit((v) => !v)}
-            className="kicker rounded-sm border border-rule bg-paper px-3 py-2 transition-colors hover:border-accent"
+            className="rounded-sm border border-white/20 bg-[#0a0f0c] px-3 py-2 font-mono text-xs uppercase tracking-widest text-white/80 transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
           >
             {showRosterEdit ? 'Close Roster' : '+ Add / Edit Players'}
           </button>
@@ -587,7 +590,7 @@ export function PitchCollector({
       </div>
 
       {showPossBar && (
-        <div className="grid grid-cols-5 gap-1.5 rounded-sm border border-rule bg-paper p-2">
+        <div className="grid grid-cols-5 gap-1.5 rounded-sm border border-white/15 bg-[#0a0f0c] p-2">
           {[
             { k: 'h-own', label: `${match.homeName} Own`, side: 'home' as const, out: 'in-play' as const, sub: 'own-half' as const },
             { k: 'h-opp', label: `${match.homeName} Opp`, side: 'home' as const, out: 'in-play' as const, sub: 'opp-half' as const },
@@ -599,8 +602,8 @@ export function PitchCollector({
               key={btn.k}
               type="button"
               onClick={() => switchPossession(btn.k, btn.side, btn.out, btn.sub)}
-              className={`kicker rounded-sm py-2 text-[10px] ${
-                possState === btn.k ? 'bg-accent text-white' : 'border border-rule'
+              className={`rounded-sm py-2 font-mono text-[10px] uppercase tracking-widest transition-colors ${
+                possState === btn.k ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 bg-[#101a14] text-white/80 hover:border-[#83c68e]'
               }`}
             >
               {btn.label}
@@ -610,25 +613,25 @@ export function PitchCollector({
       )}
 
       {showRosterEdit && (
-        <form onSubmit={addRosterPlayer} className="flex flex-wrap gap-2 rounded-sm border border-rule bg-paper p-3">
+        <form onSubmit={addRosterPlayer} className="flex flex-wrap gap-2 rounded-sm border border-white/15 bg-[#0a0f0c] p-3">
           <input
             value={newPlayerName}
             onChange={(e) => setNewPlayerName(e.target.value)}
             placeholder="Player name"
             required
-            className="flex-1 rounded-sm border border-rule bg-transparent px-3 py-2 text-sm"
+            className="flex-1 rounded-sm border border-white/20 bg-[#101a14] px-3 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#83c68e] focus:outline-none"
           />
           <input
             type="number"
             value={newPlayerShirt}
             onChange={(e) => setNewPlayerShirt(e.target.value)}
             placeholder="#"
-            className="w-20 rounded-sm border border-rule bg-transparent px-3 py-2 font-mono text-sm"
+            className="w-20 rounded-sm border border-white/20 bg-[#101a14] px-3 py-2 font-mono text-sm text-white placeholder:text-white/40 focus:border-[#83c68e] focus:outline-none"
           />
           <select
             value={newPlayerPos}
             onChange={(e) => setNewPlayerPos(e.target.value)}
-            className="rounded-sm border border-rule bg-paper px-3 py-2 text-sm"
+            className="rounded-sm border border-white/20 bg-[#101a14] px-3 py-2 text-sm text-white focus:border-[#83c68e] focus:outline-none"
           >
             {match.sportKind === 'rugby' ? (
               <>
@@ -646,14 +649,14 @@ export function PitchCollector({
               </>
             )}
           </select>
-          <button type="submit" className="kicker rounded-sm bg-accent px-4 py-2 text-white">
+          <button type="submit" className="rounded-sm bg-[#83c68e] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90">
             Add Player
           </button>
         </form>
       )}
 
-      <div className="rounded-sm border border-rule bg-[#002d04] p-4 text-white">
-        <p className="kicker mb-3 text-white/75">Tap a player to log an event ({activeSide.toUpperCase()})</p>
+      <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+        <p className="mb-3 font-mono text-xs uppercase tracking-widest text-white/60">Tap a player to log an event ({activeSide.toUpperCase()})</p>
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
           {starters.map((p) => (
             <button
@@ -663,20 +666,20 @@ export function PitchCollector({
                 setSelectedSlot({ side: activeSide, player: p })
                 setSelectedDef(null)
               }}
-              className="flex min-h-[64px] flex-col items-center justify-center rounded-sm border border-white/25 bg-black/30 p-2 text-center transition-colors hover:border-accent active:bg-accent"
+              className="flex min-h-[64px] flex-col items-center justify-center rounded-sm border border-white/20 bg-[#101a14] p-2 text-center text-white transition-colors hover:border-[#83c68e] active:bg-[#83c68e] active:text-[#101a14]"
             >
-              <span className="font-mono text-lg font-bold tabular-nums text-accent">
+              <span className="font-mono text-lg font-bold tabular-nums text-[#83c68e]">
                 {p.shirtNumber ?? '-'}
               </span>
               <span className="mt-0.5 line-clamp-1 text-xs font-semibold">{p.name}</span>
-              {p.position && <span className="kicker text-[9px] text-white/70">{p.position}</span>}
+              {p.position && <span className="font-mono text-[9px] uppercase tracking-widest text-white/60">{p.position}</span>}
             </button>
           ))}
         </div>
 
         {bench.length > 0 && (
-          <div className="mt-4 border-t border-white/20 pt-3">
-            <p className="kicker mb-2 text-white/70">Bench</p>
+          <div className="mt-4 border-t border-white/15 pt-3">
+            <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/60">Bench</p>
             <div className="flex flex-wrap gap-2">
               {bench.map((p) => (
                 <button
@@ -697,17 +700,17 @@ export function PitchCollector({
         )}
       </div>
 
-      <div className="rounded-sm border border-rule bg-paper p-4">
-        <h3 className="headline mb-3 text-2xl">Event Ledger ({activeFeed.length})</h3>
+      <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+        <h3 className="headline mb-3 text-2xl text-white">Event Ledger ({activeFeed.length})</h3>
         {!activeFeed.length ? (
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">No events recorded yet.</p>
+          <p className="text-sm text-white/60">No events recorded yet.</p>
         ) : (
-          <ul className="divide-y divide-rule">
+          <ul className="divide-y divide-white/10">
             {activeFeed.slice(0, 25).map((ev) => (
-              <li key={ev.eventUuid} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+              <li key={ev.eventUuid} className="flex items-center justify-between gap-3 py-2.5 text-sm text-white">
                 <div className="flex items-center gap-3">
-                  <span className="font-mono font-bold tabular-nums text-accent">{ev.minute}&apos;</span>
-                  <span className="kicker text-neutral-600 dark:text-neutral-300">{ev.teamSide}</span>
+                  <span className="font-mono font-bold tabular-nums text-[#83c68e]">{ev.minute}&apos;</span>
+                  <span className="font-mono text-xs uppercase tracking-widest text-white/60">{ev.teamSide}</span>
                   <span>
                     <strong>{ev.playerName || 'Team'}</strong> · {ev.eventType}
                     {ev.subType ? ` [${ev.subType}]` : ''}
@@ -718,7 +721,7 @@ export function PitchCollector({
                 <button
                   type="button"
                   onClick={() => undoEvent(ev)}
-                  className="kicker rounded-sm border border-rule px-2.5 py-1 text-red-600 transition-colors hover:border-red-600"
+                  className="rounded-sm border border-red-400/40 px-2.5 py-1 font-mono text-xs uppercase tracking-widest text-red-300 transition-colors hover:border-red-400 hover:bg-red-500/15"
                 >
                   Undo
                 </button>
@@ -729,12 +732,12 @@ export function PitchCollector({
       </div>
 
       {selectedSlot && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-2 sm:items-center">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-sm border border-rule bg-paper p-5">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 sm:items-center">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-sm border border-white/20 bg-[#0a0f0c] p-5 text-white shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <p className="kicker text-accent">{selectedSlot.side} event</p>
-                <h3 className="headline text-2xl">
+                <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">{selectedSlot.side} event</p>
+                <h3 className="headline text-2xl text-white">
                   #{selectedSlot.player.shirtNumber ?? '-'} {selectedSlot.player.name}
                 </h3>
               </div>
@@ -744,7 +747,7 @@ export function PitchCollector({
                   setSelectedSlot(null)
                   setSelectedDef(null)
                 }}
-                className="kicker rounded-sm border border-rule px-3 py-2"
+                className="rounded-sm border border-white/25 px-3 py-2 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] hover:text-[#83c68e]"
               >
                 Close
               </button>
@@ -773,8 +776,8 @@ export function PitchCollector({
                       key={c.id}
                       type="button"
                       onClick={() => setModalCat(c.id)}
-                      className={`kicker rounded-sm px-2.5 py-1 text-[10px] ${
-                        modalCat === c.id ? 'bg-accent text-white' : 'border border-rule'
+                      className={`rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest transition-colors ${
+                        modalCat === c.id ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 bg-[#101a14] text-white/80 hover:border-[#83c68e]'
                       }`}
                     >
                       {c.label}
@@ -794,7 +797,7 @@ export function PitchCollector({
                           setChosenSubType(def.subTypes?.[0] || '')
                           setSecondarySlotId('')
                         }}
-                        className="kicker min-h-[52px] rounded-sm border border-rule bg-paper px-2 py-3 text-center transition-colors hover:border-accent hover:bg-accent hover:text-white"
+                        className="min-h-[52px] rounded-sm border border-white/20 bg-[#101a14] px-2 py-3 text-center font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:bg-[#83c68e] hover:text-[#101a14]"
                       >
                         {def.label}
                       </button>
@@ -803,18 +806,18 @@ export function PitchCollector({
               </div>
             ) : (
               <div className="space-y-4">
-                <p className="headline text-xl">{selectedDef.label}</p>
+                <p className="headline text-xl text-white">{selectedDef.label}</p>
                 {selectedDef.subTypes && (
                   <div>
-                    <p className="kicker mb-1.5">Type / Source / Facet</p>
+                    <p className="mb-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e]">Type / Source / Facet</p>
                     <div className="flex flex-wrap gap-2">
                       {selectedDef.subTypes.map((st) => (
                         <button
                           key={st}
                           type="button"
                           onClick={() => setChosenSubType(st)}
-                          className={`kicker rounded-sm px-3 py-2 ${
-                            chosenSubType === st ? 'bg-brand text-white' : 'border border-rule'
+                          className={`rounded-sm px-3 py-2 font-mono text-xs uppercase tracking-widest transition-colors ${
+                            chosenSubType === st ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 bg-[#101a14] text-white/80 hover:border-[#83c68e]'
                           }`}
                         >
                           {st}
@@ -826,15 +829,15 @@ export function PitchCollector({
 
                 {selectedDef.outcomes && (
                   <div>
-                    <p className="kicker mb-1.5">Outcome</p>
+                    <p className="mb-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e]">Outcome</p>
                     <div className="flex flex-wrap gap-2">
                       {selectedDef.outcomes.map((o) => (
                         <button
                           key={o}
                           type="button"
                           onClick={() => setChosenOutcome(o)}
-                          className={`kicker rounded-sm px-3 py-2 ${
-                            chosenOutcome === o ? 'bg-accent text-white' : 'border border-rule'
+                          className={`rounded-sm px-3 py-2 font-mono text-xs uppercase tracking-widest transition-colors ${
+                            chosenOutcome === o ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 bg-[#101a14] text-white/80 hover:border-[#83c68e]'
                           }`}
                         >
                           {o}
@@ -846,13 +849,13 @@ export function PitchCollector({
 
                 {(selectedDef.supportsAssist || selectedDef.supportsSecondaryPlayer) && (
                   <div>
-                    <p className="kicker mb-1.5">
+                    <p className="mb-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
                       {selectedDef.eventType === 'sub' ? 'Player coming OFF' : 'Assisted by (optional)'}
                     </p>
                     <select
                       value={secondarySlotId}
                       onChange={(e) => setSecondarySlotId(e.target.value)}
-                      className="w-full rounded-sm border border-rule bg-paper px-3 py-2 text-sm"
+                      className="w-full rounded-sm border border-white/20 bg-[#101a14] px-3 py-2 text-sm text-white focus:border-[#83c68e] focus:outline-none"
                     >
                       <option value="">-- None --</option>
                       {(selectedSlot.side === 'home' ? homeRoster : awayRoster)
@@ -867,8 +870,8 @@ export function PitchCollector({
                 )}
 
                 <div>
-                  <p className="kicker mb-1.5">Pitch Zone (optional, for Shot/Try/Kick maps)</p>
-                  <div className="grid grid-cols-3 gap-1 rounded-sm border border-rule bg-[#002d04] p-1.5">
+                  <p className="mb-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e]">Pitch Zone (optional, for Shot/Try/Kick maps)</p>
+                  <div className="grid grid-cols-3 gap-1 rounded-sm border border-white/20 bg-[#101a14] p-1.5">
                     {(match.sportKind === 'rugby'
                       ? [
                           { label: 'In 22m L', x: 85, y: 17 },
@@ -897,10 +900,10 @@ export function PitchCollector({
                         key={z.label}
                         type="button"
                         onClick={() => setPitchZone(pitchZone?.label === z.label ? null : z)}
-                        className={`kicker rounded-sm py-1.5 text-[10px] transition-colors ${
+                        className={`rounded-sm py-1.5 font-mono text-[10px] uppercase tracking-widest transition-colors ${
                           pitchZone?.label === z.label
-                            ? 'bg-accent text-white'
-                            : 'border border-white/20 text-white/80 hover:border-white'
+                            ? 'bg-[#83c68e] font-semibold text-[#101a14]'
+                            : 'border border-white/20 text-white/80 hover:border-[#83c68e]'
                         }`}
                       >
                         {z.label}
@@ -913,14 +916,14 @@ export function PitchCollector({
                   <button
                     type="button"
                     onClick={() => setSelectedDef(null)}
-                    className="kicker rounded-sm border border-rule px-4 py-3"
+                    className="rounded-sm border border-white/25 px-4 py-3 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e]"
                   >
                     Back
                   </button>
                   <button
                     type="button"
                     onClick={submitModalEvent}
-                    className="kicker flex-1 rounded-sm bg-accent px-4 py-3 text-white"
+                    className="flex-1 rounded-sm bg-[#83c68e] px-4 py-3 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
                   >
                     Save Event ({minute}&apos;)
                   </button>
@@ -933,24 +936,24 @@ export function PitchCollector({
 
       {pendingGkShot && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md rounded-sm border border-rule bg-paper p-5">
-            <p className="kicker text-yellow-600">Dual-Entry Resolution</p>
-            <h3 className="headline mt-1 text-2xl">Goalkeeper Outcome ({pendingGkShot.minute}&apos;)</h3>
-            <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
+          <div className="w-full max-w-md rounded-sm border border-white/20 bg-[#0a0f0c] p-5 text-white">
+            <p className="font-mono text-xs uppercase tracking-widest text-amber-300">Dual-Entry Resolution</p>
+            <h3 className="headline mt-1 text-2xl text-white">Goalkeeper Outcome ({pendingGkShot.minute}&apos;)</h3>
+            <p className="mt-1 text-sm text-white/60">
               A Shot on Target requires a Goalkeeper outcome to resolve the ledger.
             </p>
             <div className="mt-5 grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => resolveGkAction('saved')}
-                className="kicker rounded-sm bg-brand px-4 py-4 text-white"
+                className="rounded-sm border border-white/25 bg-[#101a14] px-4 py-4 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e]"
               >
                 GK Saved
               </button>
               <button
                 type="button"
                 onClick={() => resolveGkAction('conceded')}
-                className="kicker rounded-sm bg-accent px-4 py-4 text-white"
+                className="rounded-sm bg-[#83c68e] px-4 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
               >
                 Goal Conceded
               </button>
@@ -958,7 +961,7 @@ export function PitchCollector({
             <button
               type="button"
               onClick={() => setPendingGkShot(null)}
-              className="kicker mt-3 w-full rounded-sm border border-rule py-2"
+              className="mt-3 w-full rounded-sm border border-white/25 py-2 font-mono text-xs uppercase tracking-widest text-white/80 hover:border-[#83c68e] hover:text-white"
             >
               Leave Pending
             </button>

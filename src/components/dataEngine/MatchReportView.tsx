@@ -16,10 +16,10 @@ function CompareBarRow({ label, home, away }: { label: string; home: number; awa
     <div className="grid grid-cols-[56px_1fr_56px] items-center gap-3 py-1.5 text-xs">
       <span className="text-right font-mono font-bold tabular-nums">{home}</span>
       <div>
-        <div className="kicker mb-1 text-center text-[10px] text-neutral-600 dark:text-neutral-300">
+        <div className="mb-1 text-center font-mono text-[10px] uppercase tracking-widest text-white/60">
           {label}
         </div>
-        <div className="flex h-2.5 w-full overflow-hidden rounded-sm bg-neutral-200 dark:bg-neutral-800">
+        <div className="flex h-2.5 w-full overflow-hidden rounded-sm bg-white/10">
           <div className="bg-emerald-600" style={{ width: `${hPct}%` }} />
           <div className="bg-accent" style={{ width: `${100 - hPct}%` }} />
         </div>
@@ -69,31 +69,31 @@ function ZoneSummary({ title, z }: { title: string; z: ZoneCounts }) {
   const fTotal = z.flanks.left + z.flanks.center + z.flanks.right
   const tTotal = z.thirds.own + z.thirds.middle + z.thirds.final
   return (
-    <div className="rounded-sm border border-rule bg-paper p-3">
-      <p className="kicker mb-2">{title}</p>
+    <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-3 text-white">
+      <p className="mb-2 font-mono text-xs uppercase tracking-widest text-[#83c68e]">{title}</p>
       <div className="grid grid-cols-3 gap-1.5 text-center font-mono text-xs tabular-nums">
-        <div className="rounded-sm border border-rule p-1.5">
-          <div className="kicker text-[9px] text-neutral-500">Left</div>
+        <div className="rounded-sm border border-white/15 bg-[#101a14] p-1.5">
+          <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">Left</div>
           <div className="font-bold">{z.flanks.left} ({pct(z.flanks.left, fTotal)})</div>
         </div>
-        <div className="rounded-sm border border-rule p-1.5">
-          <div className="kicker text-[9px] text-neutral-500">Center</div>
+        <div className="rounded-sm border border-white/15 bg-[#101a14] p-1.5">
+          <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">Center</div>
           <div className="font-bold">{z.flanks.center} ({pct(z.flanks.center, fTotal)})</div>
         </div>
-        <div className="rounded-sm border border-rule p-1.5">
-          <div className="kicker text-[9px] text-neutral-500">Right</div>
+        <div className="rounded-sm border border-white/15 bg-[#101a14] p-1.5">
+          <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">Right</div>
           <div className="font-bold">{z.flanks.right} ({pct(z.flanks.right, fTotal)})</div>
         </div>
-        <div className="rounded-sm border border-rule p-1.5">
-          <div className="kicker text-[9px] text-neutral-500">Own 3rd</div>
+        <div className="rounded-sm border border-white/15 bg-[#101a14] p-1.5">
+          <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">Own 3rd</div>
           <div className="font-bold">{z.thirds.own} ({pct(z.thirds.own, tTotal)})</div>
         </div>
-        <div className="rounded-sm border border-rule p-1.5">
-          <div className="kicker text-[9px] text-neutral-500">Mid 3rd</div>
+        <div className="rounded-sm border border-white/15 bg-[#101a14] p-1.5">
+          <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">Mid 3rd</div>
           <div className="font-bold">{z.thirds.middle} ({pct(z.thirds.middle, tTotal)})</div>
         </div>
-        <div className="rounded-sm border border-rule p-1.5">
-          <div className="kicker text-[9px] text-neutral-500">Final 3rd</div>
+        <div className="rounded-sm border border-white/15 bg-[#101a14] p-1.5">
+          <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">Final 3rd</div>
           <div className="font-bold">{z.thirds.final} ({pct(z.thirds.final, tTotal)})</div>
         </div>
       </div>
@@ -116,16 +116,16 @@ function Top5Box({
     .sort((a, b) => b.val - a.val)
     .slice(0, 5)
   return (
-    <div className="rounded-sm border border-rule bg-paper p-3">
-      <p className="kicker mb-2 border-b border-rule pb-1">{title}</p>
+    <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-3 text-white">
+      <p className="mb-2 border-b border-white/15 pb-1 font-mono text-xs uppercase tracking-widest text-[#83c68e]">{title}</p>
       {!top.length ? (
-        <p className="text-xs text-neutral-500">No data</p>
+        <p className="text-xs text-white/50">No data</p>
       ) : (
         <ol className="space-y-1 text-xs">
           {top.map((r, idx) => (
             <li key={`${r.name}-${idx}`} className="flex justify-between gap-2">
               <span className="truncate">
-                <span className="mr-1.5 font-mono text-neutral-500">{idx + 1}.</span>
+                <span className="mr-1.5 font-mono text-white/50">{idx + 1}.</span>
                 {r.name}
               </span>
               <span className="font-mono font-bold tabular-nums">{r.val}</span>
@@ -140,10 +140,10 @@ function Top5Box({
 function MapBreakdown({ title, map }: { title: string; map: Record<string, number> }) {
   const entries = Object.entries(map).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
   return (
-    <div className="rounded-sm border border-rule bg-paper p-3">
-      <p className="kicker mb-2">{title}</p>
+    <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-3 text-white">
+      <p className="mb-2 font-mono text-xs uppercase tracking-widest text-[#83c68e]">{title}</p>
       {!entries.length ? (
-        <p className="text-xs text-neutral-500">None recorded</p>
+        <p className="text-xs text-white/50">None recorded</p>
       ) : (
         <ul className="space-y-1 text-xs">
           {entries.map(([k, v]) => (
@@ -194,12 +194,18 @@ export function MatchReportView({
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 print:max-w-none print:p-0 print:text-black">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-4 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4 print:hidden">
         <div className="flex items-center gap-4">
-          <Link href={`/collect/${matchId}`} className="kicker text-accent underline">
+          <Link
+            href={`/collect/${matchId}`}
+            className="font-mono text-xs uppercase tracking-widest text-[#83c68e] underline"
+          >
             &larr; Pitch Collector
           </Link>
-          <Link href="/collect/players" className="kicker underline">
+          <Link
+            href="/collect/players"
+            className="font-mono text-xs uppercase tracking-widest text-white/80 underline hover:text-[#83c68e]"
+          >
             Player Profiles
           </Link>
         </div>
@@ -208,19 +214,19 @@ export function MatchReportView({
             <button
               type="button"
               onClick={() => window.print()}
-              className="kicker rounded-sm bg-accent px-4 py-2 text-white"
+              className="rounded-sm bg-[#83c68e] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
             >
               Print / Save PDF
             </button>
           ) : (
-            <span className="kicker rounded-sm border border-rule px-3 py-2 text-neutral-500">
+            <span className="rounded-sm border border-white/20 px-3 py-2 font-mono text-xs uppercase tracking-widest text-white/50">
               PDF export: Pro/Enterprise
             </span>
           )}
           {canExportCsv && (
             <a
               href={`/api/data-engine/matches/${matchId}/export`}
-              className="kicker rounded-sm bg-brand px-4 py-2 text-white"
+              className="rounded-sm border border-white/25 bg-[#0a0f0c] px-4 py-2 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] hover:text-[#83c68e]"
             >
               Download CSV
             </a>
@@ -230,8 +236,8 @@ export function MatchReportView({
 
       {/* HEADER & SCORING TIMELINE */}
       <section className="space-y-6">
-        <div className="rounded-sm border border-rule bg-brand p-6 text-white print:bg-white print:text-black">
-          <p className="kicker text-white/75 print:text-neutral-600">
+        <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-6 text-white print:bg-white print:text-black">
+          <p className="font-mono text-xs uppercase tracking-widest text-white/60 print:text-neutral-600">
             Kaskazini Intel · Post-Match Report · {compiled.sportKind} · {status}
           </p>
           <h1 className="headline mt-1 text-4xl sm:text-5xl">
@@ -250,11 +256,11 @@ export function MatchReportView({
         </div>
 
         {compiled.globalEvents.length > 0 && (
-          <div className="rounded-sm border border-rule bg-paper p-4">
-            <h2 className="headline mb-2 text-xl">Scoring &amp; Key Timeline</h2>
+          <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+            <h2 className="headline mb-2 text-xl text-white">Scoring &amp; Key Timeline</h2>
             <div className="grid gap-2 text-xs sm:grid-cols-2">
               <div className="space-y-1">
-                <p className="kicker text-emerald-600">{homeName}</p>
+                <p className="font-mono text-xs uppercase tracking-widest text-white">{homeName}</p>
                 {compiled.globalEvents
                   .filter((e) => e.teamSide === 'home' && e.type !== 'sub')
                   .map((e, i) => (
@@ -264,7 +270,7 @@ export function MatchReportView({
                   ))}
               </div>
               <div className="space-y-1">
-                <p className="kicker text-accent">{awayName}</p>
+                <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">{awayName}</p>
                 {compiled.globalEvents
                   .filter((e) => e.teamSide === 'away' && e.type !== 'sub')
                   .map((e, i) => (
@@ -282,11 +288,11 @@ export function MatchReportView({
         <>
           {/* FOOTBALL: 1H/2H DYNAMICS + 15-MIN BUCKETS */}
           <section className="space-y-6">
-            <div className="overflow-x-auto rounded-sm border border-rule bg-paper p-4">
-              <h2 className="headline mb-3 text-2xl">Match Dynamics (1st Half / 2nd Half / Total)</h2>
-              <table className="w-full text-left">
+            <div className="overflow-x-auto rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+              <h2 className="headline mb-3 text-2xl text-white">Match Dynamics (1st Half / 2nd Half / Total)</h2>
+              <table className="w-full text-left text-white">
                 <thead>
-                  <tr className="text-[10px] uppercase tracking-widest text-neutral-600 dark:text-neutral-300">
+                  <tr className="font-mono text-[10px] uppercase tracking-widest text-white/60">
                     <th className="py-2 pr-3">Metric</th>
                     <th className="px-2 py-2 text-right">{homeName} 1H</th>
                     <th className="px-2 py-2 text-right">2H</th>
@@ -327,10 +333,10 @@ export function MatchReportView({
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-sm border border-rule bg-paper p-4">
-                <h3 className="headline mb-1 text-xl">15-Min Shot Momentum</h3>
-                <p className="kicker mb-3 text-neutral-600 dark:text-neutral-300">
-                  {homeName} (green) vs {awayName} (blue)
+              <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+                <h3 className="headline mb-1 text-xl text-white">15-Min Shot Momentum</h3>
+                <p className="mb-3 font-mono text-xs uppercase tracking-widest text-white/60">
+                  {homeName} (green) vs {awayName} (mint)
                 </p>
                 <div className="grid grid-cols-6 gap-2 pt-2">
                   {compiled.timeBuckets.map((b) => (
@@ -354,8 +360,8 @@ export function MatchReportView({
                 </div>
               </div>
 
-              <div className="rounded-sm border border-rule bg-paper p-4">
-                <h3 className="headline mb-1 text-xl">Tisini Team Stats Summary</h3>
+              <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+                <h3 className="headline mb-1 text-xl text-white">Tisini Team Stats Summary</h3>
                 <div className="divide-y divide-rule text-xs">
                   {[
                     ['Shots In-Box / Out-Box', `${ht.shotsInBox ?? 0} / ${ht.shotsOutBox ?? 0}`, `${at.shotsInBox ?? 0} / ${at.shotsOutBox ?? 0}`],
@@ -381,10 +387,10 @@ export function MatchReportView({
 
           {/* FOOTBALL PAGE 2: SHOT MAP & ZONES */}
           <section className="space-y-4 break-before-page">
-            <h2 className="headline text-3xl">Spatial Shot Map &amp; Pitch Zones</h2>
+            <h2 className="headline text-3xl text-white">Spatial Shot Map &amp; Pitch Zones</h2>
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-sm border border-rule bg-[#002d04] p-4 text-white">
-                <p className="kicker mb-2 text-white/80">
+              <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+                <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/75">
                   Shots ({compiled.shotMap.length}) · Gold = Goal · Emerald = {homeName} · Blue = {awayName}
                 </p>
                 <svg viewBox="0 0 100 66" className="w-full rounded-sm border border-white/40 bg-[#013b07]">
@@ -417,11 +423,11 @@ export function MatchReportView({
         <>
           {/* RUGBY: OPTA ATTACKING, DEFENCE, DISCIPLINE & SET PIECES */}
           <section className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-sm border border-rule bg-paper p-4">
-              <div className="mb-2 flex justify-between border-b border-rule pb-2">
-                <span className="kicker text-emerald-600">{homeName}</span>
-                <span className="kicker">Attacking</span>
-                <span className="kicker text-accent">{awayName}</span>
+            <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+              <div className="mb-2 flex justify-between border-b border-white/15 pb-2">
+                <span className="font-mono text-xs uppercase tracking-widest text-white">{homeName}</span>
+                <span className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">Attacking</span>
+                <span className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">{awayName}</span>
               </div>
               <CompareBarRow label="Tries" home={compiled.homeTries} away={compiled.awayTries} />
               <CompareBarRow label="Carries" home={ht.carries ?? 0} away={at.carries ?? 0} />
@@ -435,13 +441,17 @@ export function MatchReportView({
               <CompareBarRow label="22m Entries" home={ht.entries22 ?? 0} away={at.entries22 ?? 0} />
               <CompareBarRow label="Rucks Won" home={ht.rucksWon ?? 0} away={at.rucksWon ?? 0} />
               <CompareBarRow label="Rucks Lost" home={ht.rucksLost ?? 0} away={at.rucksLost ?? 0} />
+              <CompareBarRow label="Try / Break Assists" home={ht.rugbyAssists ?? 0} away={at.rugbyAssists ?? 0} />
+              <CompareBarRow label="Penalty Gains" home={ht.penaltyGains ?? 0} away={at.penaltyGains ?? 0} />
+              <CompareBarRow label="Kick Receptions Won" home={ht.kickReceptionsWon ?? 0} away={at.kickReceptionsWon ?? 0} />
+              <CompareBarRow label="Advantages Gained" home={ht.advantagesGained ?? 0} away={at.advantagesGained ?? 0} />
             </div>
 
-            <div className="rounded-sm border border-rule bg-paper p-4">
-              <div className="mb-2 flex justify-between border-b border-rule pb-2">
-                <span className="kicker text-emerald-600">{homeName}</span>
+            <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+              <div className="mb-2 flex justify-between border-b border-white/15 pb-2">
+                <span className="font-mono text-xs uppercase tracking-widest text-white">{homeName}</span>
                 <span className="kicker">Defence · Discipline · Set Piece</span>
-                <span className="kicker text-accent">{awayName}</span>
+                <span className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">{awayName}</span>
               </div>
               <CompareBarRow label="Tackles Made" home={ht.tacklesWon ?? 0} away={at.tacklesWon ?? 0} />
               <CompareBarRow label="Tackles Missed" home={ht.tacklesMissed ?? 0} away={at.tacklesMissed ?? 0} />
@@ -456,15 +466,23 @@ export function MatchReportView({
               <CompareBarRow label="Lineout Steals" home={compiled.rugby.home.lineoutOutcomes.steals} away={compiled.rugby.away.lineoutOutcomes.steals} />
               <CompareBarRow label="Scrums Won" home={compiled.rugby.home.scrumOutcomes.won} away={compiled.rugby.away.scrumOutcomes.won} />
               <CompareBarRow label="Scrums Collapsed / Lost" home={compiled.rugby.home.scrumOutcomes.lost + compiled.rugby.home.scrumOutcomes.collapsed} away={compiled.rugby.away.scrumOutcomes.lost + compiled.rugby.away.scrumOutcomes.collapsed} />
+              <CompareBarRow label="Held Up" home={ht.heldUp ?? 0} away={at.heldUp ?? 0} />
+              <CompareBarRow label="Charge Downs Won" home={ht.chargeDownsWon ?? 0} away={at.chargeDownsWon ?? 0} />
+              <CompareBarRow label="Step Outs (Touch)" home={ht.stepOuts ?? 0} away={at.stepOuts ?? 0} />
+              <CompareBarRow label="Lineout Throws Accurate" home={ht.lineoutThrowsAccurate ?? 0} away={at.lineoutThrowsAccurate ?? 0} />
+              <CompareBarRow label="Lineout Jumps Won" home={ht.lineoutJumpsWon ?? 0} away={at.lineoutJumpsWon ?? 0} />
+              <CompareBarRow label="Restart Receptions Won" home={ht.restartReceptionsWon ?? 0} away={at.restartReceptionsWon ?? 0} />
+              <CompareBarRow label="Restart Retrievals Won" home={ht.restartRetrievalsWon ?? 0} away={at.restartRetrievalsWon ?? 0} />
+              <CompareBarRow label="Scores Against" home={ht.scoresAgainst ?? 0} away={at.scoresAgainst ?? 0} />
             </div>
           </section>
 
           {/* RUGBY PAGE 2: GOAL KICKING MAP & BREAKDOWNS */}
           <section className="space-y-4 break-before-page">
-            <h2 className="headline text-3xl">Goal Kicking, Try Origins, Pass Units &amp; Discipline</h2>
+            <h2 className="headline text-3xl text-white">Goal Kicking, Try Origins, Pass Units &amp; Discipline</h2>
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-sm border border-rule bg-[#002d04] p-4 text-white">
-                <p className="kicker mb-2 text-white/80">
+              <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+                <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/75">
                   Goal Kicking Map ({compiled.kickMap.length}) · Gold = Made · Red = Missed
                 </p>
                 <svg viewBox="0 0 100 66" className="w-full rounded-sm border border-white/40 bg-[#013b07]">
@@ -527,14 +545,14 @@ export function MatchReportView({
           { title: homeName, list: homePlayers },
           { title: awayName, list: awayPlayers },
         ].map((grp) => (
-          <div key={grp.title} className="overflow-x-auto rounded-sm border border-rule bg-paper p-4">
-            <h3 className="headline mb-3 text-2xl">{grp.title}</h3>
+          <div key={grp.title} className="overflow-x-auto rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+            <h3 className="headline mb-3 text-2xl text-white">{grp.title}</h3>
             {!grp.list.length ? (
-              <p className="text-sm text-neutral-600 dark:text-neutral-300">No player events recorded.</p>
+              <p className="text-sm text-white/60">No player events recorded.</p>
             ) : (
-              <table className="w-full text-left">
+              <table className="w-full text-left text-white">
                 <thead>
-                  <tr className="bg-neutral-50 text-[10px] uppercase tracking-widest dark:bg-neutral-900">
+                  <tr className="bg-white/[0.04] font-mono text-[10px] uppercase tracking-widest text-white/60">
                     <th className="p-2">Player</th>
                     <th className="p-2 text-right">MP</th>
                     {compiled.sportKind === 'football' ? (
@@ -618,8 +636,8 @@ export function MatchReportView({
         ))}
 
         {compiled.substitutions.length > 0 && (
-          <div className="rounded-sm border border-rule bg-paper p-4">
-            <h3 className="headline mb-2 text-xl">Substitutions (Players On / Off)</h3>
+          <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+            <h3 className="headline mb-2 text-xl text-white">Substitutions (Players On / Off)</h3>
             <div className="grid gap-2 text-xs sm:grid-cols-2">
               {compiled.substitutions.map((s, idx) => (
                 <div key={idx} className="flex justify-between border-t border-rule pt-1.5 font-mono">

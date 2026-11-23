@@ -871,6 +871,14 @@ export function compileMatchLedger(
           pr.totalActions++
           pr.successfulActions++
         }
+        if (r.secondaryPlayerName || r.secondaryPlayerSlot) {
+          const assister = ensurePlayer(side, r.secondaryPlayerSlot, r.secondaryPlayerName)?.row
+          if (assister) {
+            assister.assists++
+            assister.totalActions++
+            assister.successfulActions++
+          }
+        }
         globalEvents.push({
           type: 'try',
           teamSide: side,
@@ -1080,6 +1088,116 @@ export function compileMatchLedger(
             if (r.subType === 'dominant') pr.dominantTackles++
             if (r.subType === 'turnover-tackle') pr.turnoverTackles++
           }
+        }
+      } else if (r.eventType === 'held-up') {
+        inc(tot, 'heldUp')
+        if (pr) {
+          pr.totalActions++
+          if (r.subType === 'defending') pr.successfulActions++
+        }
+      } else if (r.eventType === 'score-against') {
+        inc(tot, 'scoresAgainst')
+      } else if (r.eventType === 'penalty-gain') {
+        inc(tot, 'penaltyGains')
+        if (pr) {
+          pr.totalActions++
+          pr.successfulActions++
+        }
+      } else if (r.eventType === 'charge-down') {
+        const ok = r.outcome === 'won' || r.outcome === 'regathered'
+        inc(tot, 'chargeDowns')
+        if (ok) {
+          inc(tot, 'chargeDownsWon')
+          hs.recoveries++
+        }
+        if (pr) {
+          pr.totalActions++
+          if (ok) {
+            pr.successfulActions++
+            pr.recoveries++
+          }
+        }
+      } else if (r.eventType === 'step-out') {
+        inc(tot, 'stepOuts')
+        inc(tot, 'turnoversConceded')
+        inc(rb.turnoversConceded, 'step-out')
+        hs.losses++
+        if (pr) {
+          pr.losses++
+          pr.totalActions++
+        }
+      } else if (r.eventType === 'kick-reception') {
+        const ok = r.outcome !== 'lost'
+        inc(tot, 'kickReceptionsTotal')
+        if (ok) {
+          inc(tot, 'kickReceptionsWon')
+          inc(tot, 'kickPossessionsWon')
+          hs.recoveries++
+        } else {
+          hs.losses++
+        }
+        if (pr) {
+          pr.totalActions++
+          if (ok) {
+            pr.successfulActions++
+            pr.recoveries++
+          } else {
+            pr.losses++
+          }
+        }
+      } else if (r.eventType === 'lineout-throw') {
+        inc(tot, 'lineoutThrowsTotal')
+        if (r.outcome === 'accurate') inc(tot, 'lineoutThrowsAccurate')
+        if (pr) {
+          pr.totalActions++
+          if (r.outcome === 'accurate') pr.successfulActions++
+        }
+      } else if (r.eventType === 'lineout-jumper') {
+        const ok = r.outcome === 'won' || r.outcome === 'steal'
+        inc(tot, 'lineoutJumpsTotal')
+        if (ok) inc(tot, 'lineoutJumpsWon')
+        if (pr) {
+          pr.totalActions++
+          if (ok) pr.successfulActions++
+        }
+      } else if (r.eventType === 'restart-reception') {
+        const ok = r.outcome === 'won'
+        inc(tot, 'restartReceptionsTotal')
+        if (ok) {
+          inc(tot, 'restartReceptionsWon')
+          inc(tot, 'restartsWon')
+        }
+        if (pr) {
+          pr.totalActions++
+          if (ok) pr.successfulActions++
+        }
+      } else if (r.eventType === 'restart-retrieval') {
+        const ok = r.outcome === 'won'
+        inc(tot, 'restartRetrievalsTotal')
+        if (ok) {
+          inc(tot, 'restartRetrievalsWon')
+          inc(tot, 'restartsWon')
+          hs.recoveries++
+        }
+        if (pr) {
+          pr.totalActions++
+          if (ok) {
+            pr.successfulActions++
+            pr.recoveries++
+          }
+        }
+      } else if (r.eventType === 'advantage-gained') {
+        inc(tot, 'advantagesGained')
+        if (pr) {
+          pr.totalActions++
+          pr.successfulActions++
+        }
+      } else if (r.eventType === 'rugby-assist') {
+        inc(tot, 'rugbyAssists')
+        if (pr) {
+          pr.assists++
+          pr.totalActions++
+          pr.successfulActions++
         }
       }
     }

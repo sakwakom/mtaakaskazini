@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { isAgent, isEditorOrAdmin } from '@/access/roles'
+import { isAgent } from '@/access/roles'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
 import { compileMatchLedger, type LedgerRow, type PlayerStatRow } from '@/lib/dataEngine/compiler'
+import { getScopedMatchesWhere } from '@/lib/dataEngine/scope'
 
 export const dynamic = 'force-dynamic'
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
@@ -21,19 +22,11 @@ export default async function CollectorPlayersPage({
   if (!isAgent(user)) redirect('/collect')
 
   const payload = await getPayloadClient()
-  const admin = isEditorOrAdmin(user)
+  const scopedWhere = await getScopedMatchesWhere(payload, user)
 
   const matchesRes = await payload.find({
     collection: 'agent-matches',
-    where: admin
-      ? undefined
-      : ({
-          or: [
-            { createdBy: { equals: user.id } },
-            { homeAgent: { equals: user.id } },
-            { awayAgent: { equals: user.id } },
-          ],
-        } as any),
+    where: scopedWhere as any,
     sort: '-kickoff',
     limit: 100,
     depth: 0,
@@ -155,22 +148,28 @@ export default async function CollectorPlayersPage({
           <p className="kicker">Kaskazini Data Engine</p>
           <h1 className="headline text-5xl">Player Profiles</h1>
         </div>
-        <Link href="/collect" className="kicker text-accent underline">
-          &larr; Collector Hub
+        <Link
+          href="/collect"
+          className="font-mono text-xs uppercase tracking-widest text-[#83c68e] underline"
+        >
+          &larr; Agent Hub
         </Link>
       </div>
 
       {active ? (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-rule bg-brand p-6 text-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-6 text-white">
             <div>
-              <p className="kicker text-white/75">Aggregated Data Engine Profile</p>
-              <h2 className="headline mt-1 text-4xl">{active.name}</h2>
+              <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">Aggregated Data Engine Profile</p>
+              <h2 className="headline mt-1 text-4xl text-white">{active.name}</h2>
               <p className="mt-1 font-mono text-sm tabular-nums text-white/80">
                 Matches: {active.matches.length} · MP: {active.totals.minutesPlayed}&apos; · Actions: {active.totals.totalActions} ({pct(active.totals.successfulActions, active.totals.totalActions)} OK)
               </p>
             </div>
-            <Link href="/collect/players" className="kicker rounded-sm border border-white/30 px-3 py-2 text-white">
+            <Link
+              href="/collect/players"
+              className="rounded-sm border border-white/30 px-3 py-2 font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
+            >
               All Players
             </Link>
           </div>
@@ -186,18 +185,18 @@ export default async function CollectorPlayersPage({
               { k: 'Recoveries / Losses', v: `${active.totals.recoveries} / ${active.totals.losses}` },
               { k: 'Yellow / Red Cards', v: `${active.totals.yellowCards} / ${active.totals.redCards}` },
             ].map((c) => (
-              <div key={c.k} className="rounded-sm border border-rule bg-paper p-4">
-                <p className="kicker text-neutral-600 dark:text-neutral-300">{c.k}</p>
-                <p className="mt-1 font-mono text-xl font-bold tabular-nums">{c.v}</p>
+              <div key={c.k} className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+                <p className="font-mono text-[11px] uppercase tracking-widest text-white/60">{c.k}</p>
+                <p className="mt-1 font-mono text-xl font-bold tabular-nums text-white">{c.v}</p>
               </div>
             ))}
           </div>
 
-          <div className="overflow-x-auto rounded-sm border border-rule bg-paper p-4">
-            <h3 className="headline mb-3 text-2xl">Match-by-Match Log</h3>
-            <table className="w-full text-left">
+          <div className="overflow-x-auto rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+            <h3 className="headline mb-3 text-2xl text-white">Match-by-Match Log</h3>
+            <table className="w-full text-left text-white">
               <thead>
-                <tr className="bg-neutral-50 text-[10px] uppercase tracking-widest dark:bg-neutral-900">
+                <tr className="bg-white/[0.04] font-mono text-[10px] uppercase tracking-widest text-white/60">
                   <th className="p-2">Match</th>
                   <th className="p-2">Team</th>
                   <th className="p-2 text-right">MP</th>
@@ -230,15 +229,15 @@ export default async function CollectorPlayersPage({
           </div>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-sm border border-rule bg-paper p-4">
+        <div className="overflow-x-auto rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
           {!allProfiles.length ? (
-            <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            <p className="text-sm text-white/60">
               Record events for named players in any match to generate player profiles automatically.
             </p>
           ) : (
-            <table className="w-full text-left">
+            <table className="w-full text-left text-white">
               <thead>
-                <tr className="bg-neutral-50 text-[10px] uppercase tracking-widest dark:bg-neutral-900">
+                <tr className="bg-white/[0.04] font-mono text-[10px] uppercase tracking-widest text-white/60">
                   <th className="p-2">Player</th>
                   <th className="p-2 text-right">Matches</th>
                   <th className="p-2 text-right">MP</th>

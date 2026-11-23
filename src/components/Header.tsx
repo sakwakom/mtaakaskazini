@@ -61,7 +61,7 @@ export async function Header() {
                 prefetch={false}
                 className="hover:text-[#83c68e] transition-colors"
               >
-                Data Collector
+                Agent
               </Link>
             </li>
           )}
@@ -391,6 +391,9 @@ export async function Header() {
                       Match desk
                     </Link>
                   )}
+                  <Link href="/collect" prefetch={false} className={menuLink}>
+                    Agent
+                  </Link>
                   <Link href="/quiz/profile" prefetch={false} className={menuLink}>
                     Quiz profile
                   </Link>

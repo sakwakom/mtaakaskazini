@@ -92,4 +92,38 @@ describe('Data Engine Ledger Compiler', () => {
     expect(kip?.minutesPlayed).toBe(60)
     expect(ben?.minutesPlayed).toBe(20)
   })
+
+  it('compiles extended rugby metrics (held-up, penalty-gain, charge-down, step-out, lineout/restart splits, rugby-assist)', () => {
+    const rows: LedgerRow[] = [
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-score', eventType: 'held-up', subType: 'attacking', outcome: 'goal-line-dropout', minute: 5, playerName: 'Kip' }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-attack', eventType: 'penalty-gain', subType: 'kick-to-touch', outcome: 'gained', minute: 10, playerName: 'Sam' }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-defense', eventType: 'charge-down', subType: 'box-kick', outcome: 'won', minute: 12, playerName: 'Kip' }),
+      base({ sportKind: 'rugby', teamSide: 'away', category: 'rugby-defense', eventType: 'step-out', subType: 'forced-out', outcome: 'lost', minute: 15, playerName: 'Tom' }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-attack', eventType: 'kick-reception', subType: 'clean-catch', outcome: 'retained', minute: 18, playerName: 'Sam' }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-setpiece', eventType: 'lineout-throw', subType: 'middle', outcome: 'accurate', minute: 20, playerName: 'Hooker' }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-setpiece', eventType: 'lineout-jumper', subType: 'own-throw', outcome: 'won', minute: 20, playerName: 'Lock' }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-setpiece', eventType: 'restart-reception', subType: 'clean', outcome: 'won', minute: 25, playerName: 'Kip' }),
+      base({ sportKind: 'rugby', teamSide: 'away', category: 'rugby-setpiece', eventType: 'restart-retrieval', subType: 'chaser', outcome: 'won', minute: 27, playerName: 'Tom' }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-play', eventType: 'advantage-gained', subType: 'penalty', outcome: 'played-on', minute: 30 }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-score', eventType: 'score-against', subType: 'try', outcome: 'conceded', minute: 35 }),
+      base({ sportKind: 'rugby', teamSide: 'home', category: 'rugby-attack', eventType: 'rugby-assist', subType: 'try-assist', outcome: 'complete', minute: 42, playerName: 'Sam' }),
+    ]
+    const res = compileMatchLedger(rows, 'rugby')
+    expect(res.homeScore).toBe(0)
+    expect(res.sideTotals.home.heldUp).toBe(1)
+    expect(res.sideTotals.home.penaltyGains).toBe(1)
+    expect(res.sideTotals.home.chargeDownsWon).toBe(1)
+    expect(res.sideTotals.away.stepOuts).toBe(1)
+    expect(res.rugby.away.turnoversConceded['step-out']).toBe(1)
+    expect(res.sideTotals.home.kickReceptionsWon).toBe(1)
+    expect(res.sideTotals.home.lineoutThrowsAccurate).toBe(1)
+    expect(res.sideTotals.home.lineoutJumpsWon).toBe(1)
+    expect(res.sideTotals.home.restartReceptionsWon).toBe(1)
+    expect(res.sideTotals.away.restartRetrievalsWon).toBe(1)
+    expect(res.sideTotals.home.advantagesGained).toBe(1)
+    expect(res.sideTotals.home.scoresAgainst).toBe(1)
+    expect(res.sideTotals.home.rugbyAssists).toBe(1)
+    const sam = res.playerStats.find((p) => p.playerName === 'Sam')
+    expect(sam?.assists).toBe(1)
+  })
 })

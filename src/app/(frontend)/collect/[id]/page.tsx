@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { notFound, redirect } from 'next/navigation'
-import { isAgent, isEditorOrAdmin } from '@/access/roles'
+import { isAgent } from '@/access/roles'
 import { PitchCollector, type RosterSlot } from '@/components/dataEngine/PitchCollector'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
+import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
 import { getTierLimits } from '@/lib/dataEngine/tiers'
 
 export const dynamic = 'force-dynamic'
@@ -52,12 +53,7 @@ export default async function CollectMatchPage({
     .catch(() => null)
   if (!am) notFound()
 
-  const uid = String(user.id)
-  const allowed =
-    isEditorOrAdmin(user) ||
-    String(idOf(am.createdBy)) === uid ||
-    String(idOf(am.homeAgent)) === uid ||
-    String(idOf(am.awayAgent)) === uid
+  const allowed = await canAccessAgentMatch(payload, user, am)
   if (!allowed) notFound()
 
   const sportKind = am.sportKind === 'rugby' ? 'rugby' : 'football'

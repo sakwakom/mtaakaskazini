@@ -1,18 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server'
-import { isAgent, isEditorOrAdmin } from '@/access/roles'
+import { isAgent } from '@/access/roles'
 import { authenticateRequest, idOf, jsonError, parseId } from '@/lib/dataEngine/auth'
 import { recompileAndSyncAgentMatch } from '@/lib/dataEngine/promote'
-
-function canAccessMatch(user: any, am: any): boolean {
-  if (isEditorOrAdmin(user)) return true
-  const uid = String(user.id)
-  return (
-    String(idOf(am.createdBy)) === uid ||
-    String(idOf(am.homeAgent)) === uid ||
-    String(idOf(am.awayAgent)) === uid
-  )
-}
+import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
 
 export async function GET(
   req: Request,
@@ -27,7 +18,7 @@ export async function GET(
     .findByID({ collection: 'agent-matches', id: parseId(id), depth: 0, overrideAccess: true })
     .catch(() => null)
   if (!am) return jsonError('Agent match not found.', 404)
-  if (!canAccessMatch(user, am)) return jsonError('Not assigned to this match.', 403)
+  if (!(await canAccessAgentMatch(payload, user, am))) return jsonError('Not assigned to this match.', 403)
 
   const ledger = await payload.find({
     collection: 'match-event-ledger',
@@ -63,7 +54,7 @@ export async function PATCH(
     .findByID({ collection: 'agent-matches', id: parseId(id), depth: 0, overrideAccess: true })
     .catch(() => null)
   if (!am) return jsonError('Agent match not found.', 404)
-  if (!canAccessMatch(user, am)) return jsonError('Not assigned to this match.', 403)
+  if (!(await canAccessAgentMatch(payload, user, am))) return jsonError('Not assigned to this match.', 403)
 
   const body = await req.json().catch(() => null)
   if (!body) return jsonError('Invalid JSON body.')
