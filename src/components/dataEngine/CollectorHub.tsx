@@ -51,7 +51,7 @@ export interface HubInvite {
   status: string
 }
 
-type NavTab = 'overview' | 'matches' | 'new' | 'film' | 'org'
+type NavTab = 'overview' | 'matches' | 'new' | 'film' | 'org' | 'review'
 
 export function CollectorHub({
   user,
@@ -112,6 +112,7 @@ export function CollectorHub({
   const [filmUrl, setFilmUrl] = useState('')
   const [filmFormation, setFilmFormation] = useState('4-2-3-1')
   const [filmNotes, setFilmNotes] = useState('')
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
@@ -178,6 +179,15 @@ export function CollectorHub({
     if (matchFilter === 'approved') return matches.filter((m) => m.liveSyncApproved)
     return matches
   }, [matchFilter, matches])
+
+  const reviewMatches = useMemo(
+    () => matches.filter((m) => !m.liveSyncApproved && m.approvalStatus !== 'rejected'),
+    [matches],
+  )
+  const reviewComps = useMemo(
+    () => agentComps.filter((c) => c.approvalStatus !== 'approved' && c.approvalStatus !== 'rejected'),
+    [agentComps],
+  )
 
   async function activateAgent() {
     setBusy(true)
@@ -249,6 +259,26 @@ export function CollectorHub({
     router.push(`/collect/${data.match.id}`)
   }
 
+  async function submitMatchForReview(id: string | number) {
+    setBusy(true)
+    setErr('')
+    setMsg('')
+    const res = await fetch(`/api/data-engine/matches/${id}/state`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ approvalStatus: 'pending_review' }),
+    })
+    const data = await res.json().catch(() => ({}))
+    setBusy(false)
+    if (!res.ok) {
+      setErr(data.error || 'Could not submit match for review.')
+      return
+    }
+    setMsg('Match submitted for editor/admin review.')
+    router.refresh()
+  }
+
   async function approveMatch(id: string | number) {
     setBusy(true)
     setErr('')
@@ -257,7 +287,10 @@ export function CollectorHub({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ liveSyncApproved: true }),
+      body: JSON.stringify({
+        liveSyncApproved: true,
+        reviewNote: reviewNotes[`m:${id}`]?.trim() || undefined,
+      }),
     })
     const data = await res.json().catch(() => ({}))
     setBusy(false)
@@ -266,6 +299,56 @@ export function CollectorHub({
       return
     }
     setMsg(`Approved & synced to Global Match #${data.promotedMatchId}`)
+    router.refresh()
+  }
+
+  async function rejectMatch(id: string | number) {
+    setBusy(true)
+    setErr('')
+    setMsg('')
+    const res = await fetch(`/api/data-engine/matches/${id}/approve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        action: 'reject',
+        reviewNote: reviewNotes[`m:${id}`]?.trim() || undefined,
+      }),
+    })
+    const data = await res.json().catch(() => ({}))
+    setBusy(false)
+    if (!res.ok) {
+      setErr(data.error || 'Rejection failed.')
+      return
+    }
+    setMsg('Match marked as rejected.')
+    router.refresh()
+  }
+
+  async function reviewComp(id: string | number, action: 'approve' | 'reject') {
+    setBusy(true)
+    setErr('')
+    setMsg('')
+    const res = await fetch(`/api/data-engine/competitions/${id}/approve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        action,
+        reviewNote: reviewNotes[`c:${id}`]?.trim() || undefined,
+      }),
+    })
+    const data = await res.json().catch(() => ({}))
+    setBusy(false)
+    if (!res.ok) {
+      setErr(data.error || 'Competition review failed.')
+      return
+    }
+    setMsg(
+      action === 'approve'
+        ? `Approved tournament -> Global Competition #${data.promotedCompetitionId}`
+        : 'Tournament marked as rejected.',
+    )
     router.refresh()
   }
 
@@ -400,6 +483,7 @@ export function CollectorHub({
               { id: 'new' as const, label: '+ New Fixture' },
               { id: 'film' as const, label: 'Upload Film (Video)' },
               ...(user.isSuperAgent ? [{ id: 'org' as const, label: 'Leagues & Invites' }] : []),
+              ...(user.isAdmin ? [{ id: 'review' as const, label: `Review Queue (${reviewMatches.length + reviewComps.length})` }] : []),
             ].map((item) => (
               <button
                 key={item.id}
@@ -643,6 +727,16 @@ export function CollectorHub({
                     >
                       Report / PDF
                     </Link>
+                    {m.approvalStatus === 'draft' && !m.liveSyncApproved && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => submitMatchForReview(m.id)}
+                        className={btnForest}
+                      >
+                        Submit for Review
+                      </button>
+                    )}
                     {user.isAdmin && !m.liveSyncApproved && (
                       <button
                         type="button"
@@ -995,6 +1089,103 @@ export function CollectorHub({
                 </div>
               )}
             </form>
+          </div>
+        )}
+
+        {/* TAB: ADMIN REVIEW QUEUE */}
+        {tab === 'review' && user.isAdmin && (
+          <div className="space-y-6">
+            <div className={`${cardCls} p-5`}>
+              <div className="mb-4 flex items-center justify-between border-b border-white/15 pb-3">
+                <div>
+                  <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">Editor &amp; Admin Desk</p>
+                  <h2 className="headline text-3xl text-white">Pending Fixtures ({reviewMatches.length})</h2>
+                </div>
+              </div>
+              {!reviewMatches.length ? (
+                <p className="text-sm text-white/60">No unapproved fixtures waiting in the queue.</p>
+              ) : (
+                <div className="space-y-4">
+                  {reviewMatches.map((m) => (
+                    <div key={String(m.id)} className="rounded-sm border border-white/15 bg-[#101a14] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="headline text-2xl text-white">{m.label}</h3>
+                          <p className="font-mono text-xs text-white/60">
+                            {m.sportKind.toUpperCase()} - {m.homeScore}-{m.awayScore} ({m.status}) - {m.approvalStatus}
+                          </p>
+                        </div>
+                        <Link href={`/collect/${m.id}/report`} className={btnForest}>
+                          Inspect Report
+                        </Link>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <input
+                          value={reviewNotes[`m:${m.id}`] ?? ''}
+                          onChange={(e) => setReviewNotes((p) => ({ ...p, [`m:${m.id}`]: e.target.value }))}
+                          placeholder="Optional review note"
+                          className={`${inputCls} flex-1 min-w-[200px]`}
+                        />
+                        <button type="button" disabled={busy} onClick={() => approveMatch(m.id)} className={btnPrimary}>
+                          Approve &amp; Push Live
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => rejectMatch(m.id)}
+                          className="rounded-sm border border-red-400/40 px-4 py-2.5 font-mono text-xs uppercase tracking-widest text-red-300 hover:border-red-400 hover:bg-red-500/15 disabled:opacity-50"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className={`${cardCls} p-5`}>
+              <h2 className="headline mb-4 border-b border-white/15 pb-3 text-3xl text-white">
+                Private Tournaments Queue ({reviewComps.length})
+              </h2>
+              {!reviewComps.length ? (
+                <p className="text-sm text-white/60">No unapproved private tournaments waiting in the queue.</p>
+              ) : (
+                <div className="space-y-4">
+                  {reviewComps.map((c) => (
+                    <div key={String(c.id)} className="rounded-sm border border-white/15 bg-[#101a14] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="headline text-2xl text-white">{c.name}</h3>
+                          <p className="font-mono text-xs uppercase tracking-widest text-white/60">
+                            {c.gender} - {c.approvalStatus}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <input
+                          value={reviewNotes[`c:${c.id}`] ?? ''}
+                          onChange={(e) => setReviewNotes((p) => ({ ...p, [`c:${c.id}`]: e.target.value }))}
+                          placeholder="Optional review note"
+                          className={`${inputCls} flex-1 min-w-[200px]`}
+                        />
+                        <button type="button" disabled={busy} onClick={() => reviewComp(c.id, 'approve')} className={btnPrimary}>
+                          Approve to Other Leagues
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => reviewComp(c.id, 'reject')}
+                          className="rounded-sm border border-red-400/40 px-4 py-2.5 font-mono text-xs uppercase tracking-widest text-red-300 hover:border-red-400 hover:bg-red-500/15 disabled:opacity-50"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>
