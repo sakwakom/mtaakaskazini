@@ -1,9 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { notFound, redirect } from 'next/navigation'
 import { isAgent } from '@/access/roles'
+import { DualJoinClient } from '@/components/dataEngine/DualJoinClient'
 import { PitchCollector, type RosterSlot } from '@/components/dataEngine/PitchCollector'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
+import { signDualJoinToken, verifyDualJoinToken } from '@/lib/dataEngine/dualJoin'
 import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
 import { getTierLimits } from '@/lib/dataEngine/tiers'
 
@@ -34,13 +36,18 @@ async function loadTeamRoster(payload: any, teamId: unknown, side: 'home' | 'awa
 
 export default async function CollectMatchPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ join?: string }>
 }) {
-  const { id } = await params
+  const [{ id }, sp] = await Promise.all([params, searchParams])
+  const joinToken = typeof sp.join === 'string' ? sp.join.trim() : ''
   const user: any = await getCurrentUser()
-  if (!user) redirect(`/login?next=${encodeURIComponent(`/collect/${id}`)}`)
-  if (!isAgent(user)) redirect('/collect')
+  if (!user) {
+    const nextPath = joinToken ? `/collect/${id}?join=${encodeURIComponent(joinToken)}` : `/collect/${id}`
+    redirect(`/login?next=${encodeURIComponent(nextPath)}`)
+  }
 
   const payload = await getPayloadClient()
   const am: any = await payload
@@ -53,8 +60,22 @@ export default async function CollectMatchPage({
     .catch(() => null)
   if (!am) notFound()
 
-  const allowed = await canAccessAgentMatch(payload, user, am)
-  if (!allowed) notFound()
+  const allowed = isAgent(user) ? await canAccessAgentMatch(payload, user, am) : false
+  if (!allowed) {
+    const verified = joinToken ? verifyDualJoinToken(joinToken, am.id) : null
+    if (verified && am.collectionMode === 'dual-agent') {
+      return (
+        <DualJoinClient
+          matchId={String(am.id)}
+          matchLabel={am.label || `${am.homeName} v ${am.awayName}`}
+          side={verified.side}
+          token={joinToken}
+        />
+      )
+    }
+    if (!isAgent(user)) redirect('/collect')
+    notFound()
+  }
 
   const sportKind = am.sportKind === 'rugby' ? 'rugby' : 'football'
   const [homeRoster, awayRoster, ledgerRes] = await Promise.all([
@@ -116,6 +137,11 @@ export default async function CollectMatchPage({
         }}
         initialLedger={initialLedger}
         canExportCsv={getTierLimits(user).canExportCsv}
+        dualJoinPath={
+          am.collectionMode === 'dual-agent'
+            ? `/collect/${am.id}?join=${encodeURIComponent(signDualJoinToken(am.id, 'away'))}`
+            : null
+        }
       />
     </div>
   )

@@ -68,16 +68,19 @@ export function PitchCollector({
   initialMatch,
   initialLedger,
   canExportCsv,
+  dualJoinPath = null,
 }: {
   initialMatch: CollectorMatchProp
   initialLedger: LedgerRow[]
   canExportCsv: boolean
+  dualJoinPath?: string | null
 }) {
   const [match, setMatch] = useState<CollectorMatchProp>(initialMatch)
   const [serverLedger, setServerLedger] = useState<LedgerRow[]>(initialLedger)
   const [queued, setQueued] = useState<QueuedEventPayload[]>([])
   const [online, setOnline] = useState(true)
   const [syncing, setSyncing] = useState(false)
+  const [copiedJoin, setCopiedJoin] = useState(false)
 
   const [activeSide, setActiveSide] = useState<'home' | 'away'>('home')
   const [period, setPeriod] = useState<'1H' | '2H' | 'ET1' | 'ET2'>('1H')
@@ -459,6 +462,20 @@ export function PitchCollector({
             >
               CSV
             </a>
+          )}
+          {dualJoinPath && (
+            <button
+              type="button"
+              onClick={() => {
+                const fullUrl = typeof window !== 'undefined' ? `${window.location.origin}${dualJoinPath}` : dualJoinPath
+                navigator.clipboard?.writeText(fullUrl).catch(() => {})
+                setCopiedJoin(true)
+                setTimeout(() => setCopiedJoin(false), 2000)
+              }}
+              className="rounded-sm border border-[#83c68e]/40 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e] transition-colors hover:border-[#83c68e]"
+            >
+              {copiedJoin ? 'Join Link Copied!' : 'Copy Away Join Link'}
+            </button>
           )}
         </div>
       </div>
