@@ -75,3 +75,41 @@ Standings sub-tabs (second row in StandingsTabs.tsx): per-competition checkboxes
 - **User Preferences (Preference Center)**: Added a global popup (triggered via `localStorage`) and `/account` page allowing users to manage Newsletter, Events, Quizzes, Polls, Jobs, Raises, Matches, and Data Updates.
 - **Departments**: Added `departments` (select/hasMany: sports, tech, news) to the `Users` collection for role-based access control.
 - **NotificationPrefs**: Added `polls` and `jobs` checkboxes.
+
+## UI/UX rules (locked — Pacer Dark Theme)
+
+### Core theme
+- Dark mode only. No light mode toggles. Body: `#101a14`. Accent: `#83c68e` (mint/lime). Text: `#ffffff`.
+- Borders are **dotted** `1px rgba(255,255,255,0.15)`. Never solid, never thick.
+- Rounded corners are `rounded-sm` (2px) or `rounded-none`. No `rounded-md`/`lg`/`xl`.
+- Typography: Anton for display, Source Serif 4 for body, Space Mono for numbers/kickers/labels.
+
+### Active states (permanent lime green)
+- Every active menu item, tab, sub-tab, and current-page indicator uses **solid lime green** background `bg-[#83c68e] text-[#101a14]`.
+- No underline-only active states. No border-only active states. Always full fill.
+- The **Agent** link in the top bar and profile menu uses lime green permanently (not just on hover) because it is a premium feature.
+- Applies to: Header, SectionSubNav, dropdowns, pagination, filter pills, table tabs, profile menu.
+
+### CTAs (all lime green)
+- Every call-to-action button (Subscribe, Start Reading, Read Full Story, Vote, Apply, Submit, Send, etc.) uses `bg-[#83c68e] text-[#101a14]`.
+- The `.btn-cta` utility class is the canonical CTA style. Do not invent new CTA colors.
+
+### Legibility
+- No text below 10px. No `text-gray-400` on any surface.
+- Every button must have explicit `text-white` or `text-[#101a14]`. Never rely on inherited color.
+- The logo wordmark: "KASKAZINI" + "INTEL" both solid `#ffffff`. Never dimmed.
+- Data Engine controls: solid dark green backgrounds with white or lime text, never translucent.
+
+### Floating navbar
+- The main nav row (logo + The Analyst/Features/Livescores/Quiz/Polls/Jobs/Events + actions) is a **floating pill**: `p-2` wrapper, `rounded-sm` inner, `bg-[#101a14]/80 backdrop-blur-xl`, dotted border.
+- Top utility bar and SectionSubNav stay flat (not floating).
+- Content scrolling behind the pill is blurred by the backdrop filter.
+
+### Mega menus (all nav sections)
+- Every nav section with sub-pages opens a **3-column mega menu**: 2 columns of links + 1 column of a featured story.
+- Links use the Pacer pattern: 44×44 dotted icon box, Source Serif title, Space Mono sublabel, sliding → arrow on hover.
+- Featured story = **most-hit article from the last 48h** OR **admin-overridden article** (see Articles collection field `megaMenuFeatured`).
+- Icons are inline SVG (stroke-width 1.5, no fill) matching the section's purpose.
+
+### Migration required
+- Articles collection gains a `megaMenuFeatured` boolean. When true, that article is promoted to every mega menu's featured slot. Admins set this in Payload. Fallback = highest-hit article published in the last 48h.

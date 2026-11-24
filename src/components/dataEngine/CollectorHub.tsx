@@ -116,7 +116,7 @@ export function CollectorHub({
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw-collect.js', { scope: '/' }).catch(() => {})
+      navigator.serviceWorker.register('/sw-collect.js', { scope: '/', updateViaCache: 'none' }).catch(() => {})
     }
   }, [])
 
