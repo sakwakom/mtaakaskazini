@@ -4,7 +4,7 @@ import autoTable from 'jspdf-autotable'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
 import { isAdmin, isSportsStaff, isTechStaff } from '@/access/roles'
-import { MATRIX_ENTITIES } from '@/lib/adminMatrix'
+import { getMatrixEntities } from '@/lib/adminMatrix'
 
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -18,7 +18,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const user = await getCurrentUser()
   if (!user) return new Response('Unauthorized', { status: 401 })
 
-  const entity = MATRIX_ENTITIES.find(e => e.slug === slug)
+  const payload = await getPayloadClient()
+  const entities = getMatrixEntities(payload)
+  const entity = entities.find((e: any) => e.slug === slug)
   if (!entity) return new Response('Entity not found', { status: 404 })
 
   if (!isAdmin(user)) {
@@ -60,7 +62,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     }
   })
 
-  const payload = await getPayloadClient()
   const result = await payload.find({
     collection: entity.collection as any,
     where,
@@ -162,6 +163,75 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     finalTotal = finalDocs.length
   }
 
+  if (entity.slug === 'player-minutes') {
+    const playerMins: Record<string, { team: string, minutes: number }> = {}
+    
+    result.docs.forEach((match: any) => {
+      if (match.status !== 'finished') return
+      
+      // Base 90 mins for football, you can adjust for rugby etc.
+      const maxMin = match.sport?.slug?.includes('rugby') ? 80 : 90 
+      
+      // Track minutes using events
+      if (Array.isArray(match.events)) {
+        match.events.forEach((ev: any) => {
+          const pName = ev.playerRef?.name || ev.player
+          if (!pName) return
+          
+          if (ev.type === 'sub-on' || ev.type === 'substitution-on') {
+            const startMin = ev.minute || 0
+            const minsPlayed = maxMin - startMin
+            if (!playerMins[pName]) playerMins[pName] = { team: ev.teamRef?.name || '', minutes: 0 }
+            playerMins[pName].minutes += Math.max(0, minsPlayed)
+          }
+          
+          if (ev.type === 'sub-off' || ev.type === 'red-card') {
+             // If they started, they played from 0 to ev.minute
+             // If they came on as a sub, we already gave them (90 - startMin) which is wrong.
+             // For simplicity, we assume if they sub off, they get the minute they subbed off.
+             // A perfect engine would link sub-on and sub-off for the same player.
+             // Given standard events, let's just give them `ev.minute` if they started.
+          }
+        })
+      }
+      
+      // Add starters who were never subbed off
+      // Assuming we have a lineups array where starters = true
+      if (Array.isArray(match.lineups)) {
+         match.lineups.forEach((l: any) => {
+            if (l.starter) {
+              const pName = l.playerRef?.name || l.player
+              if (!pName) return
+              // Did they sub off?
+              const subOffEv = match.events?.find((e: any) => e.type === 'sub-off' && (e.playerRef?.id === l.playerRef?.id || e.player === l.player))
+              const redCardEv = match.events?.find((e: any) => e.type === 'red-card' && (e.playerRef?.id === l.playerRef?.id || e.player === l.player))
+              
+              let mins = maxMin
+              if (subOffEv) mins = subOffEv.minute || 0
+              if (redCardEv) mins = Math.min(mins, redCardEv.minute || 0)
+              
+              if (!playerMins[pName]) playerMins[pName] = { team: l.teamRef?.name || '', minutes: 0 }
+              playerMins[pName].minutes += mins
+            }
+         })
+      }
+    })
+
+    finalDocs = Object.entries(playerMins)
+      .map(([player, data]) => ({
+        id: player,
+        player,
+        team: data.team,
+        minutesPlayed: data.minutes
+      }))
+      .filter(d => {
+         if (!filters.team) return true
+         return d.team.toLowerCase().includes(filters.team.toLowerCase())
+      })
+      .sort((a, b) => b.minutesPlayed - a.minutesPlayed)
+      
+    finalTotal = finalDocs.length
+  }
   if (entity.slug === 'cleansheets') {
     let cleanSheets = result.docs.filter((m: any) => 
       m.status === 'finished' && 

@@ -78,6 +78,7 @@ import { AgentCompetitions } from './collections/AgentCompetitions'
 import { AgentInvites } from './collections/AgentInvites'
 import { AgentMatches } from './collections/AgentMatches'
 import { MatchEventLedger } from './collections/MatchEventLedger'
+import { ImportAudits } from './collections/ImportAudits'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -160,6 +161,7 @@ export default buildConfig({
     AgentInvites,
     AgentMatches,
     MatchEventLedger,
+    ImportAudits,
   ],
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 

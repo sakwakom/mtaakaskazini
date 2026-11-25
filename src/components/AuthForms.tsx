@@ -59,7 +59,24 @@ export function LoginForm() {
       return
     }
     const rawNext = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null
-    const safeNext = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/'
+
+    // Determine default redirect based on role
+    let defaultRedirect = '/'
+    
+    // Check for agent roles (team-agent or super-agent)
+    const isAgent = 
+      data?.user?.role === 'team-agent' || 
+      data?.user?.role === 'super-agent' || 
+      (Array.isArray(data?.user?.roles) && (data.user.roles.includes('team-agent') || data.user.roles.includes('super-agent')))
+
+    if (data?.user?.role === 'admin') {
+      defaultRedirect = '/admin'
+    } else if (isAgent) {
+      defaultRedirect = '/collect'
+    } else if (['editor', 'author', 'reader'].includes(data?.user?.role)) {
+      defaultRedirect = '/admin-dashboard'
+    }
+    const safeNext = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : defaultRedirect
     router.push(safeNext)
     router.refresh()
   }

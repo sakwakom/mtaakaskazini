@@ -95,6 +95,7 @@ export function usageRows(matches: any[], reports: any[]): UsageRow[] {
     const away = clean(i.away)
     const st = i.st
     if (!st || typeof st !== 'object' || !home || !i.iso) return
+    if (String((st as { name?: unknown }).name ?? '').startsWith('Ground to be confirmed')) return
     const c = i.comp && typeof i.comp === 'object' ? i.comp : null
     const cap = num(st.capacity)
     out.push({

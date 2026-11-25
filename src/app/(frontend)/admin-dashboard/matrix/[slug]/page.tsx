@@ -2,7 +2,8 @@ import React from 'react'
 import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
 import { isAdmin, isSportsStaff, isTechStaff } from '@/access/roles'
-import { MATRIX_ENTITIES } from '@/lib/adminMatrix'
+import { getMatrixEntities } from '@/lib/adminMatrix'
+import { getPayloadClient } from '@/lib/articles'
 import MatrixTable from '@/components/admin-dashboard/MatrixTable'
 
 export default async function MatrixEntityPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -10,7 +11,9 @@ export default async function MatrixEntityPage({ params }: { params: Promise<{ s
   const user = await getCurrentUser()
   if (!user) redirect('/login')
 
-  const entity = MATRIX_ENTITIES.find(e => e.slug === slug)
+  const payload = await getPayloadClient()
+  const entities = getMatrixEntities(payload)
+  const entity = entities.find(e => e.slug === slug)
   if (!entity) notFound()
 
   if (!isAdmin(user)) {
@@ -24,7 +27,7 @@ export default async function MatrixEntityPage({ params }: { params: Promise<{ s
       <div className="flex justify-between items-end">
         <div>
           <h1 className="text-3xl font-display text-white capitalize">{entity.name}</h1>
-          <p className="text-gray-400 mt-2 text-sm">Filter, search, and export all {entity.name.toLowerCase()} records.</p>
+          <p className="text-gray-400 mt-2 text-sm">{entity.description || `Filter, search, and export all ${entity.name.toLowerCase()} records.`}</p>
         </div>
       </div>
       

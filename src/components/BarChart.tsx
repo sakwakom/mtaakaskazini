@@ -1,9 +1,9 @@
 'use client'
 /**
  * BarChart.tsx
- * Pacer Dark Theme.
+ * Pacer Dark Theme. Bars animate via CSS keyframe, not JS state.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { T, fmt } from '@/lib/chartTheme'
 
 export type Bar = { label: string; value: number; note?: string; hot?: boolean }
@@ -30,12 +30,6 @@ export function BarChart({
   const [sort, setSort] = useState<Sort>('listed')
   const [all, setAll] = useState(false)
   const [active, setActive] = useState<number | null>(null)
-  const [ready, setReady] = useState(false)
-
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setReady(true))
-    return () => cancelAnimationFrame(id)
-  }, [])
 
   const total = useMemo(() => rows.reduce((n, r) => n + r.value, 0), [rows])
   const byValue = useMemo(() => [...rows].sort((a, b) => b.value - a.value), [rows])
@@ -118,10 +112,10 @@ export function BarChart({
                 </span>
                 <span aria-hidden="true" className="block h-3 w-full bg-white/10">
                   <span
-                    className="block h-3 transition-[width,filter] duration-700 ease-out group-hover:brightness-110 group-focus-visible:brightness-110 motion-reduce:transition-none"
+                    className="ki-bar-grow block h-3 transition-[filter] duration-200 group-hover:brightness-110"
                     style={{
-                      width: ready ? `${w}%` : '0%',
-                      transitionDelay: `${Math.min(i, 10) * 40}ms`,
+                      width: `${w}%`,
+                      animationDelay: `${Math.min(i, 10) * 40}ms`,
                       background: r.hot ? T.hot : T.a,
                     }}
                   />

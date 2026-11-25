@@ -2,16 +2,16 @@
  * Stadiums.ts
  * Grounds and pitches: name, location, county, optional Google Maps link, capacity, the cost of
  * hiring it per match, whether the ground is public or private, and who manages it (a county
- * government, national government via Sports Kenya, another government body such as KPA, an NGO, 
- * a community trust, or a private owner, with the authority's name). When the authority is a county 
- * government, the county is picked from the 47 counties and fills the authority name. The hire cost 
- * is a MINIMUM spend: security, generator, ambulance and other provisions are not included. It is 
- * copied onto each match when the match is saved (see Matches), so a later change of rate does not 
- * rewrite past spend. Matches and gate reports point to a stadium so usage can be tracked across 
- * competitions and months. Staff can add one on the spot from the match or gate report form 
- * ("Create new"); editors manage and delete them. "Home teams" lists the teams that use the ground 
- * as home (more than one is allowed): it feeds the public Pata Grao directory. "Matches played here" 
- * is read from the matches saved at this stadium, newest first. The usage charts, and usage by team, 
+ * government, national government via Sports Kenya, another government body such as KPA, an NGO,
+ * a community trust, or a private owner, with the authority's name). When the authority is a county
+ * government, the county is picked from the 47 counties and fills the authority name. The hire cost
+ * is a MINIMUM spend: security, generator, ambulance and other provisions are not included. It is
+ * copied onto each match when the match is saved (see Matches), so a later change of rate does not
+ * rewrite past spend. Matches and gate reports point to a stadium so usage can be tracked across
+ * competitions and months. Staff can add one on the spot from the match or gate report form
+ * ("Create new"); editors manage and delete them. "Home teams" lists the teams that use the ground
+ * as home (more than one is allowed): it feeds the public Pata Grao directory. "Matches played here"
+ * is read from the matches saved at this stadium, newest first. The usage charts, and usage by team,
  * are on the public /sports/stadiums page.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -21,6 +21,7 @@ import { COUNTY_OPTIONS, matchCounty } from '../lib/counties'
 import { CONSTITUENCY_OPTIONS, COUNTY_OF } from '../lib/constituencies'
 import { COUNTRY_OPTIONS, matchCountry } from '../lib/countries'
 import { isMapUrl } from '../lib/events'
+import { invalidateStadiumImporterCache } from '../lib/importer/resilience'
 
 const PUBLIC_TYPES = [
   'county-government',
@@ -28,12 +29,7 @@ const PUBLIC_TYPES = [
   'government-body',
   'public-school',
 ]
-const PRIVATE_TYPES = [
-  'private-owner',
-  'private-school',
-  'ngo',
-  'community-trust',
-]
+const PRIVATE_TYPES = ['private-owner', 'private-school', 'ngo', 'community-trust']
 const AUTHORITY_TYPES = [...PUBLIC_TYPES, ...PRIVATE_TYPES]
 
 export const Stadiums: CollectionConfig = {
@@ -94,6 +90,16 @@ export const Stadiums: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [
+      () => {
+        invalidateStadiumImporterCache()
+      },
+    ],
+    afterDelete: [
+      () => {
+        invalidateStadiumImporterCache()
+      },
+    ],
   },
   fields: [
     {
@@ -115,7 +121,7 @@ export const Stadiums: CollectionConfig = {
     {
       name: 'location',
       type: 'text',
-      required: false, // Changed to false for foreign stadiums
+      required: false,
       defaultValue: 'Unknown',
       validate: ((val: string, { siblingData }: any) =>
         siblingData?.country === 'Kenya' && !val
@@ -137,10 +143,12 @@ export const Stadiums: CollectionConfig = {
     {
       name: 'county',
       type: 'select',
-      required: false, // Changed to false for foreign stadiums
+      required: false,
       options: COUNTY_OPTIONS,
       validate: ((val: string, { siblingData }: any) =>
-        siblingData?.country === 'Kenya' && !val ? 'County is required for Kenyan stadiums' : true) as any,
+        siblingData?.country === 'Kenya' && !val
+          ? 'County is required for Kenyan stadiums'
+          : true) as any,
       admin: {
         condition: (data) => data?.country === 'Kenya',
         description: 'Pick one of the 47 counties.',
@@ -296,7 +304,7 @@ export const Stadiums: CollectionConfig = {
       relationTo: 'teams',
       label: 'Owner team (older single field: use Owner teams)',
       admin: {
-        hidden: true, // old owner field: use Owner teams
+        hidden: true,
         description:
           'E.g. Ulinzi for Ulinzi Sports Complex, or a school team for its own ground. When the owner team is the home team of a match here, the hire cost is saved as 0. Leave empty if no team owns it.',
       },

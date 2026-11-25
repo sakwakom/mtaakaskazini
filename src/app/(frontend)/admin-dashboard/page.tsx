@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
 import { isAdmin, isSportsStaff, isTechStaff } from '@/access/roles'
-import { MATRIX_ENTITIES } from '@/lib/adminMatrix'
+import { getMatrixEntities } from '@/lib/adminMatrix'
+import DashboardCharts from '@/components/admin-dashboard/DashboardCharts'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,11 +18,12 @@ export default async function AdminOverviewPage() {
   const techAccess = isTechStaff(user)
 
   // Filter entities based on department access
-  const visibleEntities = MATRIX_ENTITIES.filter((e) => {
+  const allEntities = getMatrixEntities(payload)
+  const visibleEntities = allEntities.filter((e) => {
     if (admin) return true
     if (e.department === 'sports') return sportsAccess
     if (e.department === 'tech') return techAccess
-    return false // Admin-only entities
+    return false
   })
 
   // Fetch counts for all visible entities in parallel
@@ -41,11 +43,32 @@ export default async function AdminOverviewPage() {
 
   const getCount = (slug: string) => entitiesWithCounts.find(e => e.slug === slug)?.count || 0
 
+  // --- Fetch Chart Data ---
+  const allMatches = await payload.find({ collection: 'matches', limit: 1000, depth: 0, overrideAccess: true })
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+  const matchCounts: Record<string, number> = {}
+  allMatches.docs.forEach((m: any) => {
+    if (!m.kickoff) return
+    const d = new Date(m.kickoff)
+    const label = months[d.getMonth()]
+    matchCounts[label] = (matchCounts[label] || 0) + 1
+  })
+  const matchesByMonth = Object.entries(matchCounts).map(([label, count]) => ({ label, count }))
+
+  const allStartups = await payload.find({ collection: 'startups', limit: 1000, depth: 0, overrideAccess: true })
+  const stageCounts: Record<string, number> = {}
+  allStartups.docs.forEach((s: any) => {
+    const st = s.stage || 'Unknown'
+    stageCounts[st] = (stageCounts[st] || 0) + 1
+  })
+  const startupsByStage = Object.entries(stageCounts).map(([label, count]) => ({ label, count })).sort((a,b) => b.count - a.count).slice(0, 5)
+  // ------------------------
+
   const kpiCards = [
-    { label: 'Competitions', value: getCount('competitions'), href: '/admin-dashboard/league' },
-    { label: 'Teams', value: getCount('teams'), href: '/admin-dashboard/teams' },
-    { label: 'Players', value: getCount('players'), href: '/admin-dashboard/players' },
-    { label: 'Total Matches', value: getCount('matches'), href: '/admin-dashboard/fixtures' },
+    { label: 'Competitions', value: getCount('competitions'), href: '/admin-dashboard/matrix/competitions' },
+    { label: 'Teams', value: getCount('teams'), href: '/admin-dashboard/matrix/teams' },
+    { label: 'Players', value: getCount('squad-players'), href: '/admin-dashboard/matrix/squad-players' },
+    { label: 'Total Matches', value: getCount('matches'), href: '/admin-dashboard/matrix/matches' },
   ]
 
   const groups = {
@@ -71,15 +94,21 @@ export default async function AdminOverviewPage() {
         ))}
       </div>
 
+      {/* Charts */}
+      <DashboardCharts matchesByMonth={matchesByMonth} startupsByStage={startupsByStage} />
+
       {/* Data Matrix Sections */}
       {Object.entries(groups).map(([dept, items]) => {
         if (items.length === 0) return null
         return (
-          <div key={dept} className="space-y-4">
-            <h2 className="text-[#83c68e] font-mono uppercase tracking-wider text-sm border-b border-[#2a4a3a] pb-2 capitalize">
-              {dept} Data
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <details key={dept} className="group space-y-4">
+            <summary title={dept === "sports" ? "All sports matches, teams, and stats" : dept === "tech" ? "Startups, funding, and tech insights" : "Articles, jobs, and editorial content"} className="cursor-pointer list-none flex items-center justify-between text-[#83c68e] font-mono uppercase tracking-wider text-sm border-b border-[#2a4a3a] pb-2 select-none hover:text-white transition-colors">
+              <span className="capitalize">{dept} Data</span>
+              <svg className="w-4 h-4 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pt-4">
               {items.map((e) => (
                 <Link
                   key={e.slug}
@@ -93,12 +122,13 @@ export default async function AdminOverviewPage() {
                   </div>
                   <div>
                     <h3 className="text-white font-bold">{e.name}</h3>
+                    {e.description && <p className="text-gray-400 text-[10px] mt-1 leading-tight">{e.description}</p>}
                     <p className="text-gray-500 font-mono text-xs mt-1">{e.count.toLocaleString()} records</p>
                   </div>
                 </Link>
               ))}
             </div>
-          </div>
+          </details>
         )
       })}
 

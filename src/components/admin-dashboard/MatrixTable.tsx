@@ -11,6 +11,8 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
   const [sort, setSort] = useState('')
   const [lookups, setLookups] = useState<Record<string, { label: string; value: string }[]>>({})
   const [viewMode, setViewMode] = useState<'table' | 'chart'>('table')
+  const [chartType, setChartType] = useState<'bar' | 'pie'>('bar')
+  const [savedViews, setSavedViews] = useState<{ id: string, name: string, search: string, filters: Record<string, string>, sort: string }[]>([])
 
   const fetchData = () => {
     setLoading(true)
@@ -26,6 +28,37 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
       .then(r => r.json())
       .then(d => { setData(d); setLoading(false) })
       .catch(() => setLoading(false))
+  }
+
+  // Load saved views from LocalStorage
+  useEffect(() => {
+    const stored = localStorage.getItem(`ki_saved_views_${entity.slug}`)
+    if (stored) {
+      try { setSavedViews(JSON.parse(stored)) } catch (e) {}
+    }
+  }, [entity.slug])
+
+  const handleSaveView = () => {
+    const name = prompt('Name this view (e.g., "Gor Mahia Goals"):')
+    if (!name) return
+    const newView = { id: Date.now().toString(), name, search, filters, sort }
+    const updated = [...savedViews, newView]
+    setSavedViews(updated)
+    localStorage.setItem(`ki_saved_views_${entity.slug}`, JSON.stringify(updated))
+  }
+
+  const handleDeleteView = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation()
+    const updated = savedViews.filter(v => v.id !== id)
+    setSavedViews(updated)
+    localStorage.setItem(`ki_saved_views_${entity.slug}`, JSON.stringify(updated))
+  }
+
+  const handleApplyView = (view: any) => {
+    setSearch(view.search)
+    setFilters(view.filters)
+    setSort(view.sort)
+    setPage(1)
   }
 
   useEffect(() => {
@@ -92,6 +125,27 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
 
   return (
     <div className="space-y-4">
+      {/* Saved Views */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-2">
+        <span className="text-xs font-mono text-gray-500 uppercase tracking-widest shrink-0">Saved Views:</span>
+        {savedViews.length === 0 && <span className="text-xs text-gray-600 italic">No views saved yet.</span>}
+        {savedViews.map(v => (
+          <button
+            key={v.id}
+            onClick={() => handleApplyView(v)}
+            className="group flex items-center gap-2 bg-[#1a2e22] hover:bg-[#21402f] border border-[#2a4a3a] text-[#83c68e] px-3 py-1.5 rounded-full text-xs font-mono whitespace-nowrap transition-colors"
+          >
+            {v.name}
+            <span 
+              onClick={(e) => handleDeleteView(e, v.id)}
+              className="opacity-0 group-hover:opacity-100 hover:text-red-400 font-bold ml-1 transition-opacity"
+            >
+              &times;
+            </span>
+          </button>
+        ))}
+      </div>
+
       {/* Controls */}
       <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-[#0d1411] p-4 border border-[#2a4a3a] rounded-lg">
         <div className="flex flex-wrap gap-4 w-full sm:w-auto flex-1 items-center">
@@ -194,7 +248,30 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
               Chart
             </button>
           </div>
+
+          {viewMode === 'chart' && (
+            <div className="flex bg-[#1a2e22] rounded-lg border border-[#2a4a3a] overflow-hidden ml-2">
+              <button
+                onClick={() => setChartType('bar')}
+                className={`px-4 py-2 text-xs font-mono uppercase transition-colors ${chartType === 'bar' ? 'bg-[#83c68e] text-[#0a0f0d] font-bold' : 'text-gray-400 hover:text-white'}`}
+              >
+                Bar
+              </button>
+              <button
+                onClick={() => setChartType('pie')}
+                className={`px-4 py-2 text-xs font-mono uppercase transition-colors ${chartType === 'pie' ? 'bg-[#83c68e] text-[#0a0f0d] font-bold' : 'text-gray-400 hover:text-white'}`}
+              >
+                Pie
+              </button>
+            </div>
+          )}
           
+          <button
+            onClick={handleSaveView}
+            className="bg-[#1a2e22] text-[#83c68e] border border-[#2a4a3a] font-bold uppercase tracking-wider text-xs px-4 py-3 rounded hover:bg-[#21402f] transition-colors whitespace-nowrap"
+          >
+            Save View
+          </button>
           <button
             onClick={() => handleExport('csv')}
             className="bg-[#83c68e] text-[#0a0f0d] font-bold uppercase tracking-wider text-xs px-6 py-3 rounded hover:bg-[#9ddaa8] transition-colors whitespace-nowrap"
@@ -218,8 +295,42 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
             <p className="text-gray-500 text-xs">Based on current filters and page. Max: {maxChartVal}.</p>
           </div>
           
-          <div className="space-y-4">
-            {sortedChartData.length === 0 && <p className="text-gray-500 text-sm font-mono">No data to display.</p>}
+          {chartType === 'pie' ? (
+            <div className="flex items-center justify-center gap-12 py-4">
+              <svg viewBox="0 0 36 36" className="w-56 h-56 -rotate-90">
+                <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#1a2e22" strokeWidth="4" />
+                {(() => {
+                  const total = sortedChartData.reduce((acc, [, c]) => acc + c, 0) || 1
+                  let currentOffset = 0
+                  const colors = ['#83c68e', '#3b82f6', '#a855f7', '#ec4899', '#eab308', '#14b8a6', '#f97316']
+                  return sortedChartData.map(([label, count], i) => {
+                    const pct = (count / total) * 100
+                    const offset = currentOffset
+                    currentOffset += pct
+                    return (
+                      <circle key={label} cx="18" cy="18" r="15.915" fill="transparent" stroke={colors[i % colors.length]} strokeWidth="4" strokeDasharray={`${pct} ${100 - pct}`} strokeDashoffset={100 - offset} className="transition-all duration-500" />
+                    )
+                  })
+                })()}
+              </svg>
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-4">
+                {sortedChartData.map(([label, count], i) => {
+                  const colors = ['#83c68e', '#3b82f6', '#a855f7', '#ec4899', '#eab308', '#14b8a6', '#f97316']
+                  return (
+                    <div key={label} className="flex items-center justify-between text-xs font-mono gap-6">
+                      <div className="flex items-center gap-2 text-gray-400 capitalize">
+                        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: colors[i % colors.length] }} />
+                        <span className="truncate max-w-[150px]">{label}</span>
+                      </div>
+                      <span className="text-white font-bold">{count}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {sortedChartData.length === 0 && <p className="text-gray-500 text-sm font-mono">No data to display.</p>}
             {sortedChartData.map(([label, count]) => {
               const pct = (count / maxChartVal) * 100
               return (
@@ -236,8 +347,9 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
                   </div>
                 </div>
               )
-            })}
-          </div>
+              })}
+            </div>
+          )}
         </div>
       )}
 

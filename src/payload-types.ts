@@ -124,6 +124,7 @@ export interface Config {
     'agent-invites': AgentInvite;
     'agent-matches': AgentMatch;
     'match-event-ledger': MatchEventLedger;
+    'import-audits': ImportAudit;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -209,6 +210,7 @@ export interface Config {
     'agent-invites': AgentInvitesSelect<false> | AgentInvitesSelect<true>;
     'agent-matches': AgentMatchesSelect<false> | AgentMatchesSelect<true>;
     'match-event-ledger': MatchEventLedgerSelect<false> | MatchEventLedgerSelect<true>;
+    'import-audits': ImportAuditsSelect<false> | ImportAuditsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -430,6 +432,10 @@ export interface Article {
    */
   visuals?: (number | Visual)[] | null;
   isEditorsPick?: boolean | null;
+  /**
+   * When checked, this article is promoted to the featured slot on every mega menu. Only one should be checked at a time.
+   */
+  megaMenuFeatured?: boolean | null;
   isDataStoryOfWeek?: boolean | null;
   isPremium?: boolean | null;
   isLive?: boolean | null;
@@ -1874,6 +1880,19 @@ export interface Competition {
     walkoverPenalty?: number | null;
   };
   /**
+   * Controls shirt-number enforcement, duplicate jersey numbers, and substitute limits during lineup imports.
+   */
+  lineupRules?: {
+    shirtNumbersRequired?: ('none' | 'starters-only' | 'all') | null;
+    allowDuplicateShirtNumbers?: boolean | null;
+    requireCaptain?: boolean | null;
+    minSubstitutes?: number | null;
+    /**
+     * Leave empty to use the sport format default.
+     */
+    maxSubstitutes?: number | null;
+  };
+  /**
    * Where this competition sits on Livescores. e.g. KPL 1, FKF WPL 2, NSL 3, WNSL 4, then the divisions. Shared across sports, so Kenya Cup could be 10. Empty goes last.
    */
   displayOrder?: number | null;
@@ -2411,6 +2430,7 @@ export interface StreamPlatform {
 export interface Lineup {
   id: number;
   label?: string | null;
+  revision?: number | null;
   /**
    * Pick an earlier line-up of this team, choose the match and side above, then save: the players are copied as a draft. Change what differs, then tick complete.
    */
@@ -2433,6 +2453,8 @@ export interface Lineup {
    * Lists only this team’s goalkeepers and players with no position yet. Leave empty for sports with no goalkeeper box.
    */
   goalkeeper?: (number | null) | SquadPlayer;
+  goalkeeperShirtNumber?: number | null;
+  goalkeeperRole?: ('none' | 'captain' | 'vice-captain') | null;
   /**
    * Added to this team’s squad as a goalkeeper when you save.
    */
@@ -2443,6 +2465,12 @@ export interface Lineup {
   starting?:
     | {
         player?: (number | null) | SquadPlayer;
+        /**
+         * Shirt number worn in this specific match appearance (null if omitted; never overwrites historical records).
+         */
+        shirtNumber?: number | null;
+        role?: ('none' | 'captain' | 'vice-captain') | null;
+        importedRawName?: string | null;
         /**
          * Not in the list? Type the name. The player is added to this team’s squad when you save.
          */
@@ -2458,6 +2486,12 @@ export interface Lineup {
     | {
         player?: (number | null) | SquadPlayer;
         /**
+         * Shirt number worn in this specific match appearance (null if omitted; never overwrites historical records).
+         */
+        shirtNumber?: number | null;
+        role?: ('none' | 'captain' | 'vice-captain') | null;
+        importedRawName?: string | null;
+        /**
          * Not in the list? Type the name. The player is added to this team’s squad when you save.
          */
         newName?: string | null;
@@ -2471,6 +2505,12 @@ export interface Lineup {
   substitutes?:
     | {
         player?: (number | null) | SquadPlayer;
+        /**
+         * Shirt number worn in this specific match appearance (null if omitted; never overwrites historical records).
+         */
+        shirtNumber?: number | null;
+        role?: ('none' | 'captain' | 'vice-captain') | null;
+        importedRawName?: string | null;
         /**
          * Not in the list? Type the name. The player is added to this team’s squad when you save.
          */
@@ -2492,6 +2532,15 @@ export interface SquadPlayer {
   id: number;
   displayLabel?: string | null;
   name: string;
+  /**
+   * Nicknames, mononyms, or alternate spellings seen on team sheets (e.g. "Ikaara", "Ting").
+   */
+  aliases?:
+    | {
+        alias: string;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * The player's gender must match the team (men's or women's).
    */
@@ -4740,6 +4789,44 @@ export interface MatchEventLedger {
   createdAt: string;
 }
 /**
+ * Append-only, immutable ledger of lineup and fixture imports.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-audits".
+ */
+export interface ImportAudit {
+  id: number;
+  sequenceNumber: number;
+  idempotencyKey: string;
+  payloadHash: string;
+  actor: number | User;
+  match: number | Match;
+  team: number | Team;
+  side: 'home' | 'away';
+  lineup?: (number | null) | Lineup;
+  rawInput: string;
+  previousLineupSnapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  ledger:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
@@ -4981,6 +5068,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'match-event-ledger';
         value: number | MatchEventLedger;
+      } | null)
+    | ({
+        relationTo: 'import-audits';
+        value: number | ImportAudit;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -5116,6 +5207,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   content?: T;
   visuals?: T;
   isEditorsPick?: T;
+  megaMenuFeatured?: T;
   isDataStoryOfWeek?: T;
   isPremium?: T;
   isLive?: T;
@@ -5368,6 +5460,15 @@ export interface CompetitionsSelect<T extends boolean = true> {
         bonusLossMargin?: T;
         bonusLossPoints?: T;
         walkoverPenalty?: T;
+      };
+  lineupRules?:
+    | T
+    | {
+        shirtNumbersRequired?: T;
+        allowDuplicateShirtNumbers?: T;
+        requireCaptain?: T;
+        minSubstitutes?: T;
+        maxSubstitutes?: T;
       };
   displayOrder?: T;
   listing?: T;
@@ -6225,6 +6326,12 @@ export interface TeamsSelect<T extends boolean = true> {
 export interface SquadPlayersSelect<T extends boolean = true> {
   displayLabel?: T;
   name?: T;
+  aliases?:
+    | T
+    | {
+        alias?: T;
+        id?: T;
+      };
   team?: T;
   shirtNumber?: T;
   position?: T;
@@ -6261,6 +6368,7 @@ export interface SquadPlayersSelect<T extends boolean = true> {
  */
 export interface LineupsSelect<T extends boolean = true> {
   label?: T;
+  revision?: T;
   copyFrom?: T;
   match?: T;
   side?: T;
@@ -6268,11 +6376,16 @@ export interface LineupsSelect<T extends boolean = true> {
   formation?: T;
   complete?: T;
   goalkeeper?: T;
+  goalkeeperShirtNumber?: T;
+  goalkeeperRole?: T;
   goalkeeperNew?: T;
   starting?:
     | T
     | {
         player?: T;
+        shirtNumber?: T;
+        role?: T;
+        importedRawName?: T;
         newName?: T;
         newPosition?: T;
         id?: T;
@@ -6281,6 +6394,9 @@ export interface LineupsSelect<T extends boolean = true> {
     | T
     | {
         player?: T;
+        shirtNumber?: T;
+        role?: T;
+        importedRawName?: T;
         newName?: T;
         newPosition?: T;
         id?: T;
@@ -6289,6 +6405,9 @@ export interface LineupsSelect<T extends boolean = true> {
     | T
     | {
         player?: T;
+        shirtNumber?: T;
+        role?: T;
+        importedRawName?: T;
         newName?: T;
         newPosition?: T;
         id?: T;
@@ -6553,6 +6672,25 @@ export interface MatchEventLedgerSelect<T extends boolean = true> {
   revokesEventUuid?: T;
   recordedBy?: T;
   recordedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-audits_select".
+ */
+export interface ImportAuditsSelect<T extends boolean = true> {
+  sequenceNumber?: T;
+  idempotencyKey?: T;
+  payloadHash?: T;
+  actor?: T;
+  match?: T;
+  team?: T;
+  side?: T;
+  lineup?: T;
+  rawInput?: T;
+  previousLineupSnapshot?: T;
+  ledger?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -1,40 +1,27 @@
 /*
  * styles.css
- * Global styles: Kaskazini Intel / Pacer Dark Theme (Dark Mode Only)
+ * Kaskazini Intel / Pacer Dark Theme
  */
 @import 'tailwindcss';
 
-/* =========================================
-   1. BASE FONT SIZE
-   ========================================= */
-html {
-  font-size: 13.5px;
-}
+html { font-size: 13.5px; color-scheme: dark; }
 
-/* =========================================
-   2. CORE THEME (Pacer Dark)
-   ========================================= */
 @theme {
-  /* Typography */
   --font-display: 'Anton', sans-serif;
   --font-body: 'Source Serif 4', Georgia, serif;
   --font-mono: 'Space Mono', monospace;
 
-  /* Pacer Colors */
-  --color-bg: #101a14;                 /* Deep green canvas */
-  --color-accent: #83c68e;             /* Pacer Mint */
+  --color-bg: #101a14;
+  --color-accent: #83c68e;
   --color-accent-2: #7ab28e;
-  --color-mint: #efffee;
-  
   --color-text-main: #ffffff;
   --color-text-sub: rgba(255, 255, 255, 0.6);
   --color-text-muted: rgba(255, 255, 255, 0.4);
-  
   --color-grid: rgba(255, 255, 255, 0.13);
   --color-grid-strong: rgba(255, 255, 255, 0.26);
   --color-panel: rgba(255, 255, 255, 0.03);
 
-  /* Legacy Mappings (For existing components to avoid breaking) */
+  /* Legacy mappings */
   --color-brand: #101a14;
   --color-ink: #101a14;
   --color-text: #ffffff;
@@ -46,7 +33,6 @@ html {
   --color-surface-card: rgba(255, 255, 255, 0.03);
   --color-rule: rgba(255, 255, 255, 0.13);
 
-  /* Legacy Chart Variables */
   --ki-surface-field: rgba(255, 255, 255, 0.03);
   --ki-surface-raised: rgba(255, 255, 255, 0.06);
   --ki-track: rgba(255, 255, 255, 0.1);
@@ -60,13 +46,6 @@ html {
   --ki-grid: rgba(255, 255, 255, 0.13);
 }
 
-/* =========================================
-   3. BASE STYLES
-   ========================================= */
-html {
-  color-scheme: dark;
-}
-
 body {
   font-family: var(--font-body);
   font-weight: 300;
@@ -76,19 +55,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-::selection {
-  background: var(--color-accent);
-  color: var(--color-bg);
-}
+::selection { background: var(--color-accent); color: var(--color-bg); }
+:focus-visible { outline: 1px solid var(--color-accent); outline-offset: 2px; }
 
-:focus-visible {
-  outline: 1px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
-/* =========================================
-   4. TYPOGRAPHY & PROSE
-   ========================================= */
 .headline {
   font-family: var(--font-display);
   line-height: 1.05;
@@ -96,7 +65,6 @@ body {
   text-transform: none;
   color: var(--color-text-main);
 }
-
 h1.headline, .headline-h1 { font-size: 38px; line-height: 38px; letter-spacing: -0.04em; }
 h2.headline, .headline-h2 { font-size: 24px; line-height: 30px; letter-spacing: -0.04em; }
 
@@ -109,79 +77,93 @@ h2.headline, .headline-h2 { font-size: 24px; line-height: 30px; letter-spacing: 
   color: var(--color-accent);
 }
 
-.prose-article {
-  font-size: 1rem;
-  line-height: 1.7;
-  color: var(--color-text-main);
-}
+.prose-article { font-size: 1rem; line-height: 1.7; color: var(--color-text-main); }
 .prose-article > * + * { margin-top: 1.1em; }
-.prose-article h2 {
-  font-family: var(--font-display);
-  font-size: 2rem;
-  line-height: 1.1;
-  margin-top: 1.6em;
-}
-.prose-article h3 {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  line-height: 1.15;
-  margin-top: 1.4em;
-}
+.prose-article h2 { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; margin-top: 1.6em; }
+.prose-article h3 { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.15; margin-top: 1.4em; }
 .prose-article a { color: var(--color-accent); text-decoration: underline; }
 .prose-article ul { list-style: disc; padding-left: 1.4em; }
 .prose-article ol { list-style: decimal; padding-left: 1.4em; }
 .prose-article li + li { margin-top: 0.3em; }
-.prose-article blockquote {
-  border-left: 4px solid var(--color-accent);
-  padding-left: 1em;
-  font-style: italic;
-}
+.prose-article blockquote { border-left: 4px solid var(--color-accent); padding-left: 1em; font-style: italic; }
 
-/* =========================================
-   5. BORDERS & UTILITIES
-   ========================================= */
 .border-dotted-grid { border: 1px dotted var(--color-grid); }
 .border-b-dotted { border-bottom: 1px dotted var(--color-grid); }
 .border-t-dotted { border-top: 1px dotted var(--color-grid); }
 
-table td, .tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
+table td, .tabular-nums { font-variant-numeric: tabular-nums; }
 
-/* =========================================
-   6. ANIMATIONS
-   ========================================= */
-@keyframes grow-bar {
-  from { width: 0; }
-  to { width: 100%; }
-}
-.animate-bar {
-  animation: grow-bar 1s ease-out forwards;
-}
+@keyframes grow-bar { from { width: 0; } to { width: 100%; } }
+.animate-bar { animation: grow-bar 1s ease-out forwards; }
 
 .ticker-track {
-  display: flex;
-  width: max-content;
+  display: flex; width: max-content;
   animation: ticker-scroll var(--ticker-duration, 40s) linear infinite;
 }
 .ticker-track:hover, .ticker-track:focus-within { animation-play-state: paused; }
-@keyframes ticker-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+@keyframes ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* =========================================
+   CANONICAL CTA CLASS
+   ========================================= */
+.btn-cta {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background-color: #83c68e !important;
+  color: #101a14 !important;
+  font-family: 'Space Mono', monospace !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  padding: 10px 20px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  transition: opacity 0.2s ease !important;
+  cursor: pointer;
+  text-decoration: none !important;
+}
+.btn-cta:hover { opacity: 0.9 !important; }
+.btn-cta:disabled { opacity: 0.5 !important; cursor: not-allowed; }
+
+/* =========================================
+   PERMANENT LIME ACTIVE STATES
+   ========================================= */
+.ki-active,
+[aria-current="page"] {
+  background-color: #83c68e !important;
+  color: #101a14 !important;
+  font-weight: 700 !important;
 }
 
 /* =========================================
-   7. FIX NATIVE SELECT DROPDOWNS
+   LEGIBILITY DEFENSE
+   Every button inside the site must have explicit color. This catches buttons
+   that forgot to set text color, especially inside the Data Engine collector.
+   ========================================= */
+button:not(.btn-cta):not([class*="bg-["]):not([class*="bg-transparent"]) {
+  color: #ffffff;
+}
+button.bg-\[\#83c68e\], button.btn-cta {
+  color: #101a14 !important;
+}
+
+/* Never allow inherited low-opacity on critical buttons */
+button[disabled] { opacity: 0.6; }
+
+/* =========================================
+   SELECT DROPDOWNS (Pacer dark)
    ========================================= */
 select {
-  background-color: var(--color-bg) !important;
+  background-color: #101a14 !important;
   color: #ffffff !important;
-  border: 1px dotted var(--color-grid-strong) !important;
-  font-family: var(--font-mono) !important;
+  border: 1px dotted rgba(255, 255, 255, 0.26) !important;
+  font-family: 'Space Mono', monospace !important;
   font-size: 11px !important;
   text-transform: uppercase !important;
   letter-spacing: 0.05em !important;
-  padding: 10px 14px !important;
+  padding: 10px 32px 10px 14px !important;
   border-radius: 0 !important;
   outline: none !important;
   cursor: pointer;
@@ -192,72 +174,85 @@ select {
   background-repeat: no-repeat !important;
   background-position: right 10px center !important;
   background-size: 14px !important;
-  padding-right: 32px !important;
 }
-
-select:focus, select:hover {
-  border-color: var(--color-accent) !important;
-}
-
-select option {
-  background-color: var(--color-bg) !important;
-  color: #ffffff !important;
-  font-family: var(--font-mono) !important;
-  padding: 10px !important;
-}
-
-select option:checked,
-select option:hover,
-select option:focus {
-  background-color: var(--color-accent) !important;
-  color: var(--color-bg) !important;
-  font-weight: bold;
-}
+select:focus, select:hover { border-color: #83c68e !important; }
+select option { background-color: #101a14 !important; color: #ffffff !important; font-family: 'Space Mono', monospace !important; padding: 10px !important; }
+select option:checked, select option:hover, select option:focus { background-color: #83c68e !important; color: #101a14 !important; font-weight: bold; }
 
 /* =========================================
-   8. PACER TOOLTIPS (Fixing hover legibility)
+   TOOLTIPS
    ========================================= */
 .group:hover .group-hover\:block,
 .recharts-default-tooltip,
 .tooltip {
-  background-color: var(--color-bg) !important;
-  border: 1px dotted var(--color-grid-strong) !important;
+  background-color: #101a14 !important;
+  border: 1px dotted rgba(255, 255, 255, 0.26) !important;
   color: #ffffff !important;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8) !important;
   z-index: 100 !important;
   border-radius: 0 !important;
   padding: 8px 12px !important;
 }
-
-.group:hover .group-hover\:block *,
-.recharts-tooltip-item,
-.recharts-tooltip-label {
+.recharts-tooltip-item, .recharts-tooltip-label {
   color: #ffffff !important;
-  font-family: var(--font-mono) !important;
+  font-family: 'Space Mono', monospace !important;
   font-size: 11px !important;
   text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
 }
-
-.recharts-tooltip-cursor {
-  fill: rgba(131, 198, 142, 0.1) !important;
-}
+.recharts-tooltip-cursor { fill: rgba(131, 198, 142, 0.1) !important; }
 
 /* =========================================
-   9. HEADER NAVIGATION (Legacy overrides)
+   FLOATING NAVBAR SUPPORT
+   The header component wraps in .ki-nav-float; this provides fallback blur.
    ========================================= */
-header a, header summary, header button, header label {
-  color: var(--color-text-main);
-  transition: color 0.15s ease, background-color 0.15s ease;
+.ki-nav-float {
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  background-color: rgba(16, 26, 20, 0.75);
 }
-header a:hover, header summary:hover, header button:hover {
-  color: var(--color-bg) !important;
-  background-color: var(--color-accent) !important;
-}
-header [aria-current="page"] {
-  box-shadow: inset 0 -3px 0 var(--color-accent);
-}
-header a.ki-tab-on, header a.ki-tab-on:hover {
-  background-color: var(--color-ink) !important;
+
+
+/* =========================================
+   11. DEFENSIVE ACCENT CLASSES
+   Ensures text-accent / bg-accent / border-accent always render lime green,
+   even if Tailwind's theme tokens haven't regenerated in node_modules.
+   ========================================= */
+.text-accent { color: #83c68e !important; }
+.bg-accent { background-color: #83c68e !important; }
+.border-accent { border-color: #83c68e !important; }
+.hover\:text-accent:hover { color: #83c68e !important; }
+.hover\:bg-accent:hover { background-color: #83c68e !important; }
+.hover\:border-accent:hover { border-color: #83c68e !important; }
+.focus\:border-accent:focus { border-color: #83c68e !important; }
+.focus-visible\:outline-accent:focus-visible { outline-color: #83c68e !important; }
+
+/* =========================================
+   12. LEGIBILITY DEFENSE — button text contrast
+   Any button with low-opacity text inside the Data Engine or elsewhere is bumped to solid white.
+   ========================================= */
+button.text-white\/75,
+button.text-white\/70,
+button.text-white\/60 {
   color: #ffffff !important;
+}
+
+/* Modal + dialog default contrast */
+[role="dialog"] button:not([class*="bg-"]),
+dialog button:not([class*="bg-"]) {
+  color: #ffffff;
+}
+/* =========================================
+   13. BAR CHART CSS ANIMATION
+   Replaces the JS "ready" gate. Bars grow from 0 to their set width on mount.
+   ========================================= */
+@keyframes ki-grow-bar {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+.ki-bar-grow {
+  transform-origin: left center;
+  animation: ki-grow-bar 0.7s cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ki-bar-grow { animation: none; }
 }

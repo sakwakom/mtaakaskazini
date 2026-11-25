@@ -1,10 +1,8 @@
 /**
  * Wordmark.tsx
- * The Kaskazini Intel logo, as in the design: KASKAZINI in bold Space Grotesk, a small INTEL badge
- * beside it, and the tagline THE TRUE NORTH FOR INSIGHTS under both in spaced mono capitals. Pass
- * a size class for the name, e.g. "text-lg". tagline={false} hides the tagline. tone="light" forces
- * white text for dark backgrounds such as the green footer. Space Grotesk is loaded here, for the
- * logo only; the rest of the site keeps its own fonts.
+ * The Kaskazini Intel logo. KASKAZINI in Space Grotesk + INTEL as a lime-green pill badge.
+ * The badge is always lime (#83c68e) with dark green text (#101a14) so it stays legible
+ * on any canvas (dark green header, white footer, images, etc.).
  */
 import { Space_Grotesk } from 'next/font/google'
 
@@ -20,8 +18,8 @@ export function Wordmark({
   tone?: 'auto' | 'light'
 }) {
   const light = tone === 'light'
-  const text = light ? '#ffffff' : 'var(--ki-text, #111111)'
-  const sub = light ? 'rgba(255,255,255,0.7)' : 'var(--ki-text-2, #555555)'
+  const text = light ? '#ffffff' : '#ffffff'
+  const sub = light ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.5)'
   return (
     <span className="inline-flex flex-col items-start leading-none">
       <span className="inline-flex items-center gap-2">
@@ -32,10 +30,10 @@ export function Wordmark({
           Kaskazini
         </span>
         <span
-          className="rounded-[3px] px-1.5 py-[3px] font-mono text-[9px] font-bold uppercase leading-none tracking-[0.08em]"
+          className="rounded-[2px] px-2 py-[4px] font-mono text-[9px] font-bold uppercase leading-none tracking-[0.08em]"
           style={{
-            background: light ? 'rgba(255,255,255,0.16)' : 'var(--ki-surface-highlight, #e5e7e5)',
-            color: sub,
+            background: '#83c68e',
+            color: '#101a14',
           }}
         >
           Intel

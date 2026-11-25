@@ -17,12 +17,17 @@ import { APIError, type CollectionConfig, type Payload } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { FORMATS, defaultFormat, formatByValue } from '../lib/lineupFormats'
 import { lastLineup, draftLineups } from '../lib/lineupCopy'
+import { invalidateTeamImporterCache } from '../lib/importer/resilience'
 
 const idOf = (v: any): any => (v && typeof v === 'object' ? (v.id ?? v.value) : v)
 const GK_MESSAGE = 'First player must be set as GoalKeeper'
 const KICKED_OFF = ['live', 'halftime', 'finished']
-const asList = (v: any): any[] => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : [])
-const rowIds = (rows: any) => asList(rows).map((r: any) => idOf(r?.player)).filter(Boolean)
+const asList = (v: any): any[] =>
+  Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : []
+const rowIds = (rows: any) =>
+  asList(rows)
+    .map((r: any) => idOf(r?.player))
+    .filter(Boolean)
 const everyone = (d: any) =>
   [
     idOf(d?.goalkeeper),
@@ -34,6 +39,11 @@ const POSITIONS = ['GK', 'RB', 'CB', 'LB', 'MID', 'LW', 'RW', 'S'].map((p) => ({
   label: p,
   value: p,
 }))
+const ROLES = [
+  { label: 'None', value: 'none' },
+  { label: 'Captain (C)', value: 'captain' },
+  { label: 'Vice-captain (VC)', value: 'vice-captain' },
+]
 const norm = (s: unknown) =>
   String(s ?? '')
     .toLowerCase()
@@ -134,7 +144,9 @@ const check =
     const pid = idOf(v)
     const typed = String((kind === 'gk' ? data?.goalkeeperNew : siblingData?.newName) ?? '').trim()
     if (!pid)
-      return kind === 'gk' || typed ? true : 'This slot is empty. Please select a player from the squad dropdown, or type their name in the box.'
+      return kind === 'gk' || typed
+        ? true
+        : 'This slot is empty. Please select a player from the squad dropdown, or type their name in the box.'
     try {
       const payload = req.payload as Payload
       if (everyone(data).filter((id) => String(id) === String(pid)).length > 1)
@@ -164,6 +176,35 @@ const rowFields = (kind: Kind): any[] => [
     label: 'Player (from squad)',
     filterOptions: picker(kind) as any,
     validate: check(kind) as any,
+  },
+  {
+    type: 'row',
+    fields: [
+      {
+        name: 'shirtNumber',
+        type: 'number',
+        min: 1,
+        max: 200,
+        label: 'Appearance shirt # (optional)',
+        admin: {
+          description:
+            'Shirt number worn in this specific match appearance (null if omitted; never overwrites historical records).',
+        },
+      },
+      {
+        name: 'role',
+        type: 'select',
+        label: 'Match role',
+        defaultValue: 'none',
+        options: ROLES,
+      },
+      {
+        name: 'importedRawName',
+        type: 'text',
+        label: 'Imported source name',
+        admin: { readOnly: true },
+      },
+    ],
   },
   {
     type: 'row',
@@ -253,23 +294,19 @@ export const Lineups: CollectionConfig = {
       async ({ data, originalDoc, req, operation }) => {
         if (!data) return data
         if (operation === 'create' && data.copyFrom) {
-          const src: any = await req.payload.findByID({ collection: 'lineups', id: idOf(data.copyFrom), depth: 0, overrideAccess: true }).catch(() => null)
+          const src: any = await req.payload
+            .findByID({
+              collection: 'lineups',
+              id: idOf(data.copyFrom),
+              depth: 0,
+              overrideAccess: true,
+            })
+            .catch(() => null)
           if (src) {
-            const clean = (rows: any) => (Array.isArray(rows) ? rows : []).map((r: any) => ({ player: idOf(r.player) })).filter((r: any) => r.player)
-            data.goalkeeper = idOf(src.goalkeeper) ?? undefined
-            data.starting = clean(src.starting)
-            data.startingMore = clean(src.startingMore)
-            data.substitutes = clean(src.substitutes)
-            data.formation = data.formation || src.formation
-            data.format = data.format || src.format
-            data.complete = false
-          }
-          data.copyFrom = null
-        }
-        if (operation === 'create' && data.copyFrom) {
-          const src: any = await req.payload.findByID({ collection: 'lineups', id: idOf(data.copyFrom), depth: 0, overrideAccess: true }).catch(() => null)
-          if (src) {
-            const clean = (rows: any) => (Array.isArray(rows) ? rows : []).map((r: any) => ({ player: idOf(r.player) })).filter((r: any) => r.player)
+            const clean = (rows: any) =>
+              (Array.isArray(rows) ? rows : [])
+                .map((r: any) => ({ player: idOf(r.player), role: r.role ?? 'none' }))
+                .filter((r: any) => r.player)
             data.goalkeeper = idOf(src.goalkeeper) ?? undefined
             data.starting = clean(src.starting)
             data.startingMore = clean(src.startingMore)
@@ -313,13 +350,17 @@ export const Lineups: CollectionConfig = {
       },
     ],
     beforeChange: [
-      async ({ data, originalDoc, req }) => {
+      async ({ data, originalDoc, req, operation }) => {
         const payload = req.payload as Payload
         const matchId = idOf(data?.match ?? originalDoc?.match)
         const side = data?.side ?? originalDoc?.side
         const m = await matchOf(payload, matchId)
         const fmt = await formatOf(payload, m, data?.format ?? originalDoc?.format)
         const team = await sideTeam(payload, m, side)
+
+        if (data && operation === 'update' && data.revision === undefined) {
+          data.revision = Number(originalDoc?.revision ?? 1) + 1
+        }
 
         // typed names (goalkeeper box and rows) become squad players first
         const gkRow: any = {
@@ -421,12 +462,14 @@ export const Lineups: CollectionConfig = {
     ],
     afterChange: [
       async ({ doc, previousDoc, req }) => {
+        const payload = req.payload as Payload
+        const m = await matchOf(payload, doc.match)
+        if (!m) return
+        const team = await sideTeam(payload, m, doc.side)
+        if (team) invalidateTeamImporterCache(team)
+
         // If a lineup is marked complete, generate a draft for the team's NEXT scheduled match
         if (doc.complete === true && (!previousDoc || previousDoc.complete !== true)) {
-          const payload = req.payload as Payload
-          const m = await matchOf(payload, doc.match)
-          if (!m) return
-          const team = await sideTeam(payload, m, doc.side)
           if (!team) return
           const nextMatches = await payload.find({
             collection: 'matches',
@@ -434,24 +477,34 @@ export const Lineups: CollectionConfig = {
               and: [
                 { status: { equals: 'scheduled' } },
                 { kickoff: { greater_than: m.kickoff } },
-                { or: [{ homeTeam: { equals: team } }, { awayTeam: { equals: team } }] }
-              ]
+                { or: [{ homeTeam: { equals: team } }, { awayTeam: { equals: team } }] },
+              ],
             },
             sort: 'kickoff',
             limit: 1,
             depth: 0,
-            overrideAccess: true
+            overrideAccess: true,
           })
           if (nextMatches.docs.length > 0) {
             await draftLineups(payload, nextMatches.docs[0])
           }
         }
-      }
+      },
     ],
   },
   fields: [
     { name: 'label', type: 'text', admin: { hidden: true } },
-    { name: 'copyFrom', type: 'relationship', relationTo: 'lineups', label: 'Copy players from an earlier line-up (same team)', admin: { description: 'Pick an earlier line-up of this team, choose the match and side above, then save: the players are copied as a draft. Change what differs, then tick complete.' } },
+    { name: 'revision', type: 'number', defaultValue: 1, admin: { hidden: true } },
+    {
+      name: 'copyFrom',
+      type: 'relationship',
+      relationTo: 'lineups',
+      label: 'Copy players from an earlier line-up (same team)',
+      admin: {
+        description:
+          'Pick an earlier line-up of this team, choose the match and side above, then save: the players are copied as a draft. Change what differs, then tick complete.',
+      },
+    },
     { name: 'match', type: 'relationship', relationTo: 'matches', required: true, index: true },
     {
       name: 'side',
@@ -506,6 +559,26 @@ export const Lineups: CollectionConfig = {
         description:
           'Lists only this team\u2019s goalkeepers and players with no position yet. Leave empty for sports with no goalkeeper box.',
       },
+    },
+    {
+      type: 'row',
+      admin: { condition: gkShown },
+      fields: [
+        {
+          name: 'goalkeeperShirtNumber',
+          type: 'number',
+          min: 1,
+          max: 200,
+          label: 'Goalkeeper shirt # (optional)',
+        },
+        {
+          name: 'goalkeeperRole',
+          type: 'select',
+          label: 'Goalkeeper role',
+          defaultValue: 'none',
+          options: ROLES,
+        },
+      ],
     },
     {
       name: 'goalkeeperNew',

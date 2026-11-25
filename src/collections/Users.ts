@@ -22,8 +22,7 @@ export const Users: CollectionConfig = {
     defaultColumns: ['name', 'email', 'role'],
   },
   access: {
-    // readers cannot enter /admin
-    admin: ({ req }) => isStaff(req.user),
+    admin: ({ req: { user } }) => user?.role === 'admin',
     // staff see everyone; a reader sees only themselves
     read: ({ req }) => {
       if (isStaff(req.user)) return true

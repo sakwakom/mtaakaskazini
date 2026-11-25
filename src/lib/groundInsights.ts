@@ -1,4 +1,4 @@
-﻿/**
+/**
  * groundInsights.ts
  * Pure maths (no database) for the school-ground and constituency charts. rowsOf() turns played
  * matches (finished or live, with a stadium) into one row each. A ground's KIND: public school
@@ -59,6 +59,7 @@ export function rowsOf(matches: any[]): GRow[] {
   for (const m of matches) {
     const st = m.stadium && typeof m.stadium === 'object' ? m.stadium : null
     if (!st) continue
+    if (String(st.name ?? '').startsWith('Ground to be confirmed')) continue
     const own: 'public' | 'private' | null =
       st.ownership === 'public' || st.ownership === 'private' ? st.ownership : null
     const priv = own === 'private' ? clean(st.privateOwnerType) : ''

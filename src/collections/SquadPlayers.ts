@@ -14,6 +14,7 @@
 import { APIError, type CollectionConfig, type Payload } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { NATIONALITY_OPTIONS, matchNationality } from '../lib/countries'
+import { invalidateTeamImporterCache } from '../lib/importer/resilience'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 const playerGenderOf = (teamGender: unknown) =>
@@ -129,10 +130,33 @@ export const SquadPlayers: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [
+      ({ doc, previousDoc }) => {
+        invalidateTeamImporterCache(idOf(doc?.team))
+        if (previousDoc?.team && String(idOf(previousDoc.team)) !== String(idOf(doc?.team))) {
+          invalidateTeamImporterCache(idOf(previousDoc.team))
+        }
+      },
+    ],
+    afterDelete: [
+      ({ doc }) => {
+        invalidateTeamImporterCache(idOf(doc?.team))
+      },
+    ],
   },
   fields: [
     { name: 'displayLabel', type: 'text', admin: { hidden: true } },
     { name: 'name', type: 'text', required: true, index: true },
+    {
+      name: 'aliases',
+      type: 'array',
+      label: 'Known aliases / alternate spellings',
+      admin: {
+        description:
+          'Nicknames, mononyms, or alternate spellings seen on team sheets (e.g. "Ikaara", "Ting").',
+      },
+      fields: [{ name: 'alias', type: 'text', required: true }],
+    },
     {
       name: 'team',
       type: 'relationship',

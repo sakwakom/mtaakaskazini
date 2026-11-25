@@ -100,6 +100,9 @@ export async function loadCompetition(id: number) {
         resultType: true,
         homeTries: true,
         awayTries: true,
+        leg: true,
+        homePens: true,
+        awayPens: true,
       },
     })
   ).docs as any[]

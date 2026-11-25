@@ -281,6 +281,21 @@ export const Articles: CollectionConfig = {
       },
     },
     {
+      name: 'megaMenuFeatured',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Feature in mega menu',
+      admin: {
+        position: 'sidebar',
+        description:
+          'When checked, this article is promoted to the featured slot on every mega menu. Only one should be checked at a time.',
+      },
+      access: {
+        create: ({ req }) => isEditorOrAdmin(req.user),
+        update: ({ req }) => isEditorOrAdmin(req.user),
+      },
+    },
+    {
       name: 'isDataStoryOfWeek',
       type: 'checkbox',
       defaultValue: false,

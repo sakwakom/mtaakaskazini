@@ -24,6 +24,7 @@ import { InlineToolbarFeatureClient as InlineToolbarFeatureClient_e70f5e05f09f93
 import { default as default_e245457704d16f4f72a1faab6b220a66 } from 'src/components/admin/CompetitionAwareNumber'
 import { default as default_0bb91725bb79ec04636b36003700eb01 } from 'src/components/admin/HomeGroundAutofill'
 import { default as default_9a1e52025310f537714897500a4159f7 } from 'src/components/admin/EventTypeField'
+import { QuickFixtureImporter as QuickFixtureImporter_6c4d303171f6c0f24c336795f5d7f597 } from 'src/components/admin/QuickFixtureImporter'
 import { default as default_78f0e45d9b9a550e785f5fe6eb560355 } from 'src/components/admin/LineupQuickEdit'
 import { default as default_7f22f993bfdc5a4634e7d6aa7d631f21 } from 'src/components/admin/dashboard/WidgetGrid'
 
@@ -54,6 +55,7 @@ export const importMap = {
   "/components/admin/CompetitionAwareNumber#default": default_e245457704d16f4f72a1faab6b220a66,
   "/components/admin/HomeGroundAutofill#default": default_0bb91725bb79ec04636b36003700eb01,
   "/components/admin/EventTypeField#default": default_9a1e52025310f537714897500a4159f7,
+  "/components/admin/QuickFixtureImporter#QuickFixtureImporter": QuickFixtureImporter_6c4d303171f6c0f24c336795f5d7f597,
   "/components/admin/LineupQuickEdit#default": default_78f0e45d9b9a550e785f5fe6eb560355,
   "./components/admin/dashboard/WidgetGrid#default": default_7f22f993bfdc5a4634e7d6aa7d631f21
 }

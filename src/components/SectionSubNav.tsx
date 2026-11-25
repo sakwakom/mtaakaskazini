@@ -34,11 +34,13 @@ const DROPS: Record<string, Drop> = {
   'The Sports Feature': [{ label: 'Latest features', href: '/sports/the-sports-feature' }],
 }
 
-// Tighter spacing, no scrollbars
+// Permanent lime green active; muted for inactive
 const tab = (on: boolean, small = false) =>
-  `font-mono uppercase tracking-widest whitespace-nowrap relative flex items-center transition-colors border-b-2 ${
-    small ? 'text-[10px] px-3 py-2.5' : 'text-[12px] px-4 py-3'
-  } ${on ? 'text-[#83c68e] border-[#83c68e]' : 'text-white/50 border-transparent hover:text-white hover:border-white/20'}`
+  `font-mono uppercase tracking-widest whitespace-nowrap relative flex items-center transition-colors ${
+    small ? 'text-[10px] px-3 py-2' : 'text-[12px] px-4 py-3'
+  } ${
+    on ? 'bg-[#83c68e] text-[#101a14] font-bold' : 'text-white/50 hover:text-white hover:bg-white/5'
+  }`
 
 function Bar({ forceSection, activeSlug }: Props) {
   const path = usePathname() ?? ''
@@ -53,9 +55,8 @@ function Bar({ forceSection, activeSlug }: Props) {
 
   return (
     <div>
-      {/* Title Bar */}
       <div className="border-b border-dotted border-white/15">
-        <div className="mx-auto max-w-[1400px] px-8 py-8 md:py-10">
+        <div className="mx-auto max-w-[1400px] px-8 py-8">
           <Link
             href={s.base}
             className="font-display text-[42px] uppercase text-white leading-none"
@@ -65,9 +66,8 @@ function Bar({ forceSection, activeSlug }: Props) {
         </div>
       </div>
 
-      {/* Level 1 Nav - flex-wrap instead of overflow-x-auto */}
       <nav aria-label={`${s.title} sections`} className="border-b border-dotted border-white/15">
-        <ul className="mx-auto flex max-w-[1400px] flex-wrap gap-x-2 px-6 md:px-8">
+        <ul className="mx-auto flex max-w-[1400px] flex-wrap gap-1 px-6 md:px-8 py-2">
           {s.items.map((it) => {
             const on = analyst
               ? it.slug === 'the-analyst'
@@ -79,7 +79,7 @@ function Bar({ forceSection, activeSlug }: Props) {
                   {it.label}
                 </Link>
                 {drop && (
-                  <ul className="invisible absolute left-0 top-full z-40 min-w-[16rem] border border-dotted border-white/30 bg-[#101a14] py-2 opacity-0 shadow-2xl transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                  <ul className="invisible absolute left-0 top-full z-40 min-w-[16rem] border border-dotted border-white/30 bg-[#101a14] py-2 opacity-0 shadow-2xl transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ki-nav-float">
                     {drop.map((d) => (
                       <li key={d.href + d.label}>
                         <Link
@@ -98,10 +98,9 @@ function Bar({ forceSection, activeSlug }: Props) {
         </ul>
       </nav>
 
-      {/* Level 2 Nav (The Analyst) */}
       {analyst && (
         <nav aria-label="The Analyst" className="border-b border-dotted border-white/15 bg-white/5">
-          <ul className="mx-auto flex max-w-[1400px] flex-wrap gap-x-2 px-6 md:px-8">
+          <ul className="mx-auto flex max-w-[1400px] flex-wrap gap-1 px-6 md:px-8 py-2">
             <li>
               <Link
                 href={ANALYST_BASE}
@@ -126,10 +125,9 @@ function Bar({ forceSection, activeSlug }: Props) {
         </nav>
       )}
 
-      {/* Level 3 Nav (Analyst sub-pages) */}
       {analyst && group && (
         <nav aria-label={`${group.label} pages`} className="border-b border-dotted border-white/15">
-          <ul className="mx-auto flex max-w-[1400px] flex-wrap gap-x-1 px-6 md:px-8">
+          <ul className="mx-auto flex max-w-[1400px] flex-wrap gap-1 px-6 md:px-8 py-2">
             {group.children.map((c) => {
               const on = childActive(c, path, view)
               return (

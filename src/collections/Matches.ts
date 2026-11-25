@@ -139,6 +139,15 @@ const teamRule =
     return true
   }
 
+/** Entered teams as rows {team, eliminated}: entryTeams when set (minus teams ticked Eliminated in the older entries list), else the older entries rows. */
+const enteredRows = (comp: any): any[] => {
+  const manual: any[] = Array.isArray(comp?.entries) ? comp.entries : []
+  const picked: any[] = (Array.isArray(comp?.entryTeams) ? comp.entryTeams : []).map((t: any) => idOf(t)).filter(Boolean)
+  if (!picked.length) return manual
+  const out = new Set(manual.filter((e) => e?.eliminated).map((e) => String(idOf(e?.team))))
+  return picked.map((id) => ({ team: id, eliminated: out.has(String(id)) }))
+}
+
 const sportTeams = async ({ data, req }: any): Promise<any> => {
   const compId = idOf(data?.competition)
   if (!compId) return { id: { in: [0] } }
@@ -150,7 +159,7 @@ const sportTeams = async ({ data, req }: any): Promise<any> => {
   if (sport) and.push({ or: [{ sport: { equals: sport } }, { sport: { exists: false } }] })
   const gender = teamGenderOf(comp)
   if (gender) and.push({ or: [{ gender: { equals: gender } }, { gender: { exists: false } }] })
-  const entered: any[] = Array.isArray(comp?.entries) ? comp.entries : []
+  const entered: any[] = enteredRows(comp)
   if (entered.length) {
     const ids = entered
       .filter((e) => !e?.eliminated)
@@ -399,6 +408,9 @@ export const Matches: CollectionConfig = {
     useAsTitle: 'label',
     defaultColumns: ['label', 'competition', 'status', 'homeScore', 'awayScore', 'kickoff'],
     group: 'Scores',
+    components: {
+      beforeList: ['/components/admin/QuickFixtureImporter#QuickFixtureImporter'],
+    },
   },
   access: {
     read: () => true,
@@ -562,7 +574,7 @@ export const Matches: CollectionConfig = {
             comp = await payload
               .findByID({ collection: 'competitions', id: compId, depth: 0, overrideAccess: true })
               .catch(() => null)
-          const entered: any[] = Array.isArray(comp?.entries) ? comp.entries : []
+          const entered: any[] = enteredRows(comp)
           if (!entered.length) return data
           const row = entered.find((e) => String(idOf(e?.team)) === String(tid))
           if (row && !row.eliminated) continue

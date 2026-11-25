@@ -58,7 +58,9 @@ function HalfRow({
       <td className="px-2 py-2 text-right font-mono tabular-nums">{fmt(pick(h1), den(h1))}</td>
       <td className="px-2 py-2 text-right font-mono tabular-nums">{fmt(pick(h2), den(h2))}</td>
       <td className="px-2 py-2 text-right font-mono font-bold tabular-nums">{fmt(ht, htd)}</td>
-      <td className="px-2 py-2 text-right font-mono font-bold tabular-nums text-accent">{fmt(at, atd)}</td>
+      <td className="px-2 py-2 text-right font-mono font-bold tabular-nums text-accent">
+        {fmt(at, atd)}
+      </td>
       <td className="px-2 py-2 text-right font-mono tabular-nums">{fmt(pick(a1), den(a1))}</td>
       <td className="pl-2 py-2 text-right font-mono tabular-nums">{fmt(pick(a2), den(a2))}</td>
     </tr>
@@ -74,27 +76,45 @@ function ZoneSummary({ title, z }: { title: string; z: ZoneCounts }) {
       <div className="grid grid-cols-3 gap-1.5 text-center font-mono text-xs tabular-nums">
         <div className="rounded-sm border border-white/15 bg-[#101a14] p-1.5">
           <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">Left</div>
-          <div className="font-bold">{z.flanks.left} ({pct(z.flanks.left, fTotal)})</div>
+          <div className="font-bold">
+            {z.flanks.left} ({pct(z.flanks.left, fTotal)})
+          </div>
         </div>
         <div className="rounded-sm border border-white/15 bg-[#101a14] p-1.5">
           <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">Center</div>
-          <div className="font-bold">{z.flanks.center} ({pct(z.flanks.center, fTotal)})</div>
+          <div className="font-bold">
+            {z.flanks.center} ({pct(z.flanks.center, fTotal)})
+          </div>
         </div>
         <div className="rounded-sm border border-white/15 bg-[#101a14] p-1.5">
           <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">Right</div>
-          <div className="font-bold">{z.flanks.right} ({pct(z.flanks.right, fTotal)})</div>
+          <div className="font-bold">
+            {z.flanks.right} ({pct(z.flanks.right, fTotal)})
+          </div>
         </div>
         <div className="rounded-sm border border-white/15 bg-[#101a14] p-1.5">
-          <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">Own 3rd</div>
-          <div className="font-bold">{z.thirds.own} ({pct(z.thirds.own, tTotal)})</div>
+          <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">
+            Own 3rd
+          </div>
+          <div className="font-bold">
+            {z.thirds.own} ({pct(z.thirds.own, tTotal)})
+          </div>
         </div>
         <div className="rounded-sm border border-white/15 bg-[#101a14] p-1.5">
-          <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">Mid 3rd</div>
-          <div className="font-bold">{z.thirds.middle} ({pct(z.thirds.middle, tTotal)})</div>
+          <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">
+            Mid 3rd
+          </div>
+          <div className="font-bold">
+            {z.thirds.middle} ({pct(z.thirds.middle, tTotal)})
+          </div>
         </div>
         <div className="rounded-sm border border-white/15 bg-[#101a14] p-1.5">
-          <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">Final 3rd</div>
-          <div className="font-bold">{z.thirds.final} ({pct(z.thirds.final, tTotal)})</div>
+          <div className="font-mono text-[9px] uppercase tracking-widest text-white/60">
+            Final 3rd
+          </div>
+          <div className="font-bold">
+            {z.thirds.final} ({pct(z.thirds.final, tTotal)})
+          </div>
         </div>
       </div>
     </div>
@@ -117,7 +137,9 @@ function Top5Box({
     .slice(0, 5)
   return (
     <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-3 text-white">
-      <p className="mb-2 border-b border-white/15 pb-1 font-mono text-xs uppercase tracking-widest text-[#83c68e]">{title}</p>
+      <p className="mb-2 border-b border-white/15 pb-1 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+        {title}
+      </p>
       {!top.length ? (
         <p className="text-xs text-white/50">No data</p>
       ) : (
@@ -138,7 +160,9 @@ function Top5Box({
 }
 
 function MapBreakdown({ title, map }: { title: string; map: Record<string, number> }) {
-  const entries = Object.entries(map).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+  const entries = Object.entries(map)
+    .filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1])
   return (
     <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-3 text-white">
       <p className="mb-2 font-mono text-xs uppercase tracking-widest text-[#83c68e]">{title}</p>
@@ -147,7 +171,10 @@ function MapBreakdown({ title, map }: { title: string; map: Record<string, numbe
       ) : (
         <ul className="space-y-1 text-xs">
           {entries.map(([k, v]) => (
-            <li key={k} className="flex justify-between border-t border-rule pt-1 first:border-t-0 first:pt-0">
+            <li
+              key={k}
+              className="flex justify-between border-t border-rule pt-1 first:border-t-0 first:pt-0"
+            >
               <span className="capitalize">{k.replace(/-/g, ' ')}</span>
               <span className="font-mono font-bold tabular-nums">{v}</span>
             </li>
@@ -248,7 +275,8 @@ export function MatchReportView({
             {awayName}
           </h1>
           <p className="mt-1 font-mono text-xs tabular-nums text-white/75 print:text-neutral-600">
-            {new Date(kickoff).toLocaleString('en-KE', { dateStyle: 'full', timeStyle: 'short' })} · Active events: {compiled.activeEventCount}
+            {new Date(kickoff).toLocaleString('en-KE', { dateStyle: 'full', timeStyle: 'short' })} ·
+            Active events: {compiled.activeEventCount}
             {compiled.possession.tracked
               ? ` · Possession: ${compiled.possession.homePossessionPct}%-${compiled.possession.awayPossessionPct}% · Territory: ${compiled.possession.homeTerritoryPct}%-${compiled.possession.awayTerritoryPct}%`
               : ''}
@@ -270,7 +298,9 @@ export function MatchReportView({
                   ))}
               </div>
               <div className="space-y-1">
-                <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">{awayName}</p>
+                <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+                  {awayName}
+                </p>
                 {compiled.globalEvents
                   .filter((e) => e.teamSide === 'away' && e.type !== 'sub')
                   .map((e, i) => (
@@ -289,7 +319,9 @@ export function MatchReportView({
           {/* FOOTBALL: 1H/2H DYNAMICS + 15-MIN BUCKETS */}
           <section className="space-y-6">
             <div className="overflow-x-auto rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
-              <h2 className="headline mb-3 text-2xl text-white">Match Dynamics (1st Half / 2nd Half / Total)</h2>
+              <h2 className="headline mb-3 text-2xl text-white">
+                Match Dynamics (1st Half / 2nd Half / Total)
+              </h2>
               <table className="w-full text-left text-white">
                 <thead>
                   <tr className="font-mono text-[10px] uppercase tracking-widest text-white/60">
@@ -304,7 +336,14 @@ export function MatchReportView({
                 </thead>
                 <tbody>
                   <HalfRow label="Shots" h1={h1} h2={h2} a1={a1} a2={a2} pick={(m) => m.shots} />
-                  <HalfRow label="Shots on target" h1={h1} h2={h2} a1={a1} a2={a2} pick={(m) => m.shotsOnTarget} />
+                  <HalfRow
+                    label="Shots on target"
+                    h1={h1}
+                    h2={h2}
+                    a1={a1}
+                    a2={a2}
+                    pick={(m) => m.shotsOnTarget}
+                  />
                   <HalfRow
                     label="Passes (acc %)"
                     h1={h1}
@@ -325,9 +364,30 @@ export function MatchReportView({
                     den={(m) => m.duelsTotal}
                     fmt={(n, d = 0) => (d > 0 ? `${n}/${d} (${pct(n, d)})` : '0')}
                   />
-                  <HalfRow label="Ball recoveries" h1={h1} h2={h2} a1={a1} a2={a2} pick={(m) => m.recoveries} />
-                  <HalfRow label="Ball losses" h1={h1} h2={h2} a1={a1} a2={a2} pick={(m) => m.losses} />
-                  <HalfRow label="Fouls committed" h1={h1} h2={h2} a1={a1} a2={a2} pick={(m) => m.fouls} />
+                  <HalfRow
+                    label="Ball recoveries"
+                    h1={h1}
+                    h2={h2}
+                    a1={a1}
+                    a2={a2}
+                    pick={(m) => m.recoveries}
+                  />
+                  <HalfRow
+                    label="Ball losses"
+                    h1={h1}
+                    h2={h2}
+                    a1={a1}
+                    a2={a2}
+                    pick={(m) => m.losses}
+                  />
+                  <HalfRow
+                    label="Fouls committed"
+                    h1={h1}
+                    h2={h2}
+                    a1={a1}
+                    a2={a2}
+                    pick={(m) => m.fouls}
+                  />
                 </tbody>
               </table>
             </div>
@@ -344,11 +404,15 @@ export function MatchReportView({
                       <div className="flex h-28 w-full items-end justify-center gap-1 border-b border-rule pb-1">
                         <div
                           className="w-3 rounded-t-sm bg-emerald-600"
-                          style={{ height: `${Math.max(4, (b.homeShots / maxBucketShots) * 100)}%` }}
+                          style={{
+                            height: `${Math.max(4, (b.homeShots / maxBucketShots) * 100)}%`,
+                          }}
                         />
                         <div
                           className="w-3 rounded-t-sm bg-accent"
-                          style={{ height: `${Math.max(4, (b.awayShots / maxBucketShots) * 100)}%` }}
+                          style={{
+                            height: `${Math.max(4, (b.awayShots / maxBucketShots) * 100)}%`,
+                          }}
                         />
                       </div>
                       <span className="font-mono text-[10px] tabular-nums">{b.bucket}</span>
@@ -361,20 +425,59 @@ export function MatchReportView({
               </div>
 
               <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
-                <h3 className="headline mb-1 text-xl text-white">Tisini Team Stats Summary</h3>
+                <h3 className="headline mb-1 text-xl text-white">Team Stats Summary</h3>
                 <div className="divide-y divide-rule text-xs">
                   {[
-                    ['Shots In-Box / Out-Box', `${ht.shotsInBox ?? 0} / ${ht.shotsOutBox ?? 0}`, `${at.shotsInBox ?? 0} / ${at.shotsOutBox ?? 0}`],
-                    ['Set-Piece Chances', String(ht.setPieceChances ?? 0), String(at.setPieceChances ?? 0)],
-                    ['Progressive Passes', `${ht.progPassesComplete ?? 0}/${ht.progPassesTotal ?? 0}`, `${at.progPassesComplete ?? 0}/${at.progPassesTotal ?? 0}`],
-                    ['Crosses Complete', `${ht.crossesComplete ?? 0}/${ht.crossesTotal ?? 0}`, `${at.crossesComplete ?? 0}/${at.crossesTotal ?? 0}`],
-                    ['Box Touches / Carries', `${ht.boxTouches ?? 0} / ${ht.boxCarries ?? 0}`, `${at.boxTouches ?? 0} / ${at.boxCarries ?? 0}`],
-                    ['Clearances / Blocks', `${ht.clearances ?? 0} / ${ht.blocks ?? 0}`, `${at.clearances ?? 0} / ${at.blocks ?? 0}`],
-                    ['Second Balls Won', String(ht.secondBallsWon ?? 0), String(at.secondBallsWon ?? 0)],
-                    ['Throw-ins / Corners', `${ht.throwIns ?? 0} / ${ht.corners ?? 0}`, `${at.throwIns ?? 0} / ${at.corners ?? 0}`],
-                    ['GK Saves / Claims', `${ht.saves ?? 0} / ${ht.claimsComplete ?? 0}`, `${at.saves ?? 0} / ${at.claimsComplete ?? 0}`],
+                    [
+                      'Shots In-Box / Out-Box',
+                      `${ht.shotsInBox ?? 0} / ${ht.shotsOutBox ?? 0}`,
+                      `${at.shotsInBox ?? 0} / ${at.shotsOutBox ?? 0}`,
+                    ],
+                    [
+                      'Set-Piece Chances',
+                      String(ht.setPieceChances ?? 0),
+                      String(at.setPieceChances ?? 0),
+                    ],
+                    [
+                      'Progressive Passes',
+                      `${ht.progPassesComplete ?? 0}/${ht.progPassesTotal ?? 0}`,
+                      `${at.progPassesComplete ?? 0}/${at.progPassesTotal ?? 0}`,
+                    ],
+                    [
+                      'Crosses Complete',
+                      `${ht.crossesComplete ?? 0}/${ht.crossesTotal ?? 0}`,
+                      `${at.crossesComplete ?? 0}/${at.crossesTotal ?? 0}`,
+                    ],
+                    [
+                      'Box Touches / Carries',
+                      `${ht.boxTouches ?? 0} / ${ht.boxCarries ?? 0}`,
+                      `${at.boxTouches ?? 0} / ${at.boxCarries ?? 0}`,
+                    ],
+                    [
+                      'Clearances / Blocks',
+                      `${ht.clearances ?? 0} / ${ht.blocks ?? 0}`,
+                      `${at.clearances ?? 0} / ${at.blocks ?? 0}`,
+                    ],
+                    [
+                      'Second Balls Won',
+                      String(ht.secondBallsWon ?? 0),
+                      String(at.secondBallsWon ?? 0),
+                    ],
+                    [
+                      'Throw-ins / Corners',
+                      `${ht.throwIns ?? 0} / ${ht.corners ?? 0}`,
+                      `${at.throwIns ?? 0} / ${at.corners ?? 0}`,
+                    ],
+                    [
+                      'GK Saves / Claims',
+                      `${ht.saves ?? 0} / ${ht.claimsComplete ?? 0}`,
+                      `${at.saves ?? 0} / ${at.claimsComplete ?? 0}`,
+                    ],
                   ].map(([lbl, hv, av]) => (
-                    <div key={lbl} className="grid grid-cols-[1fr_70px_70px] py-1.5 font-mono tabular-nums">
+                    <div
+                      key={lbl}
+                      className="grid grid-cols-[1fr_70px_70px] py-1.5 font-mono tabular-nums"
+                    >
                       <span className="font-sans">{lbl}</span>
                       <span className="text-right font-bold">{hv}</span>
                       <span className="text-right font-bold text-accent">{av}</span>
@@ -391,19 +494,66 @@ export function MatchReportView({
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
                 <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/75">
-                  Shots ({compiled.shotMap.length}) · Gold = Goal · Emerald = {homeName} · Blue = {awayName}
+                  Shots ({compiled.shotMap.length}) · Gold = Goal · Emerald = {homeName} · Blue ={' '}
+                  {awayName}
                 </p>
-                <svg viewBox="0 0 100 66" className="w-full rounded-sm border border-white/40 bg-[#013b07]">
-                  <line x1="50" y1="0" x2="50" y2="66" stroke="rgba(255,255,255,0.35)" strokeWidth="0.6" />
-                  <circle cx="50" cy="33" r="9" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.6" />
-                  <rect x="0" y="13" width="16" height="40" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.6" />
-                  <rect x="84" y="13" width="16" height="40" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.6" />
+                <svg
+                  viewBox="0 0 100 66"
+                  className="w-full rounded-sm border border-white/40 bg-[#013b07]"
+                >
+                  <line
+                    x1="50"
+                    y1="0"
+                    x2="50"
+                    y2="66"
+                    stroke="rgba(255,255,255,0.35)"
+                    strokeWidth="0.6"
+                  />
+                  <circle
+                    cx="50"
+                    cy="33"
+                    r="9"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.35)"
+                    strokeWidth="0.6"
+                  />
+                  <rect
+                    x="0"
+                    y="13"
+                    width="16"
+                    height="40"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.35)"
+                    strokeWidth="0.6"
+                  />
+                  <rect
+                    x="84"
+                    y="13"
+                    width="16"
+                    height="40"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.35)"
+                    strokeWidth="0.6"
+                  />
                   {compiled.shotMap.map((s) => {
                     const cx = s.teamSide === 'home' ? s.x : 100 - s.x
                     const cy = (s.y / 100) * 66
-                    const fill = s.outcome === 'goal' ? '#facc15' : s.teamSide === 'home' ? '#10b981' : '#0a7cff'
+                    const fill =
+                      s.outcome === 'goal'
+                        ? '#facc15'
+                        : s.teamSide === 'home'
+                          ? '#10b981'
+                          : '#0a7cff'
                     return (
-                      <circle key={s.eventUuid} cx={cx} cy={cy} r={s.outcome === 'goal' ? 2.4 : 1.7} fill={fill} stroke="#fff" strokeWidth="0.5">
+                      <circle
+                        key={s.eventUuid}
+                        cx={cx}
+                        cy={cy}
+                        r={s.outcome === 'goal' ? 2.4 : 1.7}
+                        fill={fill}
+                        stroke="#fff"
+                        strokeWidth="0.5"
+                      >
                         <title>{`${s.minute}' ${s.playerName} (${s.outcome})`}</title>
                       </circle>
                     )
@@ -411,10 +561,22 @@ export function MatchReportView({
                 </svg>
               </div>
               <div className="grid gap-3">
-                <ZoneSummary title={`${homeName} · Attacks by Zone`} z={compiled.zones.home.attacks} />
-                <ZoneSummary title={`${awayName} · Attacks by Zone`} z={compiled.zones.away.attacks} />
-                <ZoneSummary title={`${homeName} · Recoveries by Zone`} z={compiled.zones.home.recoveries} />
-                <ZoneSummary title={`${awayName} · Recoveries by Zone`} z={compiled.zones.away.recoveries} />
+                <ZoneSummary
+                  title={`${homeName} · Attacks by Zone`}
+                  z={compiled.zones.home.attacks}
+                />
+                <ZoneSummary
+                  title={`${awayName} · Attacks by Zone`}
+                  z={compiled.zones.away.attacks}
+                />
+                <ZoneSummary
+                  title={`${homeName} · Recoveries by Zone`}
+                  z={compiled.zones.home.recoveries}
+                />
+                <ZoneSummary
+                  title={`${awayName} · Recoveries by Zone`}
+                  z={compiled.zones.away.recoveries}
+                />
               </div>
             </div>
           </section>
@@ -425,75 +587,247 @@ export function MatchReportView({
           <section className="grid gap-4 md:grid-cols-2">
             <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
               <div className="mb-2 flex justify-between border-b border-white/15 pb-2">
-                <span className="font-mono text-xs uppercase tracking-widest text-white">{homeName}</span>
-                <span className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">Attacking</span>
-                <span className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">{awayName}</span>
+                <span className="font-mono text-xs uppercase tracking-widest text-white">
+                  {homeName}
+                </span>
+                <span className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+                  Attacking
+                </span>
+                <span className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+                  {awayName}
+                </span>
               </div>
               <CompareBarRow label="Tries" home={compiled.homeTries} away={compiled.awayTries} />
               <CompareBarRow label="Carries" home={ht.carries ?? 0} away={at.carries ?? 0} />
-              <CompareBarRow label="Tackle Breaks" home={ht.tackleBreaks ?? 0} away={at.tackleBreaks ?? 0} />
-              <CompareBarRow label="Line Breaks" home={ht.lineBreaks ?? 0} away={at.lineBreaks ?? 0} />
-              <CompareBarRow label="Total Passes" home={ht.passesTotal ?? 0} away={at.passesTotal ?? 0} />
+              <CompareBarRow
+                label="Tackle Breaks"
+                home={ht.tackleBreaks ?? 0}
+                away={at.tackleBreaks ?? 0}
+              />
+              <CompareBarRow
+                label="Line Breaks"
+                home={ht.lineBreaks ?? 0}
+                away={at.lineBreaks ?? 0}
+              />
+              <CompareBarRow
+                label="Total Passes"
+                home={ht.passesTotal ?? 0}
+                away={at.passesTotal ?? 0}
+              />
               <CompareBarRow label="Bad Passes" home={ht.badPasses ?? 0} away={at.badPasses ?? 0} />
               <CompareBarRow label="Offloads" home={ht.offloads ?? 0} away={at.offloads ?? 0} />
-              <CompareBarRow label="Kicks from Hand (50-22)" home={ht.kicksFromHand ?? 0} away={at.kicksFromHand ?? 0} />
-              <CompareBarRow label="Kick Possessions Won" home={ht.kickPossessionsWon ?? 0} away={at.kickPossessionsWon ?? 0} />
-              <CompareBarRow label="22m Entries" home={ht.entries22 ?? 0} away={at.entries22 ?? 0} />
+              <CompareBarRow
+                label="Kicks from Hand (50-22)"
+                home={ht.kicksFromHand ?? 0}
+                away={at.kicksFromHand ?? 0}
+              />
+              <CompareBarRow
+                label="Kick Possessions Won"
+                home={ht.kickPossessionsWon ?? 0}
+                away={at.kickPossessionsWon ?? 0}
+              />
+              <CompareBarRow
+                label="22m Entries"
+                home={ht.entries22 ?? 0}
+                away={at.entries22 ?? 0}
+              />
               <CompareBarRow label="Rucks Won" home={ht.rucksWon ?? 0} away={at.rucksWon ?? 0} />
               <CompareBarRow label="Rucks Lost" home={ht.rucksLost ?? 0} away={at.rucksLost ?? 0} />
-              <CompareBarRow label="Try / Break Assists" home={ht.rugbyAssists ?? 0} away={at.rugbyAssists ?? 0} />
-              <CompareBarRow label="Penalty Gains" home={ht.penaltyGains ?? 0} away={at.penaltyGains ?? 0} />
-              <CompareBarRow label="Kick Receptions Won" home={ht.kickReceptionsWon ?? 0} away={at.kickReceptionsWon ?? 0} />
-              <CompareBarRow label="Advantages Gained" home={ht.advantagesGained ?? 0} away={at.advantagesGained ?? 0} />
+              <CompareBarRow
+                label="Try / Break Assists"
+                home={ht.rugbyAssists ?? 0}
+                away={at.rugbyAssists ?? 0}
+              />
+              <CompareBarRow
+                label="Penalty Gains"
+                home={ht.penaltyGains ?? 0}
+                away={at.penaltyGains ?? 0}
+              />
+              <CompareBarRow
+                label="Kick Receptions Won"
+                home={ht.kickReceptionsWon ?? 0}
+                away={at.kickReceptionsWon ?? 0}
+              />
+              <CompareBarRow
+                label="Advantages Gained"
+                home={ht.advantagesGained ?? 0}
+                away={at.advantagesGained ?? 0}
+              />
             </div>
 
             <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
               <div className="mb-2 flex justify-between border-b border-white/15 pb-2">
-                <span className="font-mono text-xs uppercase tracking-widest text-white">{homeName}</span>
+                <span className="font-mono text-xs uppercase tracking-widest text-white">
+                  {homeName}
+                </span>
                 <span className="kicker">Defence · Discipline · Set Piece</span>
-                <span className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">{awayName}</span>
+                <span className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+                  {awayName}
+                </span>
               </div>
-              <CompareBarRow label="Tackles Made" home={ht.tacklesWon ?? 0} away={at.tacklesWon ?? 0} />
-              <CompareBarRow label="Tackles Missed" home={ht.tacklesMissed ?? 0} away={at.tacklesMissed ?? 0} />
-              <CompareBarRow label="Dominant Tackles" home={ht.dominantTackles ?? 0} away={at.dominantTackles ?? 0} />
-              <CompareBarRow label="Turnover Tackles" home={ht.turnoverTackles ?? 0} away={at.turnoverTackles ?? 0} />
-              <CompareBarRow label="Turnovers Won" home={ht.turnoversWon ?? 0} away={at.turnoversWon ?? 0} />
-              <CompareBarRow label="Turnovers Conceded" home={ht.turnoversConceded ?? 0} away={at.turnoversConceded ?? 0} />
-              <CompareBarRow label="Penalties Conceded" home={ht.penaltiesConceded ?? 0} away={at.penaltiesConceded ?? 0} />
-              <CompareBarRow label="Free Kicks Conceded" home={ht.freeKicksConceded ?? 0} away={at.freeKicksConceded ?? 0} />
-              <CompareBarRow label="Own Lineouts Won" home={compiled.rugby.home.lineoutOutcomes.ownWon} away={compiled.rugby.away.lineoutOutcomes.ownWon} />
-              <CompareBarRow label="Own Lineouts Lost" home={compiled.rugby.home.lineoutOutcomes.ownLost} away={compiled.rugby.away.lineoutOutcomes.ownLost} />
-              <CompareBarRow label="Lineout Steals" home={compiled.rugby.home.lineoutOutcomes.steals} away={compiled.rugby.away.lineoutOutcomes.steals} />
-              <CompareBarRow label="Scrums Won" home={compiled.rugby.home.scrumOutcomes.won} away={compiled.rugby.away.scrumOutcomes.won} />
-              <CompareBarRow label="Scrums Collapsed / Lost" home={compiled.rugby.home.scrumOutcomes.lost + compiled.rugby.home.scrumOutcomes.collapsed} away={compiled.rugby.away.scrumOutcomes.lost + compiled.rugby.away.scrumOutcomes.collapsed} />
+              <CompareBarRow
+                label="Tackles Made"
+                home={ht.tacklesWon ?? 0}
+                away={at.tacklesWon ?? 0}
+              />
+              <CompareBarRow
+                label="Tackles Missed"
+                home={ht.tacklesMissed ?? 0}
+                away={at.tacklesMissed ?? 0}
+              />
+              <CompareBarRow
+                label="Dominant Tackles"
+                home={ht.dominantTackles ?? 0}
+                away={at.dominantTackles ?? 0}
+              />
+              <CompareBarRow
+                label="Turnover Tackles"
+                home={ht.turnoverTackles ?? 0}
+                away={at.turnoverTackles ?? 0}
+              />
+              <CompareBarRow
+                label="Turnovers Won"
+                home={ht.turnoversWon ?? 0}
+                away={at.turnoversWon ?? 0}
+              />
+              <CompareBarRow
+                label="Turnovers Conceded"
+                home={ht.turnoversConceded ?? 0}
+                away={at.turnoversConceded ?? 0}
+              />
+              <CompareBarRow
+                label="Penalties Conceded"
+                home={ht.penaltiesConceded ?? 0}
+                away={at.penaltiesConceded ?? 0}
+              />
+              <CompareBarRow
+                label="Free Kicks Conceded"
+                home={ht.freeKicksConceded ?? 0}
+                away={at.freeKicksConceded ?? 0}
+              />
+              <CompareBarRow
+                label="Own Lineouts Won"
+                home={compiled.rugby.home.lineoutOutcomes.ownWon}
+                away={compiled.rugby.away.lineoutOutcomes.ownWon}
+              />
+              <CompareBarRow
+                label="Own Lineouts Lost"
+                home={compiled.rugby.home.lineoutOutcomes.ownLost}
+                away={compiled.rugby.away.lineoutOutcomes.ownLost}
+              />
+              <CompareBarRow
+                label="Lineout Steals"
+                home={compiled.rugby.home.lineoutOutcomes.steals}
+                away={compiled.rugby.away.lineoutOutcomes.steals}
+              />
+              <CompareBarRow
+                label="Scrums Won"
+                home={compiled.rugby.home.scrumOutcomes.won}
+                away={compiled.rugby.away.scrumOutcomes.won}
+              />
+              <CompareBarRow
+                label="Scrums Collapsed / Lost"
+                home={
+                  compiled.rugby.home.scrumOutcomes.lost +
+                  compiled.rugby.home.scrumOutcomes.collapsed
+                }
+                away={
+                  compiled.rugby.away.scrumOutcomes.lost +
+                  compiled.rugby.away.scrumOutcomes.collapsed
+                }
+              />
               <CompareBarRow label="Held Up" home={ht.heldUp ?? 0} away={at.heldUp ?? 0} />
-              <CompareBarRow label="Charge Downs Won" home={ht.chargeDownsWon ?? 0} away={at.chargeDownsWon ?? 0} />
-              <CompareBarRow label="Step Outs (Touch)" home={ht.stepOuts ?? 0} away={at.stepOuts ?? 0} />
-              <CompareBarRow label="Lineout Throws Accurate" home={ht.lineoutThrowsAccurate ?? 0} away={at.lineoutThrowsAccurate ?? 0} />
-              <CompareBarRow label="Lineout Jumps Won" home={ht.lineoutJumpsWon ?? 0} away={at.lineoutJumpsWon ?? 0} />
-              <CompareBarRow label="Restart Receptions Won" home={ht.restartReceptionsWon ?? 0} away={at.restartReceptionsWon ?? 0} />
-              <CompareBarRow label="Restart Retrievals Won" home={ht.restartRetrievalsWon ?? 0} away={at.restartRetrievalsWon ?? 0} />
-              <CompareBarRow label="Scores Against" home={ht.scoresAgainst ?? 0} away={at.scoresAgainst ?? 0} />
+              <CompareBarRow
+                label="Charge Downs Won"
+                home={ht.chargeDownsWon ?? 0}
+                away={at.chargeDownsWon ?? 0}
+              />
+              <CompareBarRow
+                label="Step Outs (Touch)"
+                home={ht.stepOuts ?? 0}
+                away={at.stepOuts ?? 0}
+              />
+              <CompareBarRow
+                label="Lineout Throws Accurate"
+                home={ht.lineoutThrowsAccurate ?? 0}
+                away={at.lineoutThrowsAccurate ?? 0}
+              />
+              <CompareBarRow
+                label="Lineout Jumps Won"
+                home={ht.lineoutJumpsWon ?? 0}
+                away={at.lineoutJumpsWon ?? 0}
+              />
+              <CompareBarRow
+                label="Restart Receptions Won"
+                home={ht.restartReceptionsWon ?? 0}
+                away={at.restartReceptionsWon ?? 0}
+              />
+              <CompareBarRow
+                label="Restart Retrievals Won"
+                home={ht.restartRetrievalsWon ?? 0}
+                away={at.restartRetrievalsWon ?? 0}
+              />
+              <CompareBarRow
+                label="Scores Against"
+                home={ht.scoresAgainst ?? 0}
+                away={at.scoresAgainst ?? 0}
+              />
             </div>
           </section>
 
           {/* RUGBY PAGE 2: GOAL KICKING MAP & BREAKDOWNS */}
           <section className="space-y-4 break-before-page">
-            <h2 className="headline text-3xl text-white">Goal Kicking, Try Origins, Pass Units &amp; Discipline</h2>
+            <h2 className="headline text-3xl text-white">
+              Goal Kicking, Try Origins, Pass Units &amp; Discipline
+            </h2>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
                 <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/75">
                   Goal Kicking Map ({compiled.kickMap.length}) · Gold = Made · Red = Missed
                 </p>
-                <svg viewBox="0 0 100 66" className="w-full rounded-sm border border-white/40 bg-[#013b07]">
-                  <line x1="50" y1="0" x2="50" y2="66" stroke="rgba(255,255,255,0.4)" strokeWidth="0.6" />
-                  <line x1="78" y1="0" x2="78" y2="66" stroke="rgba(255,255,255,0.4)" strokeDasharray="2 2" strokeWidth="0.5" />
-                  <line x1="22" y1="0" x2="22" y2="66" stroke="rgba(255,255,255,0.4)" strokeDasharray="2 2" strokeWidth="0.5" />
+                <svg
+                  viewBox="0 0 100 66"
+                  className="w-full rounded-sm border border-white/40 bg-[#013b07]"
+                >
+                  <line
+                    x1="50"
+                    y1="0"
+                    x2="50"
+                    y2="66"
+                    stroke="rgba(255,255,255,0.4)"
+                    strokeWidth="0.6"
+                  />
+                  <line
+                    x1="78"
+                    y1="0"
+                    x2="78"
+                    y2="66"
+                    stroke="rgba(255,255,255,0.4)"
+                    strokeDasharray="2 2"
+                    strokeWidth="0.5"
+                  />
+                  <line
+                    x1="22"
+                    y1="0"
+                    x2="22"
+                    y2="66"
+                    stroke="rgba(255,255,255,0.4)"
+                    strokeDasharray="2 2"
+                    strokeWidth="0.5"
+                  />
                   {compiled.kickMap.map((k) => {
                     const cx = k.teamSide === 'home' ? k.x : 100 - k.x
                     const cy = (k.y / 100) * 66
                     return (
-                      <circle key={k.eventUuid} cx={cx} cy={cy} r={2.2} fill={k.made ? '#facc15' : '#ef4444'} stroke="#fff" strokeWidth="0.5">
+                      <circle
+                        key={k.eventUuid}
+                        cx={cx}
+                        cy={cy}
+                        r={2.2}
+                        fill={k.made ? '#facc15' : '#ef4444'}
+                        stroke="#fff"
+                        strokeWidth="0.5"
+                      >
                         <title>{`${k.minute}' ${k.playerName} (${k.eventType})`}</title>
                       </circle>
                     )
@@ -503,7 +837,9 @@ export function MatchReportView({
                   <div className="mt-3 space-y-1 text-xs">
                     {compiled.kickMap.map((k) => (
                       <div key={k.eventUuid} className="flex justify-between font-mono">
-                        <span>{k.minute}&apos; {k.playerName} ({k.eventType})</span>
+                        <span>
+                          {k.minute}&apos; {k.playerName} ({k.eventType})
+                        </span>
                         <span>{k.made ? `Made (${k.scoreAfter})` : 'Missed'}</span>
                       </div>
                     ))}
@@ -512,27 +848,77 @@ export function MatchReportView({
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <MapBreakdown title={`${homeName} · Try Sources`} map={compiled.rugby.home.trySources} />
-                <MapBreakdown title={`${awayName} · Try Sources`} map={compiled.rugby.away.trySources} />
-                <MapBreakdown title={`${homeName} · Try Origin`} map={compiled.rugby.home.tryOrigins} />
-                <MapBreakdown title={`${awayName} · Try Origin`} map={compiled.rugby.away.tryOrigins} />
-                <MapBreakdown title={`${homeName} · Try Scorers (Unit)`} map={compiled.rugby.home.tryUnits} />
-                <MapBreakdown title={`${awayName} · Try Scorers (Unit)`} map={compiled.rugby.away.tryUnits} />
-                <MapBreakdown title={`${homeName} · Penalties by Facet`} map={compiled.rugby.home.penaltyByFacet} />
-                <MapBreakdown title={`${awayName} · Penalties by Facet`} map={compiled.rugby.away.penaltyByFacet} />
-                <MapBreakdown title={`${homeName} · Penalty Options`} map={compiled.rugby.home.penaltyOptions} />
-                <MapBreakdown title={`${awayName} · Penalty Options`} map={compiled.rugby.away.penaltyOptions} />
-                <MapBreakdown title={`${homeName} · Turnovers Conceded`} map={compiled.rugby.home.turnoversConceded} />
-                <MapBreakdown title={`${awayName} · Turnovers Conceded`} map={compiled.rugby.away.turnoversConceded} />
-                <MapBreakdown title={`${homeName} · Pass Units`} map={compiled.rugby.home.passUnits} />
-                <MapBreakdown title={`${awayName} · Pass Units`} map={compiled.rugby.away.passUnits} />
+                <MapBreakdown
+                  title={`${homeName} · Try Sources`}
+                  map={compiled.rugby.home.trySources}
+                />
+                <MapBreakdown
+                  title={`${awayName} · Try Sources`}
+                  map={compiled.rugby.away.trySources}
+                />
+                <MapBreakdown
+                  title={`${homeName} · Try Origin`}
+                  map={compiled.rugby.home.tryOrigins}
+                />
+                <MapBreakdown
+                  title={`${awayName} · Try Origin`}
+                  map={compiled.rugby.away.tryOrigins}
+                />
+                <MapBreakdown
+                  title={`${homeName} · Try Scorers (Unit)`}
+                  map={compiled.rugby.home.tryUnits}
+                />
+                <MapBreakdown
+                  title={`${awayName} · Try Scorers (Unit)`}
+                  map={compiled.rugby.away.tryUnits}
+                />
+                <MapBreakdown
+                  title={`${homeName} · Penalties by Facet`}
+                  map={compiled.rugby.home.penaltyByFacet}
+                />
+                <MapBreakdown
+                  title={`${awayName} · Penalties by Facet`}
+                  map={compiled.rugby.away.penaltyByFacet}
+                />
+                <MapBreakdown
+                  title={`${homeName} · Penalty Options`}
+                  map={compiled.rugby.home.penaltyOptions}
+                />
+                <MapBreakdown
+                  title={`${awayName} · Penalty Options`}
+                  map={compiled.rugby.away.penaltyOptions}
+                />
+                <MapBreakdown
+                  title={`${homeName} · Turnovers Conceded`}
+                  map={compiled.rugby.home.turnoversConceded}
+                />
+                <MapBreakdown
+                  title={`${awayName} · Turnovers Conceded`}
+                  map={compiled.rugby.away.turnoversConceded}
+                />
+                <MapBreakdown
+                  title={`${homeName} · Pass Units`}
+                  map={compiled.rugby.home.passUnits}
+                />
+                <MapBreakdown
+                  title={`${awayName} · Pass Units`}
+                  map={compiled.rugby.away.passUnits}
+                />
               </div>
             </div>
 
             <div className="grid gap-3 md:grid-cols-3">
               <Top5Box title="Top Carries" players={compiled.playerStats} pick={(p) => p.carries} />
-              <Top5Box title="Top Tackles Made" players={compiled.playerStats} pick={(p) => p.tacklesWon} />
-              <Top5Box title="Top Points" players={compiled.playerStats} pick={(p) => p.rugbyPoints} />
+              <Top5Box
+                title="Top Tackles Made"
+                players={compiled.playerStats}
+                pick={(p) => p.tacklesWon}
+              />
+              <Top5Box
+                title="Top Points"
+                players={compiled.playerStats}
+                pick={(p) => p.rugbyPoints}
+              />
             </div>
           </section>
         </>
@@ -545,7 +931,10 @@ export function MatchReportView({
           { title: homeName, list: homePlayers },
           { title: awayName, list: awayPlayers },
         ].map((grp) => (
-          <div key={grp.title} className="overflow-x-auto rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+          <div
+            key={grp.title}
+            className="overflow-x-auto rounded-sm border border-white/15 bg-[#0a0f0c] p-4"
+          >
             <h3 className="headline mb-3 text-2xl text-white">{grp.title}</h3>
             {!grp.list.length ? (
               <p className="text-sm text-white/60">No player events recorded.</p>
@@ -594,39 +983,70 @@ export function MatchReportView({
                           href={`/collect/players?name=${encodeURIComponent(p.playerName)}`}
                           className="text-accent hover:underline"
                         >
-                          {p.shirtNumber ? `#${p.shirtNumber} ` : ''}{p.playerName}
+                          {p.shirtNumber ? `#${p.shirtNumber} ` : ''}
+                          {p.playerName}
                         </Link>
                       </td>
-                      <td className="p-2 text-right font-mono tabular-nums">{p.minutesPlayed}&apos;</td>
+                      <td className="p-2 text-right font-mono tabular-nums">
+                        {p.minutesPlayed}&apos;
+                      </td>
                       {compiled.sportKind === 'football' ? (
                         <>
-                          <td className="p-2 text-right font-mono font-bold tabular-nums">{p.rating.toFixed(1)}</td>
+                          <td className="p-2 text-right font-mono font-bold tabular-nums">
+                            {p.rating.toFixed(1)}
+                          </td>
                           <td className="p-2 text-right font-mono tabular-nums">{p.goals}</td>
                           <td className="p-2 text-right font-mono tabular-nums">{p.assists}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.shotsTotal}/{p.shotsOnTarget}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.passesComplete}/{p.passesTotal}</td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {p.shotsTotal}/{p.shotsOnTarget}
+                          </td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {p.passesComplete}/{p.passesTotal}
+                          </td>
                           <td className="p-2 text-right font-mono tabular-nums">{p.keyPasses}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.dribblesWon}/{p.dribblesTotal}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.tacklesWon}/{p.tacklesTotal}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.interceptions}</td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {p.dribblesWon}/{p.dribblesTotal}
+                          </td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {p.tacklesWon}/{p.tacklesTotal}
+                          </td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {p.interceptions}
+                          </td>
                           <td className="p-2 text-right font-mono tabular-nums">{p.clearances}</td>
                           <td className="p-2 text-right font-mono tabular-nums">{p.recoveries}</td>
                         </>
                       ) : (
                         <>
-                          <td className="p-2 text-right font-mono font-bold tabular-nums">{p.rugbyPoints}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.pointsPer80.toFixed(1)}</td>
+                          <td className="p-2 text-right font-mono font-bold tabular-nums">
+                            {p.rugbyPoints}
+                          </td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {p.pointsPer80.toFixed(1)}
+                          </td>
                           <td className="p-2 text-right font-mono tabular-nums">{p.tries}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.conversionsMade}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.penaltiesMade}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.dropGoalsMade}</td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {p.conversionsMade}
+                          </td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {p.penaltiesMade}
+                          </td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {p.dropGoalsMade}
+                          </td>
                           <td className="p-2 text-right font-mono tabular-nums">{p.carries}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.tacklesWon}/{p.tacklesTotal}</td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {p.tacklesWon}/{p.tacklesTotal}
+                          </td>
                           <td className="p-2 text-right font-mono tabular-nums">{p.offloads}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.kicksFromHand}</td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {p.kicksFromHand}
+                          </td>
                         </>
                       )}
-                      <td className="p-2 text-right font-mono tabular-nums">{p.yellowCards}/{p.redCards}</td>
+                      <td className="p-2 text-right font-mono tabular-nums">
+                        {p.yellowCards}/{p.redCards}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -640,9 +1060,13 @@ export function MatchReportView({
             <h3 className="headline mb-2 text-xl text-white">Substitutions (Players On / Off)</h3>
             <div className="grid gap-2 text-xs sm:grid-cols-2">
               {compiled.substitutions.map((s, idx) => (
-                <div key={idx} className="flex justify-between border-t border-rule pt-1.5 font-mono">
+                <div
+                  key={idx}
+                  className="flex justify-between border-t border-rule pt-1.5 font-mono"
+                >
                   <span>
-                    {s.teamSide.toUpperCase()} · ON: <strong>{s.playerOn}</strong> / OFF: {s.playerOff}
+                    {s.teamSide.toUpperCase()} · ON: <strong>{s.playerOn}</strong> / OFF:{' '}
+                    {s.playerOff}
                   </span>
                   <span>{s.minute}&apos;</span>
                 </div>

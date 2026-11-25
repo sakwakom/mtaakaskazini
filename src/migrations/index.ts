@@ -43,6 +43,9 @@ import * as migration_20261121_084331_add_notification_prefs from './20261121_08
 import * as migration_20261121_104618_add_stream_platforms from './20261121_104618_add_stream_platforms';
 import * as migration_20261121_142012_add_data_engine_shadow_ledger from './20261121_142012_add_data_engine_shadow_ledger';
 import * as migration_20261122_161947_add_user_departments from './20261122_161947_add_user_departments';
+import * as migration_20261123_131109 from './20261123_131109';
+import * as migration_20261123_add_mega_menu_featured from './20261123_add_mega_menu_featured';
+import * as migration_20261124_195541_restore_competition_fields from './20261124_195541_restore_competition_fields';
 
 export const migrations = [
   {
@@ -268,6 +271,21 @@ export const migrations = [
   {
     up: migration_20261122_161947_add_user_departments.up,
     down: migration_20261122_161947_add_user_departments.down,
-    name: '20261122_161947_add_user_departments'
+    name: '20261122_161947_add_user_departments',
+  },
+  {
+    up: migration_20261123_131109.up,
+    down: migration_20261123_131109.down,
+    name: '20261123_131109',
+  },
+  {
+    up: migration_20261123_add_mega_menu_featured.up,
+    down: migration_20261123_add_mega_menu_featured.down,
+    name: '20261123_add_mega_menu_featured',
+  },
+  {
+    up: migration_20261124_195541_restore_competition_fields.up,
+    down: migration_20261124_195541_restore_competition_fields.down,
+    name: '20261124_195541_restore_competition_fields'
   },
 ];
