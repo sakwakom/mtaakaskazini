@@ -1,3 +1,4 @@
+import { MatchImporterWorkbench } from '@/components/admin-dashboard/MatchImporterWorkbench'
 import React from 'react'
 import Link from 'next/link'
 import { getPayloadClient } from '@/lib/articles'
@@ -104,9 +105,8 @@ export default async function AdminOverviewPage() {
           <details key={dept} className="group space-y-4">
             <summary title={dept === "sports" ? "All sports matches, teams, and stats" : dept === "tech" ? "Startups, funding, and tech insights" : "Articles, jobs, and editorial content"} className="cursor-pointer list-none flex items-center justify-between text-[#83c68e] font-mono uppercase tracking-wider text-sm border-b border-[#2a4a3a] pb-2 select-none hover:text-white transition-colors">
               <span className="capitalize">{dept} Data</span>
-              <svg className="w-4 h-4 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
+              <span className="text-[10px] font-mono tracking-wider text-[#83c68e] group-open:hidden">[ EXPAND ]</span>
+              <span className="text-[10px] font-mono tracking-wider text-gray-500 hidden group-open:inline">[ COLLAPSE ]</span>
             </summary>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pt-4">
               {items.map((e) => (
@@ -146,6 +146,9 @@ export default async function AdminOverviewPage() {
             + Write Article
           </Link>
         </div>
+      <div className="mt-6">
+        <MatchImporterWorkbench />
+      </div>
       </div>
     </div>
   )

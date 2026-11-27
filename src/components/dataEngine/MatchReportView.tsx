@@ -224,13 +224,19 @@ export function MatchReportView({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4 print:hidden">
         <div className="flex items-center gap-4">
           <Link
-            href={`/collect/${matchId}`}
+            href={`/agent/${matchId}`}
             className="font-mono text-xs uppercase tracking-widest text-[#83c68e] underline"
           >
             &larr; Pitch Collector
           </Link>
           <Link
-            href="/collect/players"
+            href={`/agent/${matchId}/film`}
+            className="font-mono text-xs uppercase tracking-widest text-[#83c68e] underline"
+          >
+            Film Room
+          </Link>
+          <Link
+            href="/agent/players"
             className="font-mono text-xs uppercase tracking-widest text-white/80 underline hover:text-[#83c68e]"
           >
             Player Profiles
@@ -980,7 +986,7 @@ export function MatchReportView({
                     <tr key={p.key} className="border-t border-rule text-xs">
                       <td className="p-2 font-semibold">
                         <Link
-                          href={`/collect/players?name=${encodeURIComponent(p.playerName)}`}
+                          href={`/agent/players?name=${encodeURIComponent(p.playerName)}`}
                           className="text-accent hover:underline"
                         >
                           {p.shirtNumber ? `#${p.shirtNumber} ` : ''}

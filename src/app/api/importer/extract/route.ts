@@ -2,12 +2,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
+import { createWorker } from 'tesseract.js'
 import { isAdmin, isStaff } from '@/access/roles'
 import { enforceRateLimit, RateLimitError } from '@/lib/importer/resilience'
 
 export type ExtractMode = 'lineup' | 'fixtures' | 'events'
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024
+const MAX_BATCH_FILES = 5
 const IMAGE_MIME_RE = /^image\/(png|jpeg|jpg|webp|gif)$/i
 const ALLOWED_TEXT_EXT_RE = /\.(txt|csv|tsv|pdf)$/i
 
@@ -16,36 +18,10 @@ const clientIp = (req: NextRequest) =>
   req.headers.get('x-real-ip') ||
   'local'
 
-function promptForMode(mode: ExtractMode): string {
-  if (mode === 'lineup') {
-    return [
-      'Extract the team sheet from this image into clean plain text.',
-      '- One starter per line: "<shirtNumber>. <Player Name>" (omit shirt number if not shown).',
-      '- Add "(GK)" if a goalkeeper badge/glove icon is shown, and "(C)" or "(VC)" for captain/vice-captain.',
-      '- Include "Substitutes:" followed by comma-separated substitute names.',
-      '- Do not invent names or numbers. Output plain text only, no markdown fences.',
-    ].join('\n')
-  }
-  if (mode === 'fixtures') {
-    return [
-      'Extract fixtures from this schedule/matchday graphic as a JSON array.',
-      'Each item: {"round": string, "date": "YYYY-MM-DD", "time": "HH:MM", "homeTeam": string, "awayTeam": string, "stadium": string, "county": string}.',
-      'Convert times like "12 Noon" -> "12:00", "2pm" -> "14:00", "4pm" -> "16:00". Output JSON array only.',
-    ].join('\n')
-  }
-  return [
-    'Extract match timeline events from this image as a JSON array in chronological order.',
-    'Each item: {"side": "home" | "away", "minute": number, "type": "goal" | "own-goal" | "penalty" | "assist" | "yellow" | "second-yellow" | "red" | "sub", "player": string, "playerOff": string}.',
-    '- Left column = "home", right column = "away".',
-    '- For substitutions, set type="sub", player="<player coming ON>", playerOff="<player coming OFF>".',
-    '- Emit {"type": "assist", "side": ..., "minute": ..., "player": "<assister name>"} so assists pair to goals even when minutes differ.',
-    'Output JSON array only, no markdown fences.',
-  ].join('\n')
-}
-
 async function extractPdfText(buffer: Buffer): Promise<string> {
   try {
-    const pkgName = 'pdf-parse'; const mod: any = await (Function('p', 'return import(p)')(pkgName) as Promise<any>).catch(() => null)
+    const pkgName = 'pdf-parse'
+    const mod: any = await (Function('p', 'return import(p)')(pkgName) as Promise<any>).catch(() => null)
     const fn = mod?.default ?? mod
     if (typeof fn === 'function') {
       const res = await fn(buffer)
@@ -62,73 +38,58 @@ async function extractPdfText(buffer: Buffer): Promise<string> {
     .trim()
 }
 
-async function runVisionExtraction(
-  mimeType: string,
-  base64Data: string,
-  mode: ExtractMode,
-): Promise<string> {
-  const prompt = promptForMode(mode)
+async function runLocalOcrBuffer(buffer: Buffer): Promise<string> {
+  const worker = await createWorker('eng')
+  try {
+    const ret = await worker.recognize(buffer)
+    return String(ret?.data?.text ?? '').trim()
+  } finally {
+    await worker.terminate()
+  }
+}
 
-  if (process.env.OPENAI_API_KEY) {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: process.env.IMPORTER_VISION_MODEL || 'gpt-4o-mini',
-        temperature: 0,
-        messages: [
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: prompt },
-              { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64Data}` } },
-            ],
-          },
-        ],
-      }),
-    })
-    if (!res.ok) {
-      throw new Error(`Vision API error (${res.status}): ${(await res.text()).slice(0, 200)}`)
+async function extractSingleFile(
+  file: File,
+  userIsAdmin: boolean,
+): Promise<{ text: string; sourceType: 'csv' | 'pdf' | 'image' | 'text' }> {
+  if (file.size > MAX_FILE_BYTES) {
+    throw Object.assign(new Error(`"${file.name}" exceeds the 8 MB per-file limit.`), { status: 400 })
+  }
+  const mime = (file.type || '').toLowerCase()
+  const name = file.name || ''
+
+  if (IMAGE_MIME_RE.test(mime)) {
+    if (!userIsAdmin) {
+      throw Object.assign(new Error('Only admins can paste or upload images.'), { status: 403 })
     }
-    const json = await res.json()
-    return String(json?.choices?.[0]?.message?.content ?? '').trim()
+    const buf = Buffer.from(await file.arrayBuffer())
+    const text = await runLocalOcrBuffer(buf)
+    return { text, sourceType: 'image' }
+  }
+  if (mime === 'application/pdf' || /\.pdf$/i.test(name)) {
+    const buf = Buffer.from(await file.arrayBuffer())
+    const text = await extractPdfText(buf)
+    return { text, sourceType: 'pdf' }
+  }
+  if (
+    mime === 'text/csv' ||
+    mime === 'text/tab-separated-values' ||
+    mime === 'text/plain' ||
+    ALLOWED_TEXT_EXT_RE.test(name)
+  ) {
+    const sourceType = /\.csv$/i.test(name) || mime === 'text/csv' ? 'csv' : 'text'
+    const text = await file.text()
+    return { text, sourceType }
   }
 
-  if (process.env.ANTHROPIC_API_KEY) {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': process.env.ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: process.env.IMPORTER_VISION_MODEL || 'claude-3-5-sonnet-latest',
-        max_tokens: 2048,
-        temperature: 0,
-        messages: [
-          {
-            role: 'user',
-            content: [
-              { type: 'image', source: { type: 'base64', media_type: mimeType, data: base64Data } },
-              { type: 'text', text: prompt },
-            ],
-          },
-        ],
-      }),
-    })
-    if (!res.ok) {
-      throw new Error(`Vision API error (${res.status}): ${(await res.text()).slice(0, 200)}`)
-    }
-    const json = await res.json()
-    const block = (json?.content ?? []).find((c: any) => c.type === 'text')
-    return String(block?.text ?? '').trim()
-  }
-
-  throw new Error('Set OPENAI_API_KEY or ANTHROPIC_API_KEY in environment to extract images.')
+  throw Object.assign(
+    new Error(
+      userIsAdmin
+        ? 'Allowed formats: image (PNG/JPG/WebP), PDF, CSV, or plain text.'
+        : 'Allowed formats for staff: PDF, CSV, or plain text.',
+    ),
+    { status: 400 },
+  )
 }
 
 export async function POST(req: NextRequest) {
@@ -145,60 +106,52 @@ export async function POST(req: NextRequest) {
     const ct = req.headers.get('content-type') || ''
 
     let mode: ExtractMode = 'lineup'
-    let sourceType: 'text' | 'csv' | 'pdf' | 'image' = 'text'
+    let sourceType: 'text' | 'csv' | 'pdf' | 'image' | 'batch' = 'text'
     let rawText = ''
+    let fileCount = 0
 
     if (ct.includes('multipart/form-data')) {
       const form = await req.formData()
       const m = String(form.get('mode') || 'lineup')
       mode = m === 'fixtures' || m === 'events' ? m : 'lineup'
 
-      const file = form.get('file')
+      const multiFiles = form
+        .getAll('files')
+        .filter((item): item is File => item instanceof File && item.size > 0)
+      const singleFile = form.get('file')
+      const files: File[] =
+        multiFiles.length > 0
+          ? multiFiles
+          : singleFile instanceof File && singleFile.size > 0
+            ? [singleFile]
+            : []
+
       const textInput = String(form.get('text') || '')
 
-      if (file && file instanceof File) {
-        if (file.size > MAX_FILE_BYTES) {
-          return NextResponse.json({ error: 'File exceeds 8 MB limit.' }, { status: 400 })
-        }
-        const mime = (file.type || '').toLowerCase()
-        const name = file.name || ''
-
-        if (IMAGE_MIME_RE.test(mime)) {
-          if (!userIsAdmin) {
-            return NextResponse.json(
-              { error: 'Only admins can paste or upload images.' },
-              { status: 403 },
-            )
-          }
-          sourceType = 'image'
-          const buf = Buffer.from(await file.arrayBuffer())
-          rawText = await runVisionExtraction(mime, buf.toString('base64'), mode)
-        } else if (mime === 'application/pdf' || /\.pdf$/i.test(name)) {
-          sourceType = 'pdf'
-          const buf = Buffer.from(await file.arrayBuffer())
-          rawText = await extractPdfText(buf)
-        } else if (
-          mime === 'text/csv' ||
-          mime === 'text/tab-separated-values' ||
-          mime === 'text/plain' ||
-          ALLOWED_TEXT_EXT_RE.test(name)
-        ) {
-          sourceType = /\.csv$/i.test(name) || mime === 'text/csv' ? 'csv' : 'text'
-          rawText = await file.text()
-        } else {
+      if (files.length > 0) {
+        if (files.length > MAX_BATCH_FILES) {
           return NextResponse.json(
-            {
-              error: userIsAdmin
-                ? 'Allowed formats: image (PNG/JPG/WebP), PDF, CSV, or plain text.'
-                : 'Allowed formats for staff: PDF, CSV, or plain text.',
-            },
+            { error: `Maximum ${MAX_BATCH_FILES} files allowed per import batch.` },
             { status: 400 },
           )
         }
+
+        const extractedParts: string[] = []
+        const types = new Set<'csv' | 'pdf' | 'image' | 'text'>()
+        for (const f of files) {
+          const out = await extractSingleFile(f, userIsAdmin)
+          const cleaned = out.text.replace(/^```(?:json|text|csv)?\s*/i, '').replace(/\s*```$/i, '').trim()
+          if (cleaned) extractedParts.push(cleaned)
+          types.add(out.sourceType)
+        }
+
+        fileCount = files.length
+        sourceType = files.length > 1 ? 'batch' : ([...types][0] ?? 'text')
+        rawText = extractedParts.join('\n')
       } else if (textInput.trim()) {
         rawText = textInput
       } else {
-        return NextResponse.json({ error: 'Provide a file or text.' }, { status: 400 })
+        return NextResponse.json({ error: 'Provide up to 5 files or text.' }, { status: 400 })
       }
     } else {
       const body = await req.json()
@@ -217,7 +170,8 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: 'Invalid image type.' }, { status: 400 })
         }
         sourceType = 'image'
-        rawText = await runVisionExtraction(mime, String(body.imageBase64), mode)
+        fileCount = 1
+        rawText = await runLocalOcrBuffer(Buffer.from(String(body.imageBase64), 'base64'))
       } else {
         rawText = String(body?.text || '')
       }
@@ -233,6 +187,8 @@ export async function POST(req: NextRequest) {
       ok: true,
       mode,
       sourceType,
+      fileCount,
+      maxBatchFiles: MAX_BATCH_FILES,
       isAdmin: userIsAdmin,
       extractedText: cleanedText,
     })
@@ -243,6 +199,7 @@ export async function POST(req: NextRequest) {
         { status: 429, headers: { 'Retry-After': String(err.retryAfterSeconds) } },
       )
     }
-    return NextResponse.json({ error: String(err?.message ?? err) }, { status: 500 })
+    const status = typeof err?.status === 'number' ? err.status : 500
+    return NextResponse.json({ error: String(err?.message ?? err) }, { status })
   }
 }

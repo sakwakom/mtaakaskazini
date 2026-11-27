@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { DuplicateConflictModal } from './DuplicateConflictModal'
 import { ImporterSourceBar } from './ImporterSourceBar'
-import type { DuplicateConflictPayload, ResolvedRow } from '@/lib/importer/types'
+import type { DuplicateConflictPayload, PlayerRole, ResolvedRow } from '@/lib/importer/types'
 
 export type LineupApplyResult = {
   lineupId?: string | number
@@ -28,8 +28,11 @@ type Props = {
 export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }: Props) {
   const [side, setSide] = useState<'home' | 'away'>(defaultSide)
   const [prevDefaultSide, setPrevDefaultSide] = useState<'home' | 'away'>(defaultSide)
-  const [rawText, setRawText] = useState('')
-  const [rows, setRows] = useState<ResolvedRow[]>([])
+  const [rawBySide, setRawBySide] = useState<{ home: string; away: string }>({ home: '', away: '' })
+  const [rowsBySide, setRowsBySide] = useState<{ home: ResolvedRow[]; away: ResolvedRow[] }>({
+    home: [],
+    away: [],
+  })
   const [blockingErrors, setBlockingErrors] = useState<string[]>([])
   const [warnings, setWarnings] = useState<string[]>([])
   const [canMarkComplete, setCanMarkComplete] = useState(false)
@@ -39,10 +42,60 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [isErrorMessage, setIsErrorMessage] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [resetSignal, setResetSignal] = useState(0)
 
   if (defaultSide !== prevDefaultSide) {
     setPrevDefaultSide(defaultSide)
     setSide(defaultSide)
+  }
+
+  const rawText = rawBySide[side]
+  const rows = rowsBySide[side]
+
+  function setRawText(next: string) {
+    setRawBySide((prev) => ({ ...prev, [side]: next }))
+  }
+
+  function setRows(updater: ResolvedRow[] | ((prev: ResolvedRow[]) => ResolvedRow[])) {
+    setRowsBySide((prev) => ({
+      ...prev,
+      [side]: typeof updater === 'function' ? updater(prev[side]) : updater,
+    }))
+  }
+
+  function handleClear() {
+    setRawBySide({ home: '', away: '' })
+    setRowsBySide({ home: [], away: [] })
+    setBlockingErrors([])
+    setWarnings([])
+    setCanMarkComplete(false)
+    setMarkComplete(false)
+    setConflict(null)
+    setStatusMessage(null)
+    setIsErrorMessage(false)
+    setResetSignal((n) => n + 1)
+  }
+
+  async function previewSide(targetSide: 'home' | 'away', textToPreview: string) {
+    const res = await fetch('/api/importer/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ matchId, side: targetSide, rawText: textToPreview }),
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      throw new Error(data.error || `Preview failed for ${targetSide}.`)
+    }
+    setRowsBySide((prev) => ({ ...prev, [targetSide]: data.rows ?? [] }))
+    if (targetSide === side) {
+      const nextCanComplete = Boolean(data.canMarkComplete)
+      setBlockingErrors(data.blockingErrors ?? [])
+      setWarnings(data.warnings ?? [])
+      setCanMarkComplete(nextCanComplete)
+      setRevision(data.existingLineup?.revision ?? null)
+      setMarkComplete(nextCanComplete && Boolean(data.existingLineup?.complete))
+    }
   }
 
   async function handlePreview() {
@@ -50,25 +103,11 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
     setStatusMessage(null)
     setIsErrorMessage(false)
     try {
-      const res = await fetch('/api/importer/preview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ matchId, side, rawText }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        setIsErrorMessage(true)
-        setStatusMessage(data.error || 'Preview failed.')
-        return
+      await previewSide(side, rawText)
+      const otherSide: 'home' | 'away' = side === 'home' ? 'away' : 'home'
+      if (rawBySide[otherSide].trim()) {
+        await previewSide(otherSide, rawBySide[otherSide])
       }
-      const nextCanComplete = Boolean(data.canMarkComplete)
-      setRows(data.rows ?? [])
-      setBlockingErrors(data.blockingErrors ?? [])
-      setWarnings(data.warnings ?? [])
-      setCanMarkComplete(nextCanComplete)
-      setRevision(data.existingLineup?.revision ?? null)
-      setMarkComplete(nextCanComplete && Boolean(data.existingLineup?.complete))
     } catch (err) {
       setIsErrorMessage(true)
       setStatusMessage(err instanceof Error ? err.message : 'Network error during preview.')
@@ -117,7 +156,7 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
       setStatusMessage(
         data.idempotentReplay
           ? `Idempotent replay: Audit #${data.sequenceNumber} already committed.`
-          : `Committed Audit #${data.sequenceNumber} (Created: ${data.ledger?.created ?? 0}, Updated: ${data.ledger?.updated ?? 0}, Unchanged: ${data.ledger?.unchanged ?? 0}, Rejected: ${data.ledger?.rejected ?? 0}).`,
+          : `Committed ${side.toUpperCase()} Audit #${data.sequenceNumber} (Created: ${data.ledger?.created ?? 0}, Updated: ${data.ledger?.updated ?? 0}, Unchanged: ${data.ledger?.unchanged ?? 0}, Rejected: ${data.ledger?.rejected ?? 0}).`,
       )
       onApplied?.(data)
     } catch (err) {
@@ -140,36 +179,71 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
       }}
     >
       <div
-        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 12,
+          marginBottom: 10,
+        }}
       >
         <strong style={{ fontSize: 14 }}>Quick Team Sheet Importer</strong>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <select
             value={side}
             onChange={(e) => setSide(e.target.value as 'home' | 'away')}
-            style={{ padding: '4px 8px', fontSize: 12 }}
+            style={{ padding: '5px 10px', fontSize: 12 }}
           >
-            <option value="home">Home</option>
-            <option value="away">Away</option>
+            <option value="home">Home {rawBySide.home.trim() ? '✓' : ''}</option>
+            <option value="away">Away {rawBySide.away.trim() ? '✓' : ''}</option>
           </select>
+          <button
+            type="button"
+            onClick={handleClear}
+            style={{
+              padding: '5px 12px',
+              fontSize: 12,
+              fontWeight: 600,
+              borderRadius: 6,
+              border: '1px solid #4a2a2a',
+              background: '#1c1111',
+              color: '#fca5a5',
+              cursor: 'pointer',
+            }}
+          >
+            Clear
+          </button>
           <button
             type="button"
             onClick={handlePreview}
             disabled={loading || !rawText.trim()}
-            style={{ padding: '5px 12px', fontSize: 12, cursor: 'pointer' }}
+            style={{ padding: '5px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
           >
             {loading ? 'Working...' : 'Preview & Match'}
           </button>
         </div>
       </div>
 
-      <ImporterSourceBar mode="lineup" onExtracted={(text) => setRawText(text)} />
+      <ImporterSourceBar
+        mode="lineup"
+        resetSignal={resetSignal}
+        onExtracted={(text, meta) => {
+          if (meta.chunks && meta.chunks.length >= 2) {
+            setRawBySide({ home: meta.chunks[0], away: meta.chunks[1] })
+            setSide('home')
+            setStatusMessage('Loaded 2 lineup sheets: Image 1 → Home, Image 2 → Away. Click Preview & Match.')
+            setIsErrorMessage(false)
+          } else {
+            setRawText(text)
+          }
+        }}
+      />
 
       <textarea
         rows={8}
         value={rawText}
         onChange={(e) => setRawText(e.target.value)}
-        placeholder={`Paste team sheet (e.g. "23. Ikaara", "13 Evans Onyango (C)", "Substitutes: ...")`}
+        placeholder={`Paste ${side} team sheet (or upload/paste 2 lineup images at once for Home + Away)`}
         style={{
           width: '100%',
           marginTop: 10,
@@ -239,7 +313,7 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
                 <th style={{ padding: '6px 4px' }}>Section</th>
                 <th style={{ padding: '6px 4px' }}>Shirt</th>
                 <th style={{ padding: '6px 4px' }}>Parsed Name</th>
-                <th style={{ padding: '6px 4px' }}>Role</th>
+                <th style={{ padding: '6px 4px' }}>Pos / Role</th>
                 <th style={{ padding: '6px 4px' }}>Status</th>
                 <th style={{ padding: '6px 4px' }}>Resolution</th>
               </tr>
@@ -256,12 +330,74 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
                     }}
                   >
                     <td style={{ padding: '6px 4px' }}>{r.rowIndex}</td>
-                    <td style={{ padding: '6px 4px' }}>{r.section}</td>
-                    <td style={{ padding: '6px 4px' }}>{r.shirtNumber ?? '—'}</td>
-                    <td style={{ padding: '6px 4px' }}>{r.rawName}</td>
                     <td style={{ padding: '6px 4px' }}>
-                      {r.positionHint === 'GK' ? 'GK ' : ''}
-                      {r.role !== 'none' ? `(${r.role})` : r.positionHint !== 'GK' ? '—' : ''}
+                      <select
+                        value={r.section}
+                        onChange={(e) =>
+                          updateRow(r.rowIndex, {
+                            section: e.target.value as 'starter' | 'substitute',
+                          })
+                        }
+                        style={{ fontSize: 12, padding: '2px 4px' }}
+                      >
+                        <option value="starter">starter</option>
+                        <option value="substitute">substitute</option>
+                      </select>
+                    </td>
+                    <td style={{ padding: '6px 4px' }}>
+                      <input
+                        type="number"
+                        min={1}
+                        max={99}
+                        value={r.shirtNumber ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value.trim()
+                          updateRow(r.rowIndex, {
+                            shirtNumber: val === '' ? null : Number(val),
+                          })
+                        }}
+                        style={{ width: 52, fontSize: 12, padding: '2px 4px' }}
+                      />
+                    </td>
+                    <td style={{ padding: '6px 4px' }}>
+                      <input
+                        type="text"
+                        value={r.rawName}
+                        onChange={(e) => updateRow(r.rowIndex, { rawName: e.target.value })}
+                        style={{ width: 155, fontSize: 12, padding: '2px 6px' }}
+                      />
+                    </td>
+                    <td style={{ padding: '6px 4px', whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                        <select
+                          value={r.positionHint === 'GK' ? 'GK' : ''}
+                          onChange={(e) =>
+                            updateRow(r.rowIndex, {
+                              positionHint: e.target.value === 'GK' ? 'GK' : null,
+                            })
+                          }
+                          style={{
+                            fontSize: 11,
+                            padding: '2px 4px',
+                            fontWeight: r.positionHint === 'GK' ? 700 : 400,
+                            color: r.positionHint === 'GK' ? '#83c68e' : undefined,
+                          }}
+                        >
+                          <option value="">Outfield</option>
+                          <option value="GK">GK</option>
+                        </select>
+                        <select
+                          value={r.role}
+                          onChange={(e) =>
+                            updateRow(r.rowIndex, { role: e.target.value as PlayerRole })
+                          }
+                          style={{ fontSize: 11, padding: '2px 4px' }}
+                        >
+                          <option value="none">—</option>
+                          <option value="captain">C</option>
+                          <option value="vice-captain">VC</option>
+                        </select>
+                      </div>
                     </td>
                     <td style={{ padding: '6px 4px' }}>{r.status}</td>
                     <td style={{ padding: '6px 4px' }}>
@@ -340,7 +476,7 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
                 disabled={loading || unresolvedCount > 0}
                 style={{ padding: '6px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
               >
-                {loading ? 'Applying...' : 'Commit Lineup'}
+                {loading ? 'Applying...' : `Commit ${side.toUpperCase()} Lineup`}
               </button>
             </div>
           </div>

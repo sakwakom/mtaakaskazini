@@ -4,8 +4,8 @@ import { useRouter } from 'next/navigation'
 import { signUp } from '@/app/(frontend)/actions'
 import { Turnstile } from './Turnstile'
 
-const input = 'mb-3 w-full border border-ink px-3 py-2'
-const btn = 'kicker bg-ink px-4 py-3 text-white hover:bg-accent disabled:opacity-50'
+const input = 'mb-4 w-full neu-input font-mono text-sm'
+const btn = 'w-full neu-btn-green font-bold uppercase tracking-wider text-sm py-4 mt-2 rounded-lg'
 
 export function SignUpForm() {
   const [state, action, pending] = useActionState(signUp, {})
@@ -67,12 +67,12 @@ export function LoginForm() {
     const isAgent = 
       data?.user?.role === 'team-agent' || 
       data?.user?.role === 'super-agent' || 
-      (Array.isArray(data?.user?.roles) && (data.user.roles.includes('team-agent') || data.user.roles.includes('super-agent')))
+      (Array.isArray(data?.user?.roles) && (data.user.roles.includes('team-agent') || data.user.roles.includes('super-agent') || data.user.roles.includes('individual-agent')))
 
     if (data?.user?.role === 'admin') {
       defaultRedirect = '/admin'
     } else if (isAgent) {
-      defaultRedirect = '/collect'
+      defaultRedirect = '/agent'
     } else if (['editor', 'author', 'reader'].includes(data?.user?.role)) {
       defaultRedirect = '/admin-dashboard'
     }

@@ -30,11 +30,13 @@ export function parseRawTeamSheet(rawText: string, starterCount = 11): ParsedShe
       section = 'substitute'
       const rest = line.replace(SUB_HEADER_RE, '').trim()
       if (!rest) continue
-      // Handle comma/hyphen-separated inline substitute lists e.g. "IAN KIBET, ABDURAHMAN MANGO..."
-      const inlineItems = rest.includes(',') ? rest.split(',') : rest.includes('•') ? rest.split('•')
-        : rest.split(/\s*-\s*/).length >= 3
-          ? rest.split(/\s*-\s*/)
-          : [rest]
+      const inlineItems = rest.includes(',')
+        ? rest.split(',')
+        : rest.includes('â€¢')
+          ? rest.split('â€¢')
+          : rest.split(/\s*-\s*/).length >= 3
+            ? rest.split(/\s*-\s*/)
+            : [rest]
 
       for (const item of inlineItems) {
         const parsed = parseSingleEntry(item, section, rows.length + 1)
@@ -43,8 +45,8 @@ export function parseRawTeamSheet(rawText: string, starterCount = 11): ParsedShe
       continue
     }
 
-    // Handle comma-separated lines inside substitute section
-    if (section === 'substitute' && (line.includes(',') || line.includes('•'))) { for (const item of line.split(/[,•]/)) {
+    if (section === 'substitute' && (line.includes(',') || line.includes('â€¢'))) {
+      for (const item of line.split(/[,â€¢]/)) {
         const parsed = parseSingleEntry(item, section, rows.length + 1)
         if (parsed) rows.push(parsed)
       }
@@ -58,6 +60,12 @@ export function parseRawTeamSheet(rawText: string, starterCount = 11): ParsedShe
 
     const parsed = parseSingleEntry(line, effectiveSection, rows.length + 1)
     if (parsed) rows.push(parsed)
+  }
+
+  // In 11-a-side football, GK is listed first unless another starter has an explicit GK tag
+  const starters = rows.filter((r) => r.section === 'starter')
+  if (starterCount === 11 && starters.length > 0 && !starters.some((r) => r.positionHint === 'GK')) {
+    starters[0].positionHint = 'GK'
   }
 
   return rows
@@ -74,7 +82,6 @@ function parseSingleEntry(
   const { cleaned, role, positionHint } = extractRoleTags(trimmed)
   if (!cleaned) return null
 
-  // Leading shirt number: "13 EVANS ONYANGO", "23. IKAARA", "#10 MESSI"
   let shirtNumber: number | null = null
   let namePart = cleaned
 
@@ -95,7 +102,6 @@ function parseSingleEntry(
     }
   }
 
-  // Title-case ALL-CAPS names cleanly while preserving apostrophes/hyphens
   const displayRawName =
     namePart === namePart.toUpperCase()
       ? namePart.toLowerCase().replace(/(?:^|\s|['-])([a-z])/g, (m) => m.toUpperCase())

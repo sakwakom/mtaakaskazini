@@ -22,17 +22,31 @@ describe('Data Engine Dual-Agent Join & Role Scoping', () => {
     expect(verifyDualJoinToken(expired, 42)).toBeNull()
   })
 
-  it('scopes Team Agent to own matches, Super Agent to overseen agents/comps, and Admin to all', async () => {
+  it('scopes Team Agent (including per-video ACLs), Individual Agent, Super Agent, and Admin', async () => {
     const teamUser = { id: 10, role: 'reader', roles: ['team-agent'] }
+    const soloUser = { id: 15, role: 'reader', roles: ['individual-agent'] }
     const superUser = { id: 20, role: 'reader', roles: ['super-agent'] }
     const adminUser = { id: 1, role: 'admin', roles: ['admin'] }
 
     const payloadMock = {
-      find: vi.fn().mockImplementation(async ({ collection }: any) => {
+      find: vi.fn().mockImplementation(async ({ collection, where }: any) => {
         if (collection === 'agent-competitions') {
           return { docs: [{ id: 100, invitedAgents: [10, { id: 11 }] }] }
         }
         if (collection === 'agent-invites') {
+          const isTeamQuery = JSON.stringify(where || {}).includes('"acceptedBy":{"equals":10}')
+          if (isTeamQuery) {
+            return {
+              docs: [
+                {
+                  acceptedBy: 10,
+                  agentCompetition: 100,
+                  accessScope: 'selected-matches',
+                  allowedMatches: [501],
+                },
+              ],
+            }
+          }
           return { docs: [{ acceptedBy: 12 }] }
         }
         return { docs: [] }
@@ -47,6 +61,16 @@ describe('Data Engine Dual-Agent Join & Role Scoping', () => {
         { createdBy: { equals: 10 } },
         { homeAgent: { equals: 10 } },
         { awayAgent: { equals: 10 } },
+        { assignedAgents: { equals: 10 } },
+        { id: { in: [501] } },
+      ],
+    })
+
+    const soloWhere = await getScopedMatchesWhere(payloadMock, soloUser)
+    expect(soloWhere).toEqual({
+      or: [
+        { createdBy: { equals: 15 } },
+        { assignedAgents: { equals: 15 } },
       ],
     })
 
@@ -55,10 +79,11 @@ describe('Data Engine Dual-Agent Join & Role Scoping', () => {
     expect(oversight.overseenAgentIds).toEqual([10, 11, 12])
 
     const superWhere = await getScopedMatchesWhere(payloadMock, superUser)
-    expect(superWhere?.or).toHaveLength(4)
+    expect(superWhere?.or).toHaveLength(5)
 
     expect(
       await canAccessAgentMatch(payloadMock, superUser, {
+        id: 502,
         createdBy: 12,
         homeAgent: 12,
         awayAgent: null,
@@ -67,6 +92,7 @@ describe('Data Engine Dual-Agent Join & Role Scoping', () => {
 
     expect(
       await canAccessAgentMatch(payloadMock, superUser, {
+        id: 503,
         createdBy: 99,
         homeAgent: 99,
         awayAgent: null,
@@ -76,9 +102,19 @@ describe('Data Engine Dual-Agent Join & Role Scoping', () => {
 
     expect(
       await canAccessAgentMatch(payloadMock, teamUser, {
-        createdBy: 12,
-        homeAgent: 12,
-        awayAgent: null,
+        id: 501,
+        createdBy: 20,
+        agentCompetition: 100,
+        assignedAgents: [10],
+      }),
+    ).toBe(true)
+
+    expect(
+      await canAccessAgentMatch(payloadMock, teamUser, {
+        id: 502,
+        createdBy: 20,
+        agentCompetition: 100,
+        assignedAgents: [],
       }),
     ).toBe(false)
   })

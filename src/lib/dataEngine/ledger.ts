@@ -1,0 +1,317 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import crypto from 'node:crypto'
+import type { Payload } from 'payload'
+import { newEventUuid } from './dictionary'
+
+/**
+ * Five Ledger Rules:
+ * 1. Balanced    - Double-entry credit/debit postings sum to 0; no negative pool balances.
+ * 2. Atomic      - Multi-row writes execute inside one DB transaction (or rollback cleanly).
+ * 3. Exact       - Integer minor units for credits and integer ms timestamps; deterministic xG.
+ * 4. Append-Only - No in-place updates/deletes; edits append amendment or revoke entries.
+ * 5. Monotonic   - Strictly increasing `seq` + UUIDv7/idempotencyKey deduplication.
+ */
+
+export type CreditEntryType =
+  | 'credit_grant'
+  | 'reserve_match'
+  | 'commit_match'
+  | 'refund_match'
+  | 'reserve_ai'
+  | 'commit_ai'
+  | 'refund_ai'
+
+export interface CreditPostingInput {
+  idempotencyKey: string
+  correlationId: string
+  fromAccount: string
+  toAccount: string
+  entryType: CreditEntryType
+  amount: number
+  actorId?: string | number | null
+  agentCompetitionId?: string | number | null
+  agentMatchId?: string | number | null
+}
+
+export interface CreditLedgerRow {
+  seq: number
+  idempotencyKey: string
+  correlationId: string
+  accountKey: string
+  counterpartyKey: string
+  entryType: CreditEntryType
+  delta: number
+  balanceAfter: number
+  recordedAt: string
+}
+
+export const XG_MODEL_VERSION = 'kaskazini-xg-v1'
+
+export function computeShotXg(params: {
+  x?: number | null
+  y?: number | null
+  subType?: string | null
+}): { xgValue: number; xgModelVersion: string } {
+  const x = typeof params.x === 'number' ? Math.max(0, Math.min(100, params.x)) : 84
+  const y = typeof params.y === 'number' ? Math.max(0, Math.min(100, params.y)) : 50
+  const sub = String(params.subType ?? '').toLowerCase()
+
+  if (sub === 'penalty') return { xgValue: 0.76, xgModelVersion: XG_MODEL_VERSION }
+  const dx = Math.max(1, 100 - x)
+  const dy = Math.abs(50 - y)
+  const dist = Math.hypot(dx * 1.05, dy * 0.68)
+  const centralBonus = dy <= 14 ? 0.08 : 0
+  const headerPenalty = sub === 'header' ? -0.05 : 0
+  const raw = 0.62 * Math.exp(-0.085 * dist) + centralBonus + headerPenalty
+  const clamped = Math.max(0.01, Math.min(0.95, raw))
+  return {
+    xgValue: Math.round(clamped * 10000) / 10000,
+    xgModelVersion: XG_MODEL_VERSION,
+  }
+}
+
+export function normalizeVideoTiming(
+  startMs?: number | null,
+  endMs?: number | null,
+): { videoStartMs: number | null; videoEndMs: number | null } {
+  if (startMs == null && endMs == null) return { videoStartMs: null, videoEndMs: null }
+  const s = startMs != null ? Math.max(0, Math.round(Number(startMs))) : 0
+  const e = endMs != null ? Math.max(s, Math.round(Number(endMs))) : s
+  return { videoStartMs: s, videoEndMs: e }
+}
+
+/**
+ * In-memory / Payload double-entry balanced ledger engine (exact integer math,
+ * append-only, monotonic sequence, idempotent replay).
+ */
+export class DoubleEntryCreditLedger {
+  private seqCounter = 0
+  private rows: CreditLedgerRow[] = []
+  private seenKeys = new Set<string>()
+  private balances = new Map<string, number>()
+
+  constructor(initialBalances: Record<string, number> = {}) {
+    for (const [acct, val] of Object.entries(initialBalances)) {
+      if (!Number.isInteger(val) || val < 0) {
+        throw new Error(`Exact integer non-negative initial balance required for ${acct}`)
+      }
+      this.balances.set(acct, val)
+    }
+  }
+
+  getBalance(accountKey: string): number {
+    return this.balances.get(accountKey) ?? 0
+  }
+
+  getRows(): readonly CreditLedgerRow[] {
+    return this.rows
+  }
+
+  /** Verifies Rule 1: global sum of all deltas across all accounts is exactly 0. */
+  verifyBalanced(): boolean {
+    const net = this.rows.reduce((sum, r) => sum + r.delta, 0)
+    return net === 0
+  }
+
+  /**
+   * Posts an atomic, exact, balanced debit+credit pair.
+   * Replaying the same `idempotencyKey` is a safe no-op returning the existing rows.
+   */
+  postPair(
+    input: CreditPostingInput,
+    opts?: { allowNegativeFrom?: boolean },
+  ): { applied: boolean; rows: CreditLedgerRow[] } {
+    if (!input.idempotencyKey || !input.correlationId) {
+      throw new Error('idempotencyKey and correlationId are required')
+    }
+    if (!Number.isInteger(input.amount) || input.amount <= 0) {
+      throw new Error(`Exact positive integer amount required; got ${input.amount}`)
+    }
+    if (input.fromAccount === input.toAccount) {
+      throw new Error('fromAccount and toAccount must differ')
+    }
+
+    if (this.seenKeys.has(input.idempotencyKey)) {
+      const existing = this.rows.filter((r) => r.idempotencyKey.startsWith(`${input.idempotencyKey}:`))
+      return { applied: false, rows: existing }
+    }
+
+    const fromBal = this.getBalance(input.fromAccount)
+    const nextFrom = fromBal - input.amount
+    if (!opts?.allowNegativeFrom && nextFrom < 0) {
+      throw new Error(`Insufficient balance on ${input.fromAccount}: have ${fromBal}, need ${input.amount}`)
+    }
+
+    const toBal = this.getBalance(input.toAccount)
+    const nextTo = toBal + input.amount
+    const now = new Date().toISOString()
+
+    // Commit atomically in memory (only mutate state after all checks succeed)
+    this.balances.set(input.fromAccount, nextFrom)
+    this.balances.set(input.toAccount, nextTo)
+    this.seenKeys.add(input.idempotencyKey)
+
+    const debitRow: CreditLedgerRow = {
+      seq: ++this.seqCounter,
+      idempotencyKey: `${input.idempotencyKey}:debit`,
+      correlationId: input.correlationId,
+      accountKey: input.fromAccount,
+      counterpartyKey: input.toAccount,
+      entryType: input.entryType,
+      delta: -input.amount,
+      balanceAfter: nextFrom,
+      recordedAt: now,
+    }
+    const creditRow: CreditLedgerRow = {
+      seq: ++this.seqCounter,
+      idempotencyKey: `${input.idempotencyKey}:credit`,
+      correlationId: input.correlationId,
+      accountKey: input.toAccount,
+      counterpartyKey: input.fromAccount,
+      entryType: input.entryType,
+      delta: input.amount,
+      balanceAfter: nextTo,
+      recordedAt: now,
+    }
+    this.rows.push(debitRow, creditRow)
+    return { applied: true, rows: [debitRow, creditRow] }
+  }
+}
+
+/**
+ * Rule 4 (Append-Only): Creates an amendment row (e.g. naming "Nobody named" or adding a note)
+ * without mutating the original ledger row.
+ */
+export function buildAmendmentEvent(params: {
+  originalEventUuid: string
+  teamSide: 'home' | 'away'
+  eventType: string
+  category: string
+  minute: number
+  second?: number
+  period?: '1H' | '2H' | 'ET1' | 'ET2'
+  playerSlot?: string
+  squadPlayerId?: string | number
+  playerName?: string
+  note?: string
+  verificationStatus?: 'verified' | 'suggested' | 'rejected'
+}) {
+  return {
+    eventUuid: newEventUuid(),
+    supersedesEventUuid: params.originalEventUuid,
+    teamSide: params.teamSide,
+    eventType: params.eventType,
+    category: params.category,
+    minute: params.minute,
+    second: params.second ?? 0,
+    period: params.period ?? '1H',
+    playerSlot: params.playerSlot,
+    squadPlayerId: params.squadPlayerId,
+    playerName: params.playerName,
+    note: params.note,
+    verificationStatus: params.verificationStatus ?? 'verified',
+    recordedAt: new Date().toISOString(),
+  }
+}
+
+let matchSeqEnsured = false
+
+export async function nextMonotonicLedgerSeq(payload: Payload): Promise<number> {
+  const db = (payload as any)?.db
+  const pool = db?.pool ?? db?.sessions
+  if (pool && typeof pool.query === 'function') {
+    if (!matchSeqEnsured) {
+      await pool.query('CREATE SEQUENCE IF NOT EXISTS match_event_ledger_seq START 1 INCREMENT 1;')
+      matchSeqEnsured = true
+    }
+    const res = await pool.query("SELECT nextval('match_event_ledger_seq') AS seq;")
+    const val = Number(res?.rows?.[0]?.seq)
+    if (Number.isFinite(val) && val > 0) return val
+  }
+
+  const latest = await payload
+    .find({
+      collection: 'match-event-ledger' as any,
+      sort: '-seq',
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    .catch(() => null)
+  const prev = Number((latest?.docs?.[0] as any)?.seq ?? 0)
+  return prev + 1
+}
+
+/**
+ * Rule 2 (Atomic): Runs `fn` inside a Payload DB transaction when supported by the adapter,
+ * rolling back automatically if any write inside `fn` throws.
+ */
+export async function runInAtomicTransaction<T>(
+  payload: Payload,
+  fn: (reqContext: { transactionID?: string | number }) => Promise<T>,
+): Promise<T> {
+  const db: any = (payload as any)?.db
+  if (typeof db?.beginTransaction === 'function') {
+    const transactionID = await db.beginTransaction()
+    try {
+      const result = await fn({ transactionID })
+      if (typeof db.commitTransaction === 'function') {
+        await db.commitTransaction(transactionID)
+      }
+      return result
+    } catch (err) {
+      if (typeof db.rollbackTransaction === 'function') {
+        await db.rollbackTransaction(transactionID).catch(() => {})
+      }
+      throw err
+    }
+  }
+  return fn({})
+}
+
+export async function enqueueOutboxEvent(
+  payload: Payload,
+  input: {
+    eventType: string
+    topic: string
+    aggregateId: string | number
+    data: Record<string, unknown>
+    idempotencyKey?: string
+    transactionID?: string | number
+  },
+): Promise<void> {
+  const key =
+    input.idempotencyKey ||
+    crypto
+      .createHash('sha256')
+      .update(`${input.eventType}:${String(input.aggregateId)}:${JSON.stringify(input.data)}`)
+      .digest('hex')
+
+  const existing = await payload
+    .find({
+      collection: 'outbox-events' as any,
+      where: { idempotencyKey: { equals: key } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+      ...(input.transactionID ? { req: { transactionID: input.transactionID } as any } : {}),
+    })
+    .catch(() => null)
+
+  if (existing?.docs?.length) return
+
+  await payload.create({
+    collection: 'outbox-events' as any,
+    data: {
+      idempotencyKey: key,
+      eventType: input.eventType,
+      topic: input.topic,
+      aggregateId: String(input.aggregateId),
+      payload: input.data,
+      status: 'pending',
+      attempts: 0,
+    } as any,
+    overrideAccess: true,
+    ...(input.transactionID ? { req: { transactionID: input.transactionID } as any } : {}),
+  })
+}

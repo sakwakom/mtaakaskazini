@@ -425,7 +425,7 @@ export function PitchCollector({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
-          href="/collect"
+          href="/agent"
           className="font-mono text-xs uppercase tracking-widest text-[#83c68e] underline"
         >
           &larr; Agent Hub
@@ -450,7 +450,13 @@ export function PitchCollector({
             {syncing ? 'Syncing...' : 'Sync Now'}
           </button>
           <Link
-            href={`/collect/${match.id}/report`}
+            href={`/agent/${match.id}/film`}
+            className="rounded-sm border border-[#83c68e]/40 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e] transition-colors hover:border-[#83c68e]"
+          >
+            Film Room
+          </Link>
+          <Link
+            href={`/agent/${match.id}/report`}
             className="rounded-sm border border-white/25 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
           >
             Report / PDF

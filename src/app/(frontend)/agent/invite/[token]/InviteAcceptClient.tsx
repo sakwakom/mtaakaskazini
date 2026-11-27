@@ -37,7 +37,7 @@ export function InviteAcceptClient({
       setErr(data.error || 'Could not accept invite.')
       return
     }
-    router.push('/collect')
+    router.push('/agent')
     router.refresh()
   }
 
@@ -47,7 +47,7 @@ export function InviteAcceptClient({
         <p className="font-mono text-xs uppercase tracking-widest text-red-400">Invite unavailable</p>
         <p className="mt-2 text-base text-white/80">{invalidReason}</p>
         <Link
-          href="/collect"
+          href="/agent"
           className="mt-5 inline-block font-mono text-xs uppercase tracking-widest text-[#83c68e] underline"
         >
           Go to Agent Hub
@@ -74,7 +74,7 @@ export function InviteAcceptClient({
       {!loggedIn ? (
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
-            href={`/login?next=${encodeURIComponent(`/collect/invite/${token}`)}`}
+            href={`/login?next=${encodeURIComponent(`/agent/invite/${token}`)}`}
             className="rounded-sm bg-[#83c68e] px-4 py-3 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] transition-opacity hover:opacity-90"
           >
             Log in to accept

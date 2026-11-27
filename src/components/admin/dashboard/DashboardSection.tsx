@@ -37,38 +37,50 @@ export default function DashboardSection({
   const detailsStyle: React.CSSProperties = {
     background: 'var(--theme-elevation-0, #000)',
     border: '1px solid var(--theme-elevation-150, #2a4a3a)',
-    borderRadius: 8,
+    borderRadius: 2,
     marginBottom: isSection ? 24 : 12,
     overflow: 'hidden',
   }
 
+  const toggleStyle: React.CSSProperties = {
+    fontSize: 10,
+    fontWeight: 700,
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+    padding: '4px 8px',
+    border: '1px solid currentColor',
+    borderRadius: 2,
+    opacity: 0.7,
+    color: 'inherit',
+  }
+
   return (
-    <details style={detailsStyle} open={defaultOpen}>
+    <details style={detailsStyle} open={defaultOpen} className="ki-dash-section">
+      <style>{`
+        .ki-dash-section summary { list-style: none; }
+        .ki-dash-section summary::-webkit-details-marker { display: none; }
+        .ki-dash-section .ki-toggle-expand { display: inline; }
+        .ki-dash-section .ki-toggle-collapse { display: none; }
+        .ki-dash-section[open] .ki-toggle-expand { display: none; }
+        .ki-dash-section[open] .ki-toggle-collapse { display: inline; }
+      `}</style>
       <summary style={summaryStyle}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <svg
-            className="ki-dash-chevron"
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            style={{ transition: 'transform 0.2s ease' }}
-          >
-            <polyline points="9 18 15 12 9 6"></polyline>
-          </svg>
-          {title}
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{title}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {count !== undefined && (
+            <span style={{ fontSize: 11, opacity: 0.6, fontWeight: 400, fontFamily: 'monospace' }}>
+              {count}
+            </span>
+          )}
+          <span className="ki-toggle-expand" style={toggleStyle}>
+            Expand
+          </span>
+          <span className="ki-toggle-collapse" style={toggleStyle}>
+            Collapse
+          </span>
         </span>
-        {count !== undefined && (
-          <span style={{ fontSize: 11, opacity: 0.6, fontWeight: 400 }}>{count}</span>
-        )}
       </summary>
-      <div style={{ padding: isSection ? 16 : 12 }}>
-        {children}
-      </div>
+      <div style={{ padding: isSection ? 16 : 12 }}>{children}</div>
     </details>
   )
 }

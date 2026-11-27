@@ -2,8 +2,18 @@
 import { useActionState } from 'react'
 import { importFixtures } from '@/app/(frontend)/import-fixtures/actions'
 
+export type ImportState = {
+  message?: string
+  errors?: string[]
+}
+
+const initialState: ImportState = {}
+
 export function ImportFixturesForm() {
-  const [state, action, pending] = useActionState(importFixtures, {})
+  const [state, action, pending] = useActionState(
+    importFixtures as unknown as (prevState: ImportState, formData: FormData) => Promise<ImportState> | ImportState,
+    initialState,
+  )
   return (
     <form action={action}>
       <input
@@ -26,7 +36,7 @@ export function ImportFixturesForm() {
       {state.message && <p className="kicker mt-4">{state.message}</p>}
       {state.errors && state.errors.length > 0 && (
         <ul className="mt-3 list-disc pl-5 text-sm text-red-700">
-          {state.errors.map((e) => (
+          {state.errors.map((e: string) => (
             <li key={e}>{e}</li>
           ))}
         </ul>

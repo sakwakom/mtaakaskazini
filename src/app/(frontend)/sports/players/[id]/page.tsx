@@ -113,16 +113,54 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const anyRugby = rows.some((r) => r.rugby)
   const anyOther = rows.some((r) => !r.rugby)
   const history = asList(me.clubHistory)
+  const tid = idOf(me.team)
+  const nextMatch: any = tid
+    ? (
+        await payload
+          .find({
+            collection: 'matches',
+            where: { and: [
+              { status: { equals: 'scheduled' } },
+              { hidden: { not_equals: true } },
+              { kickoff: { greater_than: new Date().toISOString() } },
+              { or: [{ homeTeam: { equals: tid } }, { awayTeam: { equals: tid } }] },
+            ] } as any,
+            sort: 'kickoff', limit: 1, depth: 0, overrideAccess: true,
+          })
+          .catch(() => ({ docs: [] }))
+      ).docs[0] ?? null
+    : null
   const dob = me.dateOfBirth ? new Date(me.dateOfBirth) : null
   const age = dob ? Math.floor((Date.now() - dob.getTime()) / 31557600000) : null
   return (
     <div className="mx-auto max-w-5xl">
       <Link href="/sports/players" className="kicker transition-colors hover:text-accent hover:underline">Players</Link>
       <h1 className="headline mb-1 mt-2 text-5xl leading-[0.95] text-balance">{me.name}</h1>
-      <p className="kicker mb-4 text-neutral-600 dark:text-neutral-300">
-        {[nm(me.team), me.position, me.nationality, me.shirtNumber != null ? `No. ${me.shirtNumber}` : '', age != null ? `${age} years` : '']
-          .filter(Boolean).join(' · ')}
-      </p>
+      <p className="kicker mb-4 text-neutral-300">{nm(me.team)}{me.position ? ` \u00b7 ${me.position}` : ''}</p>
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          ['Age', age != null ? `${age}` : ''],
+          ['Born', dob ? dateText(me.dateOfBirth) : ''],
+          ['Nationality', me.nationality ? String(me.nationality) : ''],
+          ['Shirt', me.shirtNumber != null ? `#${me.shirtNumber}` : ''],
+        ].filter(([, v]) => v).map(([k, v]) => (
+          <div key={k} className="rounded-sm border border-rule p-3 text-center">
+            <p className="headline font-mono text-2xl tabular-nums">{v}</p>
+            <p className="kicker text-[10px]">{k}</p>
+          </div>
+        ))}
+      </div>
+      {nextMatch && (
+        <section className="mb-6">
+          <h2 className="kicker mb-2">Next match</h2>
+          <Link href={`/match/${nextMatch.id}`} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-sm border border-rule p-3 text-sm transition-colors hover:bg-accent/10 motion-reduce:transition-none">
+            <span className="text-right font-bold">{nextMatch.home}</span>
+            <span className="kicker font-mono tabular-nums">{new Date(nextMatch.kickoff).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Nairobi' })}</span>
+            <span className="font-bold">{nextMatch.away}</span>
+          </Link>
+        </section>
+      )}
+      <h2 className="headline mb-2 text-2xl">Matches played in competitions</h2>
       {rows.length === 0 ? (
         <p className="kicker text-neutral-600 dark:text-neutral-300">No finished matches recorded for this player yet.</p>
       ) : (
@@ -178,7 +216,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
       </p>
       {history.length > 0 && (
         <section className="mt-8">
-          <h2 className="headline mb-2 text-2xl">Clubs</h2>
+          <h2 className="headline mb-2 text-2xl">Club history</h2>
           <ul className="text-sm">
             {history.map((h: any, i: number) => (
               <li key={i} className="flex flex-wrap gap-x-4 border-b border-rule py-2">

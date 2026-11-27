@@ -33,12 +33,14 @@
     "leaflet": " 1.9.4",
     "next": " 15.1.0",
     "payload": " 3.23.0",
+    "pdfjs-dist": "^5.6.205",
     "postcss": " 8.5.28",
     "react": "19.0.0",
     "react-chartjs-2": " 5.3.1",
     "react-dom": "19.0.0",
     "sharp": " 0.35.5",
-    "tailwindcss": " 4.3.3"
+    "tailwindcss": " 4.3.3",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

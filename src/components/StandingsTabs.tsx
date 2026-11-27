@@ -58,6 +58,27 @@ function StatCard({ label, children }: { label: string; children: React.ReactNod
   )
 }
 
+type StatusInfo = { status: string; reason: string; outRound: string | null }
+const BADGE: Record<string, [string, string]> = {
+  qualified: ['Qualified', 'border border-dotted-grid text-accent'],
+  champion: ['Champion', 'bg-accent text-bg'],
+  'runner-up': ['Runner-up', 'border border-dotted-grid text-accent'],
+  out: ['Out', 'text-[#ff6b61] border border-[#ff6b61]/40'],
+  tbc: ['To be confirmed', 'border border-dotted-grid text-text-sub italic'],
+}
+function StatusBadge({ s }: { s?: StatusInfo }) {
+  const b = s ? BADGE[s.status] : undefined
+  if (!s || !b) return null
+  return (
+    <span
+      title={s.outRound ? `${s.reason} (${s.outRound})` : s.reason}
+      className={`ml-1 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-widest ${b[1]}`}
+    >
+      {b[0]}
+    </span>
+  )
+}
+
 export function StandingsTabs({
   views,
   logos,
@@ -71,6 +92,7 @@ export function StandingsTabs({
   goalkeepers = true,
   results = {},
   matches = [],
+  statuses = {},
 }: {
   views: Views
   logos: Record<string, string>
@@ -84,6 +106,7 @@ export function StandingsTabs({
   goalkeepers?: boolean
   results?: Record<string, TeamRes>
   matches?: any[]
+  statuses?: Record<string, StatusInfo>
 }) {
   const [sub, setSub] = useState<Sub>('league')
   const [open, setOpen] = useState<string | null>(null)
@@ -533,6 +556,7 @@ export function StandingsTabs({
                         >
                           <Logo team={r.team} />
                           {r.team}
+                          {sub === 'league' && <StatusBadge s={statuses[r.team.trim().toLowerCase()]} />}
                         </button>
                       </td>
                       {[

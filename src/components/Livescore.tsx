@@ -59,12 +59,12 @@ function TeamLine({ name, logo, score }: { name: string; logo: string | null; sc
 function Row({ m }: { m: MatchRow }) {
   const showScore = !['scheduled', 'postponed'].includes(m.status) || m.homeScore !== null
   return (
-    <div className="border-b border-dotted border-white/10 py-4 text-[13px]">
+    <div className="ki-card border-b border-dotted border-white/10 py-4 text-[13px] transition-colors hover:bg-accent/10 motion-reduce:transition-none">
       <p className="font-mono text-[10px] uppercase tracking-widest mb-3 text-center text-white/40">
         {m.round ? `${m.round} · ` : ''}
         {shortDate(m.kickoff)}
       </p>
-      <div className="mx-auto max-w-xs">
+      <Link href={`/match/${m.id}`} className="ki-card-main mx-auto block max-w-xs">
         <TeamLine
           name={m.home}
           logo={m.homeLogo}
@@ -76,7 +76,7 @@ function Row({ m }: { m: MatchRow }) {
           logo={m.awayLogo}
           score={showScore ? String(m.awayScore ?? 0) : ''}
         />
-      </div>
+      </Link>
       {(m.derby || m.relegation) && (
         <p className="font-mono text-[10px] uppercase tracking-widest mt-2 text-center text-[#83c68e]">
           {[m.derby && 'Derby', m.relegation && 'Relegation battle'].filter(Boolean).join(' · ')}

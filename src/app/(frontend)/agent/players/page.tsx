@@ -18,8 +18,8 @@ export default async function CollectorPlayersPage({
 }) {
   const sp = await searchParams
   const user: any = await getCurrentUser()
-  if (!user) redirect('/login?next=/collect/players')
-  if (!isAgent(user)) redirect('/collect')
+  if (!user) redirect('/login?next=/agent/players')
+  if (!isAgent(user)) redirect('/agent')
 
   const payload = await getPayloadClient()
   const scopedWhere = await getScopedMatchesWhere(payload, user)
@@ -149,7 +149,7 @@ export default async function CollectorPlayersPage({
           <h1 className="headline text-5xl">Player Profiles</h1>
         </div>
         <Link
-          href="/collect"
+          href="/agent"
           className="font-mono text-xs uppercase tracking-widest text-[#83c68e] underline"
         >
           &larr; Agent Hub
@@ -167,7 +167,7 @@ export default async function CollectorPlayersPage({
               </p>
             </div>
             <Link
-              href="/collect/players"
+              href="/agent/players"
               className="rounded-sm border border-white/30 px-3 py-2 font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
             >
               All Players
@@ -211,7 +211,7 @@ export default async function CollectorPlayersPage({
                 {active.matches.map((m) => (
                   <tr key={m.matchId} className="border-t border-rule text-xs">
                     <td className="p-2">
-                      <Link href={`/collect/${m.matchId}/report`} className="font-semibold text-accent hover:underline">
+                      <Link href={`/agent/${m.matchId}/report`} className="font-semibold text-accent hover:underline">
                         {m.label}
                       </Link>
                     </td>
@@ -251,7 +251,7 @@ export default async function CollectorPlayersPage({
                 {allProfiles.map((pr) => (
                   <tr key={pr.name} className="border-t border-rule text-sm">
                     <td className="p-2 font-semibold">
-                      <Link href={`/collect/players?name=${encodeURIComponent(pr.name)}`} className="text-accent hover:underline">
+                      <Link href={`/agent/players?name=${encodeURIComponent(pr.name)}`} className="text-accent hover:underline">
                         {pr.name}
                       </Link>
                     </td>

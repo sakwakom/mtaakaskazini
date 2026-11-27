@@ -19,9 +19,18 @@ export interface LedgerRow {
   period?: string | null
   pitchX?: number | null
   pitchY?: number | null
+  endX?: number | null
+  endY?: number | null
+  videoStartMs?: number | null
+  videoEndMs?: number | null
+  xgValue?: number | null
+  source?: string | null
+  verificationStatus?: string | null
   ledgerStatus: 'resolved' | 'pending_outcome' | 'revoked'
   linkedEventUuid?: string | null
   revokesEventUuid?: string | null
+  supersedesEventUuid?: string | null
+  note?: string | null
   recordedAt?: string | null
 }
 
@@ -327,18 +336,40 @@ export function compileMatchLedger(
   },
 ): CompiledMatchResult {
   const revokedUuids = new Set<string>()
+  const amendments = new Map<string, LedgerRow>()
   for (const r of rows) {
     if (r.revokesEventUuid) revokedUuids.add(r.revokesEventUuid)
     if (r.ledgerStatus === 'revoked') revokedUuids.add(r.eventUuid)
+    if (r.supersedesEventUuid) {
+      const prev = amendments.get(r.supersedesEventUuid)
+      if (!prev || r.eventUuid.localeCompare(prev.eventUuid) >= 0) {
+        amendments.set(r.supersedesEventUuid, r)
+      }
+    }
   }
 
   const active = rows
     .filter(
       (r) =>
         !r.revokesEventUuid &&
+        !r.supersedesEventUuid &&
         r.eventType !== 'revoke' &&
+        r.verificationStatus !== 'rejected' &&
         !revokedUuids.has(r.eventUuid),
     )
+    .map((r) => {
+      const am = amendments.get(r.eventUuid)
+      if (!am) return r
+      return {
+        ...r,
+        playerSlot: am.playerSlot ?? r.playerSlot,
+        squadPlayerId: am.squadPlayerId ?? r.squadPlayerId,
+        playerName: am.playerName ?? r.playerName,
+        note: am.note ?? r.note,
+        verificationStatus: am.verificationStatus ?? r.verificationStatus,
+      }
+    })
+    .filter((r) => r.verificationStatus !== 'rejected')
     .slice()
     .sort((a, b) => {
       if (a.minute !== b.minute) return a.minute - b.minute

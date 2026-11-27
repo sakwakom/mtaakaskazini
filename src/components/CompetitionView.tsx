@@ -11,6 +11,7 @@ import { ScorelineCharts } from '@/components/ScorelineCharts'
 import { StandingsTabs } from '@/components/StandingsTabs'
 import { BuyTicketButton } from '@/components/BuyTicketButton'
 import { buildBracket } from '@/lib/bracket'
+import { standingsExtras } from '@/lib/standingsExtras'
 import { buyTicket, fixtureNoteOf, openOffers } from '@/lib/ticketInfo'
 
 const TABS = [
@@ -121,8 +122,17 @@ function Counts({
   )
 }
 
-function Games({ list }: { list: any[] }) {
+function GameLogo({ src }: { src?: string }) {
+  return src ? (
+    <img src={src} alt="" className="h-6 w-6 shrink-0 object-contain" />
+  ) : (
+    <span aria-hidden="true" className="h-6 w-6 shrink-0" />
+  )
+}
+
+function Games({ list, logos = {} }: { list: any[]; logos?: Record<string, string> }) {
   if (!list.length) return <p className="font-mono text-[12px] text-white/40 uppercase">None.</p>
+  // eslint-disable-next-line react-hooks/purity -- server component, request time is intended
   const now = Date.now()
   return (
     <div className="border border-dotted border-white/15 bg-white/5">
@@ -135,7 +145,7 @@ function Games({ list }: { list: any[] }) {
           return (
             <li
               key={m.id}
-              className="border-b border-dotted border-white/10 last:border-0 p-4 text-[13px]"
+              className="ki-card border-b border-dotted border-white/10 last:border-0 p-4 text-[13px] transition-colors hover:bg-accent/10 motion-reduce:transition-none"
             >
               <div className="flex items-center justify-between gap-3 mb-2">
                 <span className="font-mono text-[11px] text-white/40">{when(m.kickoff)}</span>
@@ -145,9 +155,9 @@ function Games({ list }: { list: any[] }) {
               </div>
               <Link
                 href={`/match/${m.id}`}
-                className="flex items-center justify-center gap-4 font-semibold text-white transition-colors hover:text-[#83c68e]"
+                className="ki-card-main flex items-center justify-center gap-4 font-semibold text-white"
               >
-                <span className="min-w-0 flex-1 truncate text-right">{m.home}</span>
+                <span className="flex min-w-0 flex-1 items-center justify-end gap-2"><span className="truncate">{m.home}</span><GameLogo src={logos[String(m.home).trim().toLowerCase()]} /></span>
                 <strong className="w-8 text-center font-mono text-[15px]">
                   {m.homeScore ?? ''}
                 </strong>
@@ -157,7 +167,7 @@ function Games({ list }: { list: any[] }) {
                 <strong className="w-8 text-center font-mono text-[15px]">
                   {m.awayScore ?? ''}
                 </strong>
-                <span className="min-w-0 flex-1 truncate text-left">{m.away}</span>
+                <span className="flex min-w-0 flex-1 items-center gap-2"><GameLogo src={logos[String(m.away).trim().toLowerCase()]} /><span className="truncate">{m.away}</span></span>
               </Link>
               {(sc.home.length > 0 || sc.away.length > 0) && (
                 <div className="mt-2 flex justify-center gap-3 font-mono text-[11px] text-white/50">
@@ -254,6 +264,7 @@ export function CompetitionView({
   const missingLineups = finished.filter((m) => !withLineup.has(m.id)).length
 
   const tables = data.precomputed?.tables || []
+  const extras = standingsExtras(comp, matches, tables)
   const scorers = data.precomputed?.scorers || topScorers(events)
   const keepers = data.precomputed?.keepers || goalkeeperCleanSheets(matches, lineups)
   const results = data.precomputed?.results || {}
@@ -302,7 +313,8 @@ export function CompetitionView({
 
       {current === 'standings' && (
         <StandingsTabs
-          views={tables}
+          views={extras.views}
+          statuses={extras.statuses}
           logos={data.logos ?? {}}
           scorers={scorers}
           keepers={keepers}
@@ -347,10 +359,10 @@ export function CompetitionView({
         </>
       )}
       {current === 'fixtures' && (
-        <Games list={matches.filter((m) => ['scheduled', 'live', 'halftime'].includes(m.status))} />
+        <Games logos={data.logos ?? {}} list={matches.filter((m) => ['scheduled', 'live', 'halftime'].includes(m.status))} />
       )}
       {current === 'results' && (
-        <Games list={matches.filter((m) => m.status === 'finished').reverse()} />
+        <Games logos={data.logos ?? {}} list={matches.filter((m) => m.status === 'finished').reverse()} />
       )}
       {current === 'teamstats' && <TeamStatsTab matches={matches} />}
       {current === 'scorelines' && <ScorelineCharts matches={matches} />}

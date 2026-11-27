@@ -33,39 +33,40 @@ export function ChartCard({
 }) {
   return (
     <div id={id} className="relative border-t border-dotted border-white/15 pt-8 mt-12 mb-16">
-      {/* 1. Header Area */}
+      {/* Header */}
       <div className="mb-6">
         {kicker && (
-          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-[#83c68e] flex items-center gap-2 mb-3">
+          <div className="type-mono text-[#83c68e] flex items-center gap-2 mb-3">
             <span className="block w-4 h-[2px] bg-[#83c68e]" />
             {kicker}
           </div>
         )}
 
-        <h3 className="font-sans text-[18px] font-semibold text-white mb-2">{title}</h3>
+        <h3 className="type-title text-white mb-2">{title}</h3>
 
-        <p className="font-mono text-[11px] uppercase tracking-widest text-white/50">
-          <span className="text-white/80">What this shows:</span> {what}{' '}
-          <span className="text-white/80">How to read it:</span> {how}
+        <p className="type-mono text-white/50 normal-case tracking-normal">
+          <span className="text-white/80 normal-case">What this shows:</span> {what}{' '}
+          <span className="text-white/80 normal-case">How to read it:</span> {how}
         </p>
       </div>
 
-      {/* 2. Quick Read */}
+      {/* Quick read */}
       {quick && (
         <div className="border-l-2 border-[#83c68e] pl-4 mb-8">
-          <p className="font-sans text-[14px] text-white/90 leading-snug">{quick}</p>
+          <p className="type-body text-white/90 leading-snug">{quick}</p>
         </div>
       )}
 
-      {/* 3. The Chart Area (No boxes, just raw data on the canvas) */}
+      {/* Chart area */}
       <div className="w-full">
         {rows && rows.length > 0 ? (
           asLine ? (
             <LineChart
-              name={title}
               x={rows.map((r) => r.label)}
               series={[{ name: title, values: rows.map((r) => r.value) }]}
+              notes={rows.map((r) => r.note)}
               unit={unit}
+              name={title}
             />
           ) : (
             <BarChart rows={rows} unit={unit} max={max} name={title} />
@@ -73,7 +74,7 @@ export function ChartCard({
         ) : children ? (
           children
         ) : (
-          <p className="font-mono text-[12px] text-white/40 uppercase">{empty}</p>
+          <p className="type-mono text-white/40">{empty}</p>
         )}
       </div>
     </div>

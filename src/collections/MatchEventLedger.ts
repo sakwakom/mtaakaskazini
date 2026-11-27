@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { CollectionConfig, Where } from 'payload'
+import { APIError, type CollectionConfig, type Where } from 'payload'
 import { isAgent, isEditorOrAdmin } from '../access/roles'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
@@ -34,6 +34,21 @@ export const MatchEventLedger: CollectionConfig = {
           if (!data.recordedAt) data.recordedAt = new Date().toISOString()
         }
         return data
+      },
+    ],
+    beforeChange: [
+      ({ data, operation, req }) => {
+        if (operation === 'update' && !req.context?.allowLedgerStatusTransition) {
+          throw new APIError('MatchEventLedger is append-only; append an amendment or revoke row instead.', 400)
+        }
+        return data
+      },
+    ],
+    beforeDelete: [
+      ({ req }) => {
+        if (!req.context?.allowLedgerPurge || req.user?.role !== 'admin') {
+          throw new APIError('MatchEventLedger rows are immutable and cannot be deleted.', 403)
+        }
       },
     ],
   },
@@ -96,6 +111,37 @@ export const MatchEventLedger: CollectionConfig = {
     },
     { name: 'linkedEventUuid', type: 'text', index: true },
     { name: 'revokesEventUuid', type: 'text', index: true },
+    { name: 'seq', type: 'number', index: true },
+    { name: 'endX', type: 'number', min: 0, max: 100 },
+    { name: 'endY', type: 'number', min: 0, max: 100 },
+    { name: 'videoStartMs', type: 'number', min: 0 },
+    { name: 'videoEndMs', type: 'number', min: 0 },
+    { name: 'xgValue', type: 'number', min: 0, max: 1 },
+    { name: 'xgModelVersion', type: 'text' },
+    { name: 'bbox', type: 'json' },
+    { name: 'confidence', type: 'number', min: 0, max: 1 },
+    {
+      name: 'source',
+      type: 'select',
+      defaultValue: 'manual',
+      options: [
+        { label: 'Manual', value: 'manual' },
+        { label: 'AI CV', value: 'ai_cv' },
+        { label: 'Import', value: 'import' },
+      ],
+    },
+    {
+      name: 'verificationStatus',
+      type: 'select',
+      defaultValue: 'verified',
+      options: [
+        { label: 'Verified', value: 'verified' },
+        { label: 'Suggested', value: 'suggested' },
+        { label: 'Rejected', value: 'rejected' },
+      ],
+    },
+    { name: 'supersedesEventUuid', type: 'text', index: true },
+    { name: 'note', type: 'text' },
     { name: 'recordedBy', type: 'relationship', relationTo: 'users', required: true, index: true },
     { name: 'recordedAt', type: 'date', required: true },
   ],

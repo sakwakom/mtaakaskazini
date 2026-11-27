@@ -270,12 +270,18 @@ export interface User {
   /**
    * Additive roles (Data Engine agents can hold team-agent or super-agent alongside reader/author).
    */
-  roles?: ('reader' | 'author' | 'editor' | 'admin' | 'team-agent' | 'super-agent')[] | null;
+  roles?:
+    | ('reader' | 'author' | 'editor' | 'admin' | 'team-agent' | 'super-agent' | 'individual-agent' | 'player-viewer')[]
+    | null;
   agentTier?: ('free' | 'pro' | 'enterprise') | null;
   /**
    * Trained/approved Kaskazini data collector.
    */
   verifiedAgent?: boolean | null;
+  /**
+   * One-off individual video analysis credits (exact integer balance).
+   */
+  creditBalance?: number | null;
   /**
    * Shown under the author's articles.
    */
@@ -4671,6 +4677,16 @@ export interface AgentCompetition {
    */
   promotedCompetition?: (number | null) | Competition;
   reviewNote?: string | null;
+  /**
+   * Admin preset: matches in this competition push to Live automatically on completion without manual review.
+   */
+  autoPublishOnComplete?: boolean | null;
+  /**
+   * Youth/school privacy guardrail: hides individual player names on public match insights.
+   */
+  anonymizeMinorsPublic?: boolean | null;
+  creditBalance?: number | null;
+  seatQuota?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4681,10 +4697,15 @@ export interface AgentCompetition {
 export interface AgentInvite {
   id: number;
   token: string;
-  roleToGrant: 'team-agent' | 'super-agent';
+  roleToGrant: 'team-agent' | 'super-agent' | 'individual-agent' | 'player-viewer';
   team?: (number | null) | Team;
   teamName?: string | null;
   agentCompetition?: (number | null) | AgentCompetition;
+  accessScope?: ('all' | 'team' | 'selected-matches') | null;
+  /**
+   * Optional allowlist restricting the invited Team Agent to specific match videos.
+   */
+  allowedMatches?: (number | AgentMatch)[] | null;
   createdBy: number | User;
   invitedEmail?: string | null;
   status?: ('pending' | 'accepted' | 'revoked' | 'expired') | null;
@@ -4753,6 +4774,26 @@ export interface AgentMatch {
     | boolean
     | null;
   lastCompiledAt?: string | null;
+  isSandbox?: boolean | null;
+  filmUrl?: string | null;
+  filmFormation?: string | null;
+  filmNotes?: string | null;
+  videoSegments?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  homeAttackDirection1H?: ('ltr' | 'rtl') | null;
+  taggingState?: ('queued' | 'tagging' | 'in_review' | 'live') | null;
+  aiJobStatus?: ('none' | 'queued' | 'running' | 'completed' | 'failed') | null;
+  /**
+   * Explicit per-video access grants managed by Super Agent or Admin.
+   */
+  assignedAgents?: (number | User)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4783,6 +4824,27 @@ export interface MatchEventLedger {
   ledgerStatus: 'resolved' | 'pending_outcome' | 'revoked';
   linkedEventUuid?: string | null;
   revokesEventUuid?: string | null;
+  seq?: number | null;
+  endX?: number | null;
+  endY?: number | null;
+  videoStartMs?: number | null;
+  videoEndMs?: number | null;
+  xgValue?: number | null;
+  xgModelVersion?: string | null;
+  bbox?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  confidence?: number | null;
+  source?: ('manual' | 'ai_cv' | 'import') | null;
+  verificationStatus?: ('verified' | 'suggested' | 'rejected') | null;
+  supersedesEventUuid?: string | null;
+  note?: string | null;
   recordedBy: number | User;
   recordedAt: string;
   updatedAt: string;
@@ -5126,6 +5188,7 @@ export interface UsersSelect<T extends boolean = true> {
   roles?: T;
   agentTier?: T;
   verifiedAgent?: T;
+  creditBalance?: T;
   bio?: T;
   avatar?: T;
   twitter?: T;
@@ -6588,6 +6651,10 @@ export interface AgentCompetitionsSelect<T extends boolean = true> {
   approvalStatus?: T;
   promotedCompetition?: T;
   reviewNote?: T;
+  autoPublishOnComplete?: T;
+  anonymizeMinorsPublic?: T;
+  creditBalance?: T;
+  seatQuota?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -6601,6 +6668,8 @@ export interface AgentInvitesSelect<T extends boolean = true> {
   team?: T;
   teamName?: T;
   agentCompetition?: T;
+  accessScope?: T;
+  allowedMatches?: T;
   createdBy?: T;
   invitedEmail?: T;
   status?: T;
@@ -6641,6 +6710,15 @@ export interface AgentMatchesSelect<T extends boolean = true> {
   awayRoster?: T;
   compiledStats?: T;
   lastCompiledAt?: T;
+  isSandbox?: T;
+  filmUrl?: T;
+  filmFormation?: T;
+  filmNotes?: T;
+  videoSegments?: T;
+  homeAttackDirection1H?: T;
+  taggingState?: T;
+  aiJobStatus?: T;
+  assignedAgents?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -6670,6 +6748,19 @@ export interface MatchEventLedgerSelect<T extends boolean = true> {
   ledgerStatus?: T;
   linkedEventUuid?: T;
   revokesEventUuid?: T;
+  seq?: T;
+  endX?: T;
+  endY?: T;
+  videoStartMs?: T;
+  videoEndMs?: T;
+  xgValue?: T;
+  xgModelVersion?: T;
+  bbox?: T;
+  confidence?: T;
+  source?: T;
+  verificationStatus?: T;
+  supersedesEventUuid?: T;
+  note?: T;
   recordedBy?: T;
   recordedAt?: T;
   updatedAt?: T;

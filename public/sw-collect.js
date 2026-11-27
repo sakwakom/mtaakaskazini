@@ -1,11 +1,11 @@
-const CACHE_NAME = 'ki-collect-shell-v2'
+const CACHE_NAME = 'ki-collect-shell-v3'
 const IS_LOCAL =
   self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1'
 
 self.addEventListener('install', (event) => {
   self.skipWaiting()
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(['/collect', '/collect-icon.svg']).catch(() => {})),
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(['/agent', '/collect-icon.svg']).catch(() => {})),
   )
 })
 
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin')) return
 
-  if (req.mode === 'navigate' && url.pathname.startsWith('/collect')) {
+  if (req.mode === 'navigate' && url.pathname.startsWith('/agent')) {
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -35,7 +35,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {})
           return res
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('/collect'))),
+        .catch(() => caches.match(req).then((r) => r || caches.match('/agent'))),
     )
     return
   }

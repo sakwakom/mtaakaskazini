@@ -85,5 +85,45 @@ export const AgentCompetitions: CollectionConfig = {
       type: 'text',
       access: { update: ({ req }) => isEditorOrAdmin(req.user) },
     },
+    {
+      name: 'autoPublishOnComplete',
+      type: 'checkbox',
+      defaultValue: false,
+      access: {
+        create: ({ req }) => isEditorOrAdmin(req.user),
+        update: ({ req }) => isEditorOrAdmin(req.user),
+      },
+      admin: {
+        description: 'Admin preset: matches in this competition push to Live automatically on completion without manual review.',
+      },
+    },
+    {
+      name: 'anonymizeMinorsPublic',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Youth/school privacy guardrail: hides individual player names on public match insights.',
+      },
+    },
+    {
+      name: 'creditBalance',
+      type: 'number',
+      min: 0,
+      defaultValue: 0,
+      access: {
+        create: ({ req }) => isEditorOrAdmin(req.user),
+        update: ({ req }) => isEditorOrAdmin(req.user),
+      },
+    },
+    {
+      name: 'seatQuota',
+      type: 'number',
+      min: 1,
+      defaultValue: 5,
+      access: {
+        create: ({ req }) => isEditorOrAdmin(req.user),
+        update: ({ req }) => isEditorOrAdmin(req.user),
+      },
+    },
   ],
 }

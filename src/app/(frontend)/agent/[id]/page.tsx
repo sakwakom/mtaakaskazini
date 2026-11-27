@@ -45,7 +45,7 @@ export default async function CollectMatchPage({
   const joinToken = typeof sp.join === 'string' ? sp.join.trim() : ''
   const user: any = await getCurrentUser()
   if (!user) {
-    const nextPath = joinToken ? `/collect/${id}?join=${encodeURIComponent(joinToken)}` : `/collect/${id}`
+    const nextPath = joinToken ? `/agent/${id}?join=${encodeURIComponent(joinToken)}` : `/agent/${id}`
     redirect(`/login?next=${encodeURIComponent(nextPath)}`)
   }
 
@@ -73,7 +73,7 @@ export default async function CollectMatchPage({
         />
       )
     }
-    if (!isAgent(user)) redirect('/collect')
+    if (!isAgent(user)) redirect('/agent')
     notFound()
   }
 
@@ -139,7 +139,7 @@ export default async function CollectMatchPage({
         canExportCsv={getTierLimits(user).canExportCsv}
         dualJoinPath={
           am.collectionMode === 'dual-agent'
-            ? `/collect/${am.id}?join=${encodeURIComponent(signDualJoinToken(am.id, 'away'))}`
+            ? `/agent/${am.id}?join=${encodeURIComponent(signDualJoinToken(am.id, 'away'))}`
             : null
         }
       />

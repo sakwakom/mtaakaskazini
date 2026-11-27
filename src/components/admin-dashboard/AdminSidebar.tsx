@@ -8,7 +8,7 @@ export default function AdminSidebar({ user, entities }: { user: any; entities: 
   const pathname = usePathname()
   
   // Collapsible State
-  const [openDepts, setOpenDepts] = useState<Record<string, boolean>>({ sports: true, tech: true, admin: true })
+  const [openDepts, setOpenDepts] = useState<Record<string, boolean>>({})
   const [openCats, setOpenCats] = useState<Record<string, boolean>>({})
 
   const toggleDept = (dept: string) => setOpenDepts(prev => ({ ...prev, [dept]: !prev[dept] }))
@@ -82,10 +82,15 @@ export default function AdminSidebar({ user, entities }: { user: any; entities: 
 
             // Smart Categorization
             const getCategory = (slug: string) => {
-              if (dept === 'tech') return 'Startups & Tech'
-              if (dept === 'admin') return 'Editorial & Publishing'
-              
               const s = slug.toLowerCase()
+              if (dept === 'tech') return 'Startups & Tech'
+              if (dept === 'admin') {
+                if (['article', 'categor', 'comment', 'media', 'past-data'].some(k => s.includes(k))) return 'Editorial'
+                if (['ads', 'newsletter', 'event', 'offer', 'subscriber', 'contact'].some(k => s.includes(k))) return 'Marketing'
+                if (['poll', 'quiz', 'question'].some(k => s.includes(k))) return 'Polls & Quizzes'
+                if (['job', 'niche'].some(k => s.includes(k))) return 'Jobs'
+                return 'System'
+              }
               if (s.includes('agent') || s.includes('ledger') || s.includes('engine')) return 'Data Engine'
               if (s.includes('match') || s.includes('clean') || s.includes('live') || s.includes('fetch') || s.includes('minute')) return 'Matches & Fixtures'
               if (s.includes('team') || s.includes('player') || s.includes('lineup') || s.includes('coach') || s.includes('injur') || s.includes('call')) return 'Teams & Players'
@@ -98,14 +103,14 @@ export default function AdminSidebar({ user, entities }: { user: any; entities: 
             // FIXED: Explicitly map the categories based on department
             let categoryOrder: string[] = []
             if (dept === 'tech') categoryOrder = ['Startups & Tech']
-            else if (dept === 'admin') categoryOrder = ['Editorial & Publishing']
+            else if (dept === 'admin') categoryOrder = ['Editorial', 'Marketing', 'Polls & Quizzes', 'Jobs', 'System']
             else categoryOrder = ['Data Engine', 'Matches & Fixtures', 'Teams & Players', 'Competitions & Ticketing', 'Venues & Officials', 'Commercial', 'Other Sports']
 
             const grouped = categoryOrder
               .map(cat => ({ name: cat, items: deptEntities.filter(e => getCategory(e.slug) === cat) }))
               .filter(group => group.items.length > 0)
 
-            const isDeptOpen = openDepts[dept] !== false
+            const isDeptOpen = openDepts[dept] === true
 
             return (
               <React.Fragment key={dept}>
@@ -120,7 +125,7 @@ export default function AdminSidebar({ user, entities }: { user: any; entities: 
                 </li>
                 
                 {isDeptOpen && grouped.map(group => {
-                  const isCatOpen = openCats[group.name] !== false
+                  const isCatOpen = openCats[group.name] === true
                   return (
                     <div key={group.name} className="mb-2">
                       <li className="px-8 py-1">

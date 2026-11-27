@@ -46,8 +46,8 @@ function BreakdownCard({ title, map }: { title: string; map: Record<string, numb
 
 export default async function CollectorAnalyticsPage() {
   const user: any = await getCurrentUser()
-  if (!user) redirect('/login?next=/collect/analytics')
-  if (!isAgent(user)) redirect('/collect')
+  if (!user) redirect('/login?next=/agent/analytics')
+  if (!isAgent(user)) redirect('/agent')
 
   const payload = await getPayloadClient()
   const scopedWhere = await getScopedMatchesWhere(payload, user)
@@ -251,13 +251,13 @@ export default async function CollectorAnalyticsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
-            href="/collect"
+            href="/agent"
             className="rounded-sm border border-white/25 bg-[#0a0f0c] px-3 py-2 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] hover:text-[#83c68e]"
           >
             &larr; Agent Hub
           </Link>
           <Link
-            href="/collect/players"
+            href="/agent/players"
             className="rounded-sm bg-[#83c68e] px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
           >
             Player Profiles

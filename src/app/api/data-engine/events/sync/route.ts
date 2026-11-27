@@ -2,8 +2,26 @@
 import { NextResponse } from 'next/server'
 import { isAgent } from '@/access/roles'
 import { authenticateRequest, jsonError } from '@/lib/dataEngine/auth'
-import { getEventDef, triggersPendingOutcome, type EngineSportKind } from '@/lib/dataEngine/dictionary'
+import {
+  PartitionedIngestionPool,
+  bulkInsertMatchEvents,
+  type BatchLedgerInsertRow,
+} from '@/lib/dataEngine/batchWorker'
+import {
+  getEventDef,
+  triggersPendingOutcome,
+  type EngineSportKind,
+} from '@/lib/dataEngine/dictionary'
+import {
+  computeShotXg,
+  enqueueOutboxEvent,
+  normalizeVideoTiming,
+} from '@/lib/dataEngine/ledger'
 import { recompileAndSyncAgentMatch } from '@/lib/dataEngine/promote'
+import {
+  DataEngineRateLimitError,
+  enforceDataEngineRateLimit,
+} from '@/lib/dataEngine/resilience'
 import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
 
 interface IncomingEvent {
@@ -22,12 +40,20 @@ interface IncomingEvent {
   period?: '1H' | '2H' | 'ET1' | 'ET2'
   pitchX?: number
   pitchY?: number
+  endX?: number
+  endY?: number
+  videoStartMs?: number
+  videoEndMs?: number
+  bbox?: unknown
+  confidence?: number
+  source?: 'manual' | 'ai_cv' | 'import'
+  verificationStatus?: 'verified' | 'suggested' | 'rejected'
+  supersedesEventUuid?: string
+  note?: string
   linkedEventUuid?: string
   revokesEventUuid?: string
   recordedAt?: string
 }
-
-
 
 export async function POST(req: Request) {
   const { payload, user } = await authenticateRequest(req)
@@ -40,16 +66,31 @@ export async function POST(req: Request) {
   if (!agentMatchId || !events.length) return jsonError('agentMatchId and events[] are required.')
   if (events.length > 200) return jsonError('Maximum 200 events per sync batch.')
 
+  try {
+    enforceDataEngineRateLimit(`sync:${user.id}:${String(agentMatchId)}`, 120, 60_000)
+  } catch (err) {
+    if (err instanceof DataEngineRateLimitError) {
+      return NextResponse.json(
+        { error: err.message },
+        { status: 429, headers: { 'Retry-After': String(err.retryAfterSeconds) } },
+      )
+    }
+    throw err
+  }
+
   const am: any = await payload
     .findByID({ collection: 'agent-matches', id: agentMatchId, depth: 0, overrideAccess: true })
     .catch(() => null)
   if (!am) return jsonError('Agent match not found.', 404)
-  if (!(await canAccessAgentMatch(payload, user, am))) return jsonError('Not assigned to this match.', 403)
+  if (!(await canAccessAgentMatch(payload, user, am))) {
+    return jsonError('Not assigned to this match.', 403)
+  }
 
   const sportKind = (am.sportKind || 'football') as EngineSportKind
-  const accepted: string[] = []
-  const duplicates: string[] = []
   const rejected: { eventUuid?: string; reason: string }[] = []
+  const batchRows: BatchLedgerInsertRow[] = []
+  const revokeTargets: string[] = []
+  const resolveParentTargets: string[] = []
 
   for (const ev of events) {
     if (!ev?.eventUuid || typeof ev.eventUuid !== 'string') {
@@ -57,66 +98,39 @@ export async function POST(req: Request) {
       continue
     }
 
-    const dup = await payload.find({
-      collection: 'match-event-ledger',
-      where: { eventUuid: { equals: ev.eventUuid } },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-    })
-    if (dup.docs.length) {
-      duplicates.push(ev.eventUuid)
-      continue
-    }
+    const timing = normalizeVideoTiming(ev.videoStartMs, ev.videoEndMs)
 
     if (ev.revokesEventUuid) {
-      const targetRes = await payload.find({
-        collection: 'match-event-ledger',
-        where: {
-          and: [
-            { eventUuid: { equals: ev.revokesEventUuid } },
-            { agentMatch: { equals: am.id } },
-          ],
-        },
-        limit: 1,
-        depth: 0,
-        overrideAccess: true,
+      revokeTargets.push(ev.revokesEventUuid)
+      batchRows.push({
+        eventUuid: ev.eventUuid,
+        agentMatchId: am.id,
+        sportKind,
+        teamSide: ev.teamSide || 'home',
+        category: 'revoke',
+        eventType: 'revoke',
+        minute: Number(ev.minute ?? 0),
+        second: Number(ev.second ?? 0),
+        period: ev.period || '1H',
+        videoStartMs: timing.videoStartMs,
+        videoEndMs: timing.videoEndMs,
+        source: ev.source || 'manual',
+        verificationStatus: 'verified',
+        ledgerStatus: 'resolved',
+        revokesEventUuid: ev.revokesEventUuid,
+        note: ev.note ?? null,
+        recordedBy: user.id,
+        recordedAt: ev.recordedAt || new Date().toISOString(),
       })
-      const target: any = targetRes.docs[0]
-      if (target && target.ledgerStatus !== 'revoked') {
-        await payload.update({
-          collection: 'match-event-ledger',
-          id: target.id,
-          data: { ledgerStatus: 'revoked' } as any,
-          overrideAccess: true,
-        })
-      }
-      await payload.create({
-        collection: 'match-event-ledger',
-        data: {
-          eventUuid: ev.eventUuid,
-          agentMatch: am.id,
-          sportKind,
-          teamSide: ev.teamSide || 'home',
-          category: 'revoke',
-          eventType: 'revoke',
-          minute: Number(ev.minute ?? 0),
-          second: Number(ev.second ?? 0),
-          period: ev.period || '1H',
-          ledgerStatus: 'resolved',
-          revokesEventUuid: ev.revokesEventUuid,
-          recordedBy: user.id,
-          recordedAt: ev.recordedAt || new Date().toISOString(),
-        } as any,
-        overrideAccess: true,
-      })
-      accepted.push(ev.eventUuid)
       continue
     }
 
     const def = getEventDef(sportKind, ev.eventType)
     if (!def) {
-      rejected.push({ eventUuid: ev.eventUuid, reason: `Unknown ${sportKind} eventType "${ev.eventType}"` })
+      rejected.push({
+        eventUuid: ev.eventUuid,
+        reason: `Unknown ${sportKind} eventType "${ev.eventType}"`,
+      })
       continue
     }
     const minute = Number(ev.minute)
@@ -126,61 +140,122 @@ export async function POST(req: Request) {
     }
 
     const isPending = triggersPendingOutcome(sportKind, ev.eventType, ev.outcome)
-    await payload.create({
-      collection: 'match-event-ledger',
-      data: {
-        eventUuid: ev.eventUuid,
-        agentMatch: am.id,
-        sportKind,
-        teamSide: ev.teamSide,
-        playerSlot: ev.playerSlot ?? null,
-        squadPlayer: ev.squadPlayerId ?? null,
-        playerName: ev.playerName ?? null,
-        category: def.category,
-        eventType: def.eventType,
-        outcome: ev.outcome ?? null,
-        subType: ev.subType ?? null,
-        secondaryPlayerSlot: ev.secondaryPlayerSlot ?? null,
-        secondaryPlayerName: ev.secondaryPlayerName ?? null,
-        minute,
-        second: Number(ev.second ?? 0),
-        period: ev.period || '1H',
-        pitchX: ev.pitchX ?? null,
-        pitchY: ev.pitchY ?? null,
-        ledgerStatus: isPending ? 'pending_outcome' : 'resolved',
-        linkedEventUuid: ev.linkedEventUuid ?? null,
-        recordedBy: user.id,
-        recordedAt: ev.recordedAt || new Date().toISOString(),
-      } as any,
-      overrideAccess: true,
-    })
+    const isFootballShot = sportKind === 'football' && def.category === 'shot'
+    const xg = isFootballShot
+      ? computeShotXg({ x: ev.pitchX, y: ev.pitchY, subType: ev.subType })
+      : { xgValue: null, xgModelVersion: null }
 
     if (ev.linkedEventUuid && def.resolvesOpponent) {
-      const parentRes = await payload.find({
-        collection: 'match-event-ledger',
-        where: {
-          and: [
-            { eventUuid: { equals: ev.linkedEventUuid } },
-            { agentMatch: { equals: am.id } },
-            { ledgerStatus: { equals: 'pending_outcome' } },
-          ],
-        },
-        limit: 1,
-        depth: 0,
-        overrideAccess: true,
-      })
-      const parent: any = parentRes.docs[0]
-      if (parent) {
-        await payload.update({
-          collection: 'match-event-ledger',
-          id: parent.id,
-          data: { ledgerStatus: 'resolved' } as any,
-          overrideAccess: true,
-        })
-      }
+      resolveParentTargets.push(ev.linkedEventUuid)
     }
 
-    accepted.push(ev.eventUuid)
+    batchRows.push({
+      eventUuid: ev.eventUuid,
+      agentMatchId: am.id,
+      sportKind,
+      teamSide: ev.teamSide,
+      playerSlot: ev.playerSlot ?? null,
+      squadPlayerId: ev.squadPlayerId ?? null,
+      playerName: ev.playerName ?? null,
+      category: def.category,
+      eventType: def.eventType,
+      outcome: ev.outcome ?? null,
+      subType: ev.subType ?? null,
+      secondaryPlayerSlot: ev.secondaryPlayerSlot ?? null,
+      secondaryPlayerName: ev.secondaryPlayerName ?? null,
+      minute,
+      second: Number(ev.second ?? 0),
+      period: ev.period || '1H',
+      pitchX: ev.pitchX ?? null,
+      pitchY: ev.pitchY ?? null,
+      endX: ev.endX ?? null,
+      endY: ev.endY ?? null,
+      videoStartMs: timing.videoStartMs,
+      videoEndMs: timing.videoEndMs,
+      xgValue: xg.xgValue,
+      xgModelVersion: xg.xgModelVersion,
+      bbox: ev.bbox ?? null,
+      confidence: typeof ev.confidence === 'number' ? ev.confidence : null,
+      source: ev.source || 'manual',
+      verificationStatus: ev.verificationStatus || 'verified',
+      ledgerStatus: isPending ? 'pending_outcome' : 'resolved',
+      linkedEventUuid: ev.linkedEventUuid ?? null,
+      supersedesEventUuid: ev.supersedesEventUuid ?? null,
+      note: ev.note ?? null,
+      recordedBy: user.id,
+      recordedAt: ev.recordedAt || new Date().toISOString(),
+    })
+  }
+
+  let accepted: string[] = []
+  let duplicates: string[] = []
+
+  if (batchRows.length > 0) {
+    const pool = new PartitionedIngestionPool(4, 50, (mId, rows) =>
+      bulkInsertMatchEvents(payload, mId, rows),
+    )
+    pool.enqueue(String(am.id), batchRows)
+    const flushRes = await pool.flushMatch(String(am.id))
+    accepted = flushRes.inserted
+    duplicates = flushRes.duplicates
+  }
+
+  // Transition linked / revoked statuses using append-only context guard
+  for (const targetUuid of revokeTargets) {
+    const targetRes = await payload.find({
+      collection: 'match-event-ledger',
+      where: {
+        and: [{ eventUuid: { equals: targetUuid } }, { agentMatch: { equals: am.id } }],
+      },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const target: any = targetRes.docs[0]
+    if (target && target.ledgerStatus !== 'revoked') {
+      await payload.update({
+        collection: 'match-event-ledger',
+        id: target.id,
+        data: { ledgerStatus: 'revoked' } as any,
+        context: { allowLedgerStatusTransition: true },
+        overrideAccess: true,
+      })
+    }
+  }
+
+  for (const parentUuid of resolveParentTargets) {
+    const parentRes = await payload.find({
+      collection: 'match-event-ledger',
+      where: {
+        and: [
+          { eventUuid: { equals: parentUuid } },
+          { agentMatch: { equals: am.id } },
+          { ledgerStatus: { equals: 'pending_outcome' } },
+        ],
+      },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const parent: any = parentRes.docs[0]
+    if (parent) {
+      await payload.update({
+        collection: 'match-event-ledger',
+        id: parent.id,
+        data: { ledgerStatus: 'resolved' } as any,
+        context: { allowLedgerStatusTransition: true },
+        overrideAccess: true,
+      })
+    }
+  }
+
+  if (accepted.length > 0) {
+    await enqueueOutboxEvent(payload, {
+      eventType: 'EventsBatchCommitted',
+      topic: 'match.events.committed',
+      aggregateId: am.id,
+      data: { acceptedCount: accepted.length, userId: user.id },
+    }).catch(() => {})
   }
 
   const { compiled, promotedMatchId } = await recompileAndSyncAgentMatch(payload, am.id)

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { isAgent, isEditorOrAdmin, isSuperAgent } from '@/access/roles'
+import { isAgent, isEditorOrAdmin, isIndividualAgent, isSuperAgent } from '@/access/roles'
 import { CollectorHub } from '@/components/dataEngine/CollectorHub'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
@@ -100,9 +100,11 @@ export default async function CollectPage() {
           name: user.name || user.email || 'Agent',
           isAgent: agent,
           isSuperAgent: superAgent,
+          isIndividualAgent: isIndividualAgent(user),
           isAdmin: admin,
           verifiedAgent: Boolean(user.verifiedAgent),
           tier: String(user.agentTier || 'free'),
+          creditBalance: Number(user.creditBalance ?? 1),
         }}
         sports={(sportsRes.docs as any[]).map((s) => ({ id: s.id, name: s.name, slug: s.slug }))}
         teams={(teamsRes.docs as any[]).map((t) => ({
@@ -131,6 +133,9 @@ export default async function CollectPage() {
           sportId: idOf(c.sport),
           gender: c.gender === 'women' ? 'women' : c.gender === 'men' ? 'men' : 'mixed',
           approvalStatus: c.approvalStatus || 'draft',
+          autoPublishOnComplete: Boolean(c.autoPublishOnComplete),
+          creditBalance: Number(c.creditBalance ?? 0),
+          seatQuota: Number(c.seatQuota ?? 5),
         }))}
         matches={(matchesRes.docs as any[]).map((m) => ({
           id: m.id,
@@ -138,6 +143,11 @@ export default async function CollectPage() {
           sportKind: m.sportKind === 'rugby' ? 'rugby' : 'football',
           kickoff: m.kickoff,
           status: m.status || 'scheduled',
+          taggingState: m.taggingState || 'queued',
+          isSandbox: Boolean(m.isSandbox),
+          filmUrl: m.filmUrl || '',
+          filmFormation: m.filmFormation || '4-2-3-1',
+          filmNotes: m.filmNotes || '',
           homeScore: Number(m.homeScore ?? 0),
           awayScore: Number(m.awayScore ?? 0),
           collectionMode: m.collectionMode || 'single-agent',

@@ -28,24 +28,24 @@ export function extractRoleTags(rawLine: string): {
   let role: PlayerRole = 'none'
   let positionHint: 'GK' | null = null
 
-  if (/\((?:c|capt|captain)\)|\[c\]|\*$/i.test(text)) {
+  if (/\((?:c|capt|captain)\)|\[c\]|\*$/i.test(text) || /\s+C$/.test(text)) {
     role = 'captain'
-    text = text.replace(/\((?:c|capt|captain)\)|\[c\]|\*+$/gi, ' ')
-  } else if (/\((?:vc|vice[- ]?captain)\)|\[vc\]/i.test(text)) {
+    text = text.replace(/\((?:c|capt|captain)\)|\[c\]|\*+$/gi, ' ').replace(/\s+C$/, ' ')
+  } else if (/\((?:vc|vice[- ]?captain)\)|\[vc\]/i.test(text) || /\s+VC$/.test(text)) {
     role = 'vice-captain'
-    text = text.replace(/\((?:vc|vice[- ]?captain)\)|\[vc\]/gi, ' ')
+    text = text.replace(/\((?:vc|vice[- ]?captain)\)|\[vc\]/gi, ' ').replace(/\s+VC$/, ' ')
   }
 
-  if (/\((?:gk|goalkeeper)\)|\[gk\]/i.test(text)) {
+  if (/\((?:gk|goalkeeper)\)|\[gk\]/i.test(text) || /\s+GK$/i.test(text)) {
     positionHint = 'GK'
-    text = text.replace(/\((?:gk|goalkeeper)\)|\[gk\]/gi, ' ')
+    text = text.replace(/\((?:gk|goalkeeper)\)|\[gk\]/gi, ' ').replace(/\s+GK$/i, ' ')
   }
 
-  // Strip trailing club/role notes in parentheses e.g. "(Tusker)"
   text = text
     .replace(/\([^)]*\)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
+
   return { cleaned: text, role, positionHint }
 }
 
@@ -58,4 +58,11 @@ export function matchesInitialAndSurname(queryNorm: string, candidateNorm: strin
   const cFirst = cParts[0]
   const cLast = cParts[cParts.length - 1]
   return cFirst.startsWith(qFirst) && cLast === qLast
+}
+
+export function matchesSingleTokenName(queryNorm: string, candidateNorm: string): boolean {
+  const qParts = queryNorm.split(' ').filter(Boolean)
+  const cParts = candidateNorm.split(' ').filter(Boolean)
+  if (qParts.length !== 1 || qParts[0].length < 3 || cParts.length < 2) return false
+  return cParts.includes(qParts[0])
 }

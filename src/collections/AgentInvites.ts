@@ -55,11 +55,32 @@ export const AgentInvites: CollectionConfig = {
       options: [
         { label: 'Team Agent', value: 'team-agent' },
         { label: 'Super Agent', value: 'super-agent' },
+        { label: 'Individual Agent', value: 'individual-agent' },
+        { label: 'Player Viewer', value: 'player-viewer' },
       ],
     },
     { name: 'team', type: 'relationship', relationTo: 'teams', index: true },
     { name: 'teamName', type: 'text' },
     { name: 'agentCompetition', type: 'relationship', relationTo: 'agent-competitions' as any, index: true },
+    {
+      name: 'accessScope',
+      type: 'select',
+      defaultValue: 'all',
+      options: [
+        { label: 'All Competition Matches', value: 'all' },
+        { label: 'Team Matches Only', value: 'team' },
+        { label: 'Selected Videos Only', value: 'selected-matches' },
+      ],
+    },
+    {
+      name: 'allowedMatches',
+      type: 'relationship',
+      relationTo: 'agent-matches' as any,
+      hasMany: true,
+      admin: {
+        description: 'Optional allowlist restricting the invited Team Agent to specific match videos.',
+      },
+    },
     { name: 'createdBy', type: 'relationship', relationTo: 'users', required: true, index: true },
     { name: 'invitedEmail', type: 'email' },
     {

@@ -32,7 +32,26 @@ export interface PreviewEventRow {
 
 const ASSIST_ELIGIBLE_TYPES = new Set(['goal', 'penalty', 'try', 'field-goal', 'three-pointer'])
 
-export function pairAssistsWithGoals(rawEvents: RawImportedEvent[]): RawImportedEvent[] {
+function levenshtein(a: string, b: string): number {
+  const m = a.length
+  const n = b.length
+  if (m === 0) return n
+  if (n === 0) return m
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0))
+  for (let i = 0; i <= m; i++) dp[i][0] = i
+  for (let j = 0; j <= n; j++) dp[0][j] = j
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] =
+        a[i - 1] === b[j - 1]
+          ? dp[i - 1][j - 1]
+          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])
+    }
+  }
+  return dp[m][n]
+}
+
+function pairAssistsWithGoals(rawEvents: RawImportedEvent[]): RawImportedEvent[] {
   const nonAssists: RawImportedEvent[] = []
   const assists: RawImportedEvent[] = []
 
@@ -87,10 +106,22 @@ function findPlayerInSquad(rawName: string, squad: any[]): { id: string | number
     }
   }
 
-  const tokens = norm.split(' ').filter(Boolean)
+  const containsHits = squad.filter((p) => {
+    const pn = normalizePlayerName(String(p.name ?? ''))
+    return pn.includes(norm) || (norm.length >= 4 && norm.includes(pn))
+  })
+  if (containsHits.length === 1) {
+    return { id: containsHits[0].id, name: String(containsHits[0].name) }
+  }
+
+  const tokens = norm.split(' ').filter((t) => t.length >= 3)
   if (tokens.length > 0) {
     const surname = tokens[tokens.length - 1]
-    const hits = squad.filter((p) => normalizePlayerName(String(p.name ?? '')).split(' ').includes(surname))
+    const hits = squad.filter((p) =>
+      normalizePlayerName(String(p.name ?? ''))
+        .split(' ')
+        .some((w) => w === surname || levenshtein(w, surname) <= 2),
+    )
     if (hits.length === 1) {
       return { id: hits[0].id, name: String(hits[0].name) }
     }
@@ -178,35 +209,46 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, rows })
     }
 
-    const inputRows: PreviewEventRow[] = Array.isArray(body?.rows) ? body.rows : rows
-    const replaceExisting = Boolean(body?.replaceExisting)
+    const incomingEvents = Array.isArray(body?.events) ? body.events : []
+    const existingEvents = Array.isArray(match.events) ? match.events : []
+    const dedupedToAdd = incomingEvents
+      .map((ev: RawImportedEvent) => {
+        const isAway = ev.side === 'away'
+        const teamRef = isAway ? awayTeamId : homeTeamId
+        const squad = isAway ? awaySquadRes.docs : homeSquadRes.docs
+        const pHit = findPlayerInSquad(ev.player, squad)
+        const aHit = ev.assist ? findPlayerInSquad(ev.assist, squad) : null
+        const oHit = ev.playerOff ? findPlayerInSquad(ev.playerOff, squad) : null
+        return {
+          type: ev.type,
+          teamRef,
+          minute: typeof ev.minute === 'number' && !Number.isNaN(ev.minute) ? ev.minute : null,
+          playerRef: pHit?.id ?? null,
+          assistRef: aHit?.id ?? null,
+          offRef: oHit?.id ?? null,
+        }
+      })
+      .filter(
+        (ne: any) =>
+          ne.playerRef &&
+          !existingEvents.some(
+            (ce: any) =>
+              ce.type === ne.type &&
+              ce.minute === ne.minute &&
+              String(idOf(ce.playerRef)) === String(ne.playerRef),
+          ),
+      )
 
-    const mappedEvents = inputRows.map((r) => ({
-      type: r.type,
-      teamRef: r.teamRef,
-      team: r.teamSide,
-      minute: r.minute ?? undefined,
-      playerRef: r.playerRef || undefined,
-      player: r.player,
-      ...(ASSIST_ELIGIBLE_TYPES.has(r.type) && r.assistRef ? { assistRef: r.assistRef } : {}),
-      ...(r.type === 'sub' && r.offRef ? { offRef: r.offRef } : {}),
-    }))
+    if (dedupedToAdd.length > 0) {
+      await payload.update({
+        collection: 'matches',
+        id: matchId,
+        data: { events: [...existingEvents, ...dedupedToAdd] },
+        overrideAccess: true,
+      })
+    }
 
-    const current = Array.isArray(match.events) ? match.events : []
-    const nextEvents = replaceExisting ? mappedEvents : [...current, ...mappedEvents]
-
-    const updated: any = await payload.update({
-      collection: 'matches',
-      id: matchId,
-      data: { events: nextEvents } as any,
-      overrideAccess: true,
-    })
-
-    return NextResponse.json({
-      ok: true,
-      count: mappedEvents.length,
-      totalEvents: Array.isArray(updated?.events) ? updated.events.length : nextEvents.length,
-    })
+    return NextResponse.json({ ok: true, added: dedupedToAdd.length })
   } catch (err: any) {
     if (err instanceof RateLimitError) {
       return NextResponse.json(
@@ -214,6 +256,6 @@ export async function POST(req: NextRequest) {
         { status: 429, headers: { 'Retry-After': String(err.retryAfterSeconds) } },
       )
     }
-    return NextResponse.json({ error: String(err?.message ?? err) }, { status: 500 })
+    return NextResponse.json({ error: String(err?.message ?? err) }, { status: 400 })
   }
 }

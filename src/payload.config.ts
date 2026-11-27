@@ -1,7 +1,7 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
-import { buildConfig } from 'payload'
+import { buildConfig, type CollectionConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
@@ -78,10 +78,110 @@ import { AgentCompetitions } from './collections/AgentCompetitions'
 import { AgentInvites } from './collections/AgentInvites'
 import { AgentMatches } from './collections/AgentMatches'
 import { MatchEventLedger } from './collections/MatchEventLedger'
+import { CreditSeatLedger } from './collections/CreditSeatLedger'
+import { OutboxEvents } from './collections/OutboxEvents'
 import { ImportAudits } from './collections/ImportAudits'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+/* =========================================
+   ADMIN SIDEBAR GROUPING
+   Verified against real slugs via:
+   Select-String -Path "src\collections\*.ts" -Pattern "slug:\s*'([^']+)'"
+   Collections NOT in this map fall through to the default (ungrouped) position.
+   ========================================= */
+const COLLECTION_GROUPS: Record<string, string> = {
+  // ── Content (editorial) ──
+  articles: 'Content',
+  categories: 'Content',
+  tags: 'Content',
+  media: 'Content',
+  visuals: 'Content',
+  comments: 'Content',
+
+  // ── Sports (match data) ──
+  sports: 'Sports',
+  competitions: 'Sports',
+  matches: 'Sports',
+  teams: 'Sports',
+  'squad-players': 'Sports',
+  lineups: 'Sports',
+  referees: 'Sports',
+  coaches: 'Sports',
+  'coach-stints': 'Sports',
+  stadiums: 'Sports',
+  'call-ups': 'Sports',
+  'injury-types': 'Sports',
+  'fetch-windows': 'Sports',
+  'live-entries': 'Sports',
+
+  // ── Engagement (polls + votes + retired categories) ──
+  polls: 'Engagement',
+  'poll-votes': 'Engagement',
+  'past-categories': 'Engagement',
+
+  // ── Careers (jobs + events) ──
+  jobs: 'Careers',
+  'job-niches': 'Careers',
+  events: 'Careers',
+
+  // ── Quiz (all quiz sub-collections) ──
+  quizzes: 'Quiz',
+  'quiz-questions': 'Quiz',
+  'quiz-players': 'Quiz',
+  'quiz-attempts': 'Quiz',
+  'quiz-groups': 'Quiz',
+  'quiz-challenges': 'Quiz',
+  'quiz-feedback': 'Quiz',
+  'quiz-payouts': 'Quiz',
+  'quiz-series': 'Quiz',
+  'quiz-themes': 'Quiz',
+  'quiz-orgs': 'Quiz',
+
+  // ── Business (startups + sponsors + gate reports) ──
+  startups: 'Business',
+  'startup-niches': 'Business',
+  'startup-raises': 'Business',
+  'sponsorship-deals': 'Business',
+  'gate-reports': 'Business',
+
+  // ── Ticketing & Merch ──
+  'ticket-platforms': 'Ticketing & Merch',
+  'stream-platforms': 'Ticketing & Merch',
+  'ticket-clicks': 'Ticketing & Merch',
+  offers: 'Ticketing & Merch',
+  ads: 'Ticketing & Merch',
+  jerseys: 'Ticketing & Merch',
+  'jersey-brands': 'Ticketing & Merch',
+
+  // ── Data Engine (agent workflow + ledger + audits) ──
+  'agent-competitions': 'Data Engine',
+  'agent-invites': 'Data Engine',
+  'agent-matches': 'Data Engine',
+  'match-event-ledger': 'Data Engine',
+  'import-audits': 'Data Engine',
+  'credit-seat-ledger': 'Data Engine',
+  'outbox-events': 'Data Engine',
+
+  // ── Audience (subscribers + newsletters + preferences) ──
+  subscribers: 'Audience',
+  newsletters: 'Audience',
+  'notification-prefs': 'Audience',
+  'contact-messages': 'Audience',
+
+  // ── System ──
+  users: 'System',
+  'page-views': 'System',
+}
+
+/** Inject admin.group into each collection from the map. Respects existing admin.group overrides. */
+const withGroup = (collections: CollectionConfig[]): CollectionConfig[] =>
+  collections.map((c) => {
+    const group = c.admin?.group ?? COLLECTION_GROUPS[c.slug]
+    if (!group) return c
+    return { ...c, admin: { ...(c.admin ?? {}), group } }
+  })
 
 export default buildConfig({
   email: process.env.RESEND_API_KEY
@@ -101,7 +201,7 @@ export default buildConfig({
     },
   },
 
-  collections: [
+  collections: withGroup([
     Users,
     Media,
     Categories,
@@ -161,8 +261,10 @@ export default buildConfig({
     AgentInvites,
     AgentMatches,
     MatchEventLedger,
+    ...(process.env.ENABLE_CREDITS === 'true' ? [CreditSeatLedger, OutboxEvents] : []),
     ImportAudits,
-  ],
+  ]),
+
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 
   editor: lexicalEditor(),
@@ -174,9 +276,7 @@ export default buildConfig({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
     },
-    push: false, // <-- ADDED HERE
-    // Converts every enum column to varchar before the schema is pushed/migrated.
-    // This avoids PostgreSQL enum migration issues.
+    push: false,
     beforeSchemaInit: [
       ({ schema, adapter }) => {
         for (const tableName in adapter.rawTables) {

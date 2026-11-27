@@ -27,6 +27,9 @@ export interface HubAgentComp {
   sportId: string | number | null
   gender: 'men' | 'women' | 'mixed'
   approvalStatus: string
+  autoPublishOnComplete?: boolean
+  creditBalance?: number
+  seatQuota?: number
 }
 export interface HubMatch {
   id: string | number
@@ -36,6 +39,11 @@ export interface HubMatch {
   sportKind: 'football' | 'rugby'
   kickoff: string
   status: string
+  taggingState?: string
+  isSandbox?: boolean
+  filmUrl?: string
+  filmFormation?: string
+  filmNotes?: string
   homeScore: number
   awayScore: number
   collectionMode: string
@@ -68,9 +76,11 @@ export function CollectorHub({
     name: string
     isAgent: boolean
     isSuperAgent: boolean
+    isIndividualAgent?: boolean
     isAdmin: boolean
     verifiedAgent: boolean
     tier: string
+    creditBalance?: number
   } | null
   sports: HubSport[]
   teams: HubTeam[]
@@ -107,13 +117,19 @@ export function CollectorHub({
   const [invTeamName, setInvTeamName] = useState('')
   const [invEmail, setInvEmail] = useState('')
   const [invCompId, setInvCompId] = useState('')
+  const [invScope, setInvScope] = useState<'all' | 'team' | 'selected-matches'>('all')
+  const [invAllowedMatches, setInvAllowedMatches] = useState<string[]>([])
   const [createdInviteUrl, setCreatedInviteUrl] = useState('')
   const [copiedInv, setCopiedInv] = useState(false)
 
-  // Video Film Slot state
-  const [filmUrl, setFilmUrl] = useState('')
-  const [filmFormation, setFilmFormation] = useState('4-2-3-1')
-  const [filmNotes, setFilmNotes] = useState('')
+  // Sandbox & Video Film Slot state
+  const [isSandboxMatch, setIsSandboxMatch] = useState(Boolean(user?.isIndividualAgent && !user?.isSuperAgent))
+  const [filmMatchId, setFilmMatchId] = useState<string>(matches[0] ? String(matches[0].id) : 'new-sandbox')
+  const [filmHomeName, setFilmHomeName] = useState('')
+  const [filmAwayName, setFilmAwayName] = useState('')
+  const [filmUrl, setFilmUrl] = useState(matches[0]?.filmUrl || '')
+  const [filmFormation, setFilmFormation] = useState(matches[0]?.filmFormation || '4-2-3-1')
+  const [filmNotes, setFilmNotes] = useState(matches[0]?.filmNotes || '')
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({})
 
   useEffect(() => {
@@ -195,10 +211,15 @@ export function CollectorHub({
     [agentComps],
   )
 
-  async function activateAgent() {
+  async function activateAgent(mode: 'team' | 'individual' = 'team') {
     setBusy(true)
     setErr('')
-    const res = await fetch('/api/data-engine/onboard', { method: 'POST', credentials: 'include' })
+    const res = await fetch('/api/data-engine/onboard', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ mode }),
+    })
     setBusy(false)
     if (!res.ok) {
       setErr('Failed to activate collector account.')
@@ -252,10 +273,11 @@ export function CollectorHub({
         awayTeam: pickedAway?.id || undefined,
         homeName: finalHome,
         awayName: finalAway,
-        competition: compType === 'g' ? compId : undefined,
-        agentCompetition: compType === 'a' ? compId : undefined,
-        globalMatch: globalMatchId.trim() || undefined,
-        collectionMode,
+        isSandbox: isSandboxMatch,
+        competition: !isSandboxMatch && compType === 'g' ? compId : undefined,
+        agentCompetition: !isSandboxMatch && compType === 'a' ? compId : undefined,
+        globalMatch: !isSandboxMatch ? globalMatchId.trim() || undefined : undefined,
+        collectionMode: isSandboxMatch ? 'single-agent' : collectionMode,
       }),
     })
     const data = await res.json().catch(() => ({}))
@@ -264,7 +286,65 @@ export function CollectorHub({
       setErr(data.error || 'Could not create match.')
       return
     }
-    router.push(`/collect/${data.match.id}`)
+    router.push(isSandboxMatch ? `/agent/${data.match.id}/film` : `/agent/${data.match.id}`)
+  }
+
+  async function saveAndOpenFilm() {
+    setBusy(true)
+    setErr('')
+    setMsg('')
+    if (filmMatchId === 'new-sandbox') {
+      if (!matchedSport) {
+        setBusy(false)
+        setErr('No Football or Rugby sport record found.')
+        return
+      }
+      const h = filmHomeName.trim() || 'Home Side'
+      const a = filmAwayName.trim() || 'Away Side'
+      const res = await fetch('/api/data-engine/matches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          sport: matchedSport.id,
+          sportKind,
+          kickoff: new Date().toISOString(),
+          homeName: h,
+          awayName: a,
+          isSandbox: true,
+          filmUrl: filmUrl.trim() || undefined,
+          filmFormation,
+          filmNotes: filmNotes.trim() || undefined,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      setBusy(false)
+      if (!res.ok) {
+        setErr(data.error || 'Could not create video analysis match.')
+        return
+      }
+      router.push(`/agent/${data.match.id}/film`)
+      return
+    }
+
+    const res = await fetch(`/api/data-engine/matches/${filmMatchId}/state`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        filmUrl: filmUrl.trim(),
+        filmFormation,
+        filmNotes: filmNotes.trim(),
+        taggingState: 'tagging',
+      }),
+    })
+    const data = await res.json().catch(() => ({}))
+    setBusy(false)
+    if (!res.ok) {
+      setErr(data.error || 'Could not save film metadata.')
+      return
+    }
+    router.push(`/agent/${filmMatchId}/film`)
   }
 
   async function submitMatchForReview(id: string | number) {
@@ -401,6 +481,8 @@ export function CollectorHub({
         teamName: invTeamName.trim() || undefined,
         invitedEmail: invEmail.trim() || undefined,
         agentCompetition: invCompId || undefined,
+        accessScope: invScope,
+        allowedMatches: invScope === 'selected-matches' ? invAllowedMatches : undefined,
       }),
     })
     const data = await res.json().catch(() => ({}))
@@ -443,11 +525,11 @@ export function CollectorHub({
         </p>
         <h2 className="headline mt-1 text-3xl text-white">Sign in to open the Agent Workspace</h2>
         <p className="mt-2 text-sm text-white/60">
-          Works offline on iOS, Android, macOS, and Windows. Log in or create a free account to
-          collect match data and view team/player insights.
+          Log in or create a free account to collect Match Stats, Do Analysis on team/player
+          insights.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href="/login?next=/collect" className={btnPrimary}>
+          <Link href="/login?next=/agent" className={btnPrimary}>
             Log in
           </Link>
           <Link href="/signup" className={btnForest}>
@@ -469,14 +551,14 @@ export function CollectorHub({
           Signed in as <strong className="text-white">{user.name}</strong>. Activate your agent role
           to create fixtures, tag live events, and view your stats dashboard.
         </p>
-        <button
-          type="button"
-          onClick={activateAgent}
-          disabled={busy}
-          className={`${btnPrimary} mt-5`}
-        >
-          {busy ? 'Activating...' : 'Activate Agent Account'}
-        </button>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button type="button" onClick={() => activateAgent('team')} disabled={busy} className={btnPrimary}>
+            {busy ? 'Activating...' : 'Activate Team Agent Account'}
+          </button>
+          <button type="button" onClick={() => activateAgent('individual')} disabled={busy} className={btnForest}>
+            Activate Solo Video Sandbox
+          </button>
+        </div>
         {err && (
           <p className="mt-3 font-mono text-xs uppercase tracking-widest text-red-400">{err}</p>
         )}
@@ -538,13 +620,13 @@ export function CollectorHub({
             <div className="my-2 hidden border-t border-white/15 lg:block" />
 
             <Link
-              href="/collect/analytics"
+              href="/agent/analytics"
               className={`${linkCTA} px-3 py-2 rounded-sm hover:bg-white/5`}
             >
               Season &amp; Set-Piece Stats &rarr;
             </Link>
             <Link
-              href="/collect/players"
+              href="/agent/players"
               className={`${linkCTA} px-3 py-2 rounded-sm hover:bg-white/5`}
             >
               Player Profiles &rarr;
@@ -556,6 +638,9 @@ export function CollectorHub({
           <div className="flex flex-wrap gap-1.5">
             <span className="rounded-sm bg-[#83c68e] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#101a14]">
               Tier: {user.tier}
+            </span>
+            <span className="rounded-sm border border-white/20 bg-[#101a14] px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-white/80">
+              Credits: {user.creditBalance ?? 1}
             </span>
             {user.verifiedAgent && (
               <span className="rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-[#83c68e]">
@@ -598,15 +683,20 @@ export function CollectorHub({
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2">
                   {matches[0] && (
-                    <Link href={`/collect/${matches[0].id}`} className={btnPrimary}>
-                      Open Pitch Tagger
-                    </Link>
+                    <>
+                      <Link href={`/agent/${matches[0].id}`} className={btnPrimary}>
+                        Open Pitch Tagger
+                      </Link>
+                      <Link href={`/agent/${matches[0].id}/film`} className={btnForest}>
+                        Open Film Room
+                      </Link>
+                    </>
                   )}
                   <button type="button" onClick={() => setTab('new')} className={btnForest}>
                     + New Match
                   </button>
                   <button type="button" onClick={() => setTab('film')} className={btnForest}>
-                    Upload Film
+                    Upload Film / Sandbox
                   </button>
                 </div>
               </div>
@@ -632,10 +722,16 @@ export function CollectorHub({
                       {stats.approvedCount}
                     </strong>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between border-b border-white/10 pb-1.5">
                     <span className="text-white/75">Awaiting Review</span>
                     <strong className="font-mono tabular-nums text-amber-300">
                       {stats.pendingCount}
+                    </strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-white/75">With the Crew (Active)</span>
+                    <strong className="font-mono tabular-nums text-[#83c68e]">
+                      {matches.filter((m) => m.taggingState === 'tagging' || m.taggingState === 'in_review').length}
                     </strong>
                   </div>
                 </div>
@@ -689,10 +785,13 @@ export function CollectorHub({
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <Link href={`/collect/${m.id}`} className={btnPrimary}>
+                        <Link href={`/agent/${m.id}`} className={btnPrimary}>
                           Tagger
                         </Link>
-                        <Link href={`/collect/${m.id}/report`} className={btnForest}>
+                        <Link href={`/agent/${m.id}/film`} className={btnForest}>
+                          Film Room
+                        </Link>
+                        <Link href={`/agent/${m.id}/report`} className={btnForest}>
                           Report
                         </Link>
                       </div>
@@ -755,10 +854,13 @@ export function CollectorHub({
                     })}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Link href={`/collect/${m.id}`} className={btnPrimary}>
+                    <Link href={`/agent/${m.id}`} className={btnPrimary}>
                       Open Pitch Tagger
                     </Link>
-                    <Link href={`/collect/${m.id}/report`} className={btnForest}>
+                    <Link href={`/agent/${m.id}/film`} className={btnForest}>
+                      Film Room
+                    </Link>
+                    <Link href={`/agent/${m.id}/report`} className={btnForest}>
                       Report / PDF
                     </Link>
                     {m.approvalStatus === 'draft' && !m.liveSyncApproved && (
@@ -791,7 +893,25 @@ export function CollectorHub({
         {/* TAB: NEW MATCH */}
         {tab === 'new' && (
           <form onSubmit={createMatch} className={`${cardCls} p-6`}>
-            <h2 className="headline mb-4 text-3xl">Create Collector Fixture</h2>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="headline text-3xl text-white">Create Collector Fixture</h2>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsSandboxMatch(false)}
+                  className={!isSandboxMatch ? btnPrimary : btnForest}
+                >
+                  League / Club Match
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsSandboxMatch(true)}
+                  className={isSandboxMatch ? btnPrimary : btnForest}
+                >
+                  One-Off Sandbox Video
+                </button>
+              </div>
+            </div>
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <label className="mb-1 block font-mono text-xs uppercase tracking-widest text-[#83c68e]">
@@ -984,12 +1104,12 @@ export function CollectorHub({
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
               <div>
                 <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
-                  Phase 2 Ready
+                  Film Room &amp; Sandbox Ready
                 </p>
                 <h2 className="headline text-3xl text-white">Drop Off a Match (Video Analysis)</h2>
               </div>
               <span className="rounded-sm bg-[#83c68e] px-3 py-1 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14]">
-                Video Tagger Queue
+                Local MP4 or Stream Link
               </span>
             </div>
 
@@ -998,16 +1118,51 @@ export function CollectorHub({
                 <p className="font-mono text-xs uppercase tracking-widest text-white/60">
                   1. Match &amp; Film Source
                 </p>
+                <select
+                  value={filmMatchId}
+                  onChange={(e) => {
+                    const val = e.target.value
+                    setFilmMatchId(val)
+                    const m = matches.find((x) => String(x.id) === val)
+                    if (m) {
+                      setFilmUrl(m.filmUrl || '')
+                      setFilmFormation(m.filmFormation || '4-2-3-1')
+                      setFilmNotes(m.filmNotes || '')
+                    }
+                  }}
+                  className={inputCls}
+                >
+                  <option value="new-sandbox">+ New One-Off Sandbox Match</option>
+                  {matches.map((m) => (
+                    <option key={String(m.id)} value={String(m.id)}>
+                      {m.label} ({m.sportKind})
+                    </option>
+                  ))}
+                </select>
+                {filmMatchId === 'new-sandbox' && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      value={filmHomeName}
+                      onChange={(e) => setFilmHomeName(e.target.value)}
+                      placeholder="Home team"
+                      className={inputCls}
+                    />
+                    <input
+                      value={filmAwayName}
+                      onChange={(e) => setFilmAwayName(e.target.value)}
+                      placeholder="Away team"
+                      className={inputCls}
+                    />
+                  </div>
+                )}
                 <input
                   value={filmUrl}
                   onChange={(e) => setFilmUrl(e.target.value)}
-                  placeholder="YouTube, Veo, or MP4 link"
+                  placeholder="Optional YouTube, Veo, or MP4 link (or drop local file in Film Room)"
                   className={inputCls}
                 />
                 <p className="text-xs text-white/60">
-                  Dense post-match metrics (11×11 pass matrix, pass sequences, xG/xA, PPDA, metres
-                  carried, ruck seconds) will ingest from tagged film directly into the same Match
-                  Event Ledger.
+                  Local MP4/MOV files stay on your device via URL.createObjectURL with zero upload delay.
                 </p>
               </div>
 
@@ -1025,6 +1180,7 @@ export function CollectorHub({
                     <option value="4-3-3">4-3-3</option>
                     <option value="4-4-2">4-4-2</option>
                     <option value="3-5-2">3-5-2</option>
+                    <option value="15s-standard">Rugby 15s</option>
                   </select>
                 </div>
                 <div className="flex h-52 flex-col items-center justify-between rounded-sm border border-white/20 bg-[#101a14] p-4 text-white">
@@ -1035,7 +1191,7 @@ export function CollectorHub({
                     {filmFormation} Tactical Shape
                   </span>
                   <span className="rounded-sm border border-white/30 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-white/75">
-                    GK
+                    GK / 22m
                   </span>
                 </div>
               </div>
@@ -1053,14 +1209,11 @@ export function CollectorHub({
                 />
                 <button
                   type="button"
-                  onClick={() =>
-                    setMsg(
-                      'Film upload queue connects in the Video Analysis Tool phase. Use + New Fixture for live stadium collection.',
-                    )
-                  }
-                  className={btnForest}
+                  disabled={busy}
+                  onClick={saveAndOpenFilm}
+                  className={btnPrimary}
                 >
-                  Save Draft Note
+                  {busy ? 'Saving...' : 'Save & Open Film Room'}
                 </button>
               </div>
             </div>
@@ -1134,6 +1287,37 @@ export function CollectorHub({
                   </option>
                 ))}
               </select>
+              <select
+                value={invScope}
+                onChange={(e) => setInvScope(e.target.value as any)}
+                className={`${inputCls} mb-3`}
+              >
+                <option value="all">Access: All Competition Videos</option>
+                <option value="team">Access: Team Videos Only</option>
+                <option value="selected-matches">Access: Selected Videos Only</option>
+              </select>
+              {invScope === 'selected-matches' && matches.length > 0 && (
+                <div className="mb-3 max-h-32 space-y-1 overflow-y-auto rounded-sm border border-white/15 bg-[#101a14] p-2 text-xs">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-[#83c68e]">
+                    Restrict to specific match videos:
+                  </p>
+                  {matches.map((m) => (
+                    <label key={String(m.id)} className="flex items-center gap-2 text-white/85">
+                      <input
+                        type="checkbox"
+                        checked={invAllowedMatches.includes(String(m.id))}
+                        onChange={(e) => {
+                          const sid = String(m.id)
+                          setInvAllowedMatches((prev) =>
+                            e.target.checked ? [...prev, sid] : prev.filter((x) => x !== sid),
+                          )
+                        }}
+                      />
+                      <span>{m.label}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
               <button type="submit" disabled={busy} className={btnPrimary}>
                 Generate Invite Link
               </button>
@@ -1221,7 +1405,7 @@ export function CollectorHub({
                             {m.approvalStatus}
                           </p>
                         </div>
-                        <Link href={`/collect/${m.id}/report`} className={btnForest}>
+                        <Link href={`/agent/${m.id}/report`} className={btnForest}>
                           Inspect Report
                         </Link>
                       </div>

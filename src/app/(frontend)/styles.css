@@ -145,7 +145,7 @@ table td, .tabular-nums { font-variant-numeric: tabular-nums; }
 button:not(.btn-cta):not([class*="bg-["]):not([class*="bg-transparent"]) {
   color: #ffffff;
 }
-button.bg-\[\#83c68e\], button.btn-cta {
+button[class*="bg-[#83c68e]"], button.btn-cta {
   color: #101a14 !important;
 }
 
@@ -211,7 +211,6 @@ select option:checked, select option:hover, select option:focus { background-col
   background-color: rgba(16, 26, 20, 0.75);
 }
 
-
 /* =========================================
    11. DEFENSIVE ACCENT CLASSES
    Ensures text-accent / bg-accent / border-accent always render lime green,
@@ -241,6 +240,7 @@ button.text-white\/60 {
 dialog button:not([class*="bg-"]) {
   color: #ffffff;
 }
+
 /* =========================================
    13. BAR CHART CSS ANIMATION
    Replaces the JS "ready" gate. Bars grow from 0 to their set width on mount.
@@ -255,4 +255,228 @@ dialog button:not([class*="bg-"]) {
 }
 @media (prefers-reduced-motion: reduce) {
   .ki-bar-grow { animation: none; }
+}
+
+/* Whole-card links: the main link stretches over the card, other links and buttons stay on top */
+.ki-card { position: relative; }
+.ki-card-main::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.ki-card a:not(.ki-card-main), .ki-card button { position: relative; z-index: 2; }
+
+/* =========================================
+   14. DESIGN SYSTEM — one-shot patch
+   Applies: Radius (full), Shadows (full), Card shadow (caveat), Type (classes + safe caps)
+   ========================================= */
+
+/* -------- RULE 1: TYPE — four canonical classes + extreme caps -------- */
+
+/* Canonical classes: use these going forward */
+.type-display {
+  font-family: 'Anton', sans-serif;
+  font-size: 38px;
+  line-height: 1.0;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+.type-title {
+  font-family: 'Source Serif 4', serif;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.type-body {
+  font-family: 'Source Serif 4', serif;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 300;
+}
+.type-mono {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Cap the upper extremes (largest headlines shrink to display scale)
+   NOTE: does NOT affect SVG <text> — those use fontSize attributes */
+.text-7xl, .text-6xl, .text-5xl {
+  font-size: 38px !important;
+  line-height: 1.05 !important;
+}
+
+/* Bump the smallest legible floor (tiny labels grow to mono size)
+   Uses attribute selectors instead of escaped brackets so VS Code's CSS
+   language server parses it (browsers handle either form identically).
+   NOTE: does NOT affect SVG <text> */
+[class*="text-[8.5px]"],
+[class*="text-[9px]"],
+[class*="text-[9.5px]"],
+[class*="text-[10px]"] {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+}
+
+/* -------- RULE 2: RADIUS — collapse anything above 2px -------- */
+/* rounded-full is NOT touched — avatars and status dots rely on it */
+.rounded-md,
+.rounded-lg,
+.rounded-xl,
+.rounded-2xl,
+.rounded-3xl {
+  border-radius: 2px !important;
+}
+
+/* -------- RULE 3: SHADOWS — two levels -------- */
+.shadow-card {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.shadow-float {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85);
+}
+
+/* -------- RULE 4: CARD SHADOW (the caveat) -------- */
+/* Apply shadow-card only to DIV elements that are cards (rounded-sm + border).
+   Excludes: inputs, buttons, table cells, links, spans. Safe for layout math. */
+div.rounded-sm.border,
+div.rounded-sm.border-dotted {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* -------- RULE 3: FLOATING SHADOWS -------- */
+/* Tooltips, dropdowns, mega menus, popovers — anything that overlays content */
+.group:hover .group-hover\:block,
+.tooltip,
+.recharts-default-tooltip,
+header .ki-drop,
+details[open] > div.absolute,
+details[open] > ul.absolute {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85) !important;
+}
+/* --- Neumorphism & Data Engine Fixes --- */
+:root {
+  --neu-bg: #101a14;
+  --neu-dark: #050906;
+  --neu-light: #1b2e23;
+}
+.neu-card {
+  background: var(--neu-bg);
+  border-radius: 24px;
+  padding: 16px;
+  box-shadow: 8px 8px 16px var(--neu-dark), -8px -8px 16px var(--neu-light);
+}
+.neu-input {
+  background: var(--neu-bg) !important;
+  border-radius: 8px;
+  padding: 16px;
+  color: white !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: inset 4px 4px 8px var(--neu-dark), inset -4px -4px 8px var(--neu-light);
+}
+.neu-input:focus {
+  box-shadow: inset 6px 6px 12px var(--neu-dark), inset -6px -6px 12px var(--neu-light);
+}
+.neu-btn-green {
+  background: #83c68e;
+  color: #0a0f0c !important;
+  box-shadow: 8px 8px 16px var(--neu-dark), -8px -8px 16px var(--neu-light);
+  transition: all 0.2s;
+  border: none;
+  cursor: pointer;
+}
+.neu-btn-green:active {
+  box-shadow: inset 4px 4px 8px var(--neu-dark), inset -4px -4px 8px var(--neu-light);
+}
+.neu-btn-green:hover {
+  opacity: 0.9;
+}
+
+
+.collect-page button:not(.neu-btn-green) {
+  background-color: #1a2e22 !important;
+  color: #83c68e !important;
+  border: 1px solid #2a4a3a !important;
+}
+/* --- Data Engine Button Contrast & Interaction Fix --- */
+.collect-page button {
+  color: #ffffff !important; /* Force white text */
+  background-color: #1a2e22 !important; /* Dark background */
+  border: 1px solid #2a4a3a !important;
+  transition: all 0.15s ease-in-out;
+}
+
+/* Keep the primary lime buttons correct */
+.collect-page button.bg-\[\#83c68e\] {
+  color: #0a0f0c !important;
+}
+
+/* Hover state: Lime Green */
+.collect-page button:hover {
+  color: #0a0f0c !important;
+  background-color: #83c68e !important;
+  border-color: #83c68e !important;
+}
+
+/* Click (Active) state: App Blue */
+.collect-page button:active {
+  background-color: #3b82f6 !important; /* App blue */
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+
+/* Fix Workspace Summary text specific */
+.collect-page .bg-\[\#0d1411\] p,
+.collect-page .bg-\[\#0d1411\] span {
+  color: #e5e7eb !important; 
+}
+/* --- Global Readability Fix --- */
+.text-gray-400, .text-gray-500, .text-gray-600, .text-neutral-400, .text-neutral-500, .text-gray-300 {
+  color: #E2E5DE !important;
+}
+
+/* --- Animated Trendline Keyframes --- */
+@keyframes dash {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.animate-draw {
+  stroke-dasharray: 800;
+  stroke-dashoffset: 800;
+  animation: dash 3s ease-in-out infinite alternate;
+}
+/* --- Aggressive Data Engine Contrast Fix --- */
+.collect-page button,
+.collect-page a[class*="px-"],
+.collect-page .bg-\[\#1a2e22\] {
+  color: #ffffff !important; /* Force white text on all buttons by default */
+  border-color: #2a4a3a !important;
+  transition: all 0.15s ease-in-out !important;
+}
+
+/* Ensure primary green buttons stay dark-texted */
+.collect-page button.bg-\[\#83c68e\],
+.collect-page a.bg-\[\#83c68e\],
+.collect-page button[class*="bg-[#83c68e]"],
+.collect-page a[class*="bg-[#83c68e]"] {
+  color: #0a0f0c !important;
+}
+
+/* Hover: Lime Green */
+.collect-page button:hover,
+.collect-page a[class*="px-"]:hover,
+.collect-page .bg-\[\#1a2e22\]:hover {
+  background-color: #83c68e !important;
+  color: #0a0f0c !important;
+  border-color: #83c68e !important;
+}
+
+/* Active (Click): App Blue */
+.collect-page button:active,
+.collect-page a[class*="px-"]:active,
+.collect-page .bg-\[\#1a2e22\]:active {
+  background-color: #3b82f6 !important;
+  color: #ffffff !important;
+  border-color: #3b82f6 !important;
 }

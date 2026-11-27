@@ -18,8 +18,8 @@ export default async function CollectReportPage({
 }) {
   const { id } = await params
   const user: any = await getCurrentUser()
-  if (!user) redirect(`/login?next=${encodeURIComponent(`/collect/${id}/report`)}`)
-  if (!isAgent(user)) redirect('/collect')
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/agent/${id}/report`)}`)
+  if (!isAgent(user)) redirect('/agent')
 
   const payload = await getPayloadClient()
   const am: any = await payload

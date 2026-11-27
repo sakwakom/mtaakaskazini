@@ -168,5 +168,52 @@ export const AgentMatches: CollectionConfig = {
     { name: 'awayRoster', type: 'json' },
     { name: 'compiledStats', type: 'json' },
     { name: 'lastCompiledAt', type: 'date' },
+    { name: 'isSandbox', type: 'checkbox', defaultValue: false, index: true },
+    { name: 'filmUrl', type: 'text' },
+    { name: 'filmFormation', type: 'text' },
+    { name: 'filmNotes', type: 'textarea' },
+    { name: 'videoSegments', type: 'json' },
+    {
+      name: 'homeAttackDirection1H',
+      type: 'select',
+      defaultValue: 'ltr',
+      options: [
+        { label: 'Left to Right', value: 'ltr' },
+        { label: 'Right to Left', value: 'rtl' },
+      ],
+    },
+    {
+      name: 'taggingState',
+      type: 'select',
+      defaultValue: 'queued',
+      index: true,
+      options: [
+        { label: 'Queued', value: 'queued' },
+        { label: 'Being Tagged', value: 'tagging' },
+        { label: 'In Review', value: 'in_review' },
+        { label: 'Live', value: 'live' },
+      ],
+    },
+    {
+      name: 'aiJobStatus',
+      type: 'select',
+      defaultValue: 'none',
+      options: [
+        { label: 'None', value: 'none' },
+        { label: 'Queued', value: 'queued' },
+        { label: 'Running', value: 'running' },
+        { label: 'Completed', value: 'completed' },
+        { label: 'Failed', value: 'failed' },
+      ],
+    },
+    {
+      name: 'assignedAgents',
+      type: 'relationship',
+      relationTo: 'users',
+      hasMany: true,
+      admin: {
+        description: 'Explicit per-video access grants managed by Super Agent or Admin.',
+      },
+    },
   ],
 }

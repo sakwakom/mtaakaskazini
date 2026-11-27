@@ -437,7 +437,7 @@ export async function Header() {
                 |
               </span>
               <Link
-                href="/collect"
+                href="/agent"
                 prefetch={false}
                 className="bg-[#83c68e] text-[#101a14] font-bold px-2 py-0.5 transition-colors"
               >
@@ -589,7 +589,7 @@ export async function Header() {
                       {user.name}
                     </p>
                     <Link
-                      href="/collect"
+                      href="/agent"
                       prefetch={false}
                       className="block bg-[#83c68e] text-[#101a14] font-bold px-3 py-2 mt-1 font-mono text-[11px] uppercase tracking-widest hover:opacity-90"
                     >

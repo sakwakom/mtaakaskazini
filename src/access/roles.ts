@@ -18,8 +18,18 @@ export const isEditorOrAdmin = (user?: RoleUser) =>
 export const isStaff = (user?: RoleUser) =>
   !!user && (hasRole(user, 'author') || hasRole(user, 'editor') || hasRole(user, 'admin'))
 
+export const isIndividualAgent = (user?: RoleUser) =>
+  !!user && hasRole(user, 'individual-agent')
+
+export const isPlayerViewer = (user?: RoleUser) =>
+  !!user && hasRole(user, 'player-viewer')
+
 export const isAgent = (user?: RoleUser) =>
-  !!user && (hasRole(user, 'team-agent') || hasRole(user, 'super-agent') || isEditorOrAdmin(user))
+  !!user &&
+  (hasRole(user, 'team-agent') ||
+    hasRole(user, 'super-agent') ||
+    hasRole(user, 'individual-agent') ||
+    isEditorOrAdmin(user))
 
 export const isSuperAgent = (user?: RoleUser) =>
   !!user && (hasRole(user, 'super-agent') || isEditorOrAdmin(user))

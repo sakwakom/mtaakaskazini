@@ -1,6 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Payload } from 'payload'
-import { matchesInitialAndSurname, normalizePlayerName, reversedNameVariants } from './normalizer'
+import {
+  matchesInitialAndSurname,
+  matchesSingleTokenName,
+  normalizePlayerName,
+  reversedNameVariants,
+} from './normalizer'
 import { importerCache, withRetry } from './resilience'
 import type { ParsedSheetRow, PlayerCandidate, ResolvedRow } from './types'
 
@@ -15,6 +20,38 @@ type HistoryStats = {
 
 type HistoryIndex = Record<string, HistoryStats>
 
+function levenshtein(a: string, b: string): number {
+  const m = a.length
+  const n = b.length
+  if (m === 0) return n
+  if (n === 0) return m
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0))
+  for (let i = 0; i <= m; i++) dp[i][0] = i
+  for (let j = 0; j <= n; j++) dp[0][j] = j
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] =
+        a[i - 1] === b[j - 1]
+          ? dp[i - 1][j - 1]
+          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])
+    }
+  }
+  return dp[m][n]
+}
+
+function matchesFuzzyWords(queryNorm: string, candidateNorm: string): boolean {
+  const qWords = queryNorm.split(' ').filter((w) => w.length >= 3)
+  const cWords = candidateNorm.split(' ').filter((w) => w.length >= 3)
+  if (!qWords.length || !cWords.length) return false
+  let hits = 0
+  for (const qw of qWords) {
+    if (cWords.some((cw) => cw === qw || levenshtein(cw, qw) <= 2)) {
+      hits += 1
+    }
+  }
+  return hits >= Math.min(qWords.length, 2)
+}
+
 export async function resolveTeamSheet(params: {
   payload: Payload
   teamId: string | number
@@ -24,7 +61,6 @@ export async function resolveTeamSheet(params: {
   const { payload, teamId, teamGender, rows } = params
   const teamKey = String(teamId)
 
-  // 1. Batched Team Squad Query (cached 60s)
   let teamSquad = importerCache.get(`squad:${teamKey}`) as any[] | undefined
   if (!teamSquad) {
     const res = await withRetry(
@@ -42,14 +78,12 @@ export async function resolveTeamSheet(params: {
     importerCache.set(`squad:${teamKey}`, teamSquad, 60_000)
   }
 
-  // 2. Batched Team Historical Appearances Query (cached 60s)
   let historyIndex = importerCache.get(`history:${teamKey}`) as HistoryIndex | undefined
   if (!historyIndex) {
     historyIndex = await buildTeamHistoryIndex(payload, teamId)
     importerCache.set(`history:${teamKey}`, historyIndex, 60_000)
   }
 
-  // Collect historical player docs not currently in teamSquad
   const squadById = new Map<string, any>(teamSquad.map((p) => [String(p.id), p]))
   const missingHistoryIds = Object.keys(historyIndex).filter((id) => !squadById.has(id))
   if (missingHistoryIds.length > 0) {
@@ -72,17 +106,39 @@ export async function resolveTeamSheet(params: {
   const allTeamPool = [...squadById.values()]
   const resolved: ResolvedRow[] = []
   const unresolvedForGlobal: ParsedSheetRow[] = []
+  const usedPlayerIds = new Set<string>()
+  const usedShirts = new Set<number>()
 
-  // First pass: resolve against Team Squad + Team Historical Appearances
   for (const row of rows) {
     const result = resolveAgainstTeamPool(row, allTeamPool, teamSquad, historyIndex, teamId)
+
+    // Guard against duplicate player or duplicate shirt reuse on the same sheet
+    if (result.selectedPlayerId && usedPlayerIds.has(String(result.selectedPlayerId))) {
+      result.status = 'ambiguous'
+      result.warnings.push(
+        `Player is already selected earlier in this sheet — confirm if duplicate entry or choose another player.`,
+      )
+      result.selectedPlayerId = null
+    } else if (result.selectedPlayerId) {
+      usedPlayerIds.add(String(result.selectedPlayerId))
+    }
+
+    if (row.shirtNumber != null) {
+      if (usedShirts.has(row.shirtNumber)) {
+        result.warnings.push(
+          `Shirt #${row.shirtNumber} appears more than once on this sheet.`,
+        )
+      } else {
+        usedShirts.add(row.shirtNumber)
+      }
+    }
+
     resolved.push(result)
     if (result.status === 'new-player') {
       unresolvedForGlobal.push(row)
     }
   }
 
-  // 3. Targeted Global Search for unmatched players (transfer detection)
   if (unresolvedForGlobal.length > 0) {
     const tokens = Array.from(
       new Set(
@@ -119,7 +175,7 @@ export async function resolveTeamSheet(params: {
           r.status = 'transfer-candidate'
           r.candidates = transferHits
           r.warnings.push(
-            `Found ${transferHits.length} matching player(s) at other clubs—confirm if this is a transfer to reuse their permanent ID.`,
+            `Found ${transferHits.length} matching player(s) at other clubs — confirm if this is a transfer to reuse their permanent ID.`,
           )
         }
       }
@@ -201,13 +257,18 @@ function toCandidate(
 ): PlayerCandidate {
   const hist = historyIndex[String(doc.id)]
   const teamObj = typeof doc.team === 'object' && doc.team ? doc.team : null
+  const shirt = typeof doc.shirtNumber === 'number' ? doc.shirtNumber : null
+  const rawName = String(doc.name ?? '')
+  const formattedLabel =
+    shirt != null ? `#${shirt} ${rawName}`.trim() : String(doc.displayLabel ?? rawName)
+
   return {
     playerId: doc.id,
-    name: String(doc.name ?? ''),
-    displayLabel: String(doc.displayLabel ?? doc.name ?? ''),
+    name: rawName,
+    displayLabel: formattedLabel,
     teamId: idOf(doc.team),
     teamName: String(teamObj?.name ?? 'Current Team'),
-    shirtNumber: typeof doc.shirtNumber === 'number' ? doc.shirtNumber : null,
+    shirtNumber: shirt,
     position: doc.position ?? null,
     gender: doc.gender ?? null,
     historicalAppearances: hist?.appearances ?? 0,
@@ -235,22 +296,69 @@ function resolveAgainstTeamPool(
   const activeIds = new Set(activeSquad.map((p) => String(p.id)))
   const variants = reversedNameVariants(row.normalizedName)
 
+  // Step 1: Shirt number first in active team squad when a shirt number is present
+  if (row.shirtNumber != null) {
+    const shirtMatches = activeSquad.filter(
+      (p) => String(idOf(p.team)) === String(teamId) && Number(p.shirtNumber) === row.shirtNumber,
+    )
+    if (shirtMatches.length === 1) {
+      const hit = shirtMatches[0]
+      const pNorm = normalizePlayerName(hit.name)
+      const aliases = getAliases(hit)
+      const nameCompatible =
+        variants.includes(pNorm) ||
+        aliases.some((a) => variants.includes(a)) ||
+        matchesSingleTokenName(row.normalizedName, pNorm) ||
+        matchesInitialAndSurname(row.normalizedName, pNorm) ||
+        matchesFuzzyWords(row.normalizedName, pNorm)
+
+      if (nameCompatible) {
+        const cand = toCandidate(hit, historyIndex, 'exact-with-shirt', 1.0)
+        return {
+          ...row,
+          status: 'matched',
+          selectedPlayerId: hit.id,
+          approvedCreate: false,
+          candidates: [cand],
+          warnings: [],
+          errors: [],
+        }
+      }
+    }
+  }
+
+  // Step 2: Name matching across team pool (exact -> alias -> single-token -> initial -> fuzzy Levenshtein)
   const exactMatches: any[] = []
   const aliasMatches: any[] = []
+  const singleTokenMatches: any[] = []
   const initialMatches: any[] = []
+  const fuzzyMatches: any[] = []
 
   for (const p of allTeamPool) {
     const pNorm = normalizePlayerName(p.name)
     const aliases = getAliases(p)
     if (variants.includes(pNorm)) exactMatches.push(p)
     else if (aliases.some((a) => variants.includes(a))) aliasMatches.push(p)
+    else if (matchesSingleTokenName(row.normalizedName, pNorm)) singleTokenMatches.push(p)
     else if (matchesInitialAndSurname(row.normalizedName, pNorm)) initialMatches.push(p)
+    else if (matchesFuzzyWords(row.normalizedName, pNorm)) fuzzyMatches.push(p)
   }
 
-  const nameHits = exactMatches.length ? exactMatches : aliasMatches
-  const isAlias = !exactMatches.length && aliasMatches.length > 0
+  const shirtConfirmedSingle =
+    singleTokenMatches.length > 1 && row.shirtNumber != null
+      ? singleTokenMatches.filter((p) => Number(p.shirtNumber) === row.shirtNumber)
+      : singleTokenMatches
 
-  // Case 1: Single exact or alias name match
+  const nameHits = exactMatches.length
+    ? exactMatches
+    : aliasMatches.length
+      ? aliasMatches
+      : shirtConfirmedSingle.length === 1
+        ? shirtConfirmedSingle
+        : []
+  const isAlias =
+    !exactMatches.length && (aliasMatches.length > 0 || shirtConfirmedSingle.length === 1)
+
   if (nameHits.length === 1) {
     const hit = nameHits[0]
     const isActive = activeIds.has(String(hit.id))
@@ -286,7 +394,7 @@ function resolveAgainstTeamPool(
         approvedCreate: false,
         candidates: [cand],
         warnings: [
-          `Shirt number discrepancy: squad lists #${squadShirt}, team sheet lists #${row.shirtNumber}. Reusing existing player ID.`,
+          `Shirt number discrepancy: squad lists #${squadShirt} ${hit.name}, sheet lists #${row.shirtNumber} ${row.rawName}. Confirm if same person or approve new player.`,
         ],
         errors: [],
       }
@@ -309,7 +417,6 @@ function resolveAgainstTeamPool(
     }
   }
 
-  // Case 2: Multiple identical names on the same team -> force manual resolution
   if (nameHits.length > 1) {
     return {
       ...row,
@@ -324,23 +431,29 @@ function resolveAgainstTeamPool(
     }
   }
 
-  // Case 3: Initial + surname match (e.g. "M. Otieno")
-  if (initialMatches.length > 0) {
+  const partialHits =
+    initialMatches.length > 0
+      ? initialMatches
+      : singleTokenMatches.length > 0
+        ? singleTokenMatches
+        : fuzzyMatches
+
+  if (partialHits.length > 0) {
     return {
       ...row,
       status: 'ambiguous',
       selectedPlayerId: null,
       approvedCreate: false,
-      candidates: initialMatches.map((p) => toCandidate(p, historyIndex, 'fuzzy-candidate', 0.75)),
-      warnings: ['Initial match requires administrator confirmation.'],
+      candidates: partialHits.map((p) => toCandidate(p, historyIndex, 'fuzzy-candidate', 0.75)),
+      warnings: ['Initial/spelling match requires administrator confirmation.'],
       errors:
-        initialMatches.length > 1
+        partialHits.length > 1
           ? [`Multiple candidates match "${row.rawName}". Choose the intended player.`]
           : [],
     }
   }
 
-  // Case 4: Shirt number matches an active squad player, but name differs -> never auto-create
+  // Fallback shirt-only confirmation when name does not match any squad player
   if (row.shirtNumber != null) {
     const shirtHit = activeSquad.find(
       (p) => String(idOf(p.team)) === String(teamId) && Number(p.shirtNumber) === row.shirtNumber,
@@ -354,14 +467,13 @@ function resolveAgainstTeamPool(
         approvedCreate: false,
         candidates: [cand],
         warnings: [
-          `Shirt #${row.shirtNumber} belongs to "${shirtHit.name}" in squad, but sheet says "${row.rawName}". Confirm if same person or approve new player.`,
+          `Shirt #${row.shirtNumber} in squad is #${shirtHit.shirtNumber ?? row.shirtNumber} ${shirtHit.name}, sheet lists #${row.shirtNumber} ${row.rawName}. Confirm if same person or approve new player.`,
         ],
         errors: ['Unconfirmed identity on matching shirt number.'],
       }
     }
   }
 
-  // Case 5: Unmatched in team squad/history -> hold for global transfer check
   return {
     ...row,
     status: 'new-player',

@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Kaskazini Intel Data Engine',
     short_name: 'KI Collect',
     description: 'Offline-first stadium match & event collection.',
-    start_url: '/collect',
+    start_url: '/agent',
     scope: '/',
     display: 'standalone',
     background_color: '#070a08',

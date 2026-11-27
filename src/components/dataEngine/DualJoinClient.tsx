@@ -33,7 +33,7 @@ export function DualJoinClient({
       setErr(data.error || 'Could not join match.')
       return
     }
-    router.replace(`/collect/${matchId}`)
+    router.replace(`/agent/${matchId}`)
     router.refresh()
   }
 
@@ -58,7 +58,7 @@ export function DualJoinClient({
             {busy ? 'Joining...' : `Join as ${side.toUpperCase()} Agent`}
           </button>
           <Link
-            href="/collect"
+            href="/agent"
             className="rounded-sm border border-white/25 px-4 py-3 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] hover:text-[#83c68e]"
           >
             Back to Hub

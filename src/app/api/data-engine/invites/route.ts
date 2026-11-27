@@ -32,7 +32,14 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => ({}))
   const roleToGrant =
-    body.roleToGrant === 'super-agent' && isEditorOrAdmin(user) ? 'super-agent' : 'team-agent'
+    body.roleToGrant === 'super-agent' && isEditorOrAdmin(user)
+      ? 'super-agent'
+      : ['individual-agent', 'player-viewer'].includes(body.roleToGrant)
+        ? body.roleToGrant
+        : 'team-agent'
+  const accessScope =
+    ['all', 'team', 'selected-matches'].includes(body.accessScope) ? body.accessScope : 'all'
+  const allowedMatches = Array.isArray(body.allowedMatches) ? body.allowedMatches : undefined
 
   const token = crypto.randomBytes(24).toString('hex')
   const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
@@ -45,6 +52,8 @@ export async function POST(req: Request) {
       team: body.team || undefined,
       teamName: body.teamName || undefined,
       agentCompetition: body.agentCompetition || undefined,
+      accessScope,
+      allowedMatches,
       createdBy: user.id,
       invitedEmail: body.invitedEmail || undefined,
       status: 'pending',
@@ -54,7 +63,7 @@ export async function POST(req: Request) {
   })
 
   return NextResponse.json(
-    { invite, invitePath: `/collect/invite/${token}` },
+    { invite, invitePath: `/agent/invite/${token}` },
     { status: 201 },
   )
 }

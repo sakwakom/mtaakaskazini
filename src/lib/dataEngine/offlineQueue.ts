@@ -16,6 +16,16 @@ export interface QueuedEventPayload {
   period?: '1H' | '2H' | 'ET1' | 'ET2'
   pitchX?: number
   pitchY?: number
+  endX?: number
+  endY?: number
+  videoStartMs?: number
+  videoEndMs?: number
+  bbox?: unknown
+  confidence?: number
+  source?: 'manual' | 'ai_cv' | 'import'
+  verificationStatus?: 'verified' | 'suggested' | 'rejected'
+  supersedesEventUuid?: string
+  note?: string
   linkedEventUuid?: string
   revokesEventUuid?: string
   recordedAt: string
@@ -25,6 +35,7 @@ const DB_NAME = 'kaskazini_collect_v1'
 const DB_VERSION = 1
 const STORE_QUEUE = 'pending_events'
 const STORE_SNAPSHOTS = 'match_snapshots'
+const CHUNK_SIZE = 50
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -111,23 +122,58 @@ export async function loadMatchSnapshot<T = any>(agentMatchId: string): Promise<
   return res
 }
 
-export async function flushOfflineQueue(agentMatchId: string): Promise<{ synced: number; remaining: number; response?: any }> {
+async function postChunkWithBackoff(
+  agentMatchId: string,
+  events: QueuedEventPayload[],
+  maxAttempts = 3,
+): Promise<{ ok: boolean; data?: any }> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch('/api/data-engine/events/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ agentMatchId, events }),
+      })
+      if (res.ok) {
+        return { ok: true, data: await res.json() }
+      }
+      if (![429, 502, 503, 504].includes(res.status) || attempt >= maxAttempts) {
+        return { ok: false }
+      }
+    } catch {
+      if (attempt >= maxAttempts) return { ok: false }
+    }
+    const cap = Math.min(4_000, 250 * Math.pow(2, attempt - 1))
+    const delay = Math.floor(Math.random() * cap)
+    await new Promise((r) => setTimeout(r, delay))
+  }
+  return { ok: false }
+}
+
+export async function flushOfflineQueue(
+  agentMatchId: string,
+): Promise<{ synced: number; remaining: number; response?: any }> {
   const queued = await getQueuedEvents(agentMatchId)
   if (!queued.length) return { synced: 0, remaining: 0 }
-  const res = await fetch('/api/data-engine/events/sync', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify({ agentMatchId, events: queued }),
-  })
-  if (!res.ok) return { synced: 0, remaining: queued.length }
-  const data = await res.json()
-  const done = [
-    ...(Array.isArray(data.accepted) ? data.accepted : []),
-    ...(Array.isArray(data.duplicates) ? data.duplicates : []),
-    ...(Array.isArray(data.rejected) ? data.rejected.map((r: any) => r.eventUuid).filter(Boolean) : []),
-  ]
-  await removeQueuedEvents(done)
+
+  let totalSynced = 0
+  let lastData: any
+
+  for (let i = 0; i < queued.length; i += CHUNK_SIZE) {
+    const chunk = queued.slice(i, i + CHUNK_SIZE)
+    const { ok, data } = await postChunkWithBackoff(agentMatchId, chunk)
+    if (!ok || !data) break
+    lastData = data
+    const done = [
+      ...(Array.isArray(data.accepted) ? data.accepted : []),
+      ...(Array.isArray(data.duplicates) ? data.duplicates : []),
+      ...(Array.isArray(data.rejected) ? data.rejected.map((r: any) => r.eventUuid).filter(Boolean) : []),
+    ]
+    await removeQueuedEvents(done)
+    totalSynced += done.length
+  }
+
   const left = await getQueuedEvents(agentMatchId)
-  return { synced: done.length, remaining: left.length, response: data }
+  return { synced: totalSynced, remaining: left.length, response: lastData }
 }

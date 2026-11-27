@@ -105,6 +105,8 @@ export const Users: CollectionConfig = {
         { label: 'Admin', value: 'admin' },
         { label: 'Team Agent', value: 'team-agent' },
         { label: 'Super Agent', value: 'super-agent' },
+        { label: 'Individual Agent', value: 'individual-agent' },
+        { label: 'Player Viewer', value: 'player-viewer' },
       ],
       access: {
         update: ({ req }) => req.user?.role === 'admin',
@@ -139,6 +141,19 @@ export const Users: CollectionConfig = {
       },
       admin: {
         description: 'Trained/approved Kaskazini data collector.',
+      },
+    },
+    {
+      name: 'creditBalance',
+      type: 'number',
+      min: 0,
+      defaultValue: 1,
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+        create: ({ req }) => req.user?.role === 'admin',
+      },
+      admin: {
+        description: 'One-off individual video analysis credits (exact integer balance).',
       },
     },
     { name: 'bio', type: 'textarea', admin: { description: "Shown under the author's articles." } },

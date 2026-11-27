@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Payload } from 'payload'
-import { isEditorOrAdmin, isSuperAgent } from '@/access/roles'
+import { isEditorOrAdmin, isIndividualAgent, isSuperAgent } from '@/access/roles'
+import { evaluateMatchVideoAccess } from './rbacFbac'
 
 const idOf = (v: any): string | number | null => {
   if (v == null || v === '') return null
@@ -67,6 +68,24 @@ export async function getSuperAgentOversight(
   }
 }
 
+async function getAcceptedUserInvites(payload: Payload, userId: string | number): Promise<any[]> {
+  const res = await payload
+    .find({
+      collection: 'agent-invites',
+      where: {
+        and: [
+          { acceptedBy: { equals: userId } },
+          { status: { equals: 'accepted' } },
+        ],
+      },
+      limit: 100,
+      depth: 0,
+      overrideAccess: true,
+    })
+    .catch(() => ({ docs: [] }))
+  return (res?.docs ?? []) as any[]
+}
+
 export async function getScopedMatchesWhere(
   payload: Payload,
   user: any,
@@ -74,14 +93,37 @@ export async function getScopedMatchesWhere(
   if (!user) return { id: { equals: -1 } }
   if (isEditorOrAdmin(user)) return undefined
 
-  if (!isSuperAgent(user)) {
+  if (isIndividualAgent(user) && !isSuperAgent(user)) {
     return {
       or: [
         { createdBy: { equals: user.id } },
-        { homeAgent: { equals: user.id } },
-        { awayAgent: { equals: user.id } },
+        { assignedAgents: { equals: user.id } },
       ],
     }
+  }
+
+  if (!isSuperAgent(user)) {
+    const invites = await getAcceptedUserInvites(payload, user.id)
+    const allowedMatchIds = new Set<string | number>()
+    for (const inv of invites) {
+      if (inv?.accessScope === 'selected-matches' && Array.isArray(inv?.allowedMatches)) {
+        for (const raw of inv.allowedMatches) {
+          const mid = idOf(raw)
+          if (mid != null) allowedMatchIds.add(mid)
+        }
+      }
+    }
+
+    const clauses: any[] = [
+      { createdBy: { equals: user.id } },
+      { homeAgent: { equals: user.id } },
+      { awayAgent: { equals: user.id } },
+      { assignedAgents: { equals: user.id } },
+    ]
+    if (allowedMatchIds.size > 0) {
+      clauses.push({ id: { in: Array.from(allowedMatchIds) } })
+    }
+    return { or: clauses }
   }
 
   const { overseenAgentIds, ownedCompIds } = await getSuperAgentOversight(payload, user)
@@ -90,6 +132,7 @@ export async function getScopedMatchesWhere(
     { createdBy: { in: agentIds } },
     { homeAgent: { in: agentIds } },
     { awayAgent: { in: agentIds } },
+    { assignedAgents: { in: agentIds } },
   ]
   if (ownedCompIds.length > 0) {
     clauses.push({ agentCompetition: { in: ownedCompIds } })
@@ -105,31 +148,20 @@ export async function canAccessAgentMatch(
   if (!user || !match) return false
   if (isEditorOrAdmin(user)) return true
 
-  const uid = String(user.id)
-  const createdBy = idOf(match.createdBy)
-  const homeAgent = idOf(match.homeAgent)
-  const awayAgent = idOf(match.awayAgent)
-  if (
-    (createdBy != null && String(createdBy) === uid) ||
-    (homeAgent != null && String(homeAgent) === uid) ||
-    (awayAgent != null && String(awayAgent) === uid)
-  ) {
-    return true
+  if (isSuperAgent(user)) {
+    const { overseenAgentIds, ownedCompIds } = await getSuperAgentOversight(payload, user)
+    return evaluateMatchVideoAccess({
+      user,
+      match,
+      overseenAgentIds,
+      ownedCompIds,
+    }).allowed
   }
 
-  if (!isSuperAgent(user)) return false
-  const { overseenAgentIds, ownedCompIds } = await getSuperAgentOversight(payload, user)
-  const agentSet = new Set(overseenAgentIds.map(String))
-  if (
-    (createdBy != null && agentSet.has(String(createdBy))) ||
-    (homeAgent != null && agentSet.has(String(homeAgent))) ||
-    (awayAgent != null && agentSet.has(String(awayAgent)))
-  ) {
-    return true
-  }
-  const acId = idOf(match.agentCompetition)
-  if (acId != null && ownedCompIds.some((c) => String(c) === String(acId))) {
-    return true
-  }
-  return false
+  const acceptedInvites = await getAcceptedUserInvites(payload, user.id)
+  return evaluateMatchVideoAccess({
+    user,
+    match,
+    acceptedInvites,
+  }).allowed
 }
