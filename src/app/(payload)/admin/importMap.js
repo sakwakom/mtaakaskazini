@@ -25,7 +25,9 @@ import { default as default_e245457704d16f4f72a1faab6b220a66 } from 'src/compone
 import { default as default_0bb91725bb79ec04636b36003700eb01 } from 'src/components/admin/HomeGroundAutofill'
 import { default as default_9a1e52025310f537714897500a4159f7 } from 'src/components/admin/EventTypeField'
 import { QuickFixtureImporter as QuickFixtureImporter_6c4d303171f6c0f24c336795f5d7f597 } from 'src/components/admin/QuickFixtureImporter'
+import { StartupLookupField as StartupLookupField_0a35dadbdc7b1fe3fb7bc7adc976a46a } from 'src/components/admin/StartupLookupField'
 import { default as default_78f0e45d9b9a550e785f5fe6eb560355 } from 'src/components/admin/LineupQuickEdit'
+import { StartupRaisesTab as StartupRaisesTab_74b42798db71bf7da731244ca62ab6dd } from 'src/components/admin/StartupRaisesTab'
 import { default as default_7f22f993bfdc5a4634e7d6aa7d631f21 } from 'src/components/admin/dashboard/WidgetGrid'
 
 export const importMap = {
@@ -56,6 +58,8 @@ export const importMap = {
   "/components/admin/HomeGroundAutofill#default": default_0bb91725bb79ec04636b36003700eb01,
   "/components/admin/EventTypeField#default": default_9a1e52025310f537714897500a4159f7,
   "/components/admin/QuickFixtureImporter#QuickFixtureImporter": QuickFixtureImporter_6c4d303171f6c0f24c336795f5d7f597,
+  "./components/admin/StartupLookupField#StartupLookupField": StartupLookupField_0a35dadbdc7b1fe3fb7bc7adc976a46a,
   "/components/admin/LineupQuickEdit#default": default_78f0e45d9b9a550e785f5fe6eb560355,
+  "./components/admin/StartupRaisesTab#StartupRaisesTab": StartupRaisesTab_74b42798db71bf7da731244ca62ab6dd,
   "./components/admin/dashboard/WidgetGrid#default": default_7f22f993bfdc5a4634e7d6aa7d631f21
 }

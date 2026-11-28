@@ -147,11 +147,28 @@ export async function recompileAndSyncAgentMatch(
     period: d.period,
     pitchX: d.pitchX,
     pitchY: d.pitchY,
+    endX: d.endX,
+    endY: d.endY,
+    videoStartMs: d.videoStartMs,
+    videoEndMs: d.videoEndMs,
+    xgValue: d.xgValue,
+    source: d.source,
+    verificationStatus: d.verificationStatus,
     ledgerStatus: d.ledgerStatus,
     linkedEventUuid: d.linkedEventUuid,
     revokesEventUuid: d.revokesEventUuid,
+    supersedesEventUuid: d.supersedesEventUuid,
+    note: d.note,
     recordedAt: d.recordedAt,
   }))
+
+  const acId = idOf(am.agentCompetition)
+  const acDoc: any = acId
+    ? await payload
+        .findByID({ collection: 'agent-competitions', id: acId, depth: 0, overrideAccess: true })
+        .catch(() => null)
+    : null
+  const anonymizeMinorsPublic = Boolean(acDoc?.anonymizeMinorsPublic)
 
   const sportKind = (am.sportKind || 'football') as EngineSportKind
   const compiled = compileMatchLedger(rows, sportKind)
@@ -164,15 +181,17 @@ export async function recompileAndSyncAgentMatch(
       awayScore: compiled.awayScore,
       compiledStats: {
         sportKind,
+        anonymizeMinorsPublic,
         teamStats: compiled.teamStats,
         timeBuckets: compiled.timeBuckets,
         halfSplits: compiled.halfSplits,
         zones: compiled.zones,
         shotMap: compiled.shotMap,
+        passMap: compiled.passMap,
         kickMap: compiled.kickMap,
         possession: compiled.possession,
         rugby: compiled.rugby,
-        playerStats: compiled.playerStats,
+        playerStats: anonymizeMinorsPublic ? [] : compiled.playerStats,
         sideTotals: compiled.sideTotals,
         pendingOutcomes: compiled.pendingOutcomes,
       },

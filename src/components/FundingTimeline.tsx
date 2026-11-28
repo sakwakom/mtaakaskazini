@@ -1,7 +1,7 @@
 /**
  * FundingTimeline.tsx
- * Funding history in the Seedtable style: bars by year (total raised) with a dashed Founded marker, then a
- * list of rounds: stage pill, investors (lead tagged), amount, date and source. Server component.
+ * Funding history bars by year (disclosed amounts only; undisclosed raises contribute $0 and show
+ * an "Undisclosed" marker/badge), with a dashed Founded marker and round list.
  */
 import { T } from '@/lib/chartTheme'
 import { ROUNDS, usdShort } from '@/lib/raises'
@@ -10,11 +10,13 @@ export type Round = {
   id: number
   t: number
   amount: number
+  hideAmount?: boolean
   round: string
   investors: { name: string; lead: boolean }[]
   sourceLabel?: string
   sourceUrl?: string
 }
+
 const W = 640,
   H = 200,
   L = 52,
@@ -23,27 +25,35 @@ const W = 640,
 
 export function FundingTimeline({ rounds, founded }: { rounds: Round[]; founded?: number | null }) {
   const by = new Map<number, number>()
+  const undisclosedByYear = new Map<number, number>()
+
   for (const r of rounds) {
     const y = new Date(r.t).getUTCFullYear()
-    by.set(y, (by.get(y) ?? 0) + r.amount)
+    if (r.hideAmount) {
+      undisclosedByYear.set(y, (undisclosedByYear.get(y) ?? 0) + 1)
+    } else {
+      by.set(y, (by.get(y) ?? 0) + (Number(r.amount) || 0))
+    }
   }
-  const years = [...by.keys(), ...(founded ? [founded] : [])]
-  const y0 = Math.min(...years),
-    y1 = Math.max(...years)
+
+  const years = [...by.keys(), ...undisclosedByYear.keys(), ...(founded ? [founded] : [])]
+  const y0 = years.length ? Math.min(...years) : new Date().getUTCFullYear()
+  const y1 = years.length ? Math.max(...years) : y0
   const span = Array.from({ length: y1 - y0 + 1 }, (_, i) => y0 + i)
   const max = Math.max(1, ...by.values())
-  const step = (W - L) / span.length
+  const step = (W - L) / Math.max(1, span.length)
   const x = (y: number) => L + step * (y - y0 + 0.5)
   const h = (v: number) => ((H - B - TOP) * v) / max
   const label = (v: string) => ROUNDS.find((r) => r.value === v)?.label ?? v
   const txt = { fill: T.text3, fontFamily: T.mono } as const
+
   return (
     <div>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="w-full"
         role="img"
-        aria-label="Funding raised per year"
+        aria-label="Funding raised per year with markers for undisclosed raises"
       >
         {[0, 1, 2].map((i) => (
           <g key={i}>
@@ -98,26 +108,50 @@ export function FundingTimeline({ rounds, founded }: { rounds: Round[]; founded?
             y={H - B - h(v)}
             width={step * 0.4}
             height={h(v)}
-            rx="2"
+            rx="4"
             style={{ fill: T.a }}
           >
             <title>{`${y}: ${usdShort(v)}`}</title>
           </rect>
         ))}
+        {[...undisclosedByYear.entries()].map(([y, count]) => {
+          const cx = x(y)
+          const cy = H - B - 8
+          return (
+            <g key={`undisclosed-${y}`}>
+              <polygon
+                points={`${cx},${cy - 5} ${cx + 5},${cy} ${cx},${cy + 5} ${cx - 5},${cy}`}
+                fill="#fbbf24"
+                stroke="#101a14"
+                strokeWidth="1"
+              >
+                <title>{`${y}: ${count} undisclosed raise(s) ($0 in totals)`}</title>
+              </polygon>
+            </g>
+          )
+        })}
       </svg>
+
       <ol className="mt-4">
         {[...rounds]
           .sort((a, b) => b.t - a.t)
           .map((r) => (
             <li
               key={r.id}
-              className="grid grid-cols-[6rem_1fr_auto] items-start gap-3 border-t border-rule py-3 text-sm"
+              className="grid grid-cols-[7.5rem_1fr_auto] items-start gap-3 border-t border-rule py-3 text-sm"
             >
-              <span
-                className="w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                style={{ background: T.raised, color: T.hot }}
-              >
-                {label(r.round)}
+              <span className="flex flex-wrap items-center gap-1">
+                <span
+                  className="w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                  style={{ background: T.raised, color: T.hot }}
+                >
+                  {label(r.round)}
+                </span>
+                {r.hideAmount && (
+                  <span className="rounded-[4px] border border-amber-400/70 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                    Undisclosed
+                  </span>
+                )}
               </span>
               <span>
                 {r.investors.length ? (
@@ -127,7 +161,7 @@ export function FundingTimeline({ rounds, founded }: { rounds: Round[]; founded?
                       {i.name}
                       {i.lead && (
                         <span
-                          className="ml-1 rounded px-1 text-[10px]"
+                          className="ml-1 rounded-[4px] px-1 text-[10px]"
                           style={{ background: T.raised, color: T.hot }}
                         >
                           Lead
@@ -151,9 +185,18 @@ export function FundingTimeline({ rounds, founded }: { rounds: Round[]; founded?
                 )}
               </span>
               <span className="text-right">
-                <strong className="block tabular-nums" style={{ fontFamily: T.mono }}>
-                  {usdShort(r.amount)}
-                </strong>
+                {r.hideAmount ? (
+                  <strong
+                    className="inline-block rounded-[4px] border border-amber-400/70 px-2 py-0.5 text-xs text-amber-300"
+                    style={{ fontFamily: T.mono }}
+                  >
+                    Amount undisclosed
+                  </strong>
+                ) : (
+                  <strong className="block tabular-nums" style={{ fontFamily: T.mono }}>
+                    {usdShort(r.amount)}
+                  </strong>
+                )}
                 <span className="text-xs" style={{ color: T.text3 }}>
                   {new Date(r.t).toLocaleDateString('en-GB', {
                     day: 'numeric',

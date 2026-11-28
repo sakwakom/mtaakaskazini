@@ -11,7 +11,7 @@ export function SignUpForm() {
   const [state, action, pending] = useActionState(signUp, {})
   if (state.ok) return <p className="text-lg">{state.message}</p>
   return (
-    <form action={action}>
+    <form action={action} className="neu-card space-y-1">
       <div className="absolute left-[-9999px]" aria-hidden="true">
         <input type="text" name="website" tabIndex={-1} autoComplete="off" />
       </div>
@@ -82,7 +82,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit}>
+    <form onSubmit={onSubmit} className="neu-card space-y-1">
       <input name="email" type="email" required placeholder="Email" className={input} />
       <input name="password" type="password" required placeholder="Password" className={input} />
       <button disabled={busy} className={btn}>

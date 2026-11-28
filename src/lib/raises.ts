@@ -1,10 +1,7 @@
 /**
  * raises.ts
- * Shared helpers for the startup raises tracker: the list of funding rounds and their
- * colours, money formatting, safe links, the RaiseRow shape used by the charts, a mapper
- * from the database record, and the parsers used by the CSV import (amounts like "10M",
- * round names like "Series A", and investor lists like "Partech:4M;Y Combinator:1M").
- * Only type imports from the app live here, because the admin config imports this file too.
+ * Shared helpers for the startup raises tracker: funding rounds, capital instruments,
+ * hidden/undisclosed amounts, money formatting, safe links, RaiseRow mapping, and CSV parsers.
  */
 import type { StartupRaise } from '@/payload-types'
 
@@ -16,31 +13,68 @@ export const ROUNDS: { value: string; label: string; color: string }[] = [
   { value: 'series-c', label: 'Series C', color: '#e63946' },
   { value: 'series-d-plus', label: 'Series D+', color: '#f4a261' },
   { value: 'bridge', label: 'Bridge', color: '#00897b' },
+  { value: 'debt-financing', label: 'Debt financing', color: '#8d6e63' },
+  { value: 'non-equity-assistance', label: 'Non-equity assistance', color: '#0288d1' },
   { value: 'debt', label: 'Debt', color: '#8d6e63' },
   { value: 'grant', label: 'Grant', color: '#c2185b' },
   { value: 'other', label: 'Other', color: '#7cb342' },
 ]
 
+export type CapitalInstrument = 'equity' | 'debt' | 'grant'
+
+export const INSTRUMENTS: { value: CapitalInstrument; label: string; color: string }[] = [
+  { value: 'equity', label: 'Equity', color: '#83c68e' },
+  { value: 'debt', label: 'Debt', color: '#4aa8ff' },
+  { value: 'grant', label: 'Grant', color: '#ffc247' },
+]
+
+export const instrumentOf = (value?: string | null) =>
+  INSTRUMENTS.find((i) => i.value === value) ?? INSTRUMENTS[0]
+
+export const inferInstrument = (
+  round: string,
+  rawInstrument?: string | null,
+): CapitalInstrument => {
+  if (rawInstrument === 'equity' || rawInstrument === 'debt' || rawInstrument === 'grant') {
+    return rawInstrument
+  }
+  const r = String(round ?? '').toLowerCase()
+  if (r.includes('debt')) return 'debt'
+  if (r.includes('grant') || r.includes('non-equity')) return 'grant'
+  return 'equity'
+}
+
 export const roundOf = (value: string) =>
   ROUNDS.find((r) => r.value === value) ?? ROUNDS[ROUNDS.length - 1]
 
-export type RaiseInvestor = { name: string; amount: number | null; lead: boolean }
+export type RaiseInvestor = {
+  name: string
+  amount: number | null
+  lead: boolean
+  role?: string | null
+}
 
 export type RaiseRow = {
   id: number
   startup: string
+  startupId?: number | null
   slug?: string
   niche: string
   nicheSlug: string
-  t: number // date as milliseconds
+  t: number
   date: string
   amount: number
+  hideAmount: boolean
+  instrument: CapitalInstrument
+  dealStructure?: string | null
+  fxProtected?: boolean
   round: string
   investors: RaiseInvestor[]
   source: string | null
   sourceUrl: string | null
   country: string | null
   website: string | null
+  useOfFunds?: string | null
   notes: string | null
 }
 
@@ -53,7 +87,11 @@ export function usdShort(n: number): string {
   return `$${n}`
 }
 
-/** Returns the address if it is a normal http(s) link, otherwise null. */
+export function formatRaiseAmount(amount: number, hideAmount?: boolean): string {
+  if (hideAmount) return 'Amount undisclosed'
+  return usdShort(amount)
+}
+
 export function safeUrl(v: unknown): string | null {
   try {
     const u = new URL(String(v ?? '').trim())
@@ -63,36 +101,54 @@ export function safeUrl(v: unknown): string | null {
   }
 }
 
-export function toRaiseRow(d: StartupRaise): RaiseRow | null {
+export function toRaiseRow(d: StartupRaise & Record<string, any>): RaiseRow | null {
   const niche = typeof d.niche === 'object' && d.niche ? d.niche : null
   if (!niche) return null
   const t = new Date(d.date).getTime()
   if (Number.isNaN(t)) return null
+  const profileObj =
+    d.startupProfile && typeof d.startupProfile === 'object' ? d.startupProfile : null
+  const hideAmount = Boolean(d.hideAmount)
+  const amount = hideAmount ? 0 : Number(d.amount) || 0
   return {
     id: d.id,
-    startup: d.startup,
+    startup: String(d.startup ?? '').trim(),
+    startupId: profileObj
+      ? Number(profileObj.id)
+      : typeof d.startupProfile === 'number'
+        ? d.startupProfile
+        : null,
+    slug: profileObj?.slug ? String(profileObj.slug) : undefined,
     niche: niche.title,
     nicheSlug: niche.slug || String(niche.id),
     t,
     date: d.date,
-    amount: d.amount,
+    amount,
+    hideAmount,
+    instrument: inferInstrument(String(d.round ?? ''), d.instrument),
+    dealStructure: d.dealStructure ?? null,
+    fxProtected: Boolean(d.fxProtected),
     round: d.round,
-    investors: (d.investors ?? []).map((i) => ({
+    investors: (d.investors ?? []).map((i: any) => ({
       name: i.name,
-      amount: i.amount ?? null,
+      amount: hideAmount ? null : (i.amount ?? null),
       lead: !!i.lead,
+      role: i.role ?? null,
     })),
     source: d.sourceLabel ?? null,
     sourceUrl: safeUrl(d.sourceUrl),
     country: d.country ?? null,
     website: safeUrl(d.website),
+    useOfFunds: d.useOfFunds ?? null,
     notes: d.notes ?? null,
   }
 }
 
-/** "10M", "500K", "$1,200,000", "2.5m" become whole dollars. NaN when it is not an amount. */
+/** Parses "10M", "500K", "1,000,000", "$1,200,000", "2.5m" into whole dollars. */
 export function parseAmount(raw: string): number {
-  const t = raw.trim().replace(/[$,\s]|USD/gi, '')
+  const t = String(raw ?? '')
+    .trim()
+    .replace(/[$,\s]|USD/gi, '')
   const m = t.match(/^(\d+(?:\.\d+)?)([kmb])?$/i)
   if (!m) return NaN
   const mult =
@@ -100,12 +156,13 @@ export function parseAmount(raw: string): number {
   return Math.round(Number(m[1]) * mult)
 }
 
-/** Accepts the stored value ("series-a") or the label ("Series A"). Returns null if unknown. */
 export function matchRound(s: string): string | null {
   const k = s
     .trim()
     .toLowerCase()
     .replace(/[_\s]+/g, '-')
+  if (k === 'non-equity-assistance' || k === 'non-equity') return 'non-equity-assistance'
+  if (k === 'debt-financing') return 'debt-financing'
   if (/^series-?[d-z]\+?$/.test(k)) return 'series-d-plus'
   const plain = k.replace(/-/g, ' ')
   const squash = (x: string) => x.replace(/[+\s-]/g, '')
@@ -120,9 +177,9 @@ export function matchRound(s: string): string | null {
 }
 
 export type InvestorsParsed =
-  { ok: true; investors: { name: string; amount?: number }[] } | { ok: false; error: string }
+  | { ok: true; investors: { name: string; amount?: number }[] }
+  | { ok: false; error: string }
 
-/** "Partech:4M; Y Combinator:1M; Local Angels" (amount is optional for each investor). */
 export function parseInvestors(text: string): InvestorsParsed {
   const out: { name: string; amount?: number }[] = []
   for (const part of text.split(';')) {

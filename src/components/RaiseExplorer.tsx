@@ -1,325 +1,408 @@
-/**
- * RaiseExplorer.tsx (client component)
- * The "all startups in one chart" section at the bottom of /startups. One horizontal bar
- * per startup, split into coloured segments by round (Pre-seed, Seed, Series A...), with the
- * startup's total. Filters: niche, round, investor (type to search), size, name. Sort:
- * highest total, lowest total, most recent raise, most rounds, A to Z. Click a bar to see
- * every raise with its investors and source. Totals always follow the active filters.
- */
 'use client'
+
 import { useMemo, useState } from 'react'
-import { ROUNDS, roundOf, usd, usdShort, type RaiseRow } from '@/lib/raises'
-import { RaiseDetails } from './RaiseDetails'
+import {
+  formatRaiseAmount,
+  instrumentOf,
+  parseAmount,
+  roundOf,
+  usd,
+  type RaiseRow,
+} from '@/lib/raises'
+import { ChartPopup } from '@/components/ChartPopup'
+import { RaiseDetails } from '@/components/RaiseDetails'
 
-type Group = {
-  key: string
-  name: string
-  niche: string
-  total: number
-  raises: RaiseRow[]
-  last: number
-}
-
-const SORTS = [
-  { value: 'total-desc', label: 'Highest total first' },
-  { value: 'total-asc', label: 'Lowest total first' },
-  { value: 'recent', label: 'Most recent raise' },
-  { value: 'rounds', label: 'Most rounds' },
-  { value: 'az', label: 'A to Z' },
-]
-const MINS = [
-  { v: 0, l: 'Any size' },
-  { v: 100_000, l: 'Raises of $100K+' },
-  { v: 1_000_000, l: 'Raises of $1M+' },
-  { v: 5_000_000, l: 'Raises of $5M+' },
-  { v: 10_000_000, l: 'Raises of $10M+' },
-]
-const PAGE = 20
-const field = 'w-full border border-ink p-2 text-sm'
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="kicker mb-1 block text-neutral-500">{label}</span>
-      {children}
-    </label>
-  )
-}
+const fieldClass =
+  'min-h-11 rounded-[8px] border border-[#83c68e]/40 bg-[#132218] px-3 py-2 text-sm text-[#eef4ef] placeholder:text-[#9eb0a4] focus-visible:outline-2 focus-visible:outline-[#83c68e]'
 
 export function RaiseExplorer({
   rows,
-  niches,
+  niches: _niches,
 }: {
   rows: RaiseRow[]
-  niches: { slug: string; title: string }[]
+  niches?: { slug?: string; title: string }[]
 }) {
-  const [niche, setNiche] = useState('')
-  const [round, setRound] = useState('')
-  const [inv, setInv] = useState('')
-  const [min, setMin] = useState(0)
-  const [q, setQ] = useState('')
-  const [sort, setSort] = useState('total-desc')
-  const [open, setOpen] = useState<string | null>(null)
-  const [shown, setShown] = useState(PAGE)
+  const [query, setQuery] = useState('')
+  const [minRaw, setMinRaw] = useState('')
+  const [maxRaw, setMaxRaw] = useState('')
+  const [selectedNiches, setSelectedNiches] = useState<string[]>([])
+  const [selectedRounds, setSelectedRounds] = useState<string[]>([])
+  const [selectedCountries, setSelectedCountries] = useState<string[]>([])
+  const [mode, setMode] = useState<'all' | 'any'>('all')
+  const [sortBy, setSortBy] = useState<'date' | 'amount' | 'startup'>('date')
+  const [popupOpen, setPopupOpen] = useState(false)
+  const [pickedRow, setPickedRow] = useState<RaiseRow | null>(null)
 
-  const investors = useMemo(
-    () =>
-      [...new Set(rows.flatMap((r) => r.investors.map((i) => i.name)))].sort((a, b) =>
-        a.localeCompare(b),
-      ),
-    [rows],
-  )
+  const niches = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const r of rows) counts.set(r.niche, (counts.get(r.niche) ?? 0) + 1)
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])
+  }, [rows])
+
+  const rounds = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const r of rows) counts.set(r.round, (counts.get(r.round) ?? 0) + 1)
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])
+  }, [rows])
+
+  const countries = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const r of rows) {
+      if (!r.country) continue
+      counts.set(r.country, (counts.get(r.country) ?? 0) + 1)
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])
+  }, [rows])
+
+  const minVal = minRaw.trim() ? parseAmount(minRaw) : null
+  const maxVal = maxRaw.trim() ? parseAmount(maxRaw) : null
+
+  const hasActiveFilter =
+    query.trim().length > 0 ||
+    minRaw.trim().length > 0 ||
+    maxRaw.trim().length > 0 ||
+    selectedNiches.length > 0 ||
+    selectedRounds.length > 0 ||
+    selectedCountries.length > 0
 
   const filtered = useMemo(() => {
-    const iq = inv.trim().toLowerCase()
-    const nq = q.trim().toLowerCase()
-    return rows.filter(
-      (r) =>
-        (!niche || r.nicheSlug === niche) &&
-        (!round || r.round === round) &&
-        r.amount >= min &&
-        (!iq || r.investors.some((i) => i.name.toLowerCase().includes(iq))) &&
-        (!nq || r.startup.toLowerCase().includes(nq)),
-    )
-  }, [rows, niche, round, inv, min, q])
-
-  const groups = useMemo(() => {
-    const m = new Map<string, Group>()
-    for (const r of [...filtered].sort((a, b) => a.t - b.t)) {
-      const key = r.startup.trim().toLowerCase()
-      const g = m.get(key) ?? {
-        key,
-        name: r.startup.trim(),
-        niche: r.niche,
-        total: 0,
-        raises: [],
-        last: 0,
+    const q = query.trim().toLowerCase()
+    const list = rows.filter((r) => {
+      if (q) {
+        const hay = [
+          r.startup,
+          r.niche,
+          r.country ?? '',
+          r.round,
+          r.instrument,
+          ...r.investors.map((i) => i.name),
+        ]
+          .join(' ')
+          .toLowerCase()
+        if (!hay.includes(q)) return false
       }
-      g.total += r.amount
-      g.raises.push(r)
-      g.last = Math.max(g.last, r.t)
-      g.niche = r.niche
-      m.set(key, g)
-    }
-    const list = [...m.values()]
-    list.sort((a, b) =>
-      sort === 'total-asc'
-        ? a.total - b.total
-        : sort === 'recent'
-          ? b.last - a.last
-          : sort === 'rounds'
-            ? b.raises.length - a.raises.length || b.total - a.total
-            : sort === 'az'
-              ? a.name.localeCompare(b.name)
-              : b.total - a.total,
-    )
-    return list
-  }, [filtered, sort])
+      const amt = r.hideAmount ? 0 : Number(r.amount) || 0
+      if (minVal !== null && !Number.isNaN(minVal) && amt < minVal) return false
+      if (maxVal !== null && !Number.isNaN(maxVal) && amt > maxVal) return false
 
-  const grand = filtered.reduce((a, r) => a + r.amount, 0)
-  const biggest = filtered.reduce<RaiseRow | null>(
-    (b, r) => (!b || r.amount > b.amount ? r : b),
-    null,
-  )
-  const maxTotal = Math.max(1, ...groups.map((g) => g.total))
-  const legend = ROUNDS.filter((r) => filtered.some((x) => x.round === r.value))
-  const filtersOn = !!(niche || round || inv || min || q)
+      const checks: boolean[] = []
+      if (selectedNiches.length) checks.push(selectedNiches.includes(r.niche))
+      if (selectedRounds.length) checks.push(selectedRounds.includes(r.round))
+      if (selectedCountries.length)
+        checks.push(Boolean(r.country && selectedCountries.includes(r.country)))
 
-  function reset() {
-    setNiche('')
-    setRound('')
-    setInv('')
-    setMin(0)
-    setQ('')
-    setShown(PAGE)
+      if (!checks.length) return true
+      return mode === 'all' ? checks.every(Boolean) : checks.some(Boolean)
+    })
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'amount') {
+        const av = a.hideAmount ? 0 : Number(a.amount) || 0
+        const bv = b.hideAmount ? 0 : Number(b.amount) || 0
+        return bv - av
+      }
+      if (sortBy === 'startup') return a.startup.localeCompare(b.startup)
+      return b.t - a.t
+    })
+  }, [rows, query, minVal, maxVal, selectedNiches, selectedRounds, selectedCountries, mode, sortBy])
+
+  const toggleItem = (list: string[], val: string, setter: (v: string[]) => void) => {
+    const next = list.includes(val) ? list.filter((x) => x !== val) : [...list, val]
+    setter(next)
+    setPickedRow(null)
+    setPopupOpen(true)
+  }
+
+  const clearFilters = () => {
+    setQuery('')
+    setMinRaw('')
+    setMaxRaw('')
+    setSelectedNiches([])
+    setSelectedRounds([])
+    setSelectedCountries([])
+    setMode('all')
+    setPickedRow(null)
+    setPopupOpen(false)
   }
 
   return (
-    <div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label="Niche">
-          <select
-            className={field}
-            value={niche}
-            onChange={(e) => {
-              setNiche(e.target.value)
-              setShown(PAGE)
-            }}
-          >
-            <option value="">All niches</option>
-            {niches.map((n) => (
-              <option key={n.slug} value={n.slug}>
-                {n.title}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Round (Series)">
-          <select
-            className={field}
-            value={round}
-            onChange={(e) => {
-              setRound(e.target.value)
-              setShown(PAGE)
-            }}
-          >
-            <option value="">All rounds</option>
-            {ROUNDS.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Investor (type to search)">
+    <div className="space-y-4">
+      <div className="rounded-[12px] border border-[#83c68e]/30 bg-[#132218]/70 p-4 shadow-card">
+        <div className="flex flex-wrap items-center gap-3">
           <input
-            className={field}
-            list="raise-investors"
-            value={inv}
-            placeholder="Any investor"
+            type="search"
+            value={query}
             onChange={(e) => {
-              setInv(e.target.value)
-              setShown(PAGE)
+              setQuery(e.target.value)
+              setPickedRow(null)
+              setPopupOpen(true)
             }}
+            placeholder="Search startup, sector, investor or country"
+            aria-label="Search startup, sector, investor or country"
+            className={`${fieldClass} min-w-[240px] flex-1`}
           />
-          <datalist id="raise-investors">
-            {investors.map((n) => (
-              <option key={n} value={n} />
-            ))}
-          </datalist>
-        </Field>
-        <Field label="Size">
-          <select
-            className={field}
-            value={min}
-            onChange={(e) => {
-              setMin(Number(e.target.value))
-              setShown(PAGE)
-            }}
+          <label className="flex items-center gap-2 font-mono text-xs text-[#eef4ef]">
+            <span>Amount (USD)</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={minRaw}
+              onChange={(e) => {
+                setMinRaw(e.target.value)
+                setPickedRow(null)
+                setPopupOpen(true)
+              }}
+              placeholder="min"
+              aria-label="Minimum amount in USD"
+              className={`${fieldClass} w-28 tabular-nums`}
+            />
+            <input
+              type="text"
+              inputMode="numeric"
+              value={maxRaw}
+              onChange={(e) => {
+                setMaxRaw(e.target.value)
+                setPickedRow(null)
+                setPopupOpen(true)
+              }}
+              placeholder="max"
+              aria-label="Maximum amount in USD"
+              className={`${fieldClass} w-28 tabular-nums`}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => setMode('all')}
+            aria-pressed={mode === 'all'}
+            className={`inline-flex min-h-11 items-center rounded-[4px] px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-[#83c68e] ${
+              mode === 'all'
+                ? 'bg-[#83c68e] text-[#0b140e]'
+                : 'border border-[#83c68e]/35 bg-[#132218] text-[#eef4ef]'
+            }`}
           >
-            {MINS.map((m) => (
-              <option key={m.v} value={m.v}>
-                {m.l}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Startup name">
-          <input
-            className={field}
-            value={q}
-            placeholder="Search"
-            onChange={(e) => {
-              setQ(e.target.value)
-              setShown(PAGE)
+            Match all
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('any')}
+            aria-pressed={mode === 'any'}
+            className={`inline-flex min-h-11 items-center rounded-[4px] px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-[#83c68e] ${
+              mode === 'any'
+                ? 'bg-[#83c68e] text-[#0b140e]'
+                : 'border border-[#83c68e]/35 bg-[#132218] text-[#eef4ef]'
+            }`}
+          >
+            Match any
+          </button>
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="inline-flex min-h-11 items-center rounded-[4px] border border-transparent px-3 py-2 font-mono text-xs uppercase tracking-wider text-[#c5d3c9] hover:border-[#83c68e]/40 hover:text-[#eef4ef] focus-visible:outline-2 focus-visible:outline-[#83c68e]"
+          >
+            Reset filters
+          </button>
+        </div>
+
+        <div className="mt-4 space-y-3">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[#9eb0a4]">Sector</p>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {niches.map(([niche, count]) => {
+                const active = selectedNiches.includes(niche)
+                return (
+                  <button
+                    key={niche}
+                    type="button"
+                    onClick={() => toggleItem(selectedNiches, niche, setSelectedNiches)}
+                    aria-pressed={active}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[#83c68e] ${
+                      active
+                        ? 'border-[#83c68e] bg-[#83c68e]/20 text-[#eef4ef]'
+                        : 'border-[#83c68e]/25 bg-[#132218] text-[#d5e0d8] hover:border-[#83c68e]/60'
+                    }`}
+                  >
+                    <span>{niche}</span>
+                    <span className="font-mono text-[11px] text-[#83c68e]">{count}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[#9eb0a4]">Round</p>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {rounds.map(([val, count]) => {
+                const active = selectedRounds.includes(val)
+                const meta = roundOf(val)
+                return (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => toggleItem(selectedRounds, val, setSelectedRounds)}
+                    aria-pressed={active}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[#83c68e] ${
+                      active
+                        ? 'border-[#83c68e] bg-[#83c68e]/20 text-[#eef4ef]'
+                        : 'border-[#83c68e]/25 bg-[#132218] text-[#d5e0d8] hover:border-[#83c68e]/60'
+                    }`}
+                  >
+                    <span>{meta.label}</span>
+                    <span className="font-mono text-[11px] text-[#83c68e]">{count}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {countries.length > 0 && (
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-wider text-[#9eb0a4]">
+                Country
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {countries.map(([country, count]) => {
+                  const active = selectedCountries.includes(country)
+                  return (
+                    <button
+                      key={country}
+                      type="button"
+                      onClick={() => toggleItem(selectedCountries, country, setSelectedCountries)}
+                      aria-pressed={active}
+                      className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[#83c68e] ${
+                        active
+                          ? 'border-[#83c68e] bg-[#83c68e]/20 text-[#eef4ef]'
+                          : 'border-[#83c68e]/25 bg-[#132218] text-[#d5e0d8] hover:border-[#83c68e]/60'
+                      }`}
+                    >
+                      <span>{country}</span>
+                      <span className="font-mono text-[11px] text-[#83c68e]">{count}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+          <p className="font-mono text-xs text-[#9eb0a4]">
+            {filtered.length} of {rows.length} matching raise{filtered.length === 1 ? '' : 's'}
+            {hasActiveFilter ? ' (filtered)' : ''}.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setPickedRow(null)
+              setPopupOpen(true)
             }}
-          />
-        </Field>
-        <Field label="Sort">
-          <select className={field} value={sort} onChange={(e) => setSort(e.target.value)}>
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </Field>
+            className="inline-flex min-h-11 items-center rounded-[4px] bg-[#83c68e] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#0b140e] focus-visible:outline-2 focus-visible:outline-[#eef4ef]"
+          >
+            View {filtered.length} raise{filtered.length === 1 ? '' : 's'} in popup
+          </button>
+        </div>
       </div>
 
-      {filtersOn && (
-        <button onClick={reset} className="kicker mt-3 underline">
-          Clear all filters
-        </button>
-      )}
-
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="border border-rule p-3">
-          <p className="kicker text-neutral-500">Total raised</p>
-          <p className="headline text-3xl">{usdShort(grand)}</p>
-        </div>
-        <div className="border border-rule p-3">
-          <p className="kicker text-neutral-500">Raises</p>
-          <p className="headline text-3xl">{filtered.length}</p>
-        </div>
-        <div className="border border-rule p-3">
-          <p className="kicker text-neutral-500">Startups</p>
-          <p className="headline text-3xl">{groups.length}</p>
-        </div>
-        <div className="border border-rule p-3">
-          <p className="kicker text-neutral-500">Largest raise</p>
-          <p className="headline text-3xl">{biggest ? usdShort(biggest.amount) : '-'}</p>
-          {biggest && <p className="kicker truncate text-neutral-400">{biggest.startup}</p>}
-        </div>
-      </div>
-
-      {legend.length > 0 && (
-        <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1" aria-label="Round colours">
-          {legend.map((r) => (
-            <li key={r.value} className="kicker flex items-center gap-1">
-              <span className="inline-block h-3 w-3" style={{ background: r.color }} />
-              {r.label}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {groups.length === 0 ? (
-        <p className="kicker mt-6 text-neutral-500">No raises match these filters.</p>
-      ) : (
-        <ul className="mt-4">
-          {groups.slice(0, shown).map((g) => {
-            const isOpen = open === g.key
-            return (
-              <li key={g.key} className="border-b border-rule">
-                <button
-                  className="w-full py-3 text-left"
-                  aria-expanded={isOpen}
-                  onClick={() => setOpen(isOpen ? null : g.key)}
-                >
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate">
-                      <strong>{g.name}</strong>{' '}
-                      <span className="kicker text-neutral-500">
-                        {g.niche} · {g.raises.length} raise{g.raises.length === 1 ? '' : 's'}
-                      </span>
-                    </span>
-                    <strong className="whitespace-nowrap">{usdShort(g.total)}</strong>
-                  </span>
-                  <span className="mt-2 flex h-4 bg-neutral-100">
-                    <span className="flex h-4" style={{ width: `${(g.total / maxTotal) * 100}%` }}>
-                      {g.raises.map((r) => (
-                        <span
-                          key={r.id}
-                          title={`${roundOf(r.round).label}: ${usd(r.amount)}`}
-                          style={{
-                            width: `${(r.amount / g.total) * 100}%`,
-                            background: roundOf(r.round).color,
-                          }}
-                        />
-                      ))}
-                    </span>
-                  </span>
-                </button>
-                {isOpen && (
-                  <div className="grid gap-3 pb-4">
-                    {g.raises.map((r) => (
-                      <RaiseDetails key={r.id} row={r} />
-                    ))}
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-
-      {groups.length > shown && (
-        <button
-          onClick={() => setShown(shown + PAGE)}
-          className="kicker mt-4 border border-ink px-4 py-3 hover:bg-ink hover:text-white"
+      {popupOpen && (
+        <ChartPopup
+          title={
+            pickedRow
+              ? `${pickedRow.startup} · ${pickedRow.hideAmount ? 'Amount undisclosed' : usd(pickedRow.amount)}`
+              : `Matching raises (${filtered.length} of ${rows.length})`
+          }
+          onCloseAction={() => {
+            setPickedRow(null)
+            setPopupOpen(false)
+          }}
         >
-          Show {Math.min(PAGE, groups.length - shown)} more
-        </button>
+          {pickedRow ? (
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => setPickedRow(null)}
+                className="inline-flex min-h-11 items-center rounded-[4px] border border-[#83c68e]/40 px-3 py-1.5 font-mono text-xs uppercase text-[#83c68e] hover:bg-[#83c68e]/10 focus-visible:outline-2 focus-visible:outline-[#83c68e]"
+              >
+                Back to {filtered.length} matching raise{filtered.length === 1 ? '' : 's'}
+              </button>
+              <RaiseDetails row={pickedRow} />
+            </div>
+          ) : filtered.length === 0 ? (
+            <p className="py-4 text-sm text-[#c5d3c9]">
+              No raises match the current filters. Reset filters or broaden your search.
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-[8px] border border-[#83c68e]/25 bg-[#132218]/60">
+              <table className="w-full border-collapse text-left text-sm text-[#eef4ef]">
+                <thead>
+                  <tr className="border-b border-[#83c68e]/25 font-mono text-xs uppercase text-[#9eb0a4]">
+                    <th className="p-3">
+                      <button
+                        type="button"
+                        onClick={() => setSortBy('startup')}
+                        className="min-h-11 font-mono text-xs uppercase text-[#eef4ef] hover:text-[#83c68e] focus-visible:outline-2 focus-visible:outline-[#83c68e]"
+                      >
+                        Startup
+                      </button>
+                    </th>
+                    <th className="p-3">Sector</th>
+                    <th className="p-3">Round</th>
+                    <th className="p-3">Instrument</th>
+                    <th className="p-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSortBy('amount')}
+                        className="min-h-11 font-mono text-xs uppercase text-[#eef4ef] hover:text-[#83c68e] focus-visible:outline-2 focus-visible:outline-[#83c68e]"
+                      >
+                        Amount
+                      </button>
+                    </th>
+                    <th className="p-3">
+                      <button
+                        type="button"
+                        onClick={() => setSortBy('date')}
+                        className="min-h-11 font-mono text-xs uppercase text-[#eef4ef] hover:text-[#83c68e] focus-visible:outline-2 focus-visible:outline-[#83c68e]"
+                      >
+                        Date
+                      </button>
+                    </th>
+                    <th className="p-3">Country</th>
+                    <th className="p-3">Investors</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((r) => (
+                    <tr
+                      key={r.id}
+                      onClick={() => setPickedRow(r)}
+                      className="cursor-pointer border-b border-white/10 transition-colors hover:bg-[#83c68e]/10 last:border-b-0"
+                    >
+                      <td className="p-3 font-semibold text-[#eef4ef]">{r.startup}</td>
+                      <td className="p-3 text-[#d5e0d8]">{r.niche}</td>
+                      <td className="p-3 text-[#d5e0d8]">{roundOf(r.round).label}</td>
+                      <td className="p-3 text-[#d5e0d8]">{instrumentOf(r.instrument).label}</td>
+                      <td className="p-3 text-right font-mono tabular-nums">
+                        {r.hideAmount ? (
+                          <span className="rounded-[4px] border border-amber-400/70 px-2 py-0.5 text-xs text-amber-300">
+                            Amount undisclosed
+                          </span>
+                        ) : (
+                          formatRaiseAmount(r.amount, false)
+                        )}
+                      </td>
+                      <td className="p-3 font-mono text-xs text-[#d5e0d8]">
+                        {new Date(r.t).toISOString().slice(0, 10)}
+                      </td>
+                      <td className="p-3 text-[#d5e0d8]">{r.country || '-'}</td>
+                      <td className="p-3 text-[#d5e0d8]">
+                        {r.investors.length ? r.investors.map((i) => i.name).join(', ') : '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </ChartPopup>
       )}
     </div>
   )

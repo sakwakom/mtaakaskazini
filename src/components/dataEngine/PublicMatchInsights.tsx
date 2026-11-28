@@ -14,8 +14,9 @@ export function PublicMatchInsights({
   const buckets: TimeBucketCounts[] = Array.isArray(stats.timeBuckets) ? stats.timeBuckets : []
   const shotMap: ShotSpot[] = Array.isArray(stats.shotMap) ? stats.shotMap : []
   const kickMap: KickSpot[] = Array.isArray(stats.kickMap) ? stats.kickMap : []
+  const hideMinors = Boolean(stats.anonymizeMinorsPublic)
   const poss = stats.possession
-  const players: any[] = Array.isArray(stats.playerStats) ? stats.playerStats : []
+  const players: any[] = hideMinors ? [] : Array.isArray(stats.playerStats) ? stats.playerStats : []
   const maxShots = Math.max(1, ...buckets.map((b) => Math.max(b.homeShots, b.awayShots)))
 
   const topPerformers = players
@@ -99,7 +100,7 @@ export function PublicMatchInsights({
               const fill = s.outcome === 'goal' ? '#facc15' : s.teamSide === 'home' ? '#10b981' : '#0a7cff'
               return (
                 <circle key={s.eventUuid} cx={cx} cy={cy} r={s.outcome === 'goal' ? 2.4 : 1.7} fill={fill} stroke="#fff" strokeWidth="0.5">
-                  <title>{`${s.minute}' ${s.playerName} (${s.outcome})`}</title>
+                  <title>{`${s.minute}' ${hideMinors ? (s.teamSide === 'home' ? homeName : awayName) : s.playerName} (${s.outcome})`}</title>
                 </circle>
               )
             })}
@@ -121,12 +122,18 @@ export function PublicMatchInsights({
               const cy = (k.y / 100) * 66
               return (
                 <circle key={k.eventUuid} cx={cx} cy={cy} r={2.2} fill={k.made ? '#facc15' : '#ef4444'} stroke="#fff" strokeWidth="0.5">
-                  <title>{`${k.minute}' ${k.playerName} (${k.eventType})`}</title>
+                  <title>{`${k.minute}' ${hideMinors ? (k.teamSide === 'home' ? homeName : awayName) : k.playerName} (${k.eventType})`}</title>
                 </circle>
               )
             })}
           </svg>
         </div>
+      )}
+
+      {hideMinors && (
+        <p className="rounded-sm border border-white/15 bg-[#0a0f0c] p-3 font-mono text-xs uppercase tracking-widest text-white/60">
+          Youth competition privacy active: individual player statistics are hidden publicly.
+        </p>
       )}
 
       {topPerformers.length > 0 && (

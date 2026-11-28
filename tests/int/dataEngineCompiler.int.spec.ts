@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { compileMatchLedger, type LedgerRow } from '@/lib/dataEngine/compiler'
-import { newEventUuid, triggersPendingOutcome } from '@/lib/dataEngine/dictionary'
+import { generateMatchInsights } from '@/lib/dataEngine/insights'
+import { getEventDef, newEventUuid, triggersPendingOutcome } from '@/lib/dataEngine/dictionary'
+import { classifyRuckSpeed, deriveAutoChainedEvents, resolveTapAction } from '@/lib/dataEngine/flow'
 
 const base = (over: Partial<LedgerRow>): LedgerRow => ({
   eventUuid: newEventUuid(),
@@ -125,5 +127,88 @@ describe('Data Engine Ledger Compiler', () => {
     expect(res.sideTotals.home.rugbyAssists).toBe(1)
     const sam = res.playerStats.find((p) => p.playerName === 'Sam')
     expect(sam?.assists).toBe(1)
+  })
+
+  it('handles single/double-tap opposite outcomes, auto-assist Pass->Goal chaining, GK splits & Rugby <3s rucks', () => {
+    const passDef = getEventDef('football', 'progressive-pass')!
+    expect(resolveTapAction(passDef, 1)).toEqual({ eventType: 'progressive-pass', outcome: 'complete' })
+    expect(resolveTapAction(passDef, 2)).toEqual({ eventType: 'progressive-pass', outcome: 'incomplete' })
+    expect(resolveTapAction(getEventDef('football', 'ball-won')!, 2)).toEqual({ eventType: 'ball-lost', outcome: 'lost' })
+
+    const chained = deriveAutoChainedEvents(
+      'football',
+      {
+        eventUuid: newEventUuid(1700000030000),
+        teamSide: 'home',
+        playerSlot: 'h9',
+        playerName: 'Aboubakar',
+        eventType: 'goal',
+        outcome: 'scored',
+        minute: 22,
+        second: 15,
+        period: '1H',
+        recordedAt: new Date().toISOString(),
+      },
+      [
+        {
+          eventUuid: newEventUuid(1700000025000),
+          teamSide: 'home',
+          playerSlot: 'h7',
+          playerName: 'Bassogog',
+          eventType: 'pass',
+          outcome: 'complete',
+          minute: 22,
+          second: 5,
+        },
+      ],
+    )
+    expect(chained.enrichedPrimary.secondaryPlayerName).toBe('Bassogog')
+    expect(chained.extraEvents.map((e) => e.eventType)).toEqual(['assist', 'key-pass'])
+
+    const fb = compileMatchLedger(
+      [
+        base({ eventType: 'gk-goal-kick', category: 'gk', outcome: 'complete', playerName: 'Onana', minute: 5 }),
+        base({ eventType: 'gk-run-out', category: 'gk', outcome: 'successful', playerName: 'Onana', minute: 10 }),
+        base({ eventType: 'cross-left', category: 'cross', outcome: 'complete', playerName: 'Bassogog', minute: 12 }),
+        base({ eventType: 'set-piece-chance', category: 'shot', outcome: 'created', playerName: 'Bassogog', minute: 12 }),
+        base({ eventType: 'interception', category: 'defense', subType: 'opp-half', outcome: 'won', playerName: 'Baleba', minute: 14 }),
+        base({ eventType: 'progressive-pass', category: 'distribution', outcome: 'complete', playerName: 'Zambo', pitchX: 30, pitchY: 40, endX: 70, endY: 20, minute: 15 }),
+      ],
+      'football',
+    )
+    expect(fb.sideTotals.home.gkGoalKicksComplete).toBe(1)
+    expect(fb.sideTotals.home.gkRunOutsSuccessful).toBe(1)
+    expect(fb.sideTotals.home.crossesLeftComplete).toBe(1)
+    expect(fb.timeBuckets[0].homeChances).toBe(1)
+    expect(fb.timeBuckets[0].homeDefActions).toBe(1)
+    expect(fb.passMap).toHaveLength(1)
+
+    expect(classifyRuckSpeed(10000, 12400)).toBe('under-3s')
+    expect(classifyRuckSpeed(10000, 14500)).toBe('over-3s')
+    const rb = compileMatchLedger(
+      [
+        base({ sportKind: 'rugby', eventType: 'ruck', category: 'rugby-play', outcome: 'won', videoStartMs: 1000, videoEndMs: 3200, minute: 3 }),
+        base({ sportKind: 'rugby', eventType: 'ruck', category: 'rugby-play', outcome: 'won', videoStartMs: 5000, videoEndMs: 9200, minute: 4 }),
+        base({ sportKind: 'rugby', eventType: 'scrum', category: 'rugby-setpiece', outcome: 'tighthead', minute: 8 }),
+        base({ sportKind: 'rugby', eventType: 'knock-on', category: 'rugby-defense', outcome: 'lost', minute: 12 }),
+        base({ sportKind: 'rugby', eventType: 'lost-in-tackle', category: 'rugby-defense', outcome: 'lost', minute: 14 }),
+        base({ sportKind: 'rugby', eventType: 'assist-tackle', category: 'rugby-defense', outcome: 'completed', minute: 16 }),
+        base({ sportKind: 'rugby', eventType: 'no8-pickup', category: 'rugby-setpiece', subType: 'blind', outcome: 'gain', minute: 18 }),
+        base({ sportKind: 'rugby', eventType: 'base-pass', category: 'rugby-attack', subType: 'scrum', outcome: 'complete', minute: 19 }),
+        base({ sportKind: 'rugby', eventType: 'penalty-gain', category: 'rugby-attack', subType: 'goalable-not-taken', minute: 20 }),
+      ],
+      'rugby',
+    )
+    expect(rb.rugby.home.ruckSpeed).toEqual({ under3s: 1, over3s: 1 })
+    expect(rb.rugby.home.tightheads).toBe(1)
+    expect(rb.rugby.home.knockOns).toBe(1)
+    expect(rb.rugby.home.lostInTackle).toBe(1)
+    expect(rb.rugby.home.assistTackles).toBe(1)
+    expect(rb.rugby.home.no8Pickups).toBe(1)
+    expect(rb.rugby.home.basePasses).toEqual({ scrum: 1, lineout: 0, ruck: 0, maul: 0, complete: 1, total: 1 })
+    expect(rb.rugby.home.goalableNotTaken).toBe(1)
+    const ins = generateMatchInsights(rb, 'Kabras', 'KCB')
+    expect(ins.passMapTakeaway).toContain('Ruck tempo')
+    expect(ins.all).toHaveLength(4)
   })
 })

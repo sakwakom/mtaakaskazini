@@ -1,4 +1,6 @@
 import type { EngineSportKind } from './dictionary'
+import { classifyRuckSpeed } from './flow'
+import { computeShotXg } from './xg'
 
 export interface LedgerRow {
   eventUuid: string
@@ -76,6 +78,10 @@ export interface TimeBucketCounts {
   awayDuelsTotal: number
   homeRecoveries: number
   awayRecoveries: number
+  homeChances: number
+  awayChances: number
+  homeDefActions: number
+  awayDefActions: number
 }
 
 export interface HalfSplitMetrics {
@@ -100,6 +106,20 @@ export interface ShotSpot {
   y: number
   outcome: 'goal' | 'on-target' | 'off-target' | 'blocked'
   subType?: string | null
+  xgValue?: number
+}
+
+export interface PassVector {
+  eventUuid: string
+  teamSide: 'home' | 'away'
+  playerName: string
+  minute: number
+  x: number
+  y: number
+  endX: number
+  endY: number
+  complete: boolean
+  eventType: string
 }
 
 export interface KickSpot {
@@ -117,6 +137,16 @@ export interface KickSpot {
 export interface ZoneCounts {
   flanks: { left: number; center: number; right: number }
   thirds: { own: number; middle: number; final: number }
+}
+
+export interface EventMapSpot {
+  eventUuid: string
+  teamSide: 'home' | 'away'
+  x: number
+  y: number
+  eventType: string
+  playerName: string
+  minute: number
 }
 
 export interface RugbyBreakdown {
@@ -143,6 +173,14 @@ export interface RugbyBreakdown {
     release: number
     driveMaul: number
   }
+  ruckSpeed: { under3s: number; over3s: number }
+  tightheads: number
+  knockOns: number
+  lostInTackle: number
+  assistTackles: number
+  goalableNotTaken: number
+  no8Pickups: number
+  basePasses: { scrum: number; lineout: number; ruck: number; maul: number; complete: number; total: number }
 }
 
 export interface PossessionSummary {
@@ -179,8 +217,13 @@ export interface PlayerStatRow {
   progPassesComplete: number
   progPassesTotal: number
   keyPasses: number
+  chancesCreated: number
   crossesComplete: number
   crossesTotal: number
+  crossesLeftComplete: number
+  crossesLeftTotal: number
+  crossesRightComplete: number
+  crossesRightTotal: number
   dribblesWon: number
   dribblesTotal: number
   tacklesWon: number
@@ -200,6 +243,10 @@ export interface PlayerStatRow {
   saves: number
   claimsComplete: number
   claimsTotal: number
+  gkDistributionComplete: number
+  gkDistributionTotal: number
+  gkRunOutsSuccessful: number
+  gkRunOutsTotal: number
   boxTouches: number
   boxCarries: number
   recoveries: number
@@ -241,6 +288,9 @@ export interface CompiledMatchResult {
     away: { attacks: ZoneCounts; recoveries: ZoneCounts; losses: ZoneCounts }
   }
   shotMap: ShotSpot[]
+  passMap: PassVector[]
+  eventMap: EventMapSpot[]
+  heatGrid: { home: number[][]; away: number[][] }
   kickMap: KickSpot[]
   substitutions: SubstitutionLog[]
   possession: PossessionSummary
@@ -298,6 +348,14 @@ const emptyRugbyBreakdown = (): RugbyBreakdown => ({
   passUnits: { forwards: 0, scrumhalf: 0, backs: 0 },
   scrumOutcomes: { won: 0, lost: 0, collapsed: 0, penaltyWon: 0, penaltyConceded: 0, freeKick: 0 },
   lineoutOutcomes: { ownWon: 0, ownLost: 0, steals: 0, release: 0, driveMaul: 0 },
+  ruckSpeed: { under3s: 0, over3s: 0 },
+  tightheads: 0,
+  knockOns: 0,
+  lostInTackle: 0,
+  assistTackles: 0,
+  goalableNotTaken: 0,
+  no8Pickups: 0,
+  basePasses: { scrum: 0, lineout: 0, ruck: 0, maul: 0, complete: 0, total: 0 },
 })
 
 function addZone(z: ZoneCounts, x?: number | null, y?: number | null) {
@@ -407,6 +465,12 @@ export function compileMatchLedger(
     away: emptyRugbyBreakdown(),
   }
   const shotMap: ShotSpot[] = []
+  const passMap: PassVector[] = []
+  const eventMap: EventMapSpot[] = []
+  const cols = sportKind === 'rugby' ? 4 : 6
+  const rowsGrid = sportKind === 'rugby' ? 3 : 4
+  const makeGrid = () => Array.from({ length: rowsGrid }, () => Array.from({ length: cols }, () => 0))
+  const heatGrid = { home: makeGrid(), away: makeGrid() }
   const kickMap: KickSpot[] = []
   const substitutions: SubstitutionLog[] = []
 
@@ -431,6 +495,10 @@ export function compileMatchLedger(
         awayDuelsTotal: 0,
         homeRecoveries: 0,
         awayRecoveries: 0,
+        homeChances: 0,
+        awayChances: 0,
+        homeDefActions: 0,
+        awayDefActions: 0,
       },
     ]),
   )
@@ -477,8 +545,13 @@ export function compileMatchLedger(
         progPassesComplete: 0,
         progPassesTotal: 0,
         keyPasses: 0,
+        chancesCreated: 0,
         crossesComplete: 0,
         crossesTotal: 0,
+        crossesLeftComplete: 0,
+        crossesLeftTotal: 0,
+        crossesRightComplete: 0,
+        crossesRightTotal: 0,
         dribblesWon: 0,
         dribblesTotal: 0,
         tacklesWon: 0,
@@ -498,6 +571,10 @@ export function compileMatchLedger(
         saves: 0,
         claimsComplete: 0,
         claimsTotal: 0,
+        gkDistributionComplete: 0,
+        gkDistributionTotal: 0,
+        gkRunOutsSuccessful: 0,
+        gkRunOutsTotal: 0,
         boxTouches: 0,
         boxCarries: 0,
         recoveries: 0,
@@ -547,6 +624,22 @@ export function compileMatchLedger(
     const pPos = pWrap?.position ?? null
     const zSide = zones[side]
     const rb = rugby[side]
+    if (typeof r.pitchX === 'number' && typeof r.pitchY === 'number') {
+      const nx = side === 'home' ? r.pitchX : 100 - r.pitchX
+      const ny = r.pitchY
+      const cIdx = Math.min(cols - 1, Math.max(0, Math.floor((nx / 100) * cols)))
+      const rIdx = Math.min(rowsGrid - 1, Math.max(0, Math.floor((ny / 100) * rowsGrid)))
+      heatGrid[side][rIdx][cIdx]++
+      eventMap.push({
+        eventUuid: r.eventUuid,
+        teamSide: side,
+        x: nx,
+        y: ny,
+        eventType: r.eventType,
+        playerName: String(r.playerName || (side === 'home' ? 'Home' : 'Away')),
+        minute: r.minute,
+      })
+    }
 
     if (sportKind === 'football') {
       if (r.eventType === 'goal') {
@@ -631,6 +724,8 @@ export function compileMatchLedger(
         if (side === 'home') b.homeShots++
         else b.awayShots++
         addZone(zSide.attacks, r.pitchX, r.pitchY)
+        const shotXg = r.xgValue ?? computeShotXg({ x: r.pitchX, y: r.pitchY, subType: r.subType }).xgValue
+        tot.xgTotal = Number(((tot.xgTotal ?? 0) + shotXg).toFixed(4))
         if (typeof r.pitchX === 'number' && typeof r.pitchY === 'number') {
           shotMap.push({
             eventUuid: r.eventUuid,
@@ -646,6 +741,7 @@ export function compileMatchLedger(
                   ? 'blocked'
                   : 'off-target',
             subType: r.subType,
+            xgValue: shotXg,
           })
         }
         if (pr) {
@@ -658,8 +754,12 @@ export function compileMatchLedger(
         }
       } else if (r.eventType === 'set-piece-chance') {
         inc(tot, 'setPieceChances')
+        inc(tot, 'chancesCreated')
+        if (side === 'home') b.homeChances++
+        else b.awayChances++
         if (pr) {
           pr.keyPasses++
+          pr.chancesCreated++
           pr.totalActions++
           pr.successfulActions++
         }
@@ -677,6 +777,14 @@ export function compileMatchLedger(
           inc(tot, 'progPassesTotal')
           if (ok) inc(tot, 'progPassesComplete')
         }
+        if (r.eventType === 'pass' && r.subType === 'long') {
+          inc(tot, 'longPassesTotal')
+          if (ok) inc(tot, 'longPassesComplete')
+        }
+        if (r.eventType === 'through-pass') {
+          inc(tot, 'throughBallsTotal')
+          if (ok) inc(tot, 'throughBallsComplete')
+        }
         hs.passesTotal++
         if (ok) hs.passesComplete++
         if (side === 'home') {
@@ -687,6 +795,25 @@ export function compileMatchLedger(
           if (ok) b.awayPassesComplete++
         }
         addZone(zSide.attacks, r.pitchX, r.pitchY)
+        if (r.eventType === 'key-pass') {
+          inc(tot, 'chancesCreated')
+          if (side === 'home') b.homeChances++
+          else b.awayChances++
+        }
+        if (typeof r.pitchX === 'number' && typeof r.pitchY === 'number' && typeof r.endX === 'number' && typeof r.endY === 'number') {
+          passMap.push({
+            eventUuid: r.eventUuid,
+            teamSide: side,
+            playerName: String(r.playerName || 'Player'),
+            minute: r.minute,
+            x: r.pitchX,
+            y: r.pitchY,
+            endX: r.endX,
+            endY: r.endY,
+            complete: ok,
+            eventType: r.eventType,
+          })
+        }
         if (pr) {
           pr.passesTotal++
           pr.totalActions++
@@ -698,17 +825,34 @@ export function compileMatchLedger(
             pr.progPassesTotal++
             if (ok) pr.progPassesComplete++
           }
-          if (r.eventType === 'key-pass') pr.keyPasses++
+          if (r.eventType === 'key-pass') {
+            pr.keyPasses++
+            pr.chancesCreated++
+          }
           if (r.eventType === 'assist') pr.assists++
         }
       } else if (r.eventType === 'cross-left' || r.eventType === 'cross-right') {
         const ok = r.outcome === 'complete'
         inc(tot, 'crossesTotal')
         if (ok) inc(tot, 'crossesComplete')
+        if (r.eventType === 'cross-left') {
+          inc(tot, 'crossesLeftTotal')
+          if (ok) inc(tot, 'crossesLeftComplete')
+        } else {
+          inc(tot, 'crossesRightTotal')
+          if (ok) inc(tot, 'crossesRightComplete')
+        }
         addZone(zSide.attacks, r.pitchX, r.pitchY)
         if (pr) {
           pr.crossesTotal++
           pr.totalActions++
+          if (r.eventType === 'cross-left') {
+            pr.crossesLeftTotal++
+            if (ok) pr.crossesLeftComplete++
+          } else {
+            pr.crossesRightTotal++
+            if (ok) pr.crossesRightComplete++
+          }
           if (ok) {
             pr.crossesComplete++
             pr.successfulActions++
@@ -743,6 +887,8 @@ export function compileMatchLedger(
         if (r.eventType === 'tackle') {
           inc(tot, 'tacklesTotal')
           if (won) inc(tot, 'tacklesWon')
+          if (side === 'home') b.homeDefActions++
+          else b.awayDefActions++
         } else {
           inc(tot, 'aerialsTotal')
           if (won) inc(tot, 'aerialsWon')
@@ -778,13 +924,32 @@ export function compileMatchLedger(
         if (side === 'home') b.homeRecoveries++
         else b.awayRecoveries++
         addZone(zSide.recoveries, r.pitchX, r.pitchY)
-        if (r.eventType === 'interception') inc(tot, 'interceptions')
+        if (r.eventType === 'interception') {
+          inc(tot, 'interceptions')
+          if (r.subType === 'opp-half') inc(tot, 'interceptionsOppHalf')
+          else inc(tot, 'interceptionsOwnHalf')
+          if (side === 'home') b.homeDefActions++
+          else b.awayDefActions++
+        }
         if (r.eventType === 'second-ball') inc(tot, 'secondBallsWon')
         if (pr) {
           pr.totalActions++
           pr.successfulActions++
           pr.recoveries++
           if (r.eventType === 'interception') pr.interceptions++
+        }
+      } else if (r.eventType === 'ball') {
+        const won = r.outcome === 'won' || r.subType === 'own-won' || r.subType === 'opp-won' || r.subType === 'second-ball'
+        if (won) {
+          inc(tot, 'recoveries')
+          hs.recoveries++
+          if (side === 'home') b.homeRecoveries++
+          else b.awayRecoveries++
+          if (pr) { pr.recoveries++; pr.totalActions++; pr.successfulActions++ }
+        } else {
+          inc(tot, 'losses')
+          hs.losses++
+          if (pr) { pr.losses++; pr.totalActions++ }
         }
       } else if (r.eventType === 'ball-lost' || (r.eventType === 'second-ball' && r.outcome === 'lost')) {
         inc(tot, 'losses')
@@ -817,16 +982,42 @@ export function compileMatchLedger(
         const ok = r.outcome !== 'incomplete'
         inc(tot, 'gkDistributionTotal')
         if (ok) inc(tot, 'gkDistributionComplete')
+        if (r.eventType === 'gk-goal-kick') {
+          inc(tot, 'gkGoalKicksTotal')
+          if (ok) inc(tot, 'gkGoalKicksComplete')
+        } else if (r.eventType === 'gk-throw-out') {
+          inc(tot, 'gkThrowOutsTotal')
+          if (ok) inc(tot, 'gkThrowOutsComplete')
+        } else {
+          inc(tot, 'gkKickOutsTotal')
+          if (ok) inc(tot, 'gkKickOutsComplete')
+        }
         if (pr) {
+          pr.gkDistributionTotal++
           pr.passesTotal++
           pr.totalActions++
           if (ok) {
+            pr.gkDistributionComplete++
             pr.passesComplete++
+            pr.successfulActions++
+          }
+        }
+      } else if (r.eventType === 'gk-run-out') {
+        const ok = r.outcome === 'successful'
+        inc(tot, 'gkRunOutsTotal')
+        if (ok) inc(tot, 'gkRunOutsSuccessful')
+        if (pr) {
+          pr.gkRunOutsTotal++
+          pr.totalActions++
+          if (ok) {
+            pr.gkRunOutsSuccessful++
             pr.successfulActions++
           }
         }
       } else if (r.eventType === 'clearance') {
         inc(tot, 'clearances')
+        if (side === 'home') b.homeDefActions++
+        else b.awayDefActions++
         if (pr) {
           pr.totalActions++
           pr.successfulActions++
@@ -834,6 +1025,8 @@ export function compileMatchLedger(
         }
       } else if (r.eventType === 'block') {
         inc(tot, 'blocks')
+        if (side === 'home') b.homeDefActions++
+        else b.awayDefActions++
         if (pr) {
           pr.totalActions++
           pr.successfulActions++
@@ -1039,8 +1232,17 @@ export function compileMatchLedger(
         if (r.outcome === 'won') inc(tot, 'restartsWon')
       } else if (r.eventType === 'ruck') {
         inc(tot, 'rucksTotal')
-        if (r.outcome === 'won') inc(tot, 'rucksWon')
-        else inc(tot, 'rucksLost')
+        if (r.outcome === 'won') {
+          inc(tot, 'rucksWon')
+          const spd = classifyRuckSpeed(r.videoStartMs, r.videoEndMs, r.subType)
+          if (spd === 'under-3s') {
+            rb.ruckSpeed.under3s++
+            inc(tot, 'rucksUnder3s')
+          } else {
+            rb.ruckSpeed.over3s++
+            inc(tot, 'rucksOver3s')
+          }
+        } else inc(tot, 'rucksLost')
       } else if (r.eventType === 'maul') {
         inc(tot, 'maulsTotal')
         if (r.outcome === 'won') inc(tot, 'maulsWon')
@@ -1060,10 +1262,14 @@ export function compileMatchLedger(
         }
       } else if (r.eventType === 'scrum') {
         inc(tot, 'scrumsTotal')
-        if (r.outcome === 'won' || r.outcome === 'penalty-won') {
+        if (r.outcome === 'won' || r.outcome === 'penalty-won' || r.outcome === 'tighthead') {
           inc(tot, 'scrumsWon')
           rb.scrumOutcomes.won++
           if (r.outcome === 'penalty-won') rb.scrumOutcomes.penaltyWon++
+          if (r.outcome === 'tighthead') {
+            rb.tightheads++
+            inc(tot, 'tightheads')
+          }
         } else if (r.outcome === 'collapsed') {
           rb.scrumOutcomes.collapsed++
         } else if (r.outcome === 'penalty-conceded') {
@@ -1130,9 +1336,66 @@ export function compileMatchLedger(
         inc(tot, 'scoresAgainst')
       } else if (r.eventType === 'penalty-gain') {
         inc(tot, 'penaltyGains')
+        if (r.subType === 'goalable-not-taken') rb.goalableNotTaken++
         if (pr) {
           pr.totalActions++
           pr.successfulActions++
+        }
+      } else if (r.eventType === 'knock-on') {
+        rb.knockOns++
+        inc(tot, 'knockOns')
+        inc(tot, 'handlingErrors')
+        inc(tot, 'turnoversConceded')
+        inc(rb.turnoversConceded, 'knock-on')
+        hs.losses++
+        if (pr) {
+          pr.losses++
+          pr.totalActions++
+        }
+      } else if (r.eventType === 'lost-in-tackle') {
+        rb.lostInTackle++
+        inc(tot, 'lostInTackle')
+        inc(tot, 'turnoversConceded')
+        inc(rb.turnoversConceded, 'tackle-lost')
+        hs.losses++
+        if (pr) {
+          pr.losses++
+          pr.totalActions++
+        }
+      } else if (r.eventType === 'assist-tackle') {
+        rb.assistTackles++
+        inc(tot, 'assistTackles')
+        if (pr) {
+          pr.tacklesTotal++
+          pr.tacklesWon++
+          pr.totalActions++
+          pr.successfulActions++
+        }
+      } else if (r.eventType === 'no8-pickup') {
+        rb.no8Pickups++
+        inc(tot, 'no8Pickups')
+        if (pr) {
+          pr.carries++
+          pr.totalActions++
+          if (r.outcome === 'gain') pr.successfulActions++
+        }
+      } else if (r.eventType === 'base-pass') {
+        const ok = r.outcome !== 'incomplete'
+        rb.basePasses.total++
+        if (ok) rb.basePasses.complete++
+        if (r.subType === 'scrum') rb.basePasses.scrum++
+        else if (r.subType === 'lineout') rb.basePasses.lineout++
+        else if (r.subType === 'maul') rb.basePasses.maul++
+        else rb.basePasses.ruck++
+        inc(tot, 'passesTotal')
+        if (ok) inc(tot, 'passesComplete')
+        if (pr) {
+          pr.passesTotal++
+          pr.totalActions++
+          if (ok) {
+            pr.passesComplete++
+            pr.successfulActions++
+          }
         }
       } else if (r.eventType === 'charge-down') {
         const ok = r.outcome === 'won' || r.outcome === 'regathered'
@@ -1412,6 +1675,9 @@ export function compileMatchLedger(
     halfSplits,
     zones,
     shotMap,
+    passMap,
+    eventMap,
+    heatGrid,
     kickMap,
     substitutions,
     possession,

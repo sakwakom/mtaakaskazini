@@ -1,0 +1,180 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kaskazini
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kaskazini-web
+  namespace: kaskazini
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: kaskazini-web
+  template:
+    metadata:
+      labels:
+        app: kaskazini-web
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/kaskazini/web:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: CV_SIDECAR_URL
+              value: "http://kaskazini-cv-sidecar.kaskazini.svc.cluster.local:8080"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1536Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kaskazini-web
+  namespace: kaskazini
+spec:
+  selector:
+    app: kaskazini-web
+  ports:
+    - port: 80
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kaskazini-worker
+  namespace: kaskazini
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: kaskazini-worker
+  template:
+    metadata:
+      labels:
+        app: kaskazini-worker
+    spec:
+      containers:
+        - name: worker
+          image: ghcr.io/kaskazini/worker:latest
+          env:
+            - name: CV_SIDECAR_URL
+              value: "http://kaskazini-cv-sidecar.kaskazini.svc.cluster.local:8080"
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "384Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1024Mi"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kaskazini-cv-sidecar
+  namespace: kaskazini
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kaskazini-cv-sidecar
+  template:
+    metadata:
+      labels:
+        app: kaskazini-cv-sidecar
+    spec:
+      containers:
+        - name: cv-sidecar
+          image: ghcr.io/kaskazini/sports-events-detection:latest
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1024Mi"
+            limits:
+              cpu: "2000m"
+              memory: "4096Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kaskazini-cv-sidecar
+  namespace: kaskazini
+spec:
+  selector:
+    app: kaskazini-cv-sidecar
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: kaskazini-web-hpa
+  namespace: kaskazini
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kaskazini-web
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: kaskazini-worker-hpa
+  namespace: kaskazini
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kaskazini-worker
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kaskazini-gateway
+  namespace: kaskazini
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "30"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "30"
+    nginx.ingress.kubernetes.io/limit-rps: "40"
+    nginx.ingress.kubernetes.io/limit-connections: "30"
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+spec:
+  rules:
+    - host: kaskaziniintel.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kaskazini-web
+                port:
+                  number: 80

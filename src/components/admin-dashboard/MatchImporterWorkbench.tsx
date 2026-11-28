@@ -251,9 +251,7 @@ export function MatchImporterWorkbench() {
 
   return (
     <div className="space-y-4">
-      <details
-        open
-        className="group rounded-lg border border-[#2a4a3a] bg-[#0d1411] p-4"
+      <details className="group rounded-lg border border-[#2a4a3a] bg-[#0d1411] p-4"
       >
         <summary
           title="Import or create match fixtures from sources"

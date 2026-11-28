@@ -249,6 +249,7 @@ export function QuickEventsImporter({ matchId, onApplied }: Props) {
   const [isError, setIsError] = useState(false)
   const [loading, setLoading] = useState(false)
   const [resetSignal, setResetSignal] = useState(0)
+  const [expanded, setExpanded] = useState(false)
 
   function syncFromText(nextText: string) {
     setRawText(nextText)
@@ -383,7 +384,7 @@ export function QuickEventsImporter({ matchId, onApplied }: Props) {
           marginBottom: 10,
         }}
       >
-        <strong style={{ fontSize: 14 }}>Quick Match Events Importer</strong>
+        <button type="button" onClick={() => setExpanded((e) => !e)} style={{ background: 'transparent', border: 'none', color: '#e2e8f0', fontSize: 14, fontWeight: 700, cursor: 'pointer', padding: 0, textAlign: 'left' }}>{expanded ? '▾' : '▸'} Quick Match Events Importer</button>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button
             type="button"
@@ -412,7 +413,7 @@ export function QuickEventsImporter({ matchId, onApplied }: Props) {
         </div>
       </div>
 
-      <ImporterSourceBar
+      {expanded && (<> <ImporterSourceBar
         mode="events"
         resetSignal={resetSignal}
         onExtracted={(text) => syncFromText(text)}
@@ -557,6 +558,7 @@ export function QuickEventsImporter({ matchId, onApplied }: Props) {
           </div>
         </div>
       )}
+    </>)} 
     </div>
   )
 }

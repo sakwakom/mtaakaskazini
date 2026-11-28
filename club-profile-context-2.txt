@@ -1,0 +1,797 @@
+
+===== git log Teams.ts =====
+f0f3638 before startup links
+4b23bdc batchcoming
+d07bc1b Injury
+13d4490 Coaches, Locked Teams to specific sports, Add Stadium Capacity, Teams per County
+1a3fe75 Stadium owners
+13e7708 Top scorers via API job, gate report detail and analysis, stadiums, ticket platforms, jerseys, SEO, Tickets,
+
+
+===== Teams drift: where displayName/nickname/discipline appear =====
+-- src\payload-types.ts
+2542: * Nicknames, mononyms, or alternate spellings seen on team sheets (e.g. "Ikaara", "Ting").
+-- schema.lock.json
+
+===== src\migrations\20261103_111237_add_national_team_fields.ts lines 1-18 of 18 =====
+import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  await db.execute(sql`
+   ALTER TABLE "squad_players" ADD COLUMN IF NOT EXISTS "same_person_id" integer;
+  DO $$ BEGIN
+   ALTER TABLE "squad_players" ADD CONSTRAINT "squad_players_same_person_id_squad_players_id_fk" FOREIGN KEY ("same_person_id") REFERENCES "public"."squad_players"("id") ON DELETE set null ON UPDATE no action;
+  EXCEPTION
+   WHEN duplicate_object THEN null;
+  END $$;
+  
+  CREATE INDEX IF NOT EXISTS "squad_players_same_person_idx" ON "squad_players" USING btree ("same_person_id");`)
+}
+
+export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+  // Intentionally a no-op: rolling back would drop data.
+  await db.execute(sql`SELECT 1`)
+}
+
+===== src\migrations\index.ts lines 1-303 of 303 =====
+import * as migration_20261019_171125 from './20261019_171125';
+import * as migration_20261020_141142_add_gender from './20261020_141142_add_gender';
+import * as migration_20261022_061946_add_team_gender from './20261022_061946_add_team_gender';
+import * as migration_20261022_113920 from './20261022_113920';
+import * as migration_20261022_113952_add_cointy_and_stadium_ownership from './20261022_113952_add_cointy_and_stadium_ownership';
+import * as migration_20261024_031733 from './20261024_031733';
+import * as migration_20261025_084321 from './20261025_084321';
+import * as migration_20261026_024051_add_hire_cost_promos_clicks from './20261026_024051_add_hire_cost_promos_clicks';
+import * as migration_20261027_173617_add_coach_licences from './20261027_173617_add_coach_licences';
+import * as migration_20261029_034754_add_lineup_complete from './20261029_034754_add_lineup_complete';
+import * as migration_20261029_093109_add_competition_organiser from './20261029_093109_add_competition_organiser';
+import * as migration_20261029_131833_add_events_organiser from './20261029_131833_add_events_organiser';
+import * as migration_20261101_111005_add_squad_nationality_history from './20261101_111005_add_squad_nationality_history';
+import * as migration_20261101_113334_add_ownership_constituency_free_use from './20261101_113334_add_ownership_constituency_free_use';
+import * as migration_20261101_161042_add_livescore_order_tags from './20261101_161042_add_livescore_order_tags';
+import * as migration_20261101_161401_add_competition_logo_parent_relegation from './20261101_161401_add_competition_logo_parent_relegation';
+import * as migration_20261101_161745_add_competition_zone_fields from './20261101_161745_add_competition_zone_fields';
+import * as migration_20261102_063236_add_lineup_format from './20261102_063236_add_lineup_format';
+import * as migration_20261102_161029_add_lineup_format_more from './20261102_161029_add_lineup_format_more';
+import * as migration_20261103_030954_add_competition_scope_participants_charts_promoted from './20261103_030954_add_competition_scope_participants_charts_promoted';
+import * as migration_20261103_111237_add_national_team_fields from './20261103_111237_add_national_team_fields';
+import * as migration_20261104_055604_add_lineup_new_player from './20261104_055604_add_lineup_new_player';
+import * as migration_20261105_074132_add_injury_types from './20261105_074132_add_injury_types';
+import * as migration_20261105_083134_add_lineup_goalkeeper from './20261105_083134_add_lineup_goalkeeper';
+import * as migration_20261108_035133_add_sub_off_player from './20261108_035133_add_sub_off_player';
+import * as migration_20261108_092311_add_squad_players_injuries from './20261108_092311_add_squad_players_injuries';
+import * as migration_20261109_050305_add_display_label_and_call_ups from './20261109_050305_add_display_label_and_call_ups';
+import * as migration_20261109_102024_add_result_type from './20261109_102024_add_result_type';
+import * as migration_20261109_200126_add_paybill from './20261109_200126_add_paybill';
+import * as migration_20261110_095259_add_sponsorship_deals from './20261110_095259_add_sponsorship_deals';
+import * as migration_20261110_110419_add_startups from './20261110_110419_add_startups';
+import * as migration_20261111_143802_add_performance_indexes from './20261111_143802_add_performance_indexes';
+import * as migration_20261112_122025_add_stadium_country from './20261112_122025_add_stadium_country';
+import * as migration_20261113_032637_add_match_stats from './20261113_032637_add_match_stats';
+import * as migration_20261113_172701_referee_country_update from './20261113_172701_referee_country_update';
+import * as migration_20261114_132915_add_assist_ref from './20261114_132915_add_assist_ref';
+import * as migration_20261114_140123_add_competition_tabs from './20261114_140123_add_competition_tabs';
+import * as migration_20261115_101239_add_competition_entries from './20261115_101239_add_competition_entries';
+import * as migration_20261119_125203_add_entry_teams_rugby from './20261119_125203_add_entry_teams_rugby';
+import * as migration_20261121_052030_add_parking_streaming_walkover from './20261121_052030_add_parking_streaming_walkover';
+import * as migration_20261121_053858_add_rugby_points_walkover_penalty from './20261121_053858_add_rugby_points_walkover_penalty';
+import * as migration_20261121_084331_add_notification_prefs from './20261121_084331_add_notification_prefs';
+import * as migration_20261121_104618_add_stream_platforms from './20261121_104618_add_stream_platforms';
+import * as migration_20261121_142012_add_data_engine_shadow_ledger from './20261121_142012_add_data_engine_shadow_ledger';
+import * as migration_20261122_161947_add_user_departments from './20261122_161947_add_user_departments';
+import * as migration_20261123_131109 from './20261123_131109';
+import * as migration_20261123_add_mega_menu_featured from './20261123_add_mega_menu_featured';
+import * as migration_20261124_195541_restore_competition_fields from './20261124_195541_restore_competition_fields';
+import * as migration_20261125_083115_add_video_tagger_acl_credit_ledger from './20261125_083115_add_video_tagger_acl_credit_ledger';
+import * as migration_20261127_075004_startup_raises_instruments_and_links from './20261127_075004_startup_raises_instruments_and_links';
+
+export const migrations = [
+  {
+    up: migration_20261019_171125.up,
+    down: migration_20261019_171125.down,
+    name: '20261019_171125',
+  },
+  {
+    up: migration_20261020_141142_add_gender.up,
+    down: migration_20261020_141142_add_gender.down,
+    name: '20261020_141142_add_gender',
+  },
+  {
+    up: migration_20261022_061946_add_team_gender.up,
+    down: migration_20261022_061946_add_team_gender.down,
+    name: '20261022_061946_add_team_gender',
+  },
+  {
+    up: migration_20261022_113920.up,
+    down: migration_20261022_113920.down,
+    name: '20261022_113920',
+  },
+  {
+    up: migration_20261022_113952_add_cointy_and_stadium_ownership.up,
+    down: migration_20261022_113952_add_cointy_and_stadium_ownership.down,
+    name: '20261022_113952_add_cointy_and_stadium_ownership',
+  },
+  {
+    up: migration_20261024_031733.up,
+    down: migration_20261024_031733.down,
+    name: '20261024_031733',
+  },
+  {
+    up: migration_20261025_084321.up,
+    down: migration_20261025_084321.down,
+    name: '20261025_084321',
+  },
+  {
+    up: migration_20261026_024051_add_hire_cost_promos_clicks.up,
+    down: migration_20261026_024051_add_hire_cost_promos_clicks.down,
+    name: '20261026_024051_add_hire_cost_promos_clicks',
+  },
+  {
+    up: migration_20261027_173617_add_coach_licences.up,
+    down: migration_20261027_173617_add_coach_licences.down,
+    name: '20261027_173617_add_coach_licences',
+  },
+  {
+    up: migration_20261029_034754_add_lineup_complete.up,
+    down: migration_20261029_034754_add_lineup_complete.down,
+    name: '20261029_034754_add_lineup_complete',
+  },
+  {
+    up: migration_20261029_093109_add_competition_organiser.up,
+    down: migration_20261029_093109_add_competition_organiser.down,
+    name: '20261029_093109_add_competition_organiser',
+  },
+  {
+    up: migration_20261029_131833_add_events_organiser.up,
+    down: migration_20261029_131833_add_events_organiser.down,
+    name: '20261029_131833_add_events_organiser',
+  },
+  {
+    up: migration_20261101_111005_add_squad_nationality_history.up,
+    down: migration_20261101_111005_add_squad_nationality_history.down,
+    name: '20261101_111005_add_squad_nationality_history',
+  },
+  {
+    up: migration_20261101_113334_add_ownership_constituency_free_use.up,
+    down: migration_20261101_113334_add_ownership_constituency_free_use.down,
+    name: '20261101_113334_add_ownership_constituency_free_use',
+  },
+  {
+    up: migration_20261101_161042_add_livescore_order_tags.up,
+    down: migration_20261101_161042_add_livescore_order_tags.down,
+    name: '20261101_161042_add_livescore_order_tags',
+  },
+  {
+    up: migration_20261101_161401_add_competition_logo_parent_relegation.up,
+    down: migration_20261101_161401_add_competition_logo_parent_relegation.down,
+    name: '20261101_161401_add_competition_logo_parent_relegation',
+  },
+  {
+    up: migration_20261101_161745_add_competition_zone_fields.up,
+    down: migration_20261101_161745_add_competition_zone_fields.down,
+    name: '20261101_161745_add_competition_zone_fields',
+  },
+  {
+    up: migration_20261102_063236_add_lineup_format.up,
+    down: migration_20261102_063236_add_lineup_format.down,
+    name: '20261102_063236_add_lineup_format',
+  },
+  {
+    up: migration_20261102_161029_add_lineup_format_more.up,
+    down: migration_20261102_161029_add_lineup_format_more.down,
+    name: '20261102_161029_add_lineup_format_more',
+  },
+  {
+    up: migration_20261103_030954_add_competition_scope_participants_charts_promoted.up,
+    down: migration_20261103_030954_add_competition_scope_participants_charts_promoted.down,
+    name: '20261103_030954_add_competition_scope_participants_charts_promoted',
+  },
+  {
+    up: migration_20261103_111237_add_national_team_fields.up,
+    down: migration_20261103_111237_add_national_team_fields.down,
+    name: '20261103_111237_add_national_team_fields',
+  },
+  {
+    up: migration_20261104_055604_add_lineup_new_player.up,
+    down: migration_20261104_055604_add_lineup_new_player.down,
+    name: '20261104_055604_add_lineup_new_player',
+  },
+  {
+    up: migration_20261105_074132_add_injury_types.up,
+    down: migration_20261105_074132_add_injury_types.down,
+    name: '20261105_074132_add_injury_types',
+  },
+  {
+    up: migration_20261105_083134_add_lineup_goalkeeper.up,
+    down: migration_20261105_083134_add_lineup_goalkeeper.down,
+    name: '20261105_083134_add_lineup_goalkeeper',
+  },
+  {
+    up: migration_20261108_035133_add_sub_off_player.up,
+    down: migration_20261108_035133_add_sub_off_player.down,
+    name: '20261108_035133_add_sub_off_player',
+  },
+  {
+    up: migration_20261108_092311_add_squad_players_injuries.up,
+    down: migration_20261108_092311_add_squad_players_injuries.down,
+    name: '20261108_092311_add_squad_players_injuries',
+  },
+  {
+    up: migration_20261109_050305_add_display_label_and_call_ups.up,
+    down: migration_20261109_050305_add_display_label_and_call_ups.down,
+    name: '20261109_050305_add_display_label_and_call_ups',
+  },
+  {
+    up: migration_20261109_102024_add_result_type.up,
+    down: migration_20261109_102024_add_result_type.down,
+    name: '20261109_102024_add_result_type',
+  },
+  {
+    up: migration_20261109_200126_add_paybill.up,
+    down: migration_20261109_200126_add_paybill.down,
+    name: '20261109_200126_add_paybill',
+  },
+  {
+    up: migration_20261110_095259_add_sponsorship_deals.up,
+    down: migration_20261110_095259_add_sponsorship_deals.down,
+    name: '20261110_095259_add_sponsorship_deals',
+  },
+  {
+    up: migration_20261110_110419_add_startups.up,
+    down: migration_20261110_110419_add_startups.down,
+    name: '20261110_110419_add_startups',
+  },
+  {
+    up: migration_20261111_143802_add_performance_indexes.up,
+    down: migration_20261111_143802_add_performance_indexes.down,
+    name: '20261111_143802_add_performance_indexes',
+  },
+  {
+    up: migration_20261112_122025_add_stadium_country.up,
+    down: migration_20261112_122025_add_stadium_country.down,
+    name: '20261112_122025_add_stadium_country',
+  },
+  {
+    up: migration_20261113_032637_add_match_stats.up,
+    down: migration_20261113_032637_add_match_stats.down,
+    name: '20261113_032637_add_match_stats',
+  },
+  {
+    up: migration_20261113_172701_referee_country_update.up,
+    down: migration_20261113_172701_referee_country_update.down,
+    name: '20261113_172701_referee_country_update',
+  },
+  {
+    up: migration_20261114_132915_add_assist_ref.up,
+    down: migration_20261114_132915_add_assist_ref.down,
+    name: '20261114_132915_add_assist_ref',
+  },
+  {
+    up: migration_20261114_140123_add_competition_tabs.up,
+    down: migration_20261114_140123_add_competition_tabs.down,
+    name: '20261114_140123_add_competition_tabs',
+  },
+  {
+    up: migration_20261115_101239_add_competition_entries.up,
+    down: migration_20261115_101239_add_competition_entries.down,
+    name: '20261115_101239_add_competition_entries',
+  },
+  {
+    up: migration_20261119_125203_add_entry_teams_rugby.up,
+    down: migration_20261119_125203_add_entry_teams_rugby.down,
+    name: '20261119_125203_add_entry_teams_rugby',
+  },
+  {
+    up: migration_20261121_052030_add_parking_streaming_walkover.up,
+    down: migration_20261121_052030_add_parking_streaming_walkover.down,
+    name: '20261121_052030_add_parking_streaming_walkover',
+  },
+  {
+    up: migration_20261121_053858_add_rugby_points_walkover_penalty.up,
+    down: migration_20261121_053858_add_rugby_points_walkover_penalty.down,
+    name: '20261121_053858_add_rugby_points_walkover_penalty',
+  },
+  {
+    up: migration_20261121_084331_add_notification_prefs.up,
+    down: migration_20261121_084331_add_notification_prefs.down,
+    name: '20261121_084331_add_notification_prefs',
+  },
+  {
+    up: migration_20261121_104618_add_stream_platforms.up,
+    down: migration_20261121_104618_add_stream_platforms.down,
+    name: '20261121_104618_add_stream_platforms',
+  },
+  {
+    up: migration_20261121_142012_add_data_engine_shadow_ledger.up,
+    down: migration_20261121_142012_add_data_engine_shadow_ledger.down,
+    name: '20261121_142012_add_data_engine_shadow_ledger',
+  },
+  {
+    up: migration_20261122_161947_add_user_departments.up,
+    down: migration_20261122_161947_add_user_departments.down,
+    name: '20261122_161947_add_user_departments',
+  },
+  {
+    up: migration_20261123_131109.up,
+    down: migration_20261123_131109.down,
+    name: '20261123_131109',
+  },
+  {
+    up: migration_20261123_add_mega_menu_featured.up,
+    down: migration_20261123_add_mega_menu_featured.down,
+    name: '20261123_add_mega_menu_featured',
+  },
+  {
+    up: migration_20261124_195541_restore_competition_fields.up,
+    down: migration_20261124_195541_restore_competition_fields.down,
+    name: '20261124_195541_restore_competition_fields',
+  },
+  {
+    up: migration_20261125_083115_add_video_tagger_acl_credit_ledger.up,
+    down: migration_20261125_083115_add_video_tagger_acl_credit_ledger.down,
+    name: '20261125_083115_add_video_tagger_acl_credit_ledger',
+  },
+  {
+    up: migration_20261127_075004_startup_raises_instruments_and_links.up,
+    down: migration_20261127_075004_startup_raises_instruments_and_links.down,
+    name: '20261127_075004_startup_raises_instruments_and_links'
+  },
+];
+
+===== src\app\(frontend)\styles.css lines 255-365 of 585 =====
+}
+@media (prefers-reduced-motion: reduce) {
+  .ki-bar-grow { animation: none; }
+}
+
+/* Whole-card links: the main link stretches over the card, other links and buttons stay on top */
+.ki-card { position: relative; }
+.ki-card-main::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.ki-card a:not(.ki-card-main), .ki-card button { position: relative; z-index: 2; }
+
+/* =========================================
+   14. DESIGN SYSTEM — one-shot patch
+   Applies: Radius (full), Shadows (full), Card shadow (caveat), Type (classes + safe caps)
+   ========================================= */
+
+/* -------- RULE 1: TYPE — four canonical classes + extreme caps -------- */
+
+/* Canonical classes: use these going forward */
+.type-display {
+  font-family: 'Anton', sans-serif;
+  font-size: 38px;
+  line-height: 1.0;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+.type-title {
+  font-family: 'Source Serif 4', serif;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.type-body {
+  font-family: 'Source Serif 4', serif;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 300;
+}
+.type-mono {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Cap the upper extremes (largest headlines shrink to display scale)
+   NOTE: does NOT affect SVG <text> — those use fontSize attributes */
+.text-7xl, .text-6xl, .text-5xl {
+  font-size: 38px !important;
+  line-height: 1.05 !important;
+}
+
+/* Bump the smallest legible floor (tiny labels grow to mono size)
+   Uses attribute selectors instead of escaped brackets so VS Code's CSS
+   language server parses it (browsers handle either form identically).
+   NOTE: does NOT affect SVG <text> */
+[class*="text-[8.5px]"],
+[class*="text-[9px]"],
+[class*="text-[9.5px]"],
+[class*="text-[10px]"] {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+}
+
+/* -------- RULE 2: RADIUS — collapse anything above 2px -------- */
+/* rounded-full is NOT touched — avatars and status dots rely on it */
+.rounded-md,
+.rounded-lg,
+.rounded-xl,
+.rounded-2xl,
+.rounded-3xl {
+  border-radius: 2px !important;
+}
+
+/* -------- RULE 3: SHADOWS — two levels -------- */
+.shadow-card {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.shadow-float {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85);
+}
+
+/* -------- RULE 4: CARD SHADOW (the caveat) -------- */
+/* Apply shadow-card only to DIV elements that are cards (rounded-sm + border).
+   Excludes: inputs, buttons, table cells, links, spans. Safe for layout math. */
+div.rounded-sm.border,
+div.rounded-sm.border-dotted {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* -------- RULE 3: FLOATING SHADOWS -------- */
+/* Tooltips, dropdowns, mega menus, popovers — anything that overlays content */
+.group:hover .group-hover\:block,
+.tooltip,
+.recharts-default-tooltip,
+header .ki-drop,
+details[open] > div.absolute,
+details[open] > ul.absolute {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85) !important;
+}
+/* --- Neumorphism & Data Engine Fixes --- */
+:root {
+  --neu-bg: #101a14;
+  --neu-dark: #050906;
+  --neu-light: #1b2e23;
+}
+.neu-card {
+  background: var(--neu-bg);
+  border-radius: 24px;
+  padding: 16px;
+
+===== src\lib\minutes.ts lines 1-153 of 153 =====
+/**
+ * minutes.ts
+ * Pure maths for playing minutes and substitutions, from finished matches and their line-ups. A starter
+ * (goalkeeper, starting players, players 12 to 15) plays from minute 0 to the end of the match, or to the
+ * minute they are subbed off or sent off (red or second yellow). A substitute plays from the minute of
+ * the substitution event (playerRef comes on, offRef goes off). A bench player who never comes on is not
+ * counted. Match length comes from the line-up format (football 90, rugby 15s 80, rugby 7s 14, basketball
+ * 48, hockey 70) or the latest event minute if later. A goal by a player after he came on counts toward
+ * his impact. A match with no line-up for a side is skipped. tinkering() counts, for each team, how many
+ * players in the starting side were not in the previous match's starting side.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const idOf = (v: any): any => (v && typeof v === 'object' ? (v.id ?? v.value) : v)
+const asList = (v: any): any[] =>
+  Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : []
+const ids = (rows: any) =>
+  asList(rows)
+    .map((r) => idOf(r?.player))
+    .filter(Boolean)
+    .map(String)
+const LEN: Record<string, number> = {
+  'football-11': 90,
+  'football-5': 40,
+  'rugby-15': 80,
+  'rugby-7': 14,
+  basketball: 48,
+  hockey: 70,
+}
+
+export type PM = {
+  id: string
+  minutes: number
+  apps: number
+  starts: number
+  on: number
+  off: number
+  goals: number
+  impact: number
+}
+
+export function playerMinutes(matches: any[], lineups: any[]) {
+  const byKey = new Map<string, any>()
+  for (const l of lineups) byKey.set(`${idOf(l.match)}|${l.side}`, l)
+  const out = new Map<string, PM>()
+  const get = (id: string) => {
+    let r = out.get(id)
+    if (!r) {
+      r = { id, minutes: 0, apps: 0, starts: 0, on: 0, off: 0, goals: 0, impact: 0 }
+      out.set(id, r)
+    }
+    return r
+  }
+  let used = 0,
+    drafts = 0
+  for (const m of matches) {
+    if (m.status !== 'finished') continue
+    const evs = asList(m.events)
+    const maxMin = Math.max(0, ...evs.map((e) => (typeof e.minute === 'number' ? e.minute : 0)))
+    for (const side of ['home', 'away']) {
+      const l = byKey.get(`${m.id}|${side}`)
+      if (!l) continue
+      used++
+      if (!l.complete) drafts++
+      const len = Math.max(LEN[l.format] ?? 90, maxMin)
+      const span = new Map<string, { s: number; e: number; onAt: number | null }>()
+      for (const id of [idOf(l.goalkeeper), ...ids(l.starting), ...ids(l.startingMore)]
+        .filter(Boolean)
+        .map(String))
+        span.set(id, { s: 0, e: len, onAt: null })
+      const mine = evs
+        .filter((e) => e.team === side)
+        .sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0))
+      for (const e of mine) {
+        const t = typeof e.minute === 'number' ? e.minute : len
+        if (e.type === 'sub') {
+          const off = String(idOf(e.offRef) ?? ''),
+            on = String(idOf(e.playerRef) ?? '')
+          const o = span.get(off)
+          if (o && o.e === len) {
+            o.e = t
+            get(off).off++
+          }
+          if (on && !span.has(on)) {
+            span.set(on, { s: t, e: len, onAt: t })
+            get(on).on++
+          }
+        } else if (e.type === 'red' || e.type === 'second-yellow') {
+          const p = span.get(String(idOf(e.playerRef)))
+          if (p) p.e = Math.min(p.e, t)
+        }
+      }
+      for (const [id, sp] of span) {
+        const r = get(id)
+        r.apps++
+        if (sp.onAt === null && sp.s === 0) r.starts++
+        r.minutes += Math.max(0, sp.e - sp.s)
+        if (sp.onAt !== null) {
+          const g = evs.filter(
+            (e) =>
+              (e.type === 'goal' || e.type === 'penalty') &&
+              String(idOf(e.playerRef)) === id &&
+              (e.minute ?? 0) >= (sp.onAt as number),
+          ).length
+          if (g > 0) {
+            r.goals += g
+            r.impact++
+          }
+        }
+      }
+    }
+  }
+  return { players: out, used, drafts }
+}
+
+export function tinkering(matches: any[], lineups: any[]) {
+  const byMatch = new Map<string, any>(matches.map((m) => [String(m.id), m]))
+  const teams = new Map<string, { team: string; seq: { ms: number; xi: Set<string> }[] }>()
+  for (const l of lineups) {
+    const m = byMatch.get(String(idOf(l.match)))
+    if (!m || m.status !== 'finished') continue
+    const name = String(l.side === 'away' ? m.away : m.home).trim()
+    const t = teams.get(name.toLowerCase()) ?? { team: name, seq: [] }
+    t.seq.push({
+      ms: Date.parse(m.kickoff),
+      xi: new Set(
+        [idOf(l.goalkeeper), ...ids(l.starting), ...ids(l.startingMore)]
+          .filter(Boolean)
+          .map(String),
+      ),
+    })
+    teams.set(name.toLowerCase(), t)
+  }
+  return [...teams.values()]
+    .filter((t) => t.seq.length >= 2)
+    .map((t) => {
+      const s = [...t.seq].sort((a, b) => a.ms - b.ms)
+      let total = 0,
+        unchanged = 0
+      for (let i = 1; i < s.length; i++) {
+        const c = [...s[i].xi].filter((p) => !s[i - 1].xi.has(p)).length
+        total += c
+        if (c === 0) unchanged++
+      }
+      return {
+        team: t.team,
+        lineups: s.length,
+        total,
+        avg: Math.round((total / (s.length - 1)) * 10) / 10,
+        unchanged,
+      }
+    })
+    .sort((a, b) => b.avg - a.avg || a.team.localeCompare(b.team))
+}
+
+===== src\components\Header.tsx lines 395-440 of 672 =====
+    ...SECTION_KEYS.map((k) => ({ href: SECTIONS[k].base, label: SECTIONS[k].title })),
+    ...navItems.map((n) => ({ href: n.href, label: n.label })),
+  ]
+
+  // pages that light up each menu: its own page, plus its dropdown pages that no other menu owns
+  const pathOf = (h: string) => h.split(/[?#]/)[0]
+  const underOwn = (p: string, o: string) => p === o || p.startsWith(`${o}/`)
+  const matchFor = (n: (typeof navItems)[number]) => {
+    const others = navItems.filter((x) => x.key !== n.key).map((x) => pathOf(x.href))
+    const own = pathOf(n.href)
+    const items = n.mega.flatMap((c) => c.items.map((i) => pathOf(i.href)))
+    return [...new Set([own, ...items])].filter((p) => p === own || !others.some((o) => underOwn(p, o)))
+  }
+
+  return (
+    <header className="sticky top-0 w-full z-50 bg-[#101a14]">
+      {/* Top Utility Bar */}
+      <div className="bg-[#0a0a0a] py-2 border-b border-dotted border-white/15">
+        <ul className="font-mono text-[10px] flex justify-center gap-4 text-white/60 uppercase tracking-widest">
+          {SECTION_KEYS.map((k, i) => (
+            <li key={k} className="flex gap-4">
+              {i > 0 && (
+                <span aria-hidden="true" className="opacity-30">
+                  |
+                </span>
+              )}
+              <Link
+                href={SECTIONS[k].base}
+                prefetch={false}
+                className={`transition-colors px-2 py-0.5 ${
+                  (k as string) === 'agent' && user
+                    ? 'bg-[#83c68e] text-[#101a14] font-bold'
+                    : 'hover:text-[#83c68e]'
+                }`}
+              >
+                {SECTIONS[k].title}
+              </Link>
+            </li>
+          ))}
+          {user && (
+            <li className="flex gap-4">
+              <span aria-hidden="true" className="opacity-30">
+                |
+              </span>
+              <Link
+                href="/agent"
+
+===== src\app\(frontend)\layout.tsx lines 1-80 of 127 =====
+import React from 'react'
+import type { Metadata } from 'next'
+import Script from 'next/script'
+import { Anton, Source_Serif_4, Space_Mono } from 'next/font/google'
+import './styles.css'
+import { Header } from '@/components/Header'
+import { TickerTape } from '@/components/TickerTape'
+import { OfferTicker } from '@/components/OfferTicker'
+import { AdSlot } from '@/components/AdSlot'
+import { EventBanner } from '@/components/EventBanner'
+import { Footer } from '@/components/Footer'
+import { PageTracker } from '@/components/PageTracker'
+import { ThirdPartyAnalytics } from '@/components/ThirdPartyAnalytics'
+import { getPayloadClient } from '@/lib/articles'
+import { CLARITY_RE, DOMAIN_RE, GA4_RE, META_RE, cleanId } from '@/lib/analytics'
+import { SITE_NAME, SITE_URL, TAGLINE } from '@/lib/site'
+import { OG_IMAGES } from '@/lib/ogImages'
+import { BackToTop } from '@/components/BackToTop'
+import { getCurrentUser } from '@/lib/auth'
+import PreferenceCenter from '@/components/PreferenceCenter'
+
+const anton = Anton({ weight: '400', subsets: ['latin'], variable: '--font-anton' })
+const serif = Source_Serif_4({ subsets: ['latin'], variable: '--font-serif' })
+const mono = Space_Mono({
+  weight: ['400', '700'],
+  subsets: ['latin'],
+  variable: '--font-spacemono',
+})
+
+const DESCRIPTION = 'Sports, tech and the people behind the stories.'
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { default: `${SITE_NAME}: ${TAGLINE}`, template: `%s | ${SITE_NAME}` },
+  description: DESCRIPTION,
+  alternates: { types: { 'application/rss+xml': '/feed.xml' } },
+  openGraph: {
+    siteName: SITE_NAME,
+    type: 'website',
+    title: `${SITE_NAME}: ${TAGLINE}`,
+    description: DESCRIPTION,
+    images: [OG_IMAGES['/'] ?? '/og'],
+  },
+  twitter: { card: 'summary_large_image' },
+}
+
+const THEME_SCRIPT = `try{if(localStorage.getItem('mk_theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}`
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const payload = await getPayloadClient()
+  
+  const s = await payload
+    .findGlobal({ slug: 'analytics-settings', overrideAccess: true })
+    .catch(() => null)
+
+  // --- New: Fetch Preference Center data ---
+  const user = await getCurrentUser()
+  let prefs = null
+  let isSubbed = false
+  if (user) {
+    const pRes = await payload.find({ collection: 'notification-prefs', where: { user: { equals: user.id } }, limit: 1, overrideAccess: true })
+    prefs = pRes.docs[0]
+    if (user.email) {
+      const sRes = await payload.find({ collection: 'subscribers', where: { email: { equals: user.email } }, limit: 1, overrideAccess: true })
+      isSubbed = sRes.docs[0]?.status === 'active'
+    }
+  }
+  // ----------------------------------------
+
+  return (
+    <html
+      lang="en"
+      className={`dark ${anton.variable} ${serif.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
+      <body suppressHydrationWarning className="flex min-h-screen flex-col">
+        <Script id="theme-init" strategy="beforeInteractive">
+          {THEME_SCRIPT}
+        </Script>
+        <a
+
+===== Matches.ts: stadium relation =====
+
+===== Competitions.ts: season, series, tier, format =====
+> C:\Projects\mtaakaskazini\src\collections\Competitions.ts:62:    { name: 'sport', type: 'relationship', relationTo: 'sports', required: true },
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:63:    {
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:64:      name: 'country',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:65:      type: 'select',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:66:      index: true,
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:67:      options: COMPETITION_COUNTRY_OPTIONS,
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:68:      admin: {
+> C:\Projects\mtaakaskazini\src\collections\Competitions.ts:84:      name: 'format',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:85:      type: 'select',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:86:      defaultValue: 'league',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:87:      index: true,
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:88:      options: COMPETITION_FORMATS,
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:89:    },
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:90:    {
+> C:\Projects\mtaakaskazini\src\collections\Competitions.ts:106:      name: 'season',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:107:      type: 'select',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:108:      options: SEASON_OPTIONS,
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:109:      index: true,
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:110:      admin: { description: 'e.g. 2026/27. Used on gate reports and for filtering by season.' },
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:111:    },
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:112:    {
+> C:\Projects\mtaakaskazini\src\collections\Competitions.ts:248:      name: 'displayOrder',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:249:      type: 'number',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:250:      min: 1,
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:251:      label: 'Livescore order (1 shows first)',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:252:      admin: {
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:253:        description:
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:254:          'Where this competition sits on Livescores. e.g. KPL 1, FKF WPL 2, NSL 3, WNSL 4, then the divisions. Shared across sports, so Kenya Cup could be 10. Empty goes last.',
+> C:\Projects\mtaakaskazini\src\collections\Competitions.ts:345:      name: 'parent',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:346:      type: 'relationship',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:347:      relationTo: 'competitions',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:348:      index: true,
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:349:      label: 'Parent competition (for zones)',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:350:      filterOptions: ({ id }: any) => (id ? { id: { not_equals: id } } : true),
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:351:      admin: {
+> C:\Projects\mtaakaskazini\src\collections\Competitions.ts:376:      name: 'series',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:377:      type: 'text',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:378:      index: true,
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:379:      label: 'Series (same name every season)',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:380:      admin: {
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:381:        description:
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:382:          'e.g. Kenya Cup or FKF Division One. Use the exact same text for every season, so a team can be followed across seasons.',
+> C:\Projects\mtaakaskazini\src\collections\Competitions.ts:386:      name: 'tier',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:387:      type: 'number',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:388:      min: 1,
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:389:      label: 'Division level',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:390:      admin: {
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:391:        description: '1 = top flight, 2 = second division, and so on. Leave empty for cups.',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:392:      },
+> C:\Projects\mtaakaskazini\src\collections\Competitions.ts:420:      name: 'entryTeams',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:421:      type: 'relationship',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:422:      relationTo: 'teams',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:423:      hasMany: true,
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:424:      label: 'Entered teams (pick many)',
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:425:      admin: {
+  C:\Projects\mtaakaskazini\src\collections\Competitions.ts:426:        description:

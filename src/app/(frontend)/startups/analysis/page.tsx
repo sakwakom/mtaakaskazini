@@ -3,7 +3,7 @@
  * Startup raises analysis in four tabs. FUNDING TREND: candlestick with deal volume by month. STAGES AND
  * SECTORS: a funnel of startups reaching each stage, a donut of capital by sector with a live centre
  * total, and sparkline cards for the top sectors. INVESTORS: ranked by disclosed capital with a
- * quarterly sparkline. EXPLORER: a query builder driving a live table with swatch filters. Amounts
+ * quarterly sparkline. EXPLORER: a query builder opening matching raises in a popup. Amounts
  * are US dollars; hidden raises are left out. See lib/raiseStats.ts.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -46,9 +46,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
     depth: 1,
   })
   const rows = toRaises(res.docs as any[])
-  const total = rows.reduce((n, r) => n + r.amount, 0)
+  const total = rows.reduce((n, r) => n + (r.hideAmount ? 0 : r.amount), 0)
   const names = new Set(rows.map((r) => r.startup.toLowerCase()))
-  const biggest = [...rows].sort((a, b) => b.amount - a.amount)[0]
+  const biggest = [...rows].filter((r) => !r.hideAmount).sort((a, b) => b.amount - a.amount)[0]
 
   const cs = candles(rows)
   const fn = funnel(rows).filter((s) => s.n > 0)
@@ -66,7 +66,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
         startup: r.startup,
         sector: r.niche,
         round: roundName(r.round),
-        amount: usdShort(r.amount),
+        amount: r.hideAmount ? 'Amount undisclosed' : usdShort(r.amount),
         date: new Date(r.t).toISOString().slice(0, 10),
         country: r.country || '-',
         investors:
@@ -86,7 +86,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
         ...(r.country ? { country: r.country } : {}),
       },
       text: `${r.startup} ${r.niche} ${r.country} ${r.investors.map((i) => i.name).join(' ')}`.toLowerCase(),
-      num: { amount: r.amount },
+      num: { amount: r.hideAmount ? 0 : r.amount },
     }))
 
   return (
@@ -112,14 +112,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
             <ChartCard
               id="candles"
               title="Funding by month: sizes and deal volume"
-              what="One candle per month with raises. The body runs from the first raise of the month to the last; the thin line from the smallest to the largest. The bars below are the number of deals."
               how="Green means the month's last raise was larger than its first, red smaller. A tall wick means very different raise sizes in that month. Hover or tap a candle for the figures."
               quick={
                 cs.length
                   ? `${cs.reduce((a, b) => (b.total > a.total ? b : a)).month} was the biggest month: ${usdShort(cs.reduce((a, b) => (b.total > a.total ? b : a)).total)}.`
                   : undefined
               }
-              kicker="Candlestick"
+              kicker="Monthly"
             >
               <Candles candles={cs} />
               <p className="kicker mt-2 text-neutral-500">
@@ -215,8 +214,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
             <ChartCard
               id="explorer"
               title="Query every raise"
-              what="Every raise in one table. Build a query with the swatches, the search box and the amount range: the table updates as you go."
-              how="Choose Match all to require every chosen filter, or Match any to widen it. Click a column header to sort. The line above the table says in words what the query means."
+              what="Build a query with the swatches, the search box and the amount range, then view matching raises in a popup."
+              how="Choose Match all to require every chosen filter, or Match any to widen it. Click a column header inside the popup to sort."
             >
               <FacetTable
                 rows={table}
@@ -236,6 +235,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
                   { key: 'country', label: 'Country' },
                 ]}
                 ranges={[{ key: 'amount', label: 'Amount (USD)' }]}
+                openInPopup
               />
             </ChartCard>
           )}

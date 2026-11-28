@@ -393,34 +393,45 @@ details[open] > ul.absolute {
 }
 
 
-.collect-page button:not(.neu-btn-green) {
+/* --- Data Engine Button Contrast & Interaction Contract --- */
+.collect-page button.btn-pip { min-height: 16px !important; background: transparent !important; border: 0 !important; padding: 0 !important; }
+.collect-page button:not(.btn-pip),
+.collect-page a[class*="px-"] {
+  color: #ffffff !important;
   background-color: #1a2e22 !important;
-  color: #83c68e !important;
   border: 1px solid #2a4a3a !important;
-}
-/* --- Data Engine Button Contrast & Interaction Fix --- */
-.collect-page button {
-  color: #ffffff !important; /* Force white text */
-  background-color: #1a2e22 !important; /* Dark background */
-  border: 1px solid #2a4a3a !important;
-  transition: all 0.15s ease-in-out;
+  min-height: 44px;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
 }
 
-/* Keep the primary lime buttons correct */
-.collect-page button.bg-\[\#83c68e\] {
-  color: #0a0f0c !important;
+.collect-page button.btn-cta,
+.collect-page a.btn-cta,
+.collect-page button.bg-\[\#83c68e\],
+.collect-page a.bg-\[\#83c68e\] {
+  background-color: #1a2e22 !important;
+  border-color: #83c68e !important;
+  color: #ffffff !important;
 }
-
-/* Hover state: Lime Green */
-.collect-page button:hover {
-  color: #0a0f0c !important;
+.collect-page button[aria-current="page"],
+.collect-page aside nav button.bg-\[\#83c68e\] {
   background-color: #83c68e !important;
+  border-color: #83c68e !important;
+  color: #101a14 !important;
+}
+
+.collect-page button:not(:disabled):hover,
+.collect-page a[class*="px-"]:hover {
+  background-color: #83c68e !important;
+  color: #101a14 !important;
   border-color: #83c68e !important;
 }
 
-/* Click (Active) state: App Blue */
-.collect-page button:active {
-  background-color: #3b82f6 !important; /* App blue */
+/* Registered / Active / Click state: App Blue */
+.collect-page button:not(:disabled):active,
+.collect-page a[class*="px-"]:active,
+.collect-page button[data-registered="true"],
+.collect-page button[aria-pressed="true"] {
+  background-color: #2563eb !important;
   border-color: #3b82f6 !important;
   color: #ffffff !important;
 }
@@ -446,37 +457,106 @@ details[open] > ul.absolute {
   stroke-dashoffset: 800;
   animation: dash 3s ease-in-out infinite alternate;
 }
-/* --- Aggressive Data Engine Contrast Fix --- */
-.collect-page button,
-.collect-page a[class*="px-"],
-.collect-page .bg-\[\#1a2e22\] {
-  color: #ffffff !important; /* Force white text on all buttons by default */
+
+/* =========================================================
+   BUTTON CONTRACT — add at end of styles.css
+   ========================================================= */
+:root { --btn-h: 44px; --btn-focus: #83c68e; --btn-ink: #101a14; }
+
+/* RULE 1 — 44px tap target, visual size unchanged */
+.btn-cta, .collect-page button, .collect-page a[class*="px-"],
+[role="button"], button.btn-sm { min-height: var(--btn-h); }
+/* Visually-small buttons: expand the hit area, not the paint */
+.btn-sm { position: relative; }
+.btn-sm::before { content:""; position:absolute; inset:-8px -6px; }
+
+/* RULE 3 — a real ghost variant (beats .collect-page !important) */
+.btn-ghost, .collect-page .btn-ghost, .collect-page a.btn-ghost {
+  background: transparent !important;
+  border: 1px dotted rgba(255,255,255,.26) !important;
+  color: #fff !important;
+  min-height: var(--btn-h);
+  font-family: 'Space Mono', monospace; font-size: 11px;
+  text-transform: uppercase; letter-spacing: .05em;
+}
+.btn-ghost:hover, .collect-page .btn-ghost:hover {
+  background: transparent !important;
+  border-color: var(--btn-focus) !important;
+  color: var(--btn-focus) !important;
+}
+
+/* RULE 4 — loading: width held by hidden label, second click dead */
+.btn-cta { position: relative; }
+.btn-cta[aria-busy="true"],
+.collect-page button[aria-busy="true"] {
+  pointer-events: none !important;
+  cursor: progress;
+}
+.btn-cta[aria-busy="true"] > * { visibility: hidden; }   /* keeps width */
+.btn-cta[aria-busy="true"]::after {
+  content:""; position:absolute; inset:0; margin:auto;
+  width:14px; height:14px; border-radius:50%;
+  border:2px solid var(--btn-ink); border-top-color: transparent;
+  animation: btn-spin .7s linear infinite;
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .btn-cta[aria-busy="true"]::after { animation-duration: 2s; } /* slow, don't stop — it conveys state */
+}
+
+/* RULE 5 — restore visible 2px focus ring across buttons, links & selects */
+:focus-visible { outline: 2px solid var(--btn-focus) !important; outline-offset: 2px !important; }
+select:focus-visible,
+.neu-input:focus-visible,
+.btn-cta:focus-visible,
+.collect-page button:focus-visible {
+  outline: 2px solid var(--btn-focus) !important;
+  outline-offset: 2px !important;
+}
+
+/* RULE 6 — disabled never reacts, and carries a reason */
+button:disabled, button[aria-disabled="true"] { cursor: not-allowed; }
+.collect-page button:disabled:hover {
+  background-color: #1a2e22 !important;
   border-color: #2a4a3a !important;
-  transition: all 0.15s ease-in-out !important;
+  color: #fff !important;
+}
+.btn-reason {
+  font-family: 'Space Mono', monospace; font-size: 11px;
+  line-height: 1.4; color: rgba(255,255,255,.75); margin-top: 6px;
+}
+/* Payload document tabs spacing, white labels, hover & focus */
+.doc-tabs,
+.tabs-field__tabs {
+  margin-top: 16px !important;
+  margin-bottom: 16px !important;
+  gap: 8px !important;
 }
 
-/* Ensure primary green buttons stay dark-texted */
-.collect-page button.bg-\[\#83c68e\],
-.collect-page a.bg-\[\#83c68e\],
-.collect-page button[class*="bg-[#83c68e]"],
-.collect-page a[class*="bg-[#83c68e]"] {
-  color: #0a0f0c !important;
-}
-
-/* Hover: Lime Green */
-.collect-page button:hover,
-.collect-page a[class*="px-"]:hover,
-.collect-page .bg-\[\#1a2e22\]:hover {
-  background-color: #83c68e !important;
-  color: #0a0f0c !important;
-  border-color: #83c68e !important;
-}
-
-/* Active (Click): App Blue */
-.collect-page button:active,
-.collect-page a[class*="px-"]:active,
-.collect-page .bg-\[\#1a2e22\]:active {
-  background-color: #3b82f6 !important;
+.doc-tabs .doc-tab,
+.tabs-field__tab-button {
+  min-height: 44px !important;
+  padding: 8px 16px !important;
+  border-radius: 8px !important;
   color: #ffffff !important;
-  border-color: #3b82f6 !important;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease !important;
+}
+
+.doc-tabs .doc-tab:hover,
+.tabs-field__tab-button:hover {
+  background-color: rgba(131, 198, 142, 0.14) !important;
+  color: #ffffff !important;
+}
+
+.doc-tabs .doc-tab--active,
+.tabs-field__tab-button--active {
+  background-color: rgba(131, 198, 142, 0.22) !important;
+  color: #ffffff !important;
+  border-bottom: 2px solid #83c68e !important;
+}
+
+.doc-tabs .doc-tab:focus-visible,
+.tabs-field__tab-button:focus-visible {
+  outline: 2px solid #83c68e !important;
+  outline-offset: 2px !important;
 }

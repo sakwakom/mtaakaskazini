@@ -1,6 +1,7 @@
 'use client'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { TacticalPitchSvg, buildFormationTokens } from './TacticalPitchSvg'
 import { compileMatchLedger, type LedgerRow } from '@/lib/dataEngine/compiler'
 import {
   FOOTBALL_EVENTS,
@@ -9,7 +10,13 @@ import {
   triggersPendingOutcome,
   type EngineSportKind,
   type EventDef,
+  type NextLogicalAction,
 } from '@/lib/dataEngine/dictionary'
+import {
+  deriveAutoChainedEvents,
+  getNextLogicalActions,
+  resolveTapAction,
+} from '@/lib/dataEngine/flow'
 import {
   enqueueOfflineEvent,
   flushOfflineQueue,
@@ -45,6 +52,24 @@ export interface CollectorMatchProp {
 }
 
 const DEFAULT_FOOTBALL_POS = ['GK', 'RB', 'CB', 'CB', 'LB', 'MID', 'MID', 'MID', 'RW', 'S', 'LW']
+
+const FOOTBALL_FREQ_ORDER = [
+  'pass', 'progressive-pass', 'ball-recovery', 'tackle', 'interception', 'dribble', 'ball-lost',
+  'second-ball', 'ball-won', 'cross-left', 'cross-right', 'clearance', 'aerial-duel',
+  'shot-in-box', 'shot-out-box', 'key-pass', 'through-pass', 'foul', 'throw-in', 'corner',
+  'block', 'box-touch', 'box-carry', 'gk-save', 'gk-goal-kick', 'gk-throw-out', 'gk-kick-out',
+  'gk-claim', 'gk-run-out', 'set-piece-chance', 'freekick', 'goal', 'assist', 'offside',
+  'yellow-card', 'second-yellow', 'red-card', 'sub', 'own-goal', 'penalty', 'penalty-missed',
+]
+
+const RUGBY_FREQ_ORDER = [
+  'rugby-pass', 'ball-carry', 'ruck', 'tackle', 'base-pass', 'kick-from-hand', 'kick-reception',
+  'lineout', 'scrum', 'turnover-won', 'turnover-conceded', 'knock-on', 'lost-in-tackle',
+  'tackle-break', 'line-break', 'offload', 'entry-22', 'penalty-conceded', 'penalty-gain',
+  'maul', 'restart', 'restart-reception', 'restart-retrieval', 'advantage-gained', 'assist-tackle',
+  'lineout-throw', 'lineout-jumper', 'no8-pickup', 'try', 'conversion', 'penalty-goal', 'drop-goal',
+  'held-up', 'charge-down', 'step-out', 'rugby-assist', 'free-kick-conceded', 'yellow-card', 'red-card', 'sub',
+]
 
 function defaultRugbyPos(shirt: number): string {
   if (shirt <= 8) return 'FWD'
@@ -102,7 +127,33 @@ export function PitchCollector({
     shotUuid: string
     shotTeamSide: 'home' | 'away'
     minute: number
+    shooterSlot?: string
+    shooterSquadPlayerId?: number | string | null
+    shooterName?: string
   } | null>(null)
+  const [quickTapMode, setQuickTapMode] = useState(true)
+  const [flowPrompt, setFlowPrompt] = useState<{
+    sourceSide: 'home' | 'away'
+    sourceLabel: string
+    linkedEventUuid: string
+    actions: NextLogicalAction[]
+  } | null>(null)
+  const tapTimerRef = useRef<{ key: string; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const [registeredActionKey, setRegisteredActionKey] = useState<string | null>(null)
+  const [squadView, setSquadView] = useState<'grid' | 'pitch'>('grid')
+  const [touchlinePassMode, setTouchlinePassMode] = useState(true)
+  const [registeredPlayerSlot, setRegisteredPlayerSlot] = useState<string | null>(null)
+  const [lastPassNote, setLastPassNote] = useState<string>('')
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const holdTriggeredRef = useRef(false)
+  const playerTapRef = useRef<{ slotId: string; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const lastPasserRef = useRef<{ side: 'home' | 'away'; slotId: string; name: string } | null>(null)
+  const [desktopTarget, setDesktopTarget] = useState<{ side: 'home' | 'away'; player: RosterSlot } | null>(null)
+  const [desktopSubDef, setDesktopSubDef] = useState<EventDef | null>(null)
+  const [desktopSubType, setDesktopSubType] = useState('')
+  const [desktopOutcome, setDesktopOutcome] = useState('')
+  const metricHoldRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const metricHoldFiredRef = useRef(false)
 
   const [showRosterEdit, setShowRosterEdit] = useState(false)
   const [newPlayerName, setNewPlayerName] = useState('')
@@ -273,8 +324,27 @@ export function PitchCollector({
   }
 
   async function recordEvent(payload: QueuedEventPayload) {
-    await enqueueOfflineEvent(match.id, payload)
+    const { enrichedPrimary, extraEvents } = deriveAutoChainedEvents(
+      match.sportKind,
+      payload,
+      activeFeed,
+    )
+    setRegisteredActionKey(enrichedPrimary.eventType)
+    setTimeout(() => setRegisteredActionKey((cur) => (cur === enrichedPrimary.eventType ? null : cur)), 900)
+    await enqueueOfflineEvent(match.id, enrichedPrimary)
+    for (const extra of extraEvents) {
+      await enqueueOfflineEvent(match.id, extra)
+    }
     await refreshQueue()
+    const next = getNextLogicalActions(match.sportKind, enrichedPrimary.eventType)
+    if (next.length > 0 && enrichedPrimary.eventType !== 'possession-state') {
+      setFlowPrompt({
+        sourceSide: enrichedPrimary.teamSide,
+        sourceLabel: `${enrichedPrimary.playerName || enrichedPrimary.teamSide.toUpperCase()} · ${enrichedPrimary.eventType}`,
+        linkedEventUuid: enrichedPrimary.eventUuid,
+        actions: next,
+      })
+    }
     if (typeof navigator !== 'undefined' && navigator.onLine) {
       syncNow()
     }
@@ -333,6 +403,7 @@ export function PitchCollector({
       triggersPendingOutcome(match.sportKind, selectedDef.eventType, outcomeVal)
 
     const shotSide = selectedSlot.side
+    const shooter = selectedSlot.player
     setSelectedSlot(null)
     setSelectedDef(null)
     setChosenOutcome('')
@@ -342,8 +413,246 @@ export function PitchCollector({
     setModalCat('all')
 
     if (needsSingleGkPrompt) {
-      setPendingGkShot({ shotUuid: uuid, shotTeamSide: shotSide, minute })
+      setPendingGkShot({
+        shotUuid: uuid,
+        shotTeamSide: shotSide,
+        minute,
+        shooterSlot: shooter.slotId,
+        shooterSquadPlayerId: shooter.squadPlayerId ?? null,
+        shooterName: shooter.name,
+      })
     }
+  }
+
+  async function quickRecordTap(def: EventDef, tapCount: 1 | 2) {
+    if (!selectedSlot) return
+    const resolved = resolveTapAction(def, tapCount)
+    const uuid = newEventUuid()
+    await recordEvent({
+      eventUuid: uuid,
+      teamSide: selectedSlot.side,
+      playerSlot: selectedSlot.player.slotId,
+      squadPlayerId: selectedSlot.player.squadPlayerId ?? undefined,
+      playerName: selectedSlot.player.name,
+      eventType: resolved.eventType,
+      outcome: resolved.outcome,
+      subType: def.subTypes?.[0],
+      minute,
+      second: new Date().getSeconds(),
+      period,
+      recordedAt: new Date().toISOString(),
+    })
+    const needsSingleGkPrompt =
+      match.collectionMode === 'single-agent' &&
+      triggersPendingOutcome(match.sportKind, resolved.eventType, resolved.outcome)
+    const shotSide = selectedSlot.side
+    const shooter = selectedSlot.player
+    setSelectedSlot(null)
+    setSelectedDef(null)
+    setModalCat('all')
+    if (needsSingleGkPrompt) {
+      setPendingGkShot({
+        shotUuid: uuid,
+        shotTeamSide: shotSide,
+        minute,
+        shooterSlot: shooter.slotId,
+        shooterSquadPlayerId: shooter.squadPlayerId ?? null,
+        shooterName: shooter.name,
+      })
+    }
+  }
+
+  function handleActionTileClick(def: EventDef) {
+    const supportsDualTap =
+      quickTapMode && Boolean(def.singleTapOutcome || def.oppositeEventType)
+    if (!supportsDualTap) {
+      setSelectedDef(def)
+      setChosenOutcome(def.outcomes?.[0] || '')
+      setChosenSubType(def.subTypes?.[0] || '')
+      setSecondarySlotId('')
+      return
+    }
+    const key = `${selectedSlot?.player.slotId}:${def.eventType}`
+    if (tapTimerRef.current && tapTimerRef.current.key === key) {
+      clearTimeout(tapTimerRef.current.timer)
+      tapTimerRef.current = null
+      quickRecordTap(def, 2)
+      return
+    }
+    if (tapTimerRef.current) clearTimeout(tapTimerRef.current.timer)
+    const timer = setTimeout(() => {
+      tapTimerRef.current = null
+      quickRecordTap(def, 1)
+    }, 320)
+    tapTimerRef.current = { key, timer }
+  }
+
+  async function logPlayerTouchlinePass(side: 'home' | 'away', player: RosterSlot, complete: boolean) {
+    const isRugby = match.sportKind === 'rugby'
+    const prev = lastPasserRef.current
+    const isTeammateLink =
+      prev && prev.side === side && prev.slotId !== player.slotId
+
+    const uuid = newEventUuid()
+    setRegisteredPlayerSlot(player.slotId)
+    setTimeout(() => setRegisteredPlayerSlot((c) => (c === player.slotId ? null : c)), 700)
+
+    await recordEvent({
+      eventUuid: uuid,
+      teamSide: side,
+      playerSlot: player.slotId,
+      squadPlayerId: player.squadPlayerId ?? undefined,
+      playerName: player.name,
+      eventType: isRugby ? 'rugby-pass' : 'pass',
+      outcome: complete ? 'complete' : isRugby ? 'bad-pass' : 'incomplete',
+      secondaryPlayerSlot: isTeammateLink ? prev.slotId : undefined,
+      secondaryPlayerName: isTeammateLink ? prev.name : undefined,
+      minute,
+      second: new Date().getSeconds(),
+      period,
+      recordedAt: new Date().toISOString(),
+    })
+
+    setDesktopTarget({ side, player })
+    if (complete) {
+      lastPasserRef.current = { side, slotId: player.slotId, name: player.name }
+      setLastPassNote(`Pass: #${player.shirtNumber ?? '-'} ${player.name}`)
+    } else {
+      lastPasserRef.current = null
+      setLastPassNote(`Incomplete Pass: #${player.shirtNumber ?? '-'} ${player.name}`)
+    }
+  }
+
+  const activeDesktopTarget =
+    desktopTarget ?? { side: activeSide, player: (activeSide === 'home' ? homeRoster : awayRoster)[0] }
+
+  function openPlayerMenu(side: 'home' | 'away', player: RosterSlot) {
+    setDesktopTarget({ side, player })
+    setSelectedSlot({ side, player })
+    setSelectedDef(null)
+  }
+
+  async function logDesktopMetric(def: EventDef, overrideOutcome?: string, overrideSubType?: string) {
+    const target = activeDesktopTarget
+    if (!target?.player) return
+    const resolved = resolveTapAction(def, 1)
+    const outcomeVal = overrideOutcome ?? resolved.outcome
+    const subVal = overrideSubType ?? def.subTypes?.[0]
+    const uuid = newEventUuid()
+    setRegisteredActionKey(def.eventType)
+    setTimeout(() => setRegisteredActionKey((c) => (c === def.eventType ? null : c)), 700)
+    await recordEvent({
+      eventUuid: uuid,
+      teamSide: target.side,
+      playerSlot: target.player.slotId,
+      squadPlayerId: target.player.squadPlayerId ?? undefined,
+      playerName: target.player.name,
+      eventType: resolved.eventType,
+      outcome: outcomeVal,
+      subType: subVal,
+      minute,
+      second: new Date().getSeconds(),
+      period,
+      recordedAt: new Date().toISOString(),
+    })
+    if (match.collectionMode === 'single-agent' && triggersPendingOutcome(match.sportKind, resolved.eventType, outcomeVal)) {
+      setPendingGkShot({
+        shotUuid: uuid,
+        shotTeamSide: target.side,
+        minute,
+        shooterSlot: target.player.slotId,
+        shooterSquadPlayerId: target.player.squadPlayerId ?? null,
+        shooterName: target.player.name,
+      })
+    }
+    setDesktopSubDef(null)
+  }
+
+  function handleDesktopMetricDown(def: EventDef) {
+    metricHoldFiredRef.current = false
+    if (metricHoldRef.current) clearTimeout(metricHoldRef.current)
+    metricHoldRef.current = setTimeout(() => {
+      metricHoldFiredRef.current = true
+      setDesktopSubDef(def)
+      setDesktopSubType(def.subTypes?.[0] || '')
+      setDesktopOutcome(def.outcomes?.[0] || '')
+    }, 350)
+  }
+
+  function handleDesktopMetricUp(def: EventDef) {
+    if (metricHoldRef.current) {
+      clearTimeout(metricHoldRef.current)
+      metricHoldRef.current = null
+    }
+    if (metricHoldFiredRef.current) return
+    logDesktopMetric(def)
+  }
+
+  function handlePlayerPointerDown(side: 'home' | 'away', player: RosterSlot) {
+    holdTriggeredRef.current = false
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current)
+    holdTimerRef.current = setTimeout(() => {
+      holdTriggeredRef.current = true
+      if (playerTapRef.current) {
+        clearTimeout(playerTapRef.current.timer)
+        playerTapRef.current = null
+      }
+      openPlayerMenu(side, player)
+    }, 350)
+  }
+
+  function handlePlayerPointerUp(side: 'home' | 'away', player: RosterSlot) {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current)
+      holdTimerRef.current = null
+    }
+    if (holdTriggeredRef.current) return
+    if (!touchlinePassMode) {
+      openPlayerMenu(side, player)
+      return
+    }
+    const key = `${side}:${player.slotId}`
+    if (playerTapRef.current && playerTapRef.current.slotId === key) {
+      clearTimeout(playerTapRef.current.timer)
+      playerTapRef.current = null
+      logPlayerTouchlinePass(side, player, false)
+      return
+    }
+    if (playerTapRef.current) clearTimeout(playerTapRef.current.timer)
+    const timer = setTimeout(() => {
+      playerTapRef.current = null
+      logPlayerTouchlinePass(side, player, true)
+    }, 260)
+    playerTapRef.current = { slotId: key, timer }
+  }
+
+  async function triggerNextAction(act: NextLogicalAction) {
+    if (!flowPrompt) return
+    const targetSide =
+      act.teamSide === 'same'
+        ? flowPrompt.sourceSide
+        : flowPrompt.sourceSide === 'home' ? 'away' : 'home'
+    const targetRoster = targetSide === 'home' ? homeRoster : awayRoster
+    const defaultPlayer =
+      act.eventType === 'gk-save'
+        ? targetRoster.find((p) => p.position === 'GK') || targetRoster[0]
+        : undefined
+    await recordEvent({
+      eventUuid: newEventUuid(),
+      teamSide: targetSide,
+      playerSlot: defaultPlayer?.slotId,
+      squadPlayerId: defaultPlayer?.squadPlayerId ?? undefined,
+      playerName: defaultPlayer?.name,
+      eventType: act.eventType,
+      outcome: act.outcome,
+      subType: act.subType,
+      minute,
+      second: new Date().getSeconds(),
+      period,
+      linkedEventUuid: flowPrompt.linkedEventUuid,
+      recordedAt: new Date().toISOString(),
+    })
+    setFlowPrompt(null)
   }
 
   async function resolveGkAction(outcome: 'saved' | 'conceded', gkSlot?: RosterSlot) {
@@ -371,6 +680,9 @@ export function PitchCollector({
       await recordEvent({
         eventUuid: newEventUuid(),
         teamSide: pendingGkShot.shotTeamSide,
+        playerSlot: pendingGkShot.shooterSlot,
+        squadPlayerId: pendingGkShot.shooterSquadPlayerId ?? undefined,
+        playerName: pendingGkShot.shooterName,
         eventType: 'goal',
         subType: 'open-play',
         outcome: 'scored',
@@ -414,15 +726,20 @@ export function PitchCollector({
     setNewPlayerShirt('')
   }
 
-  const eventsList = (match.sportKind === 'football' ? FOOTBALL_EVENTS : RUGBY_EVENTS).filter(
-    (d) => d.category !== 'meta',
-  )
+  const eventsList = useMemo(() => {
+    const order = match.sportKind === 'football' ? FOOTBALL_FREQ_ORDER : RUGBY_FREQ_ORDER
+    const rank = new Map(order.map((k, idx) => [k, idx]))
+    return (match.sportKind === 'football' ? FOOTBALL_EVENTS : RUGBY_EVENTS)
+      .filter((d) => d.category !== 'meta')
+      .slice()
+      .sort((a, b) => (rank.get(a.eventType) ?? 999) - (rank.get(b.eventType) ?? 999))
+  }, [match.sportKind])
   const shownRoster = activeSide === 'home' ? homeRoster : awayRoster
   const starters = shownRoster.filter((p) => p.isStarter)
   const bench = shownRoster.filter((p) => !p.isStarter)
 
   return (
-    <div className="space-y-4">
+    <div className="collect-page space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/agent"
@@ -571,6 +888,35 @@ export function PitchCollector({
         </div>
       )}
 
+      {flowPrompt && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/10 p-3">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-[#83c68e]">
+              Next Logical Action ({flowPrompt.sourceLabel})
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {flowPrompt.actions.map((act) => (
+                <button
+                  key={`${act.eventType}-${act.outcome || ''}`}
+                  type="button"
+                  onClick={() => triggerNextAction(act)}
+                  className="rounded-sm bg-[#83c68e] px-3 py-1 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
+                >
+                  {act.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFlowPrompt(null)}
+            className="rounded-sm border border-white/25 px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-white/75"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-2">
           <button
@@ -678,27 +1024,121 @@ export function PitchCollector({
         </form>
       )}
 
-      <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
-        <p className="mb-3 font-mono text-xs uppercase tracking-widest text-white/60">Tap a player to log an event ({activeSide.toUpperCase()})</p>
-        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-          {starters.map((p) => (
+      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+      <div className="space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+              Step 1: Pick Player · Step 2: Tap Action (1x Positive / 2x Opposite)
+            </p>
+            <p className="text-xs text-white/60">
+              Active Team: <strong className="text-white">{activeSide === 'home' ? match.homeName : match.awayName}</strong>
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
             <button
-              key={p.slotId}
               type="button"
-              onClick={() => {
-                setSelectedSlot({ side: activeSide, player: p })
+              onClick={() => setTouchlinePassMode((v) => !v)}
+              aria-pressed={touchlinePassMode}
+              className="rounded-sm px-3 py-1.5 font-mono text-xs uppercase tracking-widest"
+            >
+              {touchlinePassMode ? 'Touchline: 1-Tap Pass / Hold Menu' : 'Touchline: Always Open Menu'}
+            </button>
+            <button type="button" onClick={() => setSquadView('grid')} aria-pressed={squadView === 'grid'} className="rounded-sm px-3 py-1.5 font-mono text-xs uppercase tracking-widest">
+              Lineup Rows
+            </button>
+            <button type="button" onClick={() => setSquadView('pitch')} aria-pressed={squadView === 'pitch'} className="rounded-sm px-3 py-1.5 font-mono text-xs uppercase tracking-widest">
+              Pitch Map
+            </button>
+          </div>
+        </div>
+        {squadView === 'pitch' && (
+          <div className="space-y-1.5">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">
+              Mint circles = {match.homeName} · Dark circles = {match.awayName} · Tap any player circle to log
+            </p>
+            <TacticalPitchSvg
+              sportKind={match.sportKind}
+              players={buildFormationTokens(match.sportKind, starters, awayRoster.filter((p) => p.isStarter))}
+              onSelectPlayer={(tok) => {
+                const roster = tok.teamSide === 'home' ? homeRoster : awayRoster
+                const found = roster.find((r) => r.slotId === tok.slotId)
+                if (!found) return
+                setActiveSide(tok.teamSide)
+                setSelectedSlot({ side: tok.teamSide, player: found })
                 setSelectedDef(null)
               }}
-              className="flex min-h-[64px] flex-col items-center justify-center rounded-sm border border-white/20 bg-[#101a14] p-2 text-center text-white transition-colors hover:border-[#83c68e] active:bg-[#83c68e] active:text-[#101a14]"
-            >
-              <span className="font-mono text-lg font-bold tabular-nums text-[#83c68e]">
-                {p.shirtNumber ?? '-'}
-              </span>
-              <span className="mt-0.5 line-clamp-1 text-xs font-semibold">{p.name}</span>
-              {p.position && <span className="font-mono text-[9px] uppercase tracking-widest text-white/60">{p.position}</span>}
-            </button>
-          ))}
+              ballPos={{ x: 50, y: 50 }}
+            />
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-mono text-xs uppercase tracking-widest text-white/60">
+            {touchlinePassMode
+              ? `1-Tap = Pass · 2-Tap = Incomplete · Hold / Right-Click = All Metrics (${activeSide === 'home' ? match.homeName : match.awayName})`
+              : `Tap player to open metrics menu (${activeSide === 'home' ? match.homeName : match.awayName})`}
+          </p>
+          {lastPassNote && (
+            <span className="rounded-sm border border-[#3b82f6]/50 bg-[#2563eb]/20 px-2.5 py-0.5 font-mono text-[11px] text-white">
+              {lastPassNote}
+            </span>
+          )}
         </div>
+
+        {([
+          ...(match.sportKind === 'rugby'
+            ? [
+                { label: 'Forwards (1-8)', list: starters.filter((p) => (p.shirtNumber ?? 99) <= 8 || p.position === 'FWD') },
+                { label: 'Halfbacks (9-10)', list: starters.filter((p) => p.shirtNumber === 9 || p.shirtNumber === 10 || p.position === 'SH' || p.position === 'FH') },
+                { label: 'Backs (11-15)', list: starters.filter((p) => (p.shirtNumber ?? 0) >= 11 && p.position !== 'FWD' && p.position !== 'SH' && p.position !== 'FH') },
+              ]
+            : [
+                { label: 'Goalkeeper', list: starters.filter((p) => p.position === 'GK') },
+                { label: 'Defenders', list: starters.filter((p) => ['RB', 'CB', 'LB', 'DEF', 'RWB', 'LWB'].includes(String(p.position || '').toUpperCase())) },
+                { label: 'Midfielders', list: starters.filter((p) => ['MID', 'DM', 'CM', 'CAM', 'LM', 'RM'].includes(String(p.position || '').toUpperCase())) },
+                { label: 'Forwards', list: starters.filter((p) => !['GK', 'RB', 'CB', 'LB', 'DEF', 'RWB', 'LWB', 'MID', 'DM', 'CM', 'CAM', 'LM', 'RM'].includes(String(p.position || '').toUpperCase())) },
+              ]),
+        ] as const)
+          .filter((row) => row.list.length > 0)
+          .map((row) => (
+            <div key={row.label} className="space-y-1.5">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-white/45">{row.label}</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {row.list.map((p) => (
+                  <div key={p.slotId} className="relative flex">
+                    <button
+                      type="button"
+                      data-registered={registeredPlayerSlot === p.slotId ? 'true' : undefined}
+                      onPointerDown={() => handlePlayerPointerDown(activeSide, p)}
+                      onPointerUp={() => handlePlayerPointerUp(activeSide, p)}
+                      onPointerCancel={() => { if (holdTimerRef.current) clearTimeout(holdTimerRef.current) }}
+                      onContextMenu={(e) => {
+                        e.preventDefault()
+                        openPlayerMenu(activeSide, p)
+                      }}
+                      className="flex min-h-[58px] w-full items-center justify-between gap-2 rounded-sm border border-[#2a4a3a] bg-[#1a2e22] px-3 py-2 pr-9 text-left text-white transition-colors"
+                    >
+                      <span className="truncate text-xs font-semibold">{p.name}</span>
+                      <span className="shrink-0 font-mono text-base font-bold tabular-nums text-[#83c68e]">
+                        #{p.shirtNumber ?? '-'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      title={`Open all metrics for ${p.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        openPlayerMenu(activeSide, p)
+                      }}
+                      className="btn-pip absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-1 font-mono text-xs text-white/70 hover:text-[#83c68e]"
+                    >
+                      ⋮
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
 
         {bench.length > 0 && (
           <div className="mt-4 border-t border-white/15 pt-3">
@@ -721,6 +1161,84 @@ export function PitchCollector({
             </div>
           </div>
         )}
+      </div>
+
+      {/* DESKTOP RIGHT PANE: FREQUENCY-ORDERED METRICS (1-Tap Complete / Hold Sub-Events) */}
+      <div className="hidden space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white lg:block">
+        <div className="border-b border-white/10 pb-2">
+          <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+            Desktop Metric Pad (Closest = Most Frequent)
+          </p>
+          <p className="mt-0.5 text-xs text-white/75">
+            Target: <strong className="text-white">#{activeDesktopTarget?.player?.shirtNumber ?? '-'} {activeDesktopTarget?.player?.name || 'Pick Player'}</strong>
+            <span className="ml-2 text-white/50">· 1-Tap = Complete · Hold / Right-Click = Sub-Events</span>
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5">
+          {eventsList.slice(0, 21).map((def) => (
+            <button
+              key={def.eventType}
+              type="button"
+              data-registered={registeredActionKey === def.eventType ? 'true' : undefined}
+              onPointerDown={() => handleDesktopMetricDown(def)}
+              onPointerUp={() => handleDesktopMetricUp(def)}
+              onPointerCancel={() => { if (metricHoldRef.current) clearTimeout(metricHoldRef.current) }}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                setDesktopSubDef(def)
+                setDesktopSubType(def.subTypes?.[0] || '')
+                setDesktopOutcome(def.outcomes?.[0] || '')
+              }}
+              className="rounded-sm border border-[#2a4a3a] bg-[#1a2e22] px-2 py-2 text-left font-mono text-[11px] uppercase tracking-wider text-white"
+            >
+              <div className="truncate">{def.label}</div>
+              {(def.subTypes?.length || (def.outcomes?.length ?? 0) > 1) && (
+                <div className="text-[9px] text-[#83c68e]">Hold: sub-events</div>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {desktopSubDef && (
+          <div className="space-y-2 rounded-sm border border-[#83c68e]/40 bg-[#101a14] p-3">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+                {desktopSubDef.label} · Sub-Events
+              </span>
+              <button type="button" onClick={() => setDesktopSubDef(null)} className="btn-pip font-mono text-xs text-white/60">Close</button>
+            </div>
+            {desktopSubDef.subTypes && (
+              <div className="flex flex-wrap gap-1.5">
+                {desktopSubDef.subTypes.map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => logDesktopMetric(desktopSubDef, desktopOutcome || desktopSubDef.outcomes?.[0], st)}
+                    className="rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest"
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            )}
+            {desktopSubDef.outcomes && (
+              <div className="flex flex-wrap gap-1.5">
+                {desktopSubDef.outcomes.map((o) => (
+                  <button
+                    key={o}
+                    type="button"
+                    onClick={() => logDesktopMetric(desktopSubDef, o, desktopSubType || desktopSubDef.subTypes?.[0])}
+                    className="rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest"
+                  >
+                    {o}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
       </div>
 
       <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
@@ -807,6 +1325,18 @@ export function PitchCollector({
                     </button>
                   ))}
                 </div>
+                <div className="flex items-center justify-between rounded-sm border border-white/15 bg-[#101a14] px-3 py-1.5">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/75">
+                    {quickTapMode ? '1x Tap = Positive · 2x Tap = Opposite' : 'Full Sub-Type & Pitch Mode'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuickTapMode((v) => !v)}
+                    className="rounded-sm border border-[#83c68e]/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-[#83c68e]"
+                  >
+                    {quickTapMode ? 'Switch to Detailed' : 'Switch to 1x/2x Tap'}
+                  </button>
+                </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {eventsList
                     .filter((def) => modalCat === 'all' || modalCat.split(',').includes(def.category))
@@ -814,15 +1344,16 @@ export function PitchCollector({
                       <button
                         key={def.eventType}
                         type="button"
-                        onClick={() => {
-                          setSelectedDef(def)
-                          setChosenOutcome(def.outcomes?.[0] || '')
-                          setChosenSubType(def.subTypes?.[0] || '')
-                          setSecondarySlotId('')
-                        }}
-                        className="min-h-[52px] rounded-sm border border-white/20 bg-[#101a14] px-2 py-3 text-center font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:bg-[#83c68e] hover:text-[#101a14]"
+                        data-registered={registeredActionKey === def.eventType ? 'true' : undefined}
+                        onClick={() => handleActionTileClick(def)}
+                        className="min-h-[52px] rounded-sm border border-white/20 bg-[#1a2e22] px-2 py-3 text-center font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:bg-[#83c68e] hover:text-[#101a14]"
                       >
-                        {def.label}
+                        <div>{def.label}</div>
+                        {quickTapMode && (def.doubleTapOutcome || def.oppositeEventType) && (
+                          <div className="mt-0.5 text-[9px] text-[#83c68e]">
+                            2x: {def.oppositeEventType || def.doubleTapOutcome}
+                          </div>
+                        )}
                       </button>
                     ))}
                 </div>

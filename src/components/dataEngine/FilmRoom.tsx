@@ -8,7 +8,13 @@ import {
   newEventUuid,
   type EngineSportKind,
   type EventDef,
+  type NextLogicalAction,
 } from '@/lib/dataEngine/dictionary'
+import {
+  deriveAutoChainedEvents,
+  getNextLogicalActions,
+  resolveTapAction,
+} from '@/lib/dataEngine/flow'
 import {
   enqueueOfflineEvent,
   flushOfflineQueue,
@@ -17,7 +23,9 @@ import {
   type QueuedEventPayload,
 } from '@/lib/dataEngine/offlineQueue'
 import { debounce } from '@/lib/dataEngine/resilience'
+import { FilmTimelineBar } from './FilmTimelineBar'
 import type { RosterSlot } from './PitchCollector'
+import { TacticalPitchSvg, buildFormationTokens } from './TacticalPitchSvg'
 
 export interface VideoSegment {
   segmentId: string
@@ -131,6 +139,15 @@ export function FilmRoom({
   const [playlistActive, setPlaylistActive] = useState(false)
   const [playlistIdx, setPlaylistIdx] = useState(0)
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({})
+  const [filmFlowPrompt, setFilmFlowPrompt] = useState<{
+    sourceSide: 'home' | 'away'
+    linkedEventUuid: string
+    actions: NextLogicalAction[]
+  } | null>(null)
+  const filmTapRef = useRef<{ key: string; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const [registeredTagKey, setRegisteredTagKey] = useState<string | null>(null)
+  const [pitchClickMode, setPitchClickMode] = useState<'location' | 'player'>('location')
+  const [tagCategory, setTagCategory] = useState<'quick' | 'attack' | 'defense' | 'setpiece'>('quick')
 
   const eventsList = match.sportKind === 'rugby' ? RUGBY_EVENTS : FOOTBALL_EVENTS
   const quickHotkeys = useMemo(() => eventsList.slice(0, 6), [eventsList])
@@ -341,17 +358,18 @@ export function FilmRoom({
   }, [playlistActive, playlistIdx, filteredPlays, currentTimeSec, seekToMs])
 
   const recordTaggedEvent = useCallback(
-    async (def: EventDef) => {
+    async (def: EventDef, tapCount: 1 | 2 = 1) => {
       const player = activeRoster.find((p) => p.slotId === selectedPlayerSlot)
       const ms = Math.round(currentTimeSec * 1000)
+      const resolved = resolveTapAction(def, tapCount)
       const payload: QueuedEventPayload = {
         eventUuid: newEventUuid(),
         teamSide: activeSide,
         playerSlot: player?.slotId,
         squadPlayerId: player?.squadPlayerId ?? undefined,
         playerName: player?.name,
-        eventType: def.eventType,
-        outcome: selectedOutcome || def.outcomes?.[0],
+        eventType: resolved.eventType,
+        outcome: selectedOutcome || resolved.outcome,
         minute: currentMinute,
         second: currentSecond,
         period: activeSegment?.period || '1H',
@@ -365,11 +383,31 @@ export function FilmRoom({
         verificationStatus: 'verified',
         recordedAt: new Date().toISOString(),
       }
-      await enqueueOfflineEvent(match.id, payload)
+      const descFeed = [...activeFeed].reverse()
+      const { enrichedPrimary, extraEvents } = deriveAutoChainedEvents(
+        match.sportKind,
+        payload,
+        descFeed,
+      )
+      setRegisteredTagKey(def.eventType)
+      setTimeout(() => setRegisteredTagKey((cur) => (cur === def.eventType ? null : cur)), 900)
+      await enqueueOfflineEvent(match.id, enrichedPrimary)
+      for (const extra of extraEvents) {
+        await enqueueOfflineEvent(match.id, extra)
+      }
       await refreshQueue()
       setPitchStart(null)
       setPitchEnd(null)
-      setStatusMsg(`Logged ${def.label} @ ${fmtClock(matchClockSec)}`)
+      const next = getNextLogicalActions(match.sportKind, enrichedPrimary.eventType)
+      if (next.length > 0) {
+        setFilmFlowPrompt({
+          sourceSide: enrichedPrimary.teamSide,
+          linkedEventUuid: enrichedPrimary.eventUuid,
+          actions: next,
+        })
+      }
+      const assistTag = extraEvents.length ? ' (+ Auto-Assist!)' : ''
+      setStatusMsg(`Logged ${enrichedPrimary.eventType} (${enrichedPrimary.outcome || 'ok'}) @ ${fmtClock(matchClockSec)}${assistTag}`)
       if (online) syncNow()
     },
     [
@@ -383,7 +421,9 @@ export function FilmRoom({
       activeSegment,
       pitchStart,
       pitchEnd,
+      activeFeed,
       match.id,
+      match.sportKind,
       matchClockSec,
       online,
       refreshQueue,
@@ -510,10 +550,13 @@ export function FilmRoom({
     }
   }
 
-  const maxTimelineMs = Math.max((match.sportKind === 'rugby' ? 80 : 90) * 60_000, durationSec * 1000)
+  const formationTokens = useMemo(
+    () => buildFormationTokens(match.sportKind, match.homeRoster, match.awayRoster),
+    [match.sportKind, match.homeRoster, match.awayRoster],
+  )
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 text-white">
+    <div className="collect-page mx-auto max-w-7xl space-y-5 px-4 py-6 text-white">
       {/* TOP BAR */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -788,30 +831,15 @@ export function FilmRoom({
           </div>
 
           {/* FILM TIMELINE SCRUBBER ("Every mark opens its play") */}
-          <div className="space-y-1">
-            <div className="flex justify-between font-mono text-[10px] uppercase tracking-widest text-white/60">
-              <span>{activeFeed.length} plays · Click any mark to jump</span>
-              <span>{fmtClock(currentTimeSec)} / {fmtClock(durationSec)}</span>
-            </div>
-            <div className="relative h-6 w-full rounded-sm border border-white/15 bg-[#101a14]">
-              {activeFeed.map((ev) => {
-                const ms = ev.videoStartMs ?? ev.minute * 60_000
-                const leftPct = Math.max(0, Math.min(99, (ms / maxTimelineMs) * 100))
-                return (
-                  <button
-                    key={ev.eventUuid}
-                    type="button"
-                    title={`${ev.minute}' ${ev.eventType} (${ev.teamSide})`}
-                    onClick={() => seekToMs(ev.videoStartMs ?? ev.minute * 60_000)}
-                    style={{ left: `${leftPct}%` }}
-                    className={`absolute top-1 h-4 w-1.5 rounded-sm ${
-                      ev.teamSide === 'home' ? 'bg-[#83c68e]' : 'bg-amber-400'
-                    }`}
-                  />
-                )
-              })}
-            </div>
-          </div>
+          <FilmTimelineBar
+            sportKind={match.sportKind}
+            events={activeFeed}
+            currentTimeSec={currentTimeSec}
+            durationSec={durationSec}
+            homeName={match.homeName}
+            awayName={match.awayName}
+            onSelectEvent={(ev) => seekToMs(ev.videoStartMs ?? ev.minute * 60_000)}
+          />
         </section>
 
         {/* PANE 2: TAGGING PAD + INTERACTIVE PITCH SVG + AI INBOX */}
@@ -857,6 +885,18 @@ export function FilmRoom({
             </div>
           </div>
 
+          {/* Clear Tagging Context Pill */}
+          <div className="rounded-sm border border-white/15 bg-[#101a14] px-3 py-2 text-xs">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-white/60">Tagging For: </span>
+            <strong className="font-mono text-[#83c68e]">
+              {activeSide === 'home' ? match.homeName : match.awayName}
+            </strong>
+            <span className="mx-1.5 text-white/30">·</span>
+            <span className="text-white">
+              {activeRoster.find((p) => p.slotId === selectedPlayerSlot)?.name || 'Team / Nobody named yet'}
+            </span>
+          </div>
+
           {/* Player & Outcome selector */}
           <div className="grid grid-cols-2 gap-2">
             <select
@@ -864,7 +904,7 @@ export function FilmRoom({
               onChange={(e) => setSelectedPlayerSlot(e.target.value)}
               className="rounded-sm border border-white/20 bg-[#101a14] px-2.5 py-1.5 text-xs text-white"
             >
-              <option value="">Nobody named (Quick Tag)</option>
+              <option value="">Nobody named (Name in Pass-2)</option>
               {activeRoster.map((p) => (
                 <option key={p.slotId} value={p.slotId}>
                   #{p.shirtNumber ?? '-'} {p.name}
@@ -881,65 +921,163 @@ export function FilmRoom({
 
           {/* Interactive SVG Pitch (Football / Rugby) */}
           {tagMode === 'detailed' && (
-            <div className="space-y-1">
-              <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">
-                Click or drag on pitch for vector (x1,y1 &rarr; x2,y2){' '}
-                {pitchStart ? `· (${pitchStart.x},${pitchStart.y})` : ''}
-                {pitchEnd ? ` -> (${pitchEnd.x},${pitchEnd.y})` : ''}
-              </p>
-              <svg
-                ref={pitchSvgRef}
-                viewBox="0 0 100 64"
-                onPointerDown={(e) => handlePitchPointer(e, false)}
-                onPointerUp={(e) => handlePitchPointer(e, true)}
-                className="w-full cursor-crosshair rounded-sm border border-white/20 bg-[#101a14]"
-              >
-                <rect x="2" y="2" width="96" height="60" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="0.6" />
-                <line x1="50" y1="2" x2="50" y2="62" stroke="rgba(255,255,255,0.25)" strokeWidth="0.5" />
-                {match.sportKind === 'rugby' ? (
-                  <>
-                    <line x1="22" y1="2" x2="22" y2="62" stroke="rgba(255,255,255,0.2)" strokeDasharray="1.5" strokeWidth="0.4" />
-                    <line x1="78" y1="2" x2="78" y2="62" stroke="rgba(255,255,255,0.2)" strokeDasharray="1.5" strokeWidth="0.4" />
-                    <line x1="2" y1="15" x2="98" y2="15" stroke="rgba(255,255,255,0.15)" strokeDasharray="1" strokeWidth="0.4" />
-                    <line x1="2" y1="49" x2="98" y2="49" stroke="rgba(255,255,255,0.15)" strokeDasharray="1" strokeWidth="0.4" />
-                  </>
-                ) : (
-                  <>
-                    <circle cx="50" cy="32" r="9" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="0.5" />
-                    <rect x="2" y="18" width="14" height="28" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="0.5" />
-                    <rect x="84" y="18" width="14" height="28" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="0.5" />
-                  </>
-                )}
-                {pitchStart && (
-                  <circle cx={pitchStart.x} cy={(pitchStart.y / 100) * 64} r="1.8" fill="#83c68e" />
-                )}
-                {pitchStart && pitchEnd && (
-                  <line
-                    x1={pitchStart.x}
-                    y1={(pitchStart.y / 100) * 64}
-                    x2={pitchEnd.x}
-                    y2={(pitchEnd.y / 100) * 64}
-                    stroke="#83c68e"
-                    strokeWidth="0.9"
-                  />
-                )}
-              </svg>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">
+                  {pitchClickMode === 'location'
+                    ? `Drag pitch for arrow ${pitchStart ? `(${pitchStart.x},${pitchStart.y})` : ''}${pitchEnd ? ` -> (${pitchEnd.x},${pitchEnd.y})` : ''}`
+                    : 'Click a numbered circle to pick player'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setPitchClickMode((m) => (m === 'location' ? 'player' : 'location'))}
+                  className="rounded-sm px-2 py-1 font-mono text-[10px] uppercase tracking-widest"
+                >
+                  Mode: {pitchClickMode === 'location' ? 'Draw Arrow' : 'Pick Player'}
+                </button>
+              </div>
+              <TacticalPitchSvg
+                sportKind={match.sportKind}
+                svgRef={pitchSvgRef}
+                onPointerDown={pitchClickMode === 'location' ? (e) => handlePitchPointer(e, false) : undefined}
+                onPointerUp={pitchClickMode === 'location' ? (e) => handlePitchPointer(e, true) : undefined}
+                players={pitchClickMode === 'player' ? formationTokens : []}
+                onSelectPlayer={
+                  pitchClickMode === 'player'
+                    ? (tok) => {
+                        setActiveSide(tok.teamSide)
+                        setSelectedPlayerSlot(tok.slotId)
+                      }
+                    : undefined
+                }
+                vectorStart={pitchStart}
+                vectorEnd={pitchEnd}
+                ballPos={pitchStart}
+                className="w-full cursor-crosshair rounded-sm border border-[#1f3b2c] bg-[#0b1115]"
+              />
             </div>
           )}
 
-          {/* Action Tag Buttons */}
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-            {eventsList.slice(0, 12).map((def, idx) => (
+          {/* Category Tabs so actions stay organized */}
+          <div className="flex flex-wrap gap-1">
+            {[
+              { k: 'quick' as const, label: 'Quick (Top 9)' },
+              { k: 'attack' as const, label: 'Attack / Pass' },
+              { k: 'defense' as const, label: 'Defense / Disc.' },
+              { k: 'setpiece' as const, label: 'GK / Set-Piece' },
+            ].map((t) => (
               <button
-                key={def.eventType}
+                key={t.k}
                 type="button"
-                onClick={() => recordTaggedEvent(def)}
-                className="rounded-sm border border-white/20 bg-[#101a14] px-2 py-2 text-left font-mono text-[11px] uppercase tracking-wider text-white transition-colors hover:border-[#83c68e] hover:bg-[#83c68e] hover:text-[#101a14]"
+                aria-pressed={tagCategory === t.k}
+                onClick={() => setTagCategory(t.k)}
+                className="rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest"
               >
-                {idx < 6 ? `[${idx + 1}] ` : ''}{def.label}
+                {t.label}
               </button>
             ))}
           </div>
+
+          {/* Action Tag Buttons (1x Tap = Positive, 2x Tap = Opposite, Blue on Register) */}
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            {eventsList
+              .filter((def, idx) => {
+                if (tagCategory === 'quick') return idx < 9
+                if (tagCategory === 'attack') return ['goal', 'shot', 'cross', 'distribution', 'rugby-score', 'rugby-attack'].includes(def.category)
+                if (tagCategory === 'defense') return ['defense', 'discipline', 'rugby-defense', 'rugby-play'].includes(def.category)
+                return ['gk', 'other', 'rugby-setpiece'].includes(def.category)
+              })
+              .slice(0, 12)
+              .map((def, idx) => (
+              <button
+                key={def.eventType}
+                type="button"
+                data-registered={registeredTagKey === def.eventType ? 'true' : undefined}
+                onClick={() => {
+                  if (!def.doubleTapOutcome && !def.oppositeEventType) {
+                    recordTaggedEvent(def, 1)
+                    return
+                  }
+                  const k = def.eventType
+                  if (filmTapRef.current && filmTapRef.current.key === k) {
+                    clearTimeout(filmTapRef.current.timer)
+                    filmTapRef.current = null
+                    recordTaggedEvent(def, 2)
+                    return
+                  }
+                  if (filmTapRef.current) clearTimeout(filmTapRef.current.timer)
+                  const timer = setTimeout(() => {
+                    filmTapRef.current = null
+                    recordTaggedEvent(def, 1)
+                  }, 320)
+                  filmTapRef.current = { key: k, timer }
+                }}
+                className="rounded-sm border border-white/20 bg-[#101a14] px-2 py-2 text-left font-mono text-[11px] uppercase tracking-wider text-white transition-colors hover:border-[#83c68e] hover:bg-[#83c68e] hover:text-[#101a14]"
+              >
+                <div>{idx < 6 ? `[${idx + 1}] ` : ''}{def.label}</div>
+                {(def.doubleTapOutcome || def.oppositeEventType) && (
+                  <div className="text-[9px] text-[#83c68e]">2x: {def.oppositeEventType || def.doubleTapOutcome}</div>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {filmFlowPrompt && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/10 px-2.5 py-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-[#83c68e]">Next:</span>
+                {filmFlowPrompt.actions.map((act) => (
+                  <button
+                    key={`${act.eventType}-${act.outcome || ''}`}
+                    type="button"
+                    onClick={async () => {
+                      const targetSide =
+                        act.teamSide === 'same'
+                          ? filmFlowPrompt.sourceSide
+                          : filmFlowPrompt.sourceSide === 'home' ? 'away' : 'home'
+                      const ms = Math.round(currentTimeSec * 1000)
+                      const rawEv: QueuedEventPayload = {
+                        eventUuid: newEventUuid(),
+                        teamSide: targetSide,
+                        eventType: act.eventType,
+                        outcome: act.outcome,
+                        subType: act.subType,
+                        minute: currentMinute,
+                        second: currentSecond,
+                        period: activeSegment?.period || '1H',
+                        videoStartMs: ms,
+                        videoEndMs: ms + 3000,
+                        linkedEventUuid: filmFlowPrompt.linkedEventUuid,
+                        source: 'manual',
+                        verificationStatus: 'verified',
+                        recordedAt: new Date().toISOString(),
+                      }
+                      const { enrichedPrimary, extraEvents } = deriveAutoChainedEvents(
+                        match.sportKind,
+                        rawEv,
+                        [...activeFeed].reverse(),
+                      )
+                      await enqueueOfflineEvent(match.id, enrichedPrimary)
+                      for (const extra of extraEvents) await enqueueOfflineEvent(match.id, extra)
+                      await refreshQueue()
+                      setFilmFlowPrompt(null)
+                      if (online) syncNow()
+                    }}
+                    className="rounded-sm bg-[#83c68e] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#101a14]"
+                  >
+                    {act.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setFilmFlowPrompt(null)}
+                className="font-mono text-[10px] uppercase text-white/60"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
           {/* AI CV SUGGESTION INBOX */}
           {aiSuggestions.length > 0 && (

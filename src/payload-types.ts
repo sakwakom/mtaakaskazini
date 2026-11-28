@@ -3366,7 +3366,7 @@ export interface StartupNich {
   createdAt: string;
 }
 /**
- * Amounts are in US dollars. Every raise needs a source. Public page: /startups
+ * Amounts are in US dollars (commas supported). Every raise needs a source. Public page: /startups
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "startup-raises".
@@ -3374,15 +3374,24 @@ export interface StartupNich {
 export interface StartupRaise {
   id: number;
   /**
-   * Spell it the same way every time.
+   * Canonical startup profile link.
    */
+  startupProfile?: (number | null) | Startup;
   startup: string;
   niche: number | StartupNich;
   /**
-   * Date the raise was announced.
+   * Announced date of the raise.
    */
   date: string;
+  /**
+   * When checked, shows an Undisclosed indicator instead of a dollar figure and excludes the amount from charts/totals.
+   */
+  hideAmount?: boolean | null;
+  /**
+   * Enter digits or commas (e.g. 1,000,000). Use 0 when amount is undisclosed.
+   */
   amount: number;
+  instrument: 'equity' | 'debt' | 'grant';
   round:
     | 'pre-seed'
     | 'seed'
@@ -3391,35 +3400,339 @@ export interface StartupRaise {
     | 'series-c'
     | 'series-d-plus'
     | 'bridge'
+    | 'debt-financing'
+    | 'non-equity-assistance'
     | 'debt'
     | 'grant'
     | 'other';
   /**
-   * Who put money in, and how much. Leave the amount empty if it was not disclosed.
+   * e.g. SPV securitisation, senior secured facility, pay-as-you-grow receivables, convertible.
+   */
+  dealStructure?: string | null;
+  fxProtected?: boolean | null;
+  /**
+   * Investors, lenders, arrangers or SPV partners. Leave amount empty if undisclosed.
    */
   investors?:
     | {
         name: string;
+        role?: ('investor' | 'lender' | 'structurer' | 'spv' | 'grantmaker') | null;
         amount?: number | null;
         lead?: boolean | null;
         id?: string | null;
       }[]
     | null;
   /**
-   * e.g. "TechCabal" or "Company announcement"
+   * e.g. "African-Startups", "TechCabal" or "Company release"
    */
   sourceLabel: string;
   sourceUrl?: string | null;
+  /**
+   * Primary HQ or operating country (e.g. Kenya).
+   */
   country?: string | null;
   website?: string | null;
   /**
-   * Short context shown in the details box, e.g. original currency or what the money is for.
+   * What the capital funds (e.g. receivables, working capital) plus stated traction or impact claims.
+   */
+  useOfFunds?: string | null;
+  /**
+   * Short context shown in the popup (e.g. SPV/subsidiary details, currency).
    */
   notes?: string | null;
   /**
-   * Hide from the public page (for unverified entries).
+   * Check only if a startup closed two distinct deals with identical date and amount.
+   */
+  allowDuplicate?: boolean | null;
+  /**
+   * Hide the entire raise record from public pages.
    */
   hidden?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Startup profiles. Public submissions arrive as Pending: review them, then set Live. Funding rounds link from Startup raises.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "startups".
+ */
+export interface Startup {
+  id: number;
+  slug?: string | null;
+  status: 'pending' | 'live' | 'rejected';
+  name: string;
+  tagline: string;
+  description?: string | null;
+  logo?: (number | null) | Media;
+  niche: number | StartupNich;
+  country?:
+    | (
+        | 'Kenya'
+        | 'Uganda'
+        | 'Tanzania'
+        | 'Afghanistan'
+        | 'Albania'
+        | 'Algeria'
+        | 'Andorra'
+        | 'Angola'
+        | 'Antigua and Barbuda'
+        | 'Argentina'
+        | 'Armenia'
+        | 'Australia'
+        | 'Austria'
+        | 'Azerbaijan'
+        | 'Bahamas'
+        | 'Bahrain'
+        | 'Bangladesh'
+        | 'Barbados'
+        | 'Belarus'
+        | 'Belgium'
+        | 'Belize'
+        | 'Benin'
+        | 'Bhutan'
+        | 'Bolivia'
+        | 'Bosnia and Herzegovina'
+        | 'Botswana'
+        | 'Brazil'
+        | 'Brunei'
+        | 'Bulgaria'
+        | 'Burkina Faso'
+        | 'Burundi'
+        | 'Cambodia'
+        | 'Cameroon'
+        | 'Canada'
+        | 'Cape Verde'
+        | 'Central African Republic'
+        | 'Chad'
+        | 'Chile'
+        | 'China'
+        | 'Colombia'
+        | 'Comoros'
+        | 'Congo'
+        | 'Costa Rica'
+        | "Côte d'Ivoire"
+        | 'Croatia'
+        | 'Cuba'
+        | 'Cyprus'
+        | 'Czech Republic'
+        | 'Denmark'
+        | 'Djibouti'
+        | 'Dominican Republic'
+        | 'DR Congo'
+        | 'Ecuador'
+        | 'Egypt'
+        | 'El Salvador'
+        | 'England'
+        | 'Equatorial Guinea'
+        | 'Eritrea'
+        | 'Estonia'
+        | 'Eswatini'
+        | 'Ethiopia'
+        | 'Fiji'
+        | 'Finland'
+        | 'France'
+        | 'Gabon'
+        | 'Gambia'
+        | 'Georgia'
+        | 'Germany'
+        | 'Ghana'
+        | 'Greece'
+        | 'Grenada'
+        | 'Guatemala'
+        | 'Guinea'
+        | 'Guinea-Bissau'
+        | 'Guyana'
+        | 'Haiti'
+        | 'Honduras'
+        | 'Hungary'
+        | 'Iceland'
+        | 'India'
+        | 'Indonesia'
+        | 'Iran'
+        | 'Iraq'
+        | 'Ireland'
+        | 'Israel'
+        | 'Italy'
+        | 'Jamaica'
+        | 'Japan'
+        | 'Jordan'
+        | 'Kazakhstan'
+        | 'Kiribati'
+        | 'Kosovo'
+        | 'Kuwait'
+        | 'Kyrgyzstan'
+        | 'Laos'
+        | 'Latvia'
+        | 'Lebanon'
+        | 'Lesotho'
+        | 'Liberia'
+        | 'Libya'
+        | 'Liechtenstein'
+        | 'Lithuania'
+        | 'Luxembourg'
+        | 'Madagascar'
+        | 'Malawi'
+        | 'Malaysia'
+        | 'Maldives'
+        | 'Mali'
+        | 'Malta'
+        | 'Marshall Islands'
+        | 'Mauritania'
+        | 'Mauritius'
+        | 'Mexico'
+        | 'Micronesia'
+        | 'Moldova'
+        | 'Monaco'
+        | 'Mongolia'
+        | 'Montenegro'
+        | 'Morocco'
+        | 'Mozambique'
+        | 'Myanmar'
+        | 'Namibia'
+        | 'Nauru'
+        | 'Nepal'
+        | 'Netherlands'
+        | 'New Zealand'
+        | 'Nicaragua'
+        | 'Niger'
+        | 'Nigeria'
+        | 'North Korea'
+        | 'North Macedonia'
+        | 'Northern Ireland'
+        | 'Norway'
+        | 'Oman'
+        | 'Pakistan'
+        | 'Palau'
+        | 'Palestine'
+        | 'Panama'
+        | 'Papua New Guinea'
+        | 'Paraguay'
+        | 'Peru'
+        | 'Philippines'
+        | 'Poland'
+        | 'Portugal'
+        | 'Qatar'
+        | 'Romania'
+        | 'Russia'
+        | 'Rwanda'
+        | 'Saint Lucia'
+        | 'Samoa'
+        | 'San Marino'
+        | 'Sao Tome and Principe'
+        | 'Saudi Arabia'
+        | 'Scotland'
+        | 'Senegal'
+        | 'Serbia'
+        | 'Seychelles'
+        | 'Sierra Leone'
+        | 'Singapore'
+        | 'Slovakia'
+        | 'Slovenia'
+        | 'Solomon Islands'
+        | 'Somalia'
+        | 'South Africa'
+        | 'South Korea'
+        | 'South Sudan'
+        | 'Spain'
+        | 'Sri Lanka'
+        | 'Sudan'
+        | 'Suriname'
+        | 'Sweden'
+        | 'Switzerland'
+        | 'Syria'
+        | 'Tajikistan'
+        | 'Thailand'
+        | 'Timor-Leste'
+        | 'Togo'
+        | 'Tonga'
+        | 'Trinidad and Tobago'
+        | 'Tunisia'
+        | 'Turkey'
+        | 'Turkmenistan'
+        | 'Tuvalu'
+        | 'Ukraine'
+        | 'United Arab Emirates'
+        | 'United States'
+        | 'Uruguay'
+        | 'Uzbekistan'
+        | 'Vanuatu'
+        | 'Venezuela'
+        | 'Vietnam'
+        | 'Wales'
+        | 'Yemen'
+        | 'Zambia'
+        | 'Zimbabwe'
+      )
+    | null;
+  city?: string | null;
+  website?: string | null;
+  linkedin?: string | null;
+  xHandle?: string | null;
+  foundedYear?: number | null;
+  teamSize?: ('1-10' | '11-50' | '51-200' | '201-500' | '501-1000' | '1000+') | null;
+  stage?:
+    | (
+        | 'pre-seed'
+        | 'seed'
+        | 'series-a'
+        | 'series-b'
+        | 'series-c'
+        | 'series-d-plus'
+        | 'bridge'
+        | 'debt-financing'
+        | 'non-equity-assistance'
+        | 'debt'
+        | 'grant'
+        | 'other'
+      )
+    | null;
+  bootstrapped?: boolean | null;
+  /**
+   * Private: only staff see it.
+   */
+  contactEmail?: string | null;
+  founders?:
+    | {
+        name: string;
+        /**
+         * e.g. CEO and co-founder
+         */
+        role?: string | null;
+        bio?: string | null;
+        linkedin?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Up to 6, e.g. 85,000+ systems sold, up to 300% yield increase. Only public figures.
+   */
+  metrics?:
+    | {
+        value: string;
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  seeking?: boolean | null;
+  seekingStage?:
+    | (
+        | 'pre-seed'
+        | 'seed'
+        | 'series-a'
+        | 'series-b'
+        | 'series-c'
+        | 'series-d-plus'
+        | 'bridge'
+        | 'debt-financing'
+        | 'non-equity-assistance'
+        | 'debt'
+        | 'grant'
+        | 'other'
+      )
+    | null;
+  seekingAmount?: number | null;
+  seekingNote?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4287,290 +4600,6 @@ export interface CoachStint {
    * A link to the announcement, so the dates can be checked.
    */
   sourceUrl?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Startup profiles. Public submissions arrive as Pending: review them, then set Live. Funding rounds come from Startup raises with the same name.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "startups".
- */
-export interface Startup {
-  id: number;
-  /**
-   * Spell it exactly as in Startup raises so the funding history links up.
-   */
-  name: string;
-  slug?: string | null;
-  status: 'pending' | 'live' | 'rejected';
-  tagline: string;
-  description?: string | null;
-  logo?: (number | null) | Media;
-  niche: number | StartupNich;
-  country?:
-    | (
-        | 'Kenya'
-        | 'Uganda'
-        | 'Tanzania'
-        | 'Afghanistan'
-        | 'Albania'
-        | 'Algeria'
-        | 'Andorra'
-        | 'Angola'
-        | 'Antigua and Barbuda'
-        | 'Argentina'
-        | 'Armenia'
-        | 'Australia'
-        | 'Austria'
-        | 'Azerbaijan'
-        | 'Bahamas'
-        | 'Bahrain'
-        | 'Bangladesh'
-        | 'Barbados'
-        | 'Belarus'
-        | 'Belgium'
-        | 'Belize'
-        | 'Benin'
-        | 'Bhutan'
-        | 'Bolivia'
-        | 'Bosnia and Herzegovina'
-        | 'Botswana'
-        | 'Brazil'
-        | 'Brunei'
-        | 'Bulgaria'
-        | 'Burkina Faso'
-        | 'Burundi'
-        | 'Cambodia'
-        | 'Cameroon'
-        | 'Canada'
-        | 'Cape Verde'
-        | 'Central African Republic'
-        | 'Chad'
-        | 'Chile'
-        | 'China'
-        | 'Colombia'
-        | 'Comoros'
-        | 'Congo'
-        | 'Costa Rica'
-        | "Côte d'Ivoire"
-        | 'Croatia'
-        | 'Cuba'
-        | 'Cyprus'
-        | 'Czech Republic'
-        | 'Denmark'
-        | 'Djibouti'
-        | 'Dominican Republic'
-        | 'DR Congo'
-        | 'Ecuador'
-        | 'Egypt'
-        | 'El Salvador'
-        | 'England'
-        | 'Equatorial Guinea'
-        | 'Eritrea'
-        | 'Estonia'
-        | 'Eswatini'
-        | 'Ethiopia'
-        | 'Fiji'
-        | 'Finland'
-        | 'France'
-        | 'Gabon'
-        | 'Gambia'
-        | 'Georgia'
-        | 'Germany'
-        | 'Ghana'
-        | 'Greece'
-        | 'Grenada'
-        | 'Guatemala'
-        | 'Guinea'
-        | 'Guinea-Bissau'
-        | 'Guyana'
-        | 'Haiti'
-        | 'Honduras'
-        | 'Hungary'
-        | 'Iceland'
-        | 'India'
-        | 'Indonesia'
-        | 'Iran'
-        | 'Iraq'
-        | 'Ireland'
-        | 'Israel'
-        | 'Italy'
-        | 'Jamaica'
-        | 'Japan'
-        | 'Jordan'
-        | 'Kazakhstan'
-        | 'Kiribati'
-        | 'Kosovo'
-        | 'Kuwait'
-        | 'Kyrgyzstan'
-        | 'Laos'
-        | 'Latvia'
-        | 'Lebanon'
-        | 'Lesotho'
-        | 'Liberia'
-        | 'Libya'
-        | 'Liechtenstein'
-        | 'Lithuania'
-        | 'Luxembourg'
-        | 'Madagascar'
-        | 'Malawi'
-        | 'Malaysia'
-        | 'Maldives'
-        | 'Mali'
-        | 'Malta'
-        | 'Marshall Islands'
-        | 'Mauritania'
-        | 'Mauritius'
-        | 'Mexico'
-        | 'Micronesia'
-        | 'Moldova'
-        | 'Monaco'
-        | 'Mongolia'
-        | 'Montenegro'
-        | 'Morocco'
-        | 'Mozambique'
-        | 'Myanmar'
-        | 'Namibia'
-        | 'Nauru'
-        | 'Nepal'
-        | 'Netherlands'
-        | 'New Zealand'
-        | 'Nicaragua'
-        | 'Niger'
-        | 'Nigeria'
-        | 'North Korea'
-        | 'North Macedonia'
-        | 'Northern Ireland'
-        | 'Norway'
-        | 'Oman'
-        | 'Pakistan'
-        | 'Palau'
-        | 'Palestine'
-        | 'Panama'
-        | 'Papua New Guinea'
-        | 'Paraguay'
-        | 'Peru'
-        | 'Philippines'
-        | 'Poland'
-        | 'Portugal'
-        | 'Qatar'
-        | 'Romania'
-        | 'Russia'
-        | 'Rwanda'
-        | 'Saint Lucia'
-        | 'Samoa'
-        | 'San Marino'
-        | 'Sao Tome and Principe'
-        | 'Saudi Arabia'
-        | 'Scotland'
-        | 'Senegal'
-        | 'Serbia'
-        | 'Seychelles'
-        | 'Sierra Leone'
-        | 'Singapore'
-        | 'Slovakia'
-        | 'Slovenia'
-        | 'Solomon Islands'
-        | 'Somalia'
-        | 'South Africa'
-        | 'South Korea'
-        | 'South Sudan'
-        | 'Spain'
-        | 'Sri Lanka'
-        | 'Sudan'
-        | 'Suriname'
-        | 'Sweden'
-        | 'Switzerland'
-        | 'Syria'
-        | 'Tajikistan'
-        | 'Thailand'
-        | 'Timor-Leste'
-        | 'Togo'
-        | 'Tonga'
-        | 'Trinidad and Tobago'
-        | 'Tunisia'
-        | 'Turkey'
-        | 'Turkmenistan'
-        | 'Tuvalu'
-        | 'Ukraine'
-        | 'United Arab Emirates'
-        | 'United States'
-        | 'Uruguay'
-        | 'Uzbekistan'
-        | 'Vanuatu'
-        | 'Venezuela'
-        | 'Vietnam'
-        | 'Wales'
-        | 'Yemen'
-        | 'Zambia'
-        | 'Zimbabwe'
-      )
-    | null;
-  city?: string | null;
-  website?: string | null;
-  linkedin?: string | null;
-  xHandle?: string | null;
-  foundedYear?: number | null;
-  teamSize?: ('1-10' | '11-50' | '51-200' | '201-500' | '501-1000' | '1000+') | null;
-  stage?:
-    | (
-        | 'pre-seed'
-        | 'seed'
-        | 'series-a'
-        | 'series-b'
-        | 'series-c'
-        | 'series-d-plus'
-        | 'bridge'
-        | 'debt'
-        | 'grant'
-        | 'other'
-      )
-    | null;
-  bootstrapped?: boolean | null;
-  founders?:
-    | {
-        name: string;
-        /**
-         * e.g. CEO and co-founder
-         */
-        role?: string | null;
-        bio?: string | null;
-        linkedin?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Up to 6, e.g. 3M+ users, KES 40M monthly volume. Only figures the startup has made public.
-   */
-  metrics?:
-    | {
-        value: string;
-        label: string;
-        id?: string | null;
-      }[]
-    | null;
-  seeking?: boolean | null;
-  seekingStage?:
-    | (
-        | 'pre-seed'
-        | 'seed'
-        | 'series-a'
-        | 'series-b'
-        | 'series-c'
-        | 'series-d-plus'
-        | 'bridge'
-        | 'debt'
-        | 'grant'
-        | 'other'
-      )
-    | null;
-  seekingAmount?: number | null;
-  seekingNote?: string | null;
-  /**
-   * Private: only staff see it.
-   */
-  contactEmail?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -5893,15 +5922,21 @@ export interface StartupNichesSelect<T extends boolean = true> {
  * via the `definition` "startup-raises_select".
  */
 export interface StartupRaisesSelect<T extends boolean = true> {
+  startupProfile?: T;
   startup?: T;
   niche?: T;
   date?: T;
+  hideAmount?: T;
   amount?: T;
+  instrument?: T;
   round?: T;
+  dealStructure?: T;
+  fxProtected?: T;
   investors?:
     | T
     | {
         name?: T;
+        role?: T;
         amount?: T;
         lead?: T;
         id?: T;
@@ -5910,7 +5945,9 @@ export interface StartupRaisesSelect<T extends boolean = true> {
   sourceUrl?: T;
   country?: T;
   website?: T;
+  useOfFunds?: T;
   notes?: T;
+  allowDuplicate?: T;
   hidden?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -6546,9 +6583,9 @@ export interface TicketClicksSelect<T extends boolean = true> {
  * via the `definition` "startups_select".
  */
 export interface StartupsSelect<T extends boolean = true> {
-  name?: T;
   slug?: T;
   status?: T;
+  name?: T;
   tagline?: T;
   description?: T;
   logo?: T;
@@ -6562,6 +6599,7 @@ export interface StartupsSelect<T extends boolean = true> {
   teamSize?: T;
   stage?: T;
   bootstrapped?: T;
+  contactEmail?: T;
   founders?:
     | T
     | {
@@ -6582,7 +6620,6 @@ export interface StartupsSelect<T extends boolean = true> {
   seekingStage?: T;
   seekingAmount?: T;
   seekingNote?: T;
-  contactEmail?: T;
   updatedAt?: T;
   createdAt?: T;
 }

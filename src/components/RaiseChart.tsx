@@ -1,14 +1,14 @@
 /**
  * RaiseChart.tsx (client component)
- * The chart for ONE niche. A line chart: date along the bottom, amount up the side, one
- * coloured line per startup, one clickable bubble per raise. Clicking a bubble opens the
- * details box (investors, amounts, source) underneath. Beside it, a "Total raised by
- * startup" bar list; clicking a startup highlights its line. Plain SVG, so it follows the
- * dark/light theme and shrinks to phone width.
+ * One line chart per niche. Disclosed raises contribute to numeric totals and height;
+ * undisclosed raises (hideAmount: true) contribute $0 and render a distinct "Undisclosed"
+ * diamond marker, opening a floating ChartPopup on click/focus.
  */
 'use client'
+
 import { useMemo, useState } from 'react'
 import { usd, usdShort, type RaiseRow } from '@/lib/raises'
+import { ChartPopup } from './ChartPopup'
 import { RaiseDetails } from './RaiseDetails'
 
 const COLORS = [
@@ -34,7 +34,15 @@ function niceCeil(v: number) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p
 }
 
-type Series = { key: string; name: string; total: number; points: RaiseRow[] }
+const effectiveAmount = (r: RaiseRow) => (r.hideAmount ? 0 : Number(r.amount) || 0)
+
+type Series = {
+  key: string
+  name: string
+  total: number
+  undisclosedCount: number
+  points: RaiseRow[]
+}
 
 export function NicheRaiseChart({ rows }: { rows: RaiseRow[] }) {
   const [sel, setSel] = useState<string | null>(null)
@@ -44,12 +52,20 @@ export function NicheRaiseChart({ rows }: { rows: RaiseRow[] }) {
     const m = new Map<string, Series>()
     for (const r of [...rows].sort((a, b) => a.t - b.t)) {
       const key = r.startup.trim().toLowerCase()
-      const s = m.get(key) ?? { key, name: r.startup.trim(), total: 0, points: [] }
-      s.total += r.amount
+      const amt = effectiveAmount(r)
+      const s = m.get(key) ?? {
+        key,
+        name: r.startup.trim(),
+        total: 0,
+        undisclosedCount: 0,
+        points: [],
+      }
+      s.total += amt
+      if (r.hideAmount) s.undisclosedCount++
       s.points.push(r)
       m.set(key, s)
     }
-    return [...m.values()].sort((a, b) => b.total - a.total)
+    return [...m.values()].sort((a, b) => b.total - a.total || b.points.length - a.points.length)
   }, [rows])
 
   if (series.length === 0) return <p className="kicker text-neutral-500">No raises reported yet.</p>
@@ -70,28 +86,36 @@ export function NicheRaiseChart({ rows }: { rows: RaiseRow[] }) {
     tMin -= pad
     tMax += pad
   }
-  const yMax = niceCeil(Math.max(...rows.map((r) => r.amount)))
+  const yMax = niceCeil(Math.max(...rows.map(effectiveAmount)))
   const x = (t: number) => L + ((t - tMin) / (tMax - tMin)) * (W - L - R)
   const y = (v: number) => T + (1 - v / yMax) * (H - T - B)
   const yTicks = [0, 1, 2, 3, 4].map((i) => (yMax / 4) * i)
   const xTicks = [0, 1, 2, 3].map((i) => tMin + ((tMax - tMin) / 3) * i)
   const grand = series.reduce((a, s) => a + s.total, 0)
-  const maxTotal = series[0].total
+  const undisclosedTotalCount = rows.filter((r) => r.hideAmount).length
+  const maxTotal = Math.max(1, series[0].total)
 
   return (
     <div>
-      <p className="kicker mb-3 text-neutral-500">
-        {usdShort(grand)} raised · {rows.length} raise{rows.length === 1 ? '' : 's'} ·{' '}
-        {series.length} startup{series.length === 1 ? '' : 's'}
-      </p>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <p className="kicker text-neutral-500">
+          {usdShort(grand)} disclosed · {rows.length} raise{rows.length === 1 ? '' : 's'} ·{' '}
+          {series.length} startup{series.length === 1 ? '' : 's'}
+        </p>
+        {undisclosedTotalCount > 0 && (
+          <span className="kicker rounded-[4px] border border-amber-400/70 bg-amber-500/15 px-2 py-0.5 text-amber-300">
+            {undisclosedTotalCount} Undisclosed ($0)
+          </span>
+        )}
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div>
+        <div className="rounded-[12px] border border-rule bg-white/[0.02] p-3 shadow-card">
           <svg
             viewBox={`0 0 ${W} ${H}`}
             className="w-full"
             role="group"
-            aria-label="Raises by date. Each bubble is one raise."
+            aria-label="Raises by date. Circles show disclosed amounts; diamonds show undisclosed amounts."
           >
             {yTicks.map((v) => (
               <g key={v}>
@@ -125,11 +149,14 @@ export function NicheRaiseChart({ rows }: { rows: RaiseRow[] }) {
             {series.map((s, i) => {
               const color = COLORS[i % COLORS.length]
               const dim = sel !== null && sel !== s.key
+              const disclosedPts = s.points.filter((p) => !p.hideAmount)
               return (
                 <g key={s.key} opacity={dim ? 0.15 : 1}>
-                  {s.points.length > 1 && (
+                  {disclosedPts.length > 1 && (
                     <polyline
-                      points={s.points.map((p) => `${x(p.t)},${y(p.amount)}`).join(' ')}
+                      points={disclosedPts
+                        .map((p) => `${x(p.t)},${y(effectiveAmount(p))}`)
+                        .join(' ')}
                       fill="none"
                       stroke={color}
                       strokeWidth={sel === s.key ? 3 : 1.75}
@@ -138,12 +165,17 @@ export function NicheRaiseChart({ rows }: { rows: RaiseRow[] }) {
                   )}
                   {s.points.map((p) => {
                     const on = pick?.id === p.id
+                    const cx = x(p.t)
+                    const cy = p.hideAmount ? y(0) - 8 : y(effectiveAmount(p))
+                    const labelText = p.hideAmount
+                      ? `${s.name}, Undisclosed amount, ${tick(p.t)}. Open details popup.`
+                      : `${s.name}, ${usd(effectiveAmount(p))}, ${tick(p.t)}. Open details popup.`
                     return (
                       <g
                         key={p.id}
                         role="button"
                         tabIndex={0}
-                        aria-label={`${s.name}, ${usd(p.amount)}, ${tick(p.t)}. Show details.`}
+                        aria-label={labelText}
                         onClick={() => setPick(p)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
@@ -153,15 +185,24 @@ export function NicheRaiseChart({ rows }: { rows: RaiseRow[] }) {
                         }}
                         style={{ cursor: 'pointer' }}
                       >
-                        <circle cx={x(p.t)} cy={y(p.amount)} r={14} fill="transparent" />
-                        <circle
-                          cx={x(p.t)}
-                          cy={y(p.amount)}
-                          r={on ? 8 : 5}
-                          fill={color}
-                          stroke="currentColor"
-                          strokeWidth={on ? 2 : 0}
-                        />
+                        <circle cx={cx} cy={cy} r={14} fill="transparent" />
+                        {p.hideAmount ? (
+                          <polygon
+                            points={`${cx},${cy - (on ? 8 : 6)} ${cx + (on ? 8 : 6)},${cy} ${cx},${cy + (on ? 8 : 6)} ${cx - (on ? 8 : 6)},${cy}`}
+                            fill="#fbbf24"
+                            stroke="#101a14"
+                            strokeWidth={on ? 2 : 1}
+                          />
+                        ) : (
+                          <circle
+                            cx={cx}
+                            cy={cy}
+                            r={on ? 8 : 5}
+                            fill={color}
+                            stroke="currentColor"
+                            strokeWidth={on ? 2 : 0}
+                          />
+                        )}
                       </g>
                     )
                   })}
@@ -169,41 +210,39 @@ export function NicheRaiseChart({ rows }: { rows: RaiseRow[] }) {
               )
             })}
           </svg>
-
-          <div className="mt-3">
-            {pick ? (
-              <RaiseDetails row={pick} />
-            ) : (
-              <p className="kicker border-t border-rule pt-2 text-neutral-500">
-                Click a bubble to see the investors and the source.
-              </p>
-            )}
-          </div>
         </div>
 
-        <aside>
+        <aside className="rounded-[12px] border border-rule bg-white/[0.02] p-3 shadow-card">
           <h4 className="kicker mb-2 border-b border-ink pb-1">Total raised by startup</h4>
           <ul className="max-h-[360px] overflow-y-auto pr-1">
             {series.map((s, i) => (
               <li key={s.key}>
                 <button
+                  type="button"
                   onClick={() => setSel(sel === s.key ? null : s.key)}
                   aria-pressed={sel === s.key}
-                  className={`w-full border-b border-rule py-2 text-left ${sel === s.key ? 'bg-neutral-100' : ''}`}
+                  className={`min-h-11 w-full rounded-[4px] border-b border-rule px-2 py-2 text-left ${
+                    sel === s.key ? 'bg-white/10' : ''
+                  }`}
                 >
                   <span className="flex items-center gap-2 text-sm">
                     <span
-                      className="h-3 w-3 shrink-0"
+                      className="h-3 w-3 shrink-0 rounded-[4px]"
                       style={{ background: COLORS[i % COLORS.length] }}
                     />
                     <span className="flex-1 truncate">
                       {s.name} <span className="kicker text-neutral-500">({s.points.length})</span>
+                      {s.undisclosedCount > 0 && (
+                        <span className="ml-1 rounded-[4px] border border-amber-400/60 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                          Undisclosed
+                        </span>
+                      )}
                     </span>
                     <strong className="whitespace-nowrap">{usdShort(s.total)}</strong>
                   </span>
-                  <span className="mt-1 block h-2 bg-neutral-100">
+                  <span className="mt-1 block h-2 rounded-[4px] bg-white/10">
                     <span
-                      className="block h-2"
+                      className="block h-2 rounded-[4px]"
                       style={{
                         width: `${(s.total / maxTotal) * 100}%`,
                         background: COLORS[i % COLORS.length],
@@ -216,6 +255,12 @@ export function NicheRaiseChart({ rows }: { rows: RaiseRow[] }) {
           </ul>
         </aside>
       </div>
+
+      {pick && (
+        <ChartPopup title={`${pick.startup} raise details`} onCloseAction={() => setPick(null)}>
+          <RaiseDetails row={pick} />
+        </ChartPopup>
+      )}
     </div>
   )
 }

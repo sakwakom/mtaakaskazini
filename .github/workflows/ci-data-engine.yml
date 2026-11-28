@@ -1,0 +1,26 @@
+name: Data Engine CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Migration Guard
+        run: node scripts/migration-guard.mjs
+      - name: Schema Lock
+        run: npx vitest run tests/int/schemaLock.int.spec.ts
+      - name: Data Engine Typecheck
+        run: npx tsc --noEmit
+      - name: Integration, Ledger (5 Rules) & Saga Tests
+        run: npm run test:int

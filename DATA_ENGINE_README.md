@@ -20,7 +20,7 @@ Payload's `Users` collection will use a `hasMany` array for roles, allowing a us
 ---
 
 ## 3. The Event Engine & Data Dictionary
-The data collection engine is built as a Progressive Web App (PWA). It handles both **Football** and **Rugby**, utilizing strict definitions extracted from the Tisini Metrics Manual.
+The data collection engine is built as a Progressive Web App (PWA). It handles both **Football** and **Rugby**, utilizing strict definitions extracted from the  Metrics Manual.
 
 ### A. Football Metrics (The Dictionary)
 Data entry is broken down into **Events** and **Sub-Events**.
@@ -82,8 +82,8 @@ The Agent dashboard is a mobile-first PWA designed for high-speed, accurate inpu
 ## 6. Reporting & Analytics
 Data collected by agents is visualized in two ways:
 
-### A. The PDF Match Report (Tisini Style)
-Using Puppeteer, we generate a headless HTML page that recreates the Tisini PDF format.
+### A. The PDF Match Report ( Style)
+Using Puppeteer, we generate a headless HTML page that recreates the PDF format.
 *   **Page 1**: Team Totals (Pass Accuracy, Shots on Target), Time-series charts (Shots/Chances 1-15, 16-30...), and a detailed Player Ratings table.
 *   **Page 2**: Defensive Action charts and individual player metrics (Tackles, Interceptions, Clearances).
 

@@ -43,6 +43,7 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
   const [isErrorMessage, setIsErrorMessage] = useState(false)
   const [loading, setLoading] = useState(false)
   const [resetSignal, setResetSignal] = useState(0)
+  const [expanded, setExpanded] = useState(false)
 
   if (defaultSide !== prevDefaultSide) {
     setPrevDefaultSide(defaultSide)
@@ -187,7 +188,7 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
           marginBottom: 10,
         }}
       >
-        <strong style={{ fontSize: 14 }}>Quick Team Sheet Importer</strong>
+        <button type="button" onClick={() => setExpanded((e) => !e)} style={{ background: 'transparent', border: 'none', color: '#e2e8f0', fontSize: 14, fontWeight: 700, cursor: 'pointer', padding: 0, textAlign: 'left' }}>{expanded ? '▾' : '▸'} Quick Team Sheet Importer</button>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <select
             value={side}
@@ -224,7 +225,7 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
         </div>
       </div>
 
-      <ImporterSourceBar
+      {expanded && (<> <ImporterSourceBar
         mode="lineup"
         resetSignal={resetSignal}
         onExtracted={(text, meta) => {
@@ -483,6 +484,7 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
         </div>
       )}
 
+      </>)} 
       <DuplicateConflictModal
         conflict={conflict}
         onCancel={() => setConflict(null)}

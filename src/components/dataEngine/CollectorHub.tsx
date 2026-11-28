@@ -505,13 +505,13 @@ export function CollectorHub({
   const inputCls =
     'w-full rounded-sm border border-white/20 bg-[#101a14] px-3 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#83c68e] focus:outline-none'
 
-  // Solid Lime CTA
+  // Solid Lime CTA (Rule 1: 44px, Rule 3: Primary, Rule 5: Focus ring)
   const btnPrimary =
-    'inline-flex items-center justify-center rounded-sm bg-[#83c68e] px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] transition-opacity hover:opacity-90 disabled:opacity-50'
+    'btn-cta inline-flex min-h-[44px] items-center justify-center rounded-sm bg-[#83c68e] px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] transition-colors hover:opacity-90 disabled:opacity-50'
 
-  // Outlined Lime CTA (Secondary Action)
+  // Secondary Action (visible dark-green pill with white text; lime hover; blue active)
   const btnForest =
-    'inline-flex items-center justify-center rounded-sm border border-[#83c68e]/40 bg-transparent px-4 py-2.5 font-mono text-xs uppercase tracking-widest text-[#83c68e] transition-colors hover:border-[#83c68e] hover:bg-[#83c68e]/10 disabled:opacity-50'
+    'inline-flex min-h-[44px] items-center justify-center rounded-sm border border-[#2a4a3a] bg-[#1a2e22] px-4 py-2.5 font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:bg-[#83c68e] hover:text-[#101a14] disabled:opacity-50'
 
   // Text Link CTA
   const linkCTA =
@@ -573,7 +573,7 @@ export function CollectorHub({
       : 'Team Agent Workspace'
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+    <div className="collect-page grid gap-6 lg:grid-cols-[240px_1fr]">
       {/* LEFT WORKSPACE SIDEBAR */}
       <aside className="flex flex-col justify-between rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
         <div className="space-y-5">
@@ -630,6 +630,12 @@ export function CollectorHub({
               className={`${linkCTA} px-3 py-2 rounded-sm hover:bg-white/5`}
             >
               Player Profiles &rarr;
+            </Link>
+            <Link
+              href="/agent/visuals"
+              className={`${linkCTA} px-3 py-2 rounded-sm hover:bg-white/5`}
+            >
+              Visuals &amp; Share Cards &rarr;
             </Link>
           </nav>
         </div>
@@ -1092,9 +1098,17 @@ export function CollectorHub({
                 </div>
               )}
             </div>
-            <button type="submit" disabled={busy} className={`${btnPrimary} mt-5`}>
-              {busy ? 'Creating...' : 'Create & Open Pitch Tagger'}
+            <button
+              type="submit"
+              aria-busy={busy}
+              disabled={busy || (!homeTeamId && !homeName.trim()) || (!awayTeamId && !awayName.trim())}
+              className={`${btnPrimary} mt-5 min-w-[230px]`}
+            >
+              <span>{busy ? 'Creating...' : 'Create & Open Pitch Tagger'}</span>
             </button>
+            {((!homeTeamId && !homeName.trim()) || (!awayTeamId && !awayName.trim())) && (
+              <p className="btn-reason">Pick or type both Home and Away team names to create this fixture.</p>
+            )}
           </form>
         )}
 

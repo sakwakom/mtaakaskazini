@@ -1,5 +1,13 @@
 'use client'
+import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { generateMatchInsights } from '@/lib/dataEngine/insights'
+import { FilmTimelineBar } from './FilmTimelineBar'
+import { PitchShotMap } from './PitchShotMap'
+import { PitchVectorMap } from './PitchVectorMap'
+import { PitchZoneGrid } from './PitchZoneGrid'
+import { TacticalPitchSvg } from './TacticalPitchSvg'
 import type {
   CompiledMatchResult,
   HalfSplitMetrics,
@@ -194,6 +202,7 @@ export function MatchReportView({
   compiled,
   canExportCsv,
   canExportPdf,
+  anonymizeMinorsPublic = false,
 }: {
   matchId: string
   homeName: string
@@ -203,7 +212,13 @@ export function MatchReportView({
   compiled: CompiledMatchResult
   canExportCsv: boolean
   canExportPdf: boolean
+  anonymizeMinorsPublic?: boolean
 }) {
+  const router = useRouter()
+  const [hidePlayerNames, setHidePlayerNames] = useState(anonymizeMinorsPublic)
+  const [expandedFigure, setExpandedFigure] = useState<'shots' | 'passes' | 'zones' | 'events' | null>(null)
+  const insights = generateMatchInsights(compiled, homeName, awayName)
+  const openClip = () => router.push(`/agent/${matchId}/film`)
   const h1 = compiled.halfSplits.home.first
   const h2 = compiled.halfSplits.home.second
   const a1 = compiled.halfSplits.away.first
@@ -219,8 +234,21 @@ export function MatchReportView({
     ...compiled.timeBuckets.map((b) => Math.max(b.homeShots, b.awayShots)),
   )
 
+  const maxBucketPasses = Math.max(
+    1,
+    ...compiled.timeBuckets.map((b) => Math.max(b.homePassesComplete, b.awayPassesComplete)),
+  )
+  const maxBucketDef = Math.max(
+    1,
+    ...compiled.timeBuckets.map((b) => Math.max(b.homeDefActions, b.awayDefActions)),
+  )
+  const maxBucketChances = Math.max(
+    1,
+    ...compiled.timeBuckets.map((b) => Math.max(b.homeChances, b.awayChances)),
+  )
+
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 print:max-w-none print:p-0 print:text-black">
+    <div className="collect-page mx-auto max-w-5xl space-y-8 px-4 py-8 print:max-w-none print:p-0 print:text-black">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4 print:hidden">
         <div className="flex items-center gap-4">
           <Link
@@ -241,8 +269,23 @@ export function MatchReportView({
           >
             Player Profiles
           </Link>
+          <Link
+            href={`/agent/visuals?matchId=${matchId}`}
+            className="rounded-sm border border-[#2a4a3a] bg-[#1a2e22] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e]"
+          >
+            Create / Share Visual Card
+          </Link>
         </div>
         <div className="flex flex-wrap gap-2">
+          {anonymizeMinorsPublic && (
+            <button
+              type="button"
+              onClick={() => setHidePlayerNames((v) => !v)}
+              className="rounded-sm border border-[#2a4a3a] bg-[#1a2e22] px-3 py-2 font-mono text-xs uppercase tracking-widest text-white"
+            >
+              {hidePlayerNames ? 'Reveal Names (Coach)' : 'Anonymize Minors'}
+            </button>
+          )}
           {canExportPdf ? (
             <button
               type="button"
@@ -287,6 +330,20 @@ export function MatchReportView({
               ? ` · Possession: ${compiled.possession.homePossessionPct}%-${compiled.possession.awayPossessionPct}% · Territory: ${compiled.possession.homeTerritoryPct}%-${compiled.possession.awayTerritoryPct}%`
               : ''}
           </p>
+        </div>
+
+        {/* PLAIN-ENGLISH KEY TAKEAWAYS (FOR COACHES & NON-ANALYSTS) */}
+        <div className="rounded-sm border border-[#83c68e]/30 bg-[#0a0f0c] p-4">
+          <p className="mb-2 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+            Key Match Takeaways
+          </p>
+          <ul className="grid gap-1.5 text-xs text-white/85 sm:grid-cols-2">
+            {insights.all.map((line, i) => (
+              <li key={i} className="rounded-sm border border-white/10 bg-[#101a14] px-3 py-2">
+                {line}
+              </li>
+            ))}
+          </ul>
         </div>
 
         {compiled.globalEvents.length > 0 && (
@@ -435,24 +492,34 @@ export function MatchReportView({
                 <div className="divide-y divide-rule text-xs">
                   {[
                     [
+                      'Expected Goals (xG)',
+                      (ht.xgTotal ?? 0).toFixed(2),
+                      (at.xgTotal ?? 0).toFixed(2),
+                    ],
+                    [
                       'Shots In-Box / Out-Box',
                       `${ht.shotsInBox ?? 0} / ${ht.shotsOutBox ?? 0}`,
                       `${at.shotsInBox ?? 0} / ${at.shotsOutBox ?? 0}`,
                     ],
                     [
-                      'Set-Piece Chances',
-                      String(ht.setPieceChances ?? 0),
-                      String(at.setPieceChances ?? 0),
+                      'Chances Created (Set-Piece)',
+                      `${ht.chancesCreated ?? 0} (${ht.setPieceChances ?? 0})`,
+                      `${at.chancesCreated ?? 0} (${at.setPieceChances ?? 0})`,
                     ],
                     [
-                      'Progressive Passes',
-                      `${ht.progPassesComplete ?? 0}/${ht.progPassesTotal ?? 0}`,
-                      `${at.progPassesComplete ?? 0}/${at.progPassesTotal ?? 0}`,
+                      'Progressive / Long / Through',
+                      `${ht.progPassesComplete ?? 0} · ${ht.longPassesComplete ?? 0} · ${ht.throughBallsComplete ?? 0}`,
+                      `${at.progPassesComplete ?? 0} · ${at.longPassesComplete ?? 0} · ${at.throughBallsComplete ?? 0}`,
                     ],
                     [
-                      'Crosses Complete',
-                      `${ht.crossesComplete ?? 0}/${ht.crossesTotal ?? 0}`,
-                      `${at.crossesComplete ?? 0}/${at.crossesTotal ?? 0}`,
+                      'PPDA (Pressing Intensity)',
+                      ((at.passesTotal ?? 0) / Math.max(1, (ht.tacklesWon ?? 0) + (ht.interceptions ?? 0))).toFixed(1),
+                      ((ht.passesTotal ?? 0) / Math.max(1, (at.tacklesWon ?? 0) + (at.interceptions ?? 0))).toFixed(1),
+                    ],
+                    [
+                      'Cross Left / Right (Comp.)',
+                      `${ht.crossesLeftComplete ?? 0}/${ht.crossesLeftTotal ?? 0} · ${ht.crossesRightComplete ?? 0}/${ht.crossesRightTotal ?? 0}`,
+                      `${at.crossesLeftComplete ?? 0}/${at.crossesLeftTotal ?? 0} · ${at.crossesRightComplete ?? 0}/${at.crossesRightTotal ?? 0}`,
                     ],
                     [
                       'Box Touches / Carries',
@@ -460,14 +527,14 @@ export function MatchReportView({
                       `${at.boxTouches ?? 0} / ${at.boxCarries ?? 0}`,
                     ],
                     [
+                      'Interceptions (Own / Opp)',
+                      `${ht.interceptionsOwnHalf ?? 0} / ${ht.interceptionsOppHalf ?? 0}`,
+                      `${at.interceptionsOwnHalf ?? 0} / ${at.interceptionsOppHalf ?? 0}`,
+                    ],
+                    [
                       'Clearances / Blocks',
                       `${ht.clearances ?? 0} / ${ht.blocks ?? 0}`,
                       `${at.clearances ?? 0} / ${at.blocks ?? 0}`,
-                    ],
-                    [
-                      'Second Balls Won',
-                      String(ht.secondBallsWon ?? 0),
-                      String(at.secondBallsWon ?? 0),
                     ],
                     [
                       'Throw-ins / Corners',
@@ -475,9 +542,9 @@ export function MatchReportView({
                       `${at.throwIns ?? 0} / ${at.corners ?? 0}`,
                     ],
                     [
-                      'GK Saves / Claims',
-                      `${ht.saves ?? 0} / ${ht.claimsComplete ?? 0}`,
-                      `${at.saves ?? 0} / ${at.claimsComplete ?? 0}`,
+                      'GK Dist. / Run-outs / Saves',
+                      `${ht.gkDistributionComplete ?? 0}/${ht.gkDistributionTotal ?? 0} · ${ht.gkRunOutsSuccessful ?? 0} · ${ht.saves ?? 0}`,
+                      `${at.gkDistributionComplete ?? 0}/${at.gkDistributionTotal ?? 0} · ${at.gkRunOutsSuccessful ?? 0} · ${at.saves ?? 0}`,
                     ],
                   ].map(([lbl, hv, av]) => (
                     <div
@@ -494,9 +561,125 @@ export function MatchReportView({
             </div>
           </section>
 
-          {/* FOOTBALL PAGE 2: SHOT MAP & ZONES */}
+          {/* TISINI 15-MIN CHANCES, DEFENSIVE ACTIONS & COMPLETE PASSES */}
+          <section className="grid gap-4 md:grid-cols-3">
+            {[
+              {
+                title: '15-Min Chances',
+                max: maxBucketChances,
+                pickH: (b: any) => b.homeChances,
+                pickA: (b: any) => b.awayChances,
+              },
+              {
+                title: '15-Min Defensive Actions',
+                max: maxBucketDef,
+                pickH: (b: any) => b.homeDefActions,
+                pickA: (b: any) => b.awayDefActions,
+              },
+              {
+                title: '15-Min Complete Passes',
+                max: maxBucketPasses,
+                pickH: (b: any) => b.homePassesComplete,
+                pickA: (b: any) => b.awayPassesComplete,
+              },
+            ].map((series) => (
+              <div
+                key={series.title}
+                className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4"
+              >
+                <p className="mb-2 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+                  {series.title}
+                </p>
+                <div className="grid grid-cols-6 gap-1.5">
+                  {compiled.timeBuckets.map((b) => (
+                    <div key={b.bucket} className="flex flex-col items-center gap-1">
+                      <div className="flex h-20 w-full items-end justify-center gap-0.5 border-b border-white/15 pb-1">
+                        <div
+                          className="w-2.5 rounded-t-sm bg-emerald-600"
+                          style={{
+                            height: `${Math.max(4, (series.pickH(b) / series.max) * 100)}%`,
+                          }}
+                        />
+                        <div
+                          className="w-2.5 rounded-t-sm bg-[#83c68e]"
+                          style={{
+                            height: `${Math.max(4, (series.pickA(b) / series.max) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                      <span className="font-mono text-[9px] text-white/60">{b.bucket}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+
+          {/* FOOTBALL PAGE 2: PITCH SVG VISUALS & ZONES */}
           <section className="space-y-4 break-before-page">
-            <h2 className="headline text-3xl text-white">Spatial Shot Map &amp; Pitch Zones</h2>
+            <h2 className="headline text-3xl text-white">
+              Spatial Pitch Maps, xG Momentum &amp; Zones
+            </h2>
+            <PitchShotMap
+              sportKind="football"
+              shots={compiled.shotMap}
+              kicks={[]}
+              homeName={homeName}
+              awayName={awayName}
+              takeaway={insights.shotMomentumTakeaway}
+              onSelectEvent={openClip}
+            />
+            <div className="grid gap-4 md:grid-cols-2">
+              <PitchVectorMap
+                sportKind="football"
+                vectors={compiled.passMap}
+                homeName={homeName}
+                awayName={awayName}
+                takeaway={insights.passMapTakeaway}
+                onSelectEvent={openClip}
+              />
+              <PitchZoneGrid
+                sportKind="football"
+                title={`${homeName} Territory (Where Played)`}
+                zones={compiled.zones.home.attacks}
+                heatGrid={compiled.heatGrid?.home}
+                takeaway={insights.territoryTakeaway}
+              />
+            </div>
+            <div className="space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+                  Event Map ({compiled.eventMap?.length ?? 0} Located Actions) · Mint = {homeName} · Amber = {awayName}
+                </p>
+                <div className="flex gap-1.5">
+                  {(['shots', 'passes', 'zones', 'events'] as const).map((fig) => (
+                    <button
+                      key={fig}
+                      type="button"
+                      onClick={() => setExpandedFigure(fig)}
+                      className="rounded-sm border border-[#2a4a3a] bg-[#1a2e22] px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-white"
+                    >
+                      Open {fig}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <TacticalPitchSvg sportKind="football">
+                {(compiled.eventMap ?? []).map((ev) => (
+                  <circle
+                    key={ev.eventUuid}
+                    cx={ev.x}
+                    cy={(ev.y / 100) * 64}
+                    r="1.15"
+                    fill={ev.teamSide === 'home' ? '#83c68e' : '#fbbf24'}
+                    fillOpacity="0.82"
+                  >
+                    <title>{`${ev.minute}' ${ev.playerName} (${ev.eventType})`}</title>
+                  </circle>
+                ))}
+              </TacticalPitchSvg>
+              <FilmTimelineBar sportKind="football" events={[]} homeName={homeName} awayName={awayName} />
+            </div>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
                 <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/75">
@@ -774,11 +957,63 @@ export function MatchReportView({
                 away={at.restartRetrievalsWon ?? 0}
               />
               <CompareBarRow
+                label="Rucks < 3s (Fast)"
+                home={compiled.rugby.home.ruckSpeed.under3s}
+                away={compiled.rugby.away.ruckSpeed.under3s}
+              />
+              <CompareBarRow
+                label="Rucks > 3s (Slow)"
+                home={compiled.rugby.home.ruckSpeed.over3s}
+                away={compiled.rugby.away.ruckSpeed.over3s}
+              />
+              <CompareBarRow
+                label="Tightheads Won"
+                home={compiled.rugby.home.tightheads}
+                away={compiled.rugby.away.tightheads}
+              />
+              <CompareBarRow
+                label="Knock-Ons / Lost in Tackle"
+                home={compiled.rugby.home.knockOns + compiled.rugby.home.lostInTackle}
+                away={compiled.rugby.away.knockOns + compiled.rugby.away.lostInTackle}
+              />
+              <CompareBarRow
+                label="Assist Tackles"
+                home={compiled.rugby.home.assistTackles}
+                away={compiled.rugby.away.assistTackles}
+              />
+              <CompareBarRow
+                label="No. 8 Pick-Ups"
+                home={compiled.rugby.home.no8Pickups}
+                away={compiled.rugby.away.no8Pickups}
+              />
+              <CompareBarRow
+                label="Base Passes Complete"
+                home={compiled.rugby.home.basePasses.complete}
+                away={compiled.rugby.away.basePasses.complete}
+              />
+              <CompareBarRow
+                label="Goalable Penalties Not Taken"
+                home={compiled.rugby.home.goalableNotTaken}
+                away={compiled.rugby.away.goalableNotTaken}
+              />
+              <CompareBarRow
                 label="Scores Against"
                 home={ht.scoresAgainst ?? 0}
                 away={at.scoresAgainst ?? 0}
               />
             </div>
+          </section>
+
+          <section className="space-y-4">
+            <PitchShotMap
+              sportKind="rugby"
+              shots={[]}
+              kicks={compiled.kickMap}
+              homeName={homeName}
+              awayName={awayName}
+              takeaway={insights.shotMomentumTakeaway}
+              onSelectEvent={openClip}
+            />
           </section>
 
           {/* RUGBY PAGE 2: GOAL KICKING MAP & BREAKDOWNS */}
@@ -957,7 +1192,7 @@ export function MatchReportView({
                         <th className="p-2 text-right">A</th>
                         <th className="p-2 text-right">Sh/OT</th>
                         <th className="p-2 text-right">Pass</th>
-                        <th className="p-2 text-right">KP</th>
+                        <th className="p-2 text-right">Ch</th>
                         <th className="p-2 text-right">Drb</th>
                         <th className="p-2 text-right">Tck</th>
                         <th className="p-2 text-right">Int</th>
@@ -985,13 +1220,19 @@ export function MatchReportView({
                   {grp.list.map((p) => (
                     <tr key={p.key} className="border-t border-rule text-xs">
                       <td className="p-2 font-semibold">
-                        <Link
-                          href={`/agent/players?name=${encodeURIComponent(p.playerName)}`}
-                          className="text-accent hover:underline"
-                        >
-                          {p.shirtNumber ? `#${p.shirtNumber} ` : ''}
-                          {p.playerName}
-                        </Link>
+                        {hidePlayerNames ? (
+                          <span className="text-white/75">
+                            {p.shirtNumber ? `Player #${p.shirtNumber}` : 'Youth Player'}
+                          </span>
+                        ) : (
+                          <Link
+                            href={`/agent/players?name=${encodeURIComponent(p.playerName)}`}
+                            className="text-accent hover:underline"
+                          >
+                            {p.shirtNumber ? `#${p.shirtNumber} ` : ''}
+                            {p.playerName}
+                          </Link>
+                        )}
                       </td>
                       <td className="p-2 text-right font-mono tabular-nums">
                         {p.minutesPlayed}&apos;
@@ -1009,7 +1250,9 @@ export function MatchReportView({
                           <td className="p-2 text-right font-mono tabular-nums">
                             {p.passesComplete}/{p.passesTotal}
                           </td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.keyPasses}</td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {p.chancesCreated}
+                          </td>
                           <td className="p-2 text-right font-mono tabular-nums">
                             {p.dribblesWon}/{p.dribblesTotal}
                           </td>
@@ -1081,6 +1324,42 @@ export function MatchReportView({
           </div>
         )}
       </section>
+
+      {expandedFigure && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 print:hidden">
+          <div className="max-h-[90vh] w-full max-w-4xl space-y-4 overflow-y-auto rounded-sm border border-white/20 bg-[#0a0f0c] p-5 text-white">
+            <div className="flex items-center justify-between border-b border-white/15 pb-3">
+              <h3 className="headline text-2xl text-white">Expanded Figure: {expandedFigure.toUpperCase()}</h3>
+              <div className="flex gap-2">
+                <Link href={`/agent/visuals?matchId=${matchId}`} className="rounded-sm bg-[#83c68e] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14]">
+                  Export 1080×1350 PNG
+                </Link>
+                <button type="button" onClick={() => setExpandedFigure(null)} className="rounded-sm border border-white/25 px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-white">
+                  Close
+                </button>
+              </div>
+            </div>
+            {expandedFigure === 'shots' && (
+              <PitchShotMap sportKind={compiled.sportKind} shots={compiled.shotMap} kicks={compiled.kickMap} homeName={homeName} awayName={awayName} takeaway={insights.shotMomentumTakeaway} onSelectEvent={openClip} />
+            )}
+            {expandedFigure === 'passes' && (
+              <PitchVectorMap sportKind={compiled.sportKind} vectors={compiled.passMap} homeName={homeName} awayName={awayName} takeaway={insights.passMapTakeaway} onSelectEvent={openClip} />
+            )}
+            {expandedFigure === 'zones' && (
+              <PitchZoneGrid sportKind={compiled.sportKind} title={`${homeName} Territory Grid`} zones={compiled.zones.home.attacks} heatGrid={compiled.heatGrid?.home} takeaway={insights.territoryTakeaway} />
+            )}
+            {expandedFigure === 'events' && (
+              <TacticalPitchSvg sportKind={compiled.sportKind}>
+                {(compiled.eventMap ?? []).map((ev) => (
+                  <circle key={ev.eventUuid} cx={ev.x} cy={(ev.y / 100) * 64} r="1.25" fill={ev.teamSide === 'home' ? '#83c68e' : '#fbbf24'}>
+                    <title>{`${ev.minute}' ${ev.playerName} (${ev.eventType})`}</title>
+                  </circle>
+                ))}
+              </TacticalPitchSvg>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
