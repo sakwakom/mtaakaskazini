@@ -134,7 +134,7 @@ export default async function MyContent({
                   {r.missing ? (
                     <span style={{ opacity: 0.5 }}>{r.label} (no owner field)</span>
                   ) : (
-                    <Link href={`/admin/collections/${r.slug}`} style={{ textDecoration: 'underline' }}>
+                    <Link href={`/Kaskazini/collections/${r.slug}`} style={{ textDecoration: 'underline' }}>
                       {r.label}
                     </Link>
                   )}
@@ -142,7 +142,7 @@ export default async function MyContent({
                 <td style={numTd(r.counts.draft)}>
                   {r.missing ? '—' : (
                     <Link
-                      href={`/admin/collections/${r.slug}?where[status][equals]=draft`}
+                      href={`/Kaskazini/collections/${r.slug}?where[status][equals]=draft`}
                       style={{ color: 'inherit', textDecoration: 'none' }}
                     >
                       {r.counts.draft ?? '?'}
@@ -152,7 +152,7 @@ export default async function MyContent({
                 <td style={numTd(r.counts.pending, true)}>
                   {r.missing ? '—' : (
                     <Link
-                      href={`/admin/collections/${r.slug}?where[status][equals]=pending`}
+                      href={`/Kaskazini/collections/${r.slug}?where[status][equals]=pending`}
                       style={{ color: 'inherit', textDecoration: 'none' }}
                     >
                       {r.counts.pending ?? '?'}
@@ -162,7 +162,7 @@ export default async function MyContent({
                 <td style={numTd(r.counts.live)}>
                   {r.missing ? '—' : (
                     <Link
-                      href={`/admin/collections/${r.slug}?where[status][equals]=live`}
+                      href={`/Kaskazini/collections/${r.slug}?where[status][equals]=live`}
                       style={{ color: 'inherit', textDecoration: 'none' }}
                     >
                       {r.counts.live ?? '?'}
@@ -175,10 +175,10 @@ export default async function MyContent({
         </table>
         <div style={{ marginTop: 12, fontSize: 12 }}>
           <span style={{ opacity: 0.6, marginRight: 8 }}>Create new:</span>
-          <Link href="/admin/collections/articles/create" style={linkStyle}>Article</Link>
-          <Link href="/admin/collections/quizzes/create" style={linkStyle}>Quiz</Link>
-          <Link href="/admin/collections/jobs/create" style={linkStyle}>Job</Link>
-          <Link href="/admin/collections/polls/create" style={linkStyle}>Poll</Link>
+          <Link href="/Kaskazini/collections/articles/create" style={linkStyle}>Article</Link>
+          <Link href="/Kaskazini/collections/quizzes/create" style={linkStyle}>Quiz</Link>
+          <Link href="/Kaskazini/collections/jobs/create" style={linkStyle}>Job</Link>
+          <Link href="/Kaskazini/collections/polls/create" style={linkStyle}>Poll</Link>
         </div>
       </div>
     </section>

@@ -306,7 +306,7 @@ export default async function TeamsByCountyPage({
                     <tbody>
                       {countyTeams.map((t) => (
                         <tr key={t.key} className="border-b border-rule align-top">
-                          <td className="py-2 pr-3 font-bold">{t.name}</td>
+                          <td className="py-2 pr-3 font-bold"><Link href={`/sports/teams/${t.id}`} className="hover:text-accent hover:underline">{t.name}</Link></td>
                           <td className="py-2 pr-3">
                             {t.gender === 'women' ? "Women's" : t.gender === 'men' ? "Men's" : '-'}
                           </td>

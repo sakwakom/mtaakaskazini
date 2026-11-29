@@ -41,7 +41,7 @@ export default async function LiveNow({ payload }: { payload: Payload }) {
             <td style={tdStyle}>{nameOf(m.homeTeam)} <span style={{ opacity: 0.5 }}>vs</span> {nameOf(m.awayTeam)}</td>
             <td style={{ ...tdStyle, fontFamily: 'monospace', fontWeight: 700, whiteSpace: 'nowrap' }}>{scoreOf(m.homeScore)} – {scoreOf(m.awayScore)}</td>
             <td style={tdStyle}><span style={pill}>{m.status ?? 'live'}</span></td>
-            <td style={{ ...tdStyle, textAlign: 'right' }}><Link href={`/admin/collections/matches/${m.id}`} style={{ textDecoration: 'underline', fontSize: 12 }}>Edit</Link></td>
+            <td style={{ ...tdStyle, textAlign: 'right' }}><Link href={`/Kaskazini/collections/matches/${m.id}`} style={{ textDecoration: 'underline', fontSize: 12 }}>Edit</Link></td>
           </tr>
         ))}
       </tbody>

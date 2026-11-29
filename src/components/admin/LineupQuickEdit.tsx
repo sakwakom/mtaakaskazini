@@ -230,7 +230,7 @@ export default function LineupQuickEdit() {
               defaultSide={sideVal}
               onApplied={(result) => {
                 if (result?.lineupId && String(docId) !== String(result.lineupId)) {
-                  router.push(`/admin/collections/lineups/${result.lineupId}`)
+                  router.push(`/Kaskazini/collections/lineups/${result.lineupId}`)
                 } else {
                   window.location.reload()
                 }

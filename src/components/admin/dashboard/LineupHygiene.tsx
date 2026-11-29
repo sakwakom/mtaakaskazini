@@ -45,7 +45,7 @@ export default async function LineupHygiene({ payload }: { payload: Payload }) {
         return (
           <li key={m.id} style={{ padding: '4px 0' }}>
             <span style={{ opacity: 0.6, fontSize: 11, marginRight: 6 }}>[{comp}]</span>
-            <Link href={`/admin/collections/matches/${m.id}`} style={{ textDecoration: 'underline' }}>{home} vs {away}</Link>
+            <Link href={`/Kaskazini/collections/matches/${m.id}`} style={{ textDecoration: 'underline' }}>{home} vs {away}</Link>
             <span style={{ opacity: 0.6, marginLeft: 8, fontSize: 11 }}>({m.status})</span>
           </li>
         )

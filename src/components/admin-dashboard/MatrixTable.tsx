@@ -391,8 +391,8 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
                     <a
                       href={
                         entity.slug === 'match-events'
-                          ? `/admin/collections/matches/${doc._originalMatchId}`
-                          : `/admin/collections/${entity.collection}/${doc.id}`
+                          ? `/Kaskazini/collections/matches/${doc._originalMatchId}`
+                          : `/Kaskazini/collections/${entity.collection}/${doc.id}`
                       }
                       target="_blank"
                       rel="noreferrer"

@@ -82,7 +82,7 @@ export async function POST(req: Request) {
   const path = String(b.path ?? '')
   if (!ID.test(session)) return done()
   if (!path.startsWith('/') || path.length > 300 || /\s/.test(path)) return done()
-  if (path.startsWith('/admin') || path.startsWith('/api')) return done()
+  if (path.startsWith('/Kaskazini') || path.startsWith('/api')) return done()
 
   if (s?.excludeStaff !== false && isStaff(await getCurrentUser())) return done()
 

@@ -115,7 +115,7 @@ function renderList(
             <div style={{ overflow: 'hidden' }}>
               <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 <Link
-                  href={`/admin/collections/articles/${r.id}`}
+                  href={`/Kaskazini/collections/articles/${r.id}`}
                   style={{ color: 'inherit', textDecoration: 'none' }}
                   title={title}
                 >

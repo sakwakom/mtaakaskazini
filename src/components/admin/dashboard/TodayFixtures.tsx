@@ -35,7 +35,7 @@ export default async function TodayFixtures({ payload }: { payload: Payload }) {
     sort: 'kickoff', limit: 50, depth: 1, overrideAccess: true,
   })
   const rows = res.docs as any[]
-  if (rows.length === 0) return <p style={{ margin: 0, fontSize: 13, opacity: 0.7 }}>No fixtures scheduled for today. <Link href="/admin/collections/matches/create" style={{ textDecoration: 'underline' }}>Add a match</Link></p>
+  if (rows.length === 0) return <p style={{ margin: 0, fontSize: 13, opacity: 0.7 }}>No fixtures scheduled for today. <Link href="/Kaskazini/collections/matches/create" style={{ textDecoration: 'underline' }}>Add a match</Link></p>
 
   const thStyle: React.CSSProperties = { textAlign: 'left', fontSize: 10, textTransform: 'uppercase', letterSpacing: 1, padding: '6px 8px', opacity: 0.7, borderBottom: '1px solid var(--theme-elevation-150, #2a4a3a)' }
   const tdStyle: React.CSSProperties = { padding: '8px', fontSize: 13, borderBottom: '1px solid var(--theme-elevation-100, #1a2e22)', verticalAlign: 'middle' }
@@ -54,7 +54,7 @@ export default async function TodayFixtures({ payload }: { payload: Payload }) {
             <td style={tdStyle}>{nameOf(m.competition)}</td>
             <td style={tdStyle}>{nameOf(m.homeTeam)} <span style={{ opacity: 0.5 }}>vs</span> {nameOf(m.awayTeam)}</td>
             <td style={tdStyle}><span style={pillStyle(m.status)}>{m.status ?? '--'}</span></td>
-            <td style={{ ...tdStyle, textAlign: 'right' }}><Link href={`/admin/collections/matches/${m.id}`} style={{ textDecoration: 'underline', fontSize: 12 }}>Edit</Link></td>
+            <td style={{ ...tdStyle, textAlign: 'right' }}><Link href={`/Kaskazini/collections/matches/${m.id}`} style={{ textDecoration: 'underline', fontSize: 12 }}>Edit</Link></td>
           </tr>
         ))}
       </tbody>

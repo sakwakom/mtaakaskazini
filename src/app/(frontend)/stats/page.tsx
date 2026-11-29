@@ -284,7 +284,7 @@ export default async function Stats({
             Last {r} days
           </Link>
         ))}
-        <Link href="/admin/globals/analytics-settings" className="kicker ml-auto underline">
+        <Link href="/Kaskazini/globals/analytics-settings" className="kicker ml-auto underline">
           Analytics settings
         </Link>
       </div>

@@ -126,7 +126,7 @@ export default async function StartupsPage({
             Import CSV
           </Link>{' '}
           ·{' '}
-          <Link href="/admin/collections/startup-raises" className="underline">
+          <Link href="/Kaskazini/collections/startup-raises" className="underline">
             Manage raises
           </Link>
         </p>

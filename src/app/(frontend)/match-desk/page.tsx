@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic'
 const th = 'py-2 pr-3 text-right'
 const td = 'py-2 pr-3 text-right'
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
-const LIST = '/admin/collections/matches'
+const LIST = '/Kaskazini/collections/matches'
 const bySport = (sportId: unknown) =>
   `${LIST}?where[sport][equals]=${encodeURIComponent(String(sportId))}`
 const byComp = (compId: unknown) =>

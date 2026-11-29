@@ -144,7 +144,7 @@ export default async function Page({
       employment: String(x.j.employment ?? '').replace(/-/g, ' '),
     },
     text: `${x.j.title} ${x.j.companyName} ${x.j.overview ?? ''} ${(x.j.responsibilities ?? []).map((r: any) => r.text).join(' ')} ${(x.j.requirements ?? []).map((r: any) => r.text).join(' ')}`.toLowerCase(),
-    num: { pay: x.cur === cur && x.hi !== null ? Math.round(x.hi) : null },
+    num: x.cur === cur && x.hi !== null ? { pay: Math.round(x.hi) } : ({} as Record<string, number>),
   }))
 
   const curPicker = currencies.length > 1 && (

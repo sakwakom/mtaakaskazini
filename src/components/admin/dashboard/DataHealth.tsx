@@ -63,7 +63,7 @@ export default async function DataHealth({ payload }: { payload: Payload }) {
             label: 'Fixtures at the placeholder ground',
             hint: 'Ground not confirmed yet. Set the real ground, or add the team under Stadiums > Home teams.',
             count: noGround,
-            href: `/admin/collections/matches?where[and][0][stadium][equals]=${phId}&where[and][1][status][in][0]=scheduled&where[and][1][status][in][1]=live&where[and][1][status][in][2]=halftime`,
+            href: `/Kaskazini/collections/matches?where[and][0][stadium][equals]=${phId}&where[and][1][status][in][0]=scheduled&where[and][1][status][in][1]=live&where[and][1][status][in][2]=halftime`,
           } as Tile,
         ]
       : []),
@@ -71,37 +71,37 @@ export default async function DataHealth({ payload }: { payload: Payload }) {
       label: 'Fixtures missing stadium',
       hint: 'Active matches with no stadium set.',
       count: noStadium,
-      href: `/admin/collections/matches?${activeQs}&where[and][1][stadium][exists]=false`,
+      href: `/Kaskazini/collections/matches?${activeQs}&where[and][1][stadium][exists]=false`,
     },
     {
       label: 'Fixtures missing officials',
       hint: 'Active matches with no officials recorded.',
       count: noOfficials,
-      href: `/admin/collections/matches?${activeQs}&where[and][1][officials][exists]=false`,
+      href: `/Kaskazini/collections/matches?${activeQs}&where[and][1][officials][exists]=false`,
     },
     {
       label: 'Finished missing score',
       hint: 'Finished matches with home or away score missing.',
       count: noScore,
-      href: '/admin/collections/matches?where[and][0][status][equals]=finished&where[and][1][or][0][homeScore][exists]=false&where[and][1][or][1][awayScore][exists]=false',
+      href: '/Kaskazini/collections/matches?where[and][0][status][equals]=finished&where[and][1][or][0][homeScore][exists]=false&where[and][1][or][1][awayScore][exists]=false',
     },
     {
       label: 'Teams missing sport',
       hint: 'Blocks competition entry filters.',
       count: noSport,
-      href: '/admin/collections/teams?where[sport][exists]=false',
+      href: '/Kaskazini/collections/teams?where[sport][exists]=false',
     },
     {
       label: 'Teams missing gender',
       hint: 'Blocks competition entry filters.',
       count: noGender,
-      href: '/admin/collections/teams?where[gender][exists]=false',
+      href: '/Kaskazini/collections/teams?where[gender][exists]=false',
     },
     {
       label: 'Competitions missing series',
       hint: 'Breaks cross-season history.',
       count: noSeries,
-      href: '/admin/collections/competitions?where[series][exists]=false',
+      href: '/Kaskazini/collections/competitions?where[series][exists]=false',
     },
   ]
 

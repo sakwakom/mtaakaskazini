@@ -48,6 +48,7 @@ import * as migration_20261123_add_mega_menu_featured from './20261123_add_mega_
 import * as migration_20261124_195541_restore_competition_fields from './20261124_195541_restore_competition_fields';
 import * as migration_20261125_083115_add_video_tagger_acl_credit_ledger from './20261125_083115_add_video_tagger_acl_credit_ledger';
 import * as migration_20261127_075004_startup_raises_instruments_and_links from './20261127_075004_startup_raises_instruments_and_links';
+import * as migration_20261128_194645_add_team_honours from './20261128_194645_add_team_honours';
 
 export const migrations = [
   {
@@ -298,6 +299,11 @@ export const migrations = [
   {
     up: migration_20261127_075004_startup_raises_instruments_and_links.up,
     down: migration_20261127_075004_startup_raises_instruments_and_links.down,
-    name: '20261127_075004_startup_raises_instruments_and_links'
+    name: '20261127_075004_startup_raises_instruments_and_links',
+  },
+  {
+    up: migration_20261128_194645_add_team_honours.up,
+    down: migration_20261128_194645_add_team_honours.down,
+    name: '20261128_194645_add_team_honours'
   },
 ];

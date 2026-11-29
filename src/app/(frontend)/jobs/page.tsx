@@ -123,7 +123,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           Post a job (free)
         </Link>
         {isEditorOrAdmin(user) && (
-          <Link href="/admin/collections/jobs" className="ml-4 underline">
+          <Link href="/Kaskazini/collections/jobs" className="ml-4 underline">
             Manage jobs
           </Link>
         )}

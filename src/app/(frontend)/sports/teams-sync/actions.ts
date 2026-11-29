@@ -17,7 +17,7 @@ import { syncTeams } from '@/lib/apiTeams'
 import { go } from '@/lib/quizNav'
 
 export async function syncCompetitionTeams(form: FormData) {
-  const back = '/admin/collections/competitions'
+  const back = '/Kaskazini/collections/competitions'
   if (!isEditorOrAdmin(await getCurrentUser())) go(back, 'Only editors and admins can sync teams.')
   const key = process.env.FOOTBALL_API_KEY
   if (!key) go(back, 'FOOTBALL_API_KEY is not set.')

@@ -85,12 +85,6 @@ import { ImportAudits } from './collections/ImportAudits'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-/* =========================================
-   ADMIN SIDEBAR GROUPING
-   Verified against real slugs via:
-   Select-String -Path "src\collections\*.ts" -Pattern "slug:\s*'([^']+)'"
-   Collections NOT in this map fall through to the default (ungrouped) position.
-   ========================================= */
 const COLLECTION_GROUPS: Record<string, string> = {
   // ── Content (editorial) ──
   articles: 'Content',
@@ -116,17 +110,17 @@ const COLLECTION_GROUPS: Record<string, string> = {
   'fetch-windows': 'Sports',
   'live-entries': 'Sports',
 
-  // ── Engagement (polls + votes + retired categories) ──
+  // ── Engagement ──
   polls: 'Engagement',
   'poll-votes': 'Engagement',
   'past-categories': 'Engagement',
 
-  // ── Careers (jobs + events) ──
+  // ── Careers ──
   jobs: 'Careers',
   'job-niches': 'Careers',
   events: 'Careers',
 
-  // ── Quiz (all quiz sub-collections) ──
+  // ── Quiz ──
   quizzes: 'Quiz',
   'quiz-questions': 'Quiz',
   'quiz-players': 'Quiz',
@@ -139,7 +133,7 @@ const COLLECTION_GROUPS: Record<string, string> = {
   'quiz-themes': 'Quiz',
   'quiz-orgs': 'Quiz',
 
-  // ── Business (startups + sponsors + gate reports) ──
+  // ── Business ──
   startups: 'Business',
   'startup-niches': 'Business',
   'startup-raises': 'Business',
@@ -155,7 +149,7 @@ const COLLECTION_GROUPS: Record<string, string> = {
   jerseys: 'Ticketing & Merch',
   'jersey-brands': 'Ticketing & Merch',
 
-  // ── Data Engine (agent workflow + ledger + audits) ──
+  // ── Data Engine ──
   'agent-competitions': 'Data Engine',
   'agent-invites': 'Data Engine',
   'agent-matches': 'Data Engine',
@@ -164,7 +158,7 @@ const COLLECTION_GROUPS: Record<string, string> = {
   'credit-seat-ledger': 'Data Engine',
   'outbox-events': 'Data Engine',
 
-  // ── Audience (subscribers + newsletters + preferences) ──
+  // ── Audience ──
   subscribers: 'Audience',
   newsletters: 'Audience',
   'notification-prefs': 'Audience',
@@ -175,7 +169,6 @@ const COLLECTION_GROUPS: Record<string, string> = {
   'page-views': 'System',
 }
 
-/** Inject admin.group into each collection from the map. Respects existing admin.group overrides. */
 const withGroup = (collections: CollectionConfig[]): CollectionConfig[] =>
   collections.map((c) => {
     const group = c.admin?.group ?? COLLECTION_GROUPS[c.slug]
@@ -184,6 +177,10 @@ const withGroup = (collections: CollectionConfig[]): CollectionConfig[] =>
   })
 
 export default buildConfig({
+  // 1. Change the Admin Route
+  routes: {
+    admin: '/Kaskazini',
+  },
   email: process.env.RESEND_API_KEY
     ? resendAdapter({
         defaultFromAddress: process.env.EMAIL_FROM || 'onboarding@resend.dev',
@@ -196,8 +193,30 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    // 2. Add Live Preview
+    livePreview: {
+      url: ({ data, collectionConfig }) => {
+        const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+
+        if (collectionConfig?.slug === 'articles') {
+          return `${baseUrl}/article/${data?.slug || ''}`
+        }
+
+        return baseUrl
+      },
+      collections: ['articles'], // Expand this array as needed
+      breakpoints: [
+        { label: 'Mobile', name: 'mobile', width: 375, height: 667 },
+        { label: 'Tablet', name: 'tablet', width: 768, height: 1024 },
+        { label: 'Desktop', name: 'desktop', width: 1440, height: 900 },
+      ],
+    },
     components: {
-      beforeDashboard: ['./components/admin/dashboard/WidgetGrid'],
+      // 3. Add the new QuickActions widget alongside your existing WidgetGrid
+      beforeDashboard: [
+        './components/admin/dashboard/WidgetGrid',
+        './components/admin/dashboard/QuickActions',
+      ],
     },
   },
 
@@ -284,7 +303,6 @@ export default buildConfig({
           for (const fieldName in table.columns) {
             const column = table.columns[fieldName]
             if (column.type === 'enum') {
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               ;(column as any).type = 'varchar'
             }
           }

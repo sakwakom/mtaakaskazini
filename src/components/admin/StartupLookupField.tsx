@@ -67,7 +67,7 @@ export function StartupLookupField({ path }: { path: string }) {
         />
         {trimmed && !exactExists && (
           <a
-            href={`/admin/collections/startups/create?name=${encodeURIComponent(trimmed)}`}
+            href={`/Kaskazini/collections/startups/create?name=${encodeURIComponent(trimmed)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center rounded-[4px] border border-[#83c68e] px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[#83c68e] focus-visible:outline-2 focus-visible:outline-[#83c68e]"

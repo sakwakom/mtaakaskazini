@@ -136,13 +136,13 @@ export default async function AdminOverviewPage() {
       <div className="bg-[#0d1411] border border-[#2a4a3a] rounded-lg p-6">
         <h3 className="text-sm font-bold uppercase tracking-widest text-white mb-4">Quick Actions</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Link href="/admin/collections/matches/create" className="block p-3 bg-[#1a2e22] hover:bg-[#21402f] text-[#83c68e] text-sm font-medium rounded transition-colors text-center border border-[#2a4a3a]">
+          <Link href="/Kaskazini/collections/matches/create" className="block p-3 bg-[#1a2e22] hover:bg-[#21402f] text-[#83c68e] text-sm font-medium rounded transition-colors text-center border border-[#2a4a3a]">
             + Create Match
           </Link>
-          <Link href="/admin/collections/teams/create" className="block p-3 bg-[#1a2e22] hover:bg-[#21402f] text-[#83c68e] text-sm font-medium rounded transition-colors text-center border border-[#2a4a3a]">
+          <Link href="/Kaskazini/collections/teams/create" className="block p-3 bg-[#1a2e22] hover:bg-[#21402f] text-[#83c68e] text-sm font-medium rounded transition-colors text-center border border-[#2a4a3a]">
             + Add Team
           </Link>
-          <Link href="/admin/collections/articles/create" className="block p-3 bg-[#1a2e22] hover:bg-[#21402f] text-[#83c68e] text-sm font-medium rounded transition-colors text-center border border-[#2a4a3a]">
+          <Link href="/Kaskazini/collections/articles/create" className="block p-3 bg-[#1a2e22] hover:bg-[#21402f] text-[#83c68e] text-sm font-medium rounded transition-colors text-center border border-[#2a4a3a]">
             + Write Article
           </Link>
         </div>

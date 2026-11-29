@@ -14,7 +14,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: '*',
         allow: ['/', '/api/media/'],
         disallow: [
-          '/admin',
+          '/Kaskazini',
           '/api/',
           '/cron/',
           '/go/',

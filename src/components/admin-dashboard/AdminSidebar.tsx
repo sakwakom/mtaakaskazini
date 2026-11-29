@@ -166,7 +166,7 @@ export default function AdminSidebar({ user, entities }: { user: any; entities: 
 
           {isAdminUser && (
              <li className="px-6 pt-6 pb-2 mt-auto">
-                <Link href="/admin" className="text-xs text-[#83c68e] bg-[#1a2e22] hover:bg-[#21402f] border border-[#2a4a3a] px-3 py-2 rounded block text-center font-mono uppercase tracking-widest transition-colors">
+                <Link href="/Kaskazini" className="text-xs text-[#83c68e] bg-[#1a2e22] hover:bg-[#21402f] border border-[#2a4a3a] px-3 py-2 rounded block text-center font-mono uppercase tracking-widest transition-colors">
                   Payload Admin &rarr;
                 </Link>
              </li>

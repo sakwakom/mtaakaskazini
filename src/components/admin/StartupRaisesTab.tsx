@@ -88,7 +88,7 @@ export function StartupRaisesTab() {
     }
   }, [id, name])
 
-  const createHref = `/admin/collections/startup-raises/create?startup=${encodeURIComponent(name)}${
+  const createHref = `/Kaskazini/collections/startup-raises/create?startup=${encodeURIComponent(name)}${
     id !== undefined && id !== null ? `&startupProfile=${encodeURIComponent(String(id))}` : ''
   }`
 
@@ -169,7 +169,7 @@ export function StartupRaisesTab() {
                     <td className="p-3">{r.sourceLabel || '-'}</td>
                     <td className="p-3 whitespace-nowrap">
                       <a
-                        href={`/admin/collections/startup-raises/${r.id}`}
+                        href={`/Kaskazini/collections/startup-raises/${r.id}`}
                         className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-[#83c68e]"
                       >
                         Open raise

@@ -1554,6 +1554,20 @@ export interface Team {
   isNational?: boolean | null;
   apiTeamId?: number | null;
   /**
+   * Trophies the club has won, shown on its club page. One row per trophy, e.g. Premier League, times won 13, seasons 1968, 1970. Leave empty if none.
+   */
+  honours?:
+    | {
+        trophy: string;
+        titles?: number | null;
+        /**
+         * e.g. 2018, 2019, 2023
+         */
+        years?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Who registered the team, if a user did.
    */
   owner?: (number | null) | User;
@@ -6415,6 +6429,14 @@ export interface TeamsSelect<T extends boolean = true> {
   logo?: T;
   isNational?: T;
   apiTeamId?: T;
+  honours?:
+    | T
+    | {
+        trophy?: T;
+        titles?: T;
+        years?: T;
+        id?: T;
+      };
   owner?: T;
   updatedAt?: T;
   createdAt?: T;

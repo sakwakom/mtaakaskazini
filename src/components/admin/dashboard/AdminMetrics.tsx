@@ -52,20 +52,20 @@ export default async function AdminMetrics({ payload }: { payload: Payload }) {
   type Tone = 'normal' | 'active' | 'traffic'
   type Tile = { label: string; hint?: string; count: number | null; href: string; tone: Tone }
   const tiles: Tile[] = [
-    { label: 'Users', count: users, href: '/admin/collections/users', tone: 'normal' },
-    { label: 'Subscribers', count: subscribers, href: '/admin/collections/subscribers', tone: 'normal' },
-    { label: 'Live polls', count: livePolls, href: '/admin/collections/polls?where[status][equals]=live', tone: 'active' },
-    { label: 'Live jobs', count: liveJobs, href: '/admin/collections/jobs?where[status][equals]=live', tone: 'active' },
-    { label: 'Live quizzes', count: liveQuizzes, href: '/admin/collections/quizzes?where[status][equals]=live', tone: 'active' },
+    { label: 'Users', count: users, href: '/Kaskazini/collections/users', tone: 'normal' },
+    { label: 'Subscribers', count: subscribers, href: '/Kaskazini/collections/subscribers', tone: 'normal' },
+    { label: 'Live polls', count: livePolls, href: '/Kaskazini/collections/polls?where[status][equals]=live', tone: 'active' },
+    { label: 'Live jobs', count: liveJobs, href: '/Kaskazini/collections/jobs?where[status][equals]=live', tone: 'active' },
+    { label: 'Live quizzes', count: liveQuizzes, href: '/Kaskazini/collections/quizzes?where[status][equals]=live', tone: 'active' },
     {
       label: 'Live readers',
       hint: 'Distinct sessions, last 5 min',
       count: liveReaders,
-      href: '/admin/collections/page-views',
+      href: '/Kaskazini/collections/page-views',
       tone: 'traffic',
     },
-    { label: 'Views today', count: viewsToday, href: '/admin/collections/page-views', tone: 'traffic' },
-    { label: 'Total views', count: totalViews, href: '/admin/collections/page-views', tone: 'traffic' },
+    { label: 'Views today', count: viewsToday, href: '/Kaskazini/collections/page-views', tone: 'traffic' },
+    { label: 'Total views', count: totalViews, href: '/Kaskazini/collections/page-views', tone: 'traffic' },
   ]
 
   const cardStyle: React.CSSProperties = {

@@ -30,6 +30,7 @@ export const metadata = pageMeta({
 })
 
 const roundName = (v: string) => ROUNDS.find((r) => r.value === v)?.label ?? v
+const isUndisclosed = (r: any) => Boolean(r.hidden || r.hideAmount)
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const sp = await searchParams
@@ -46,9 +47,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
     depth: 1,
   })
   const rows = toRaises(res.docs as any[])
-  const total = rows.reduce((n, r) => n + (r.hideAmount ? 0 : r.amount), 0)
+  const total = rows.reduce((n, r) => n + (isUndisclosed(r) ? 0 : r.amount), 0)
   const names = new Set(rows.map((r) => r.startup.toLowerCase()))
-  const biggest = [...rows].filter((r) => !r.hideAmount).sort((a, b) => b.amount - a.amount)[0]
+  const biggest = [...rows].filter((r) => !isUndisclosed(r)).sort((a, b) => b.amount - a.amount)[0]
 
   const cs = candles(rows)
   const fn = funnel(rows).filter((s) => s.n > 0)
@@ -60,34 +61,37 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const table: FRow[] = rows
     .slice()
     .reverse()
-    .map((r) => ({
-      id: r.id,
-      cells: {
-        startup: r.startup,
-        sector: r.niche,
-        round: roundName(r.round),
-        amount: r.hideAmount ? 'Amount undisclosed' : usdShort(r.amount),
-        date: new Date(r.t).toISOString().slice(0, 10),
-        country: r.country || '-',
-        investors:
-          r.investors
-            .filter((i) => i.lead)
-            .map((i) => i.name)
-            .join(', ') ||
-          r.investors
-            .slice(0, 2)
-            .map((i) => i.name)
-            .join(', ') ||
-          '-',
-      },
-      facets: {
-        sector: r.niche,
-        round: roundName(r.round),
-        ...(r.country ? { country: r.country } : {}),
-      },
-      text: `${r.startup} ${r.niche} ${r.country} ${r.investors.map((i) => i.name).join(' ')}`.toLowerCase(),
-      num: { amount: r.hideAmount ? 0 : r.amount },
-    }))
+    .map((r) => {
+      const undisclosed = isUndisclosed(r)
+      return {
+        id: r.id,
+        cells: {
+          startup: r.startup,
+          sector: r.niche,
+          round: roundName(r.round),
+          amount: undisclosed ? 'Amount undisclosed' : usdShort(r.amount),
+          date: new Date(r.t).toISOString().slice(0, 10),
+          country: r.country || '-',
+          investors:
+            r.investors
+              .filter((i) => i.lead)
+              .map((i) => i.name)
+              .join(', ') ||
+            r.investors
+              .slice(0, 2)
+              .map((i) => i.name)
+              .join(', ') ||
+            '-',
+        },
+        facets: {
+          sector: r.niche,
+          round: roundName(r.round),
+          ...(r.country ? { country: r.country } : {}),
+        },
+        text: `${r.startup} ${r.niche} ${r.country} ${r.investors.map((i) => i.name).join(' ')}`.toLowerCase(),
+        num: { amount: undisclosed ? 0 : r.amount },
+      }
+    })
 
   return (
     <div className="py-8">
@@ -112,13 +116,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
             <ChartCard
               id="candles"
               title="Funding by month: sizes and deal volume"
-              how="Green means the month's last raise was larger than its first, red smaller. A tall wick means very different raise sizes in that month. Hover or tap a candle for the figures."
+              what="One candle per month with raises. The body runs from the first raise of the month to the last; the thin line from the smallest to the largest. The bars below are the number of deals."
+              how="Green means the month's last raise was larger than its first, red smaller. A tall wick means very different raise sizes in that month. Tap a candle or bar to open its figures in a popup."
               quick={
                 cs.length
                   ? `${cs.reduce((a, b) => (b.total > a.total ? b : a)).month} was the biggest month: ${usdShort(cs.reduce((a, b) => (b.total > a.total ? b : a)).total)}.`
                   : undefined
               }
-              kicker="Monthly"
+              kicker="Candlestick"
             >
               <Candles candles={cs} />
               <p className="kicker mt-2 text-neutral-500">

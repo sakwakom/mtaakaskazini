@@ -14,7 +14,7 @@
  * shows when the country is Kenya; it is used to count teams per county (see /sports/teams).
  * Changing the country to a non-Kenyan one clears the county. Scripts that must create teams
  * before a sport is known can set req.context.skipSportCheck. The owner field allows users to
- * register teams later. Public can read; staff add and edit; editors can delete.
+ * register teams later. Public can read; staff add and edit; editors can delete. The honours list is the club page trophy history.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { CollectionConfig } from 'payload'
@@ -248,6 +248,21 @@ export const Teams: CollectionConfig = {
       },
     },
     { name: 'apiTeamId', type: 'number', index: true, label: 'API-Football team ID (optional)' },
+    {
+      name: 'honours',
+      type: 'array',
+      label: 'Trophy history',
+      labels: { singular: 'Trophy', plural: 'Trophies' },
+      admin: {
+        description:
+          'Trophies the club has won, shown on its club page. One row per trophy, e.g. Premier League, times won 13, seasons 1968, 1970. Leave empty if none.',
+      },
+      fields: [
+        { name: 'trophy', type: 'text', required: true, label: 'Trophy' },
+        { name: 'titles', type: 'number', min: 1, label: 'Times won' },
+        { name: 'years', type: 'text', label: 'Seasons won (optional)', admin: { description: 'e.g. 2018, 2019, 2023' } },
+      ],
+    },
     {
       name: 'owner',
       type: 'relationship',

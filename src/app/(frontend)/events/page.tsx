@@ -157,7 +157,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           Add your event (free)
         </Link>
         {isEditorOrAdmin(user) && (
-          <Link href="/admin/collections/events" className="ml-4 underline">
+          <Link href="/Kaskazini/collections/events" className="ml-4 underline">
             Manage events
           </Link>
         )}

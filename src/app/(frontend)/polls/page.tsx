@@ -1,4 +1,4 @@
-﻿import { pageMeta } from '@/lib/seo'
+import { pageMeta } from '@/lib/seo'
 /**
  * polls/page.tsx
  * The polls list at /polls. Tabs for Open and Closed polls and a title search. On the Open tab,
@@ -102,7 +102,7 @@ export default async function PollsPage({
           My polls
         </Link>
         {isEditorOrAdmin(user) && (
-          <Link href="/admin/collections/polls" className="ml-4 underline">
+          <Link href="/Kaskazini/collections/polls" className="ml-4 underline">
             Manage in admin
           </Link>
         )}

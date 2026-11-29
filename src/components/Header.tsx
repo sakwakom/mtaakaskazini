@@ -596,7 +596,7 @@ export async function Header() {
                       Agent
                     </Link>
                     {isStaff(user) && (
-                      <Link href="/admin" prefetch={false} className={menuLink}>
+                      <Link href="/Kaskazini" prefetch={false} className={menuLink}>
                         Admin panel
                       </Link>
                     )}

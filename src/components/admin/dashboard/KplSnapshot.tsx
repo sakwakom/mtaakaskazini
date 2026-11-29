@@ -117,7 +117,7 @@ export default async function KplSnapshot({ payload }: { payload: Payload }) {
           {comp.name} - top 4
         </h2>
         <Link
-          href={`/admin/collections/competitions/${comp.id}`}
+          href={`/Kaskazini/collections/competitions/${comp.id}`}
           style={{ fontSize: 11, opacity: 0.6, textDecoration: 'underline' }}
         >
           open competition

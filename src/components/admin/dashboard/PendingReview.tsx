@@ -25,7 +25,7 @@ export default async function PendingReview({ payload }: { payload: Payload }) {
   return (
     <div>
       {rows.map((r, i) => (
-        <Link key={r.label} href={`/admin/collections/${r.collection}?where[status][equals]=pending`} style={{ ...itemStyle, borderBottom: i === rows.length - 1 ? 'none' : itemStyle.borderBottom }}>
+        <Link key={r.label} href={`/Kaskazini/collections/${r.collection}?where[status][equals]=pending`} style={{ ...itemStyle, borderBottom: i === rows.length - 1 ? 'none' : itemStyle.borderBottom }}>
           <span>{r.label}</span>
           <span style={countStyle(r.count)}>{r.count ?? '?'}</span>
         </Link>
