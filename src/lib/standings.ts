@@ -1,7 +1,7 @@
 /**
  * standings.ts
  * Pure table maths, no database access. standings() builds tables from finished matches (points,
- * wins, goal difference, goals for, then head-to-head; one table per group). topScorers() counts
+ * goal difference, goals for, then head-to-head; one table per group). topScorers() counts
  * goals per player: a goal linked to a squad player is credited to that player, otherwise to the
  * typed name; own goals never count for the scorer. cleanSheets() counts team clean sheets from scores.
  * goalkeeperCleanSheets() counts a clean sheet for the goalkeeper who STARTED a match the side kept
@@ -152,18 +152,16 @@ export function standings(
         rows: [...t.values()].sort((a, b) => {
           // 1. Points
           if (b.points !== a.points) return b.points - a.points
-          // 2. Wins
-          if (b.won !== a.won) return b.won - a.won
-          // 3. Goal Difference
+          // 2. Goal Difference (FKF Rule 11(2): points, GD, goals scored, then head-to-head)
           if (b.gd !== a.gd) return b.gd - a.gd
-          // 4. Goals For
+          // 3. Goals For
           if (b.gf !== a.gf) return b.gf - a.gf
 
-          // 5. Head-to-Head
+          // 4. Head-to-Head
           const h2h = getH2H(a.team, b.team, groupMatches, win, draw)
           if (h2h !== 0) return h2h
 
-          // 6. Alphabetical
+          // 5. Alphabetical
           return a.team.localeCompare(b.team)
         }),
       }
