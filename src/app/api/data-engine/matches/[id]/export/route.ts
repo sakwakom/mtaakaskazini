@@ -2,7 +2,7 @@
 import { isAgent } from '@/access/roles'
 import { authenticateRequest, jsonError, parseId } from '@/lib/dataEngine/auth'
 import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
-import { getTierLimits } from '@/lib/dataEngine/tiers'
+import { getTierLimits, isBillingEnforced } from '@/lib/dataEngine/tiers'
 
 const csvCell = (v: unknown) => {
   const s = String(v ?? '').replace(/\r?\n/g, ' ')
@@ -17,7 +17,7 @@ export async function GET(
   const { payload, user } = await authenticateRequest(req)
   if (!user) return jsonError('Authentication required.', 401)
   if (!isAgent(user)) return jsonError('Agent role required.', 403)
-  if (!getTierLimits(user).canExportCsv) {
+  if (isBillingEnforced() && !getTierLimits(user).canExportCsv) {
     return jsonError('CSV export requires a Pro or Enterprise plan.', 403)
   }
 

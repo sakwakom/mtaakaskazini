@@ -1,0 +1,123 @@
+import type { EngineSportKind, EventDef } from './dictionary'
+
+export const PITCH_WIDTH = 100
+export const PITCH_HEIGHT = 64
+export const PITCH_VIEWBOX = '0 0 100 64'
+export const DEFAULT_XG = 0.08
+
+export const TIMING = {
+  DOUBLE_TAP_MS: 280,
+  HOLD_MS: 350,
+  REGISTER_FLASH_MS: 750,
+  COPY_FLASH_MS: 2000,
+  POLL_MS: 5000,
+  FLUSH_MS: 10000,
+  NOTE_DEBOUNCE_MS: 450,
+} as const
+
+export const FOOTBALL_FREQ_ORDER = [
+  'pass', 'progressive-pass', 'ball-recovery', 'tackle', 'interception', 'dribble', 'ball-lost',
+  'ball', 'second-ball', 'ball-won', 'cross-left', 'cross-right', 'clearance', 'aerial-duel',
+  'shot-in-box', 'shot-out-box', 'key-pass', 'through-pass', 'foul', 'throw-in', 'corner',
+  'block', 'box-touch', 'box-carry', 'gk-save', 'gk-goal-kick', 'gk-throw-out', 'gk-kick-out',
+  'gk-claim', 'gk-run-out', 'set-piece-chance', 'freekick', 'goal', 'assist', 'offside',
+  'yellow-card', 'second-yellow', 'red-card', 'sub', 'own-goal', 'penalty', 'penalty-missed',
+  'cross-against', 'injury',
+]
+
+export const RUGBY_FREQ_ORDER = [
+  'rugby-pass', 'ball-carry', 'ruck', 'tackle', 'base-pass', 'kick-from-hand', 'kick-reception',
+  'lineout', 'scrum', 'turnover-won', 'turnover-conceded', 'knock-on', 'lost-in-tackle',
+  'tackle-break', 'line-break', 'offload', 'entry-22', 'penalty-conceded', 'penalty-gain',
+  'maul', 'restart', 'restart-reception', 'restart-retrieval', 'advantage-gained', 'assist-tackle',
+  'lineout-throw', 'lineout-jumper', 'no8-pickup', 'try', 'conversion', 'penalty-goal', 'drop-goal',
+  'held-up', 'charge-down', 'step-out', 'rugby-assist', 'free-kick-conceded', 'yellow-card', 'red-card', 'sub',
+]
+
+export function maxMatchMinutes(sportKind: EngineSportKind): number {
+  return sportKind === 'rugby' ? 80 : 90
+}
+
+export function scalePitchY(yPercent: number): number {
+  const clamped = Math.max(0, Math.min(100, Number(yPercent) || 0))
+  return (clamped / 100) * PITCH_HEIGHT
+}
+
+export function effectiveStartMs(ev: { videoStartMs?: number | null; minute?: number | null }): number {
+  if (typeof ev.videoStartMs === 'number' && Number.isFinite(ev.videoStartMs)) {
+    return Math.max(0, ev.videoStartMs)
+  }
+  const mins = typeof ev.minute === 'number' && Number.isFinite(ev.minute) ? ev.minute : 0
+  return Math.max(0, mins * 60_000)
+}
+
+export function sortEventsByFrequency(events: EventDef[], sportKind: EngineSportKind): EventDef[] {
+  const order = sportKind === 'rugby' ? RUGBY_FREQ_ORDER : FOOTBALL_FREQ_ORDER
+  const rank = new Map(order.map((k, idx) => [k, idx]))
+  return events
+    .filter((d) => d.category !== 'meta')
+    .slice()
+    .sort((a, b) => (rank.get(a.eventType) ?? 999) - (rank.get(b.eventType) ?? 999))
+}
+
+export function shortPlayerName(fullName?: string | null): string {
+  const parts = String(fullName ?? '').trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return 'Player'
+  if (parts.length === 1) return parts[0].slice(0, 11)
+  return parts[parts.length - 1].slice(0, 11)
+}
+
+export interface PitchPlayerToken {
+  slotId: string
+  shirtNumber?: number | string | null
+  name: string
+  teamSide: 'home' | 'away'
+  x: number
+  y: number
+}
+
+export function buildFormationTokens(
+  sportKind: EngineSportKind,
+  homeRoster: { slotId: string; name: string; shirtNumber?: number | string | null }[],
+  awayRoster: { slotId: string; name: string; shirtNumber?: number | string | null }[],
+): PitchPlayerToken[] {
+  const fbHome: [number, number][] = [
+    [8, 50], [23, 16], [21, 38], [21, 62], [23, 84],
+    [40, 26], [42, 50], [40, 74], [62, 20], [68, 50], [62, 80],
+  ]
+  const fbAway: [number, number][] = [
+    [92, 50], [77, 84], [79, 62], [79, 38], [77, 16],
+    [60, 74], [58, 50], [60, 26], [38, 80], [32, 50], [38, 20],
+  ]
+  const rbHome: [number, number][] = [
+    [18, 24], [18, 50], [18, 76], [28, 36], [28, 64], [38, 20], [38, 50], [38, 80],
+    [47, 42], [47, 62], [58, 16], [58, 40], [58, 60], [58, 84], [12, 50],
+  ]
+  const rbAway: [number, number][] = rbHome.map(([x, y]) => [100 - x, 100 - y])
+
+  const hCoords = sportKind === 'rugby' ? rbHome : fbHome
+  const aCoords = sportKind === 'rugby' ? rbAway : fbAway
+
+  const tokens: PitchPlayerToken[] = []
+  homeRoster.slice(0, hCoords.length).forEach((p, i) => {
+    tokens.push({
+      slotId: p.slotId,
+      name: p.name,
+      shirtNumber: p.shirtNumber ?? i + 1,
+      teamSide: 'home',
+      x: hCoords[i][0],
+      y: hCoords[i][1],
+    })
+  })
+  awayRoster.slice(0, aCoords.length).forEach((p, i) => {
+    tokens.push({
+      slotId: p.slotId,
+      name: p.name,
+      shirtNumber: p.shirtNumber ?? i + 1,
+      teamSide: 'away',
+      x: aCoords[i][0],
+      y: aCoords[i][1],
+    })
+  })
+  return tokens
+}

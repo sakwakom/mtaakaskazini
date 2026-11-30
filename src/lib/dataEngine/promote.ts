@@ -9,7 +9,7 @@ const STATUS_TO_GLOBAL: Record<string, string> = {
   live: 'live',
   halftime: 'halftime',
   finished: 'finished',
-  cancelled: 'postponed',
+  cancelled: 'cancelled',
 }
 
 async function ensureFallbackCompetition(payload: Payload, sportId: number | string) {
@@ -120,14 +120,23 @@ export async function recompileAndSyncAgentMatch(
   })
   if (!am) throw new Error('AgentMatch not found')
 
-  const ledgerRes = await payload.find({
-    collection: 'match-event-ledger',
-    where: { agentMatch: { equals: am.id } },
-    limit: 5000,
-    pagination: false,
-    depth: 0,
-    overrideAccess: true,
-  })
+  const allDocs: any[] = []
+  let page = 1
+  let hasNext = true
+  while (hasNext && page <= 20) {
+    const chunk = await payload.find({
+      collection: 'match-event-ledger',
+      where: { agentMatch: { equals: am.id } },
+      limit: 1000,
+      page,
+      depth: 0,
+      overrideAccess: true,
+    })
+    allDocs.push(...(chunk.docs as any[]))
+    hasNext = Boolean((chunk as any).hasNextPage)
+    page++
+  }
+  const ledgerRes = { docs: allDocs }
 
   const rows: LedgerRow[] = (ledgerRes.docs as any[]).map((d) => ({
     eventUuid: d.eventUuid,

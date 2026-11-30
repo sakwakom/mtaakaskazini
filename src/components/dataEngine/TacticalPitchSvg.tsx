@@ -1,15 +1,17 @@
 'use client'
-import type { ReactNode, RefObject } from 'react'
+import type { ReactNode, Ref } from 'react'
 import type { EngineSportKind } from '@/lib/dataEngine/dictionary'
+import {
+  PITCH_HEIGHT,
+  PITCH_VIEWBOX,
+  PITCH_WIDTH,
+  buildFormationTokens,
+  scalePitchY,
+  shortPlayerName,
+  type PitchPlayerToken,
+} from '@/lib/dataEngine/pitchGeometry'
 
-export interface PitchPlayerToken {
-  slotId: string
-  shirtNumber?: number | string | null
-  name: string
-  teamSide: 'home' | 'away'
-  x: number
-  y: number
-}
+export { buildFormationTokens, type PitchPlayerToken }
 
 const STRIPE_COUNT = 12
 
@@ -21,18 +23,20 @@ export function TacticalPitchSvg({
   onPointerUp,
   players = [],
   onSelectPlayer,
+  showPlayerNames = true,
   vectorStart,
   vectorEnd,
   ballPos,
   children,
 }: {
   sportKind: EngineSportKind
-  svgRef?: RefObject<SVGSVGElement | null>
+  svgRef?: Ref<SVGSVGElement>
   className?: string
   onPointerDown?: (e: React.PointerEvent<SVGSVGElement>) => void
   onPointerUp?: (e: React.PointerEvent<SVGSVGElement>) => void
   players?: PitchPlayerToken[]
   onSelectPlayer?: (token: PitchPlayerToken) => void
+  showPlayerNames?: boolean
   vectorStart?: { x: number; y: number } | null
   vectorEnd?: { x: number; y: number } | null
   ballPos?: { x: number; y: number } | null
@@ -43,7 +47,7 @@ export function TacticalPitchSvg({
   return (
     <svg
       ref={svgRef}
-      viewBox="0 0 100 64"
+      viewBox={PITCH_VIEWBOX}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       className={className}
@@ -64,10 +68,8 @@ export function TacticalPitchSvg({
         </marker>
       </defs>
 
-      {/* Outer dark frame */}
-      <rect x="0" y="0" width="100" height="64" rx="1.5" fill="#0b1115" />
+      <rect x="0" y="0" width={PITCH_WIDTH} height={PITCH_HEIGHT} rx="1.5" fill="#0b1115" />
 
-      {/* Alternating mowed-turf stripes */}
       {Array.from({ length: STRIPE_COUNT }, (_, i) => (
         <rect
           key={i}
@@ -79,35 +81,26 @@ export function TacticalPitchSvg({
         />
       ))}
 
-      {/* Outer touchlines */}
-      <rect
-        x="3"
-        y="3"
-        width="94"
-        height="58"
-        fill="none"
-        stroke="rgba(131, 198, 142, 0.28)"
-        strokeWidth="0.45"
-      />
-
-      {/* Halfway line */}
-      <line
-        x1="50"
-        y1="3"
-        x2="50"
-        y2="61"
-        stroke="rgba(131, 198, 142, 0.28)"
-        strokeWidth="0.45"
-      />
+      {/* Outer touchlines & halfway line */}
+      <rect x="3" y="3" width="94" height="58" fill="none" stroke="rgba(131, 198, 142, 0.28)" strokeWidth="0.45" />
+      <line x1="50" y1="3" x2="50" y2="61" stroke="rgba(131, 198, 142, 0.28)" strokeWidth="0.45" />
 
       {sportKind === 'rugby' ? (
         <>
-          <line x1="10" y1="3" x2="10" y2="61" stroke="rgba(131, 198, 142, 0.35)" strokeWidth="0.45" />
-          <line x1="90" y1="3" x2="90" y2="61" stroke="rgba(131, 198, 142, 0.35)" strokeWidth="0.45" />
-          <line x1="25" y1="3" x2="25" y2="61" stroke="rgba(131, 198, 142, 0.25)" strokeDasharray="1.4" strokeWidth="0.4" />
-          <line x1="75" y1="3" x2="75" y2="61" stroke="rgba(131, 198, 142, 0.25)" strokeDasharray="1.4" strokeWidth="0.4" />
-          <line x1="40" y1="3" x2="40" y2="61" stroke="rgba(131, 198, 142, 0.18)" strokeDasharray="1" strokeWidth="0.35" />
-          <line x1="60" y1="3" x2="60" y2="61" stroke="rgba(131, 198, 142, 0.18)" strokeDasharray="1" strokeWidth="0.35" />
+          {/* Try lines + H-posts */}
+          <line x1="10" y1="3" x2="10" y2="61" stroke="rgba(131, 198, 142, 0.42)" strokeWidth="0.5" />
+          <line x1="90" y1="3" x2="90" y2="61" stroke="rgba(131, 198, 142, 0.42)" strokeWidth="0.5" />
+          <line x1="10" y1="29" x2="8.5" y2="29" stroke="#ffffff" strokeWidth="0.6" strokeOpacity="0.65" />
+          <line x1="10" y1="35" x2="8.5" y2="35" stroke="#ffffff" strokeWidth="0.6" strokeOpacity="0.65" />
+          <line x1="9.2" y1="29" x2="9.2" y2="35" stroke="#ffffff" strokeWidth="0.6" strokeOpacity="0.65" />
+          <line x1="90" y1="29" x2="91.5" y2="29" stroke="#ffffff" strokeWidth="0.6" strokeOpacity="0.65" />
+          <line x1="90" y1="35" x2="91.5" y2="35" stroke="#ffffff" strokeWidth="0.6" strokeOpacity="0.65" />
+          <line x1="90.8" y1="29" x2="90.8" y2="35" stroke="#ffffff" strokeWidth="0.6" strokeOpacity="0.65" />
+          {/* 22m, 10m, 5m & 15m tramlines */}
+          <line x1="25" y1="3" x2="25" y2="61" stroke="rgba(131, 198, 142, 0.28)" strokeDasharray="1.4" strokeWidth="0.4" />
+          <line x1="75" y1="3" x2="75" y2="61" stroke="rgba(131, 198, 142, 0.28)" strokeDasharray="1.4" strokeWidth="0.4" />
+          <line x1="40" y1="3" x2="40" y2="61" stroke="rgba(131, 198, 142, 0.2)" strokeDasharray="1" strokeWidth="0.35" />
+          <line x1="60" y1="3" x2="60" y2="61" stroke="rgba(131, 198, 142, 0.2)" strokeDasharray="1" strokeWidth="0.35" />
           <line x1="3" y1="15" x2="97" y2="15" stroke="rgba(131, 198, 142, 0.18)" strokeDasharray="1.2" strokeWidth="0.35" />
           <line x1="3" y1="49" x2="97" y2="49" stroke="rgba(131, 198, 142, 0.18)" strokeDasharray="1.2" strokeWidth="0.35" />
         </>
@@ -118,28 +111,26 @@ export function TacticalPitchSvg({
           <rect x="3" y="15" width="14" height="34" fill="none" stroke="rgba(131, 198, 142, 0.28)" strokeWidth="0.45" />
           <rect x="3" y="23" width="5.5" height="18" fill="none" stroke="rgba(131, 198, 142, 0.25)" strokeWidth="0.4" />
           <circle cx="12.5" cy="32" r="0.5" fill="rgba(131, 198, 142, 0.45)" />
-          <path d="M 17 26.5 A 6.5 6.5 0 0 1 17 37.5" fill="none" stroke="rgba(131, 198, 142, 0.25)" strokeWidth="0.4" />
+          <path d="M 17 26.2 A 7.3 7.3 0 0 1 17 37.8" fill="none" stroke="rgba(131, 198, 142, 0.25)" strokeWidth="0.4" />
 
           <rect x="83" y="15" width="14" height="34" fill="none" stroke="rgba(131, 198, 142, 0.28)" strokeWidth="0.45" />
           <rect x="91.5" y="23" width="5.5" height="18" fill="none" stroke="rgba(131, 198, 142, 0.25)" strokeWidth="0.4" />
           <circle cx="87.5" cy="32" r="0.5" fill="rgba(131, 198, 142, 0.45)" />
-          <path d="M 83 26.5 A 6.5 6.5 0 0 0 83 37.5" fill="none" stroke="rgba(131, 198, 142, 0.25)" strokeWidth="0.4" />
+          <path d="M 83 26.2 A 7.3 7.3 0 0 0 83 37.8" fill="none" stroke="rgba(131, 198, 142, 0.25)" strokeWidth="0.4" />
         </>
       )}
 
-      {/* Glowing Ball Indicator */}
       {ballPos && (
         <g filter="url(#ki-glow)">
-          <circle cx={ballPos.x} cy={(ballPos.y / 100) * 64} r="2.1" fill="rgba(16, 185, 129, 0.28)" />
-          <circle cx={ballPos.x} cy={(ballPos.y / 100) * 64} r="0.95" fill="#ffffff" />
+          <circle cx={ballPos.x} cy={scalePitchY(ballPos.y)} r="2.1" fill="rgba(16, 185, 129, 0.28)" />
+          <circle cx={ballPos.x} cy={scalePitchY(ballPos.y)} r="0.95" fill="#ffffff" />
         </g>
       )}
 
-      {/* Active Vector Trajectory */}
       {vectorStart && (
         <circle
           cx={vectorStart.x}
-          cy={(vectorStart.y / 100) * 64}
+          cy={scalePitchY(vectorStart.y)}
           r="1.5"
           fill="rgba(52, 211, 153, 0.35)"
           stroke="#34d399"
@@ -149,9 +140,9 @@ export function TacticalPitchSvg({
       {vectorStart && vectorEnd && (
         <line
           x1={vectorStart.x}
-          y1={(vectorStart.y / 100) * 64}
+          y1={scalePitchY(vectorStart.y)}
           x2={vectorEnd.x}
-          y2={(vectorEnd.y / 100) * 64}
+          y2={scalePitchY(vectorEnd.y)}
           stroke="#34d399"
           strokeWidth="0.75"
           strokeDasharray="1.8 1.2"
@@ -159,20 +150,30 @@ export function TacticalPitchSvg({
         />
       )}
 
-      {/* Numbered Glowing Player Tokens */}
       {players.map((p) => {
         const isHome = p.teamSide === 'home'
         const cx = p.x
-        const cy = (p.y / 100) * 64
+        const cy = scalePitchY(p.y)
         return (
           <g
             key={p.slotId}
+            tabIndex={onSelectPlayer ? 0 : undefined}
+            role={onSelectPlayer ? 'button' : undefined}
+            aria-label={onSelectPlayer ? `#${p.shirtNumber ?? '-'} ${p.name}` : undefined}
             onClick={(e) => {
               if (!onSelectPlayer) return
               e.stopPropagation()
               onSelectPlayer(p)
             }}
-            className={onSelectPlayer ? 'cursor-pointer' : undefined}
+            onKeyDown={(e) => {
+              if (!onSelectPlayer) return
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                e.stopPropagation()
+                onSelectPlayer(p)
+              }
+            }}
+            className={onSelectPlayer ? 'cursor-pointer focus:outline-none' : undefined}
           >
             <circle
               cx={cx}
@@ -185,15 +186,29 @@ export function TacticalPitchSvg({
             />
             <text
               x={cx}
-              y={cy + 0.85}
+              y={cy + 0.8}
               textAnchor="middle"
               fill="#ffffff"
-              fontSize="2.3"
+              fontSize="2.2"
               fontWeight="700"
               fontFamily="Space Mono, monospace"
             >
               {p.shirtNumber ?? '·'}
             </text>
+            {showPlayerNames && (
+              <text
+                x={cx}
+                y={Math.min(62, cy + 4.4)}
+                textAnchor="middle"
+                fill="#ffffff"
+                fillOpacity="0.9"
+                fontSize="1.85"
+                fontWeight="600"
+                fontFamily="Space Mono, monospace"
+              >
+                {shortPlayerName(p.name)}
+              </text>
+            )}
             <title>{`#${p.shirtNumber ?? '-'} ${p.name}`}</title>
           </g>
         )
@@ -204,51 +219,4 @@ export function TacticalPitchSvg({
   )
 }
 
-export function buildFormationTokens(
-  sportKind: EngineSportKind,
-  homeRoster: { slotId: string; name: string; shirtNumber?: number | null }[],
-  awayRoster: { slotId: string; name: string; shirtNumber?: number | null }[],
-): PitchPlayerToken[] {
-  const fbHome = [
-    [8, 50], [24, 18], [22, 39], [22, 61], [24, 82],
-    [42, 28], [44, 50], [42, 72], [65, 22], [72, 50], [65, 78],
-  ]
-  const fbAway = [
-    [92, 50], [76, 82], [78, 61], [78, 39], [76, 18],
-    [58, 72], [56, 50], [58, 28], [35, 78], [28, 50], [35, 22],
-  ]
-  const rbCoords = (home: boolean) => {
-    const out: [number, number][] = []
-    for (let i = 0; i < 15; i++) {
-      const col = i < 8 ? (home ? 24 : 76) : i < 12 ? (home ? 38 : 62) : (home ? 56 : 44)
-      const row = 16 + ((i % 5) * 17)
-      out.push([col, row])
-    }
-    return out
-  }
-  const hCoords = sportKind === 'rugby' ? rbCoords(true) : fbHome
-  const aCoords = sportKind === 'rugby' ? rbCoords(false) : fbAway
 
-  const tokens: PitchPlayerToken[] = []
-  homeRoster.slice(0, hCoords.length).forEach((p, i) => {
-    tokens.push({
-      slotId: p.slotId,
-      name: p.name,
-      shirtNumber: p.shirtNumber ?? i + 1,
-      teamSide: 'home',
-      x: hCoords[i][0],
-      y: hCoords[i][1],
-    })
-  })
-  awayRoster.slice(0, aCoords.length).forEach((p, i) => {
-    tokens.push({
-      slotId: p.slotId,
-      name: p.name,
-      shirtNumber: p.shirtNumber ?? i + 1,
-      teamSide: 'away',
-      x: aCoords[i][0],
-      y: aCoords[i][1],
-    })
-  })
-  return tokens
-}

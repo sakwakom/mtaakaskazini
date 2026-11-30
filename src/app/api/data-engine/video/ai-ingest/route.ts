@@ -5,6 +5,7 @@ import { isAgent } from '@/access/roles'
 import { getPayloadClient } from '@/lib/articles'
 import { authenticateRequest, idOf, jsonError } from '@/lib/dataEngine/auth'
 import { hasFeatureAccess } from '@/lib/dataEngine/rbacFbac'
+import { isBillingEnforced } from '@/lib/dataEngine/tiers'
 import {
   DataEngineRateLimitError,
   enforceDataEngineRateLimit,
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
     user = auth.user
     if (!user) return jsonError('Authentication required.', 401)
     if (!isAgent(user)) return jsonError('Agent role required.', 403)
-    if (!hasFeatureAccess(user, 'video.ai_cv_sidecar')) {
+    if (isBillingEnforced() && !hasFeatureAccess(user, 'video.ai_cv_sidecar')) {
       return jsonError('AI CV sidecar requires Pro/Enterprise or an available video credit.', 403)
     }
   }

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { apiFetch } from '@/lib/dataEngine/apiClient'
 
 export function DualJoinClient({
   matchId,
@@ -19,26 +20,27 @@ export function DualJoinClient({
   const [err, setErr] = useState('')
 
   async function joinMatch() {
-    setBusy(true)
+    if (busy) return
     setErr('')
-    const res = await fetch(`/api/data-engine/matches/${matchId}/join`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ token }),
-    })
-    const data = await res.json().catch(() => ({}))
-    setBusy(false)
+    const res = await apiFetch(
+      `/api/data-engine/matches/${matchId}/join`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      },
+      { onBusy: setBusy },
+    )
     if (!res.ok) {
-      setErr(data.error || 'Could not join match.')
+      setErr(res.error || 'Could not join match.')
       return
     }
-    router.replace(`/agent/${matchId}`)
+    await router.replace(`/agent/${matchId}`)
     router.refresh()
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-12">
+    <div className="collect-page mx-auto max-w-lg px-4 py-12">
       <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-6 text-white">
         <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
           Dual-Agent Collector Link
@@ -52,20 +54,21 @@ export function DualJoinClient({
           <button
             type="button"
             onClick={joinMatch}
+            aria-busy={busy}
             disabled={busy}
-            className="rounded-sm bg-[#83c68e] px-5 py-3 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="btn-cta min-w-[200px] rounded-sm px-5 py-3 font-mono text-xs font-semibold uppercase tracking-widest"
           >
-            {busy ? 'Joining...' : `Join as ${side.toUpperCase()} Agent`}
+            <span>{busy ? 'Joining...' : `Join as ${side.toUpperCase()} Agent`}</span>
           </button>
           <Link
             href="/agent"
-            className="rounded-sm border border-white/25 px-4 py-3 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] hover:text-[#83c68e]"
+            className="rounded-sm border border-white/25 px-4 py-3 font-mono text-xs uppercase tracking-widest text-white"
           >
             Back to Hub
           </Link>
         </div>
         {err && (
-          <p className="mt-3 font-mono text-xs uppercase tracking-widest text-red-400">{err}</p>
+          <p role="alert" className="mt-3 font-mono text-xs uppercase tracking-widest text-red-400">{err}</p>
         )}
       </div>
     </div>

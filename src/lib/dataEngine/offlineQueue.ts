@@ -126,7 +126,7 @@ async function postChunkWithBackoff(
   agentMatchId: string,
   events: QueuedEventPayload[],
   maxAttempts = 3,
-): Promise<{ ok: boolean; data?: any }> {
+): Promise<{ ok: boolean; status?: number; error?: string; data?: any }> {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const res = await fetch('/api/data-engine/events/sync', {
@@ -139,10 +139,11 @@ async function postChunkWithBackoff(
         return { ok: true, data: await res.json() }
       }
       if (![429, 502, 503, 504].includes(res.status) || attempt >= maxAttempts) {
-        return { ok: false }
+        const errBody = await res.json().catch(() => null)
+        return { ok: false, status: res.status, error: errBody?.error || `Sync failed (${res.status})` }
       }
-    } catch {
-      if (attempt >= maxAttempts) return { ok: false }
+    } catch (err: any) {
+      if (attempt >= maxAttempts) return { ok: false, error: err?.message || 'Network error' }
     }
     const cap = Math.min(4_000, 250 * Math.pow(2, attempt - 1))
     const delay = Math.floor(Math.random() * cap)
@@ -164,12 +165,13 @@ export async function flushOfflineQueue(
     const chunk = queued.slice(i, i + CHUNK_SIZE)
     const { ok, data } = await postChunkWithBackoff(agentMatchId, chunk)
     if (!ok || !data) break
+    const chunkUuids = new Set(chunk.map((c) => c.eventUuid))
     lastData = data
     const done = [
       ...(Array.isArray(data.accepted) ? data.accepted : []),
       ...(Array.isArray(data.duplicates) ? data.duplicates : []),
       ...(Array.isArray(data.rejected) ? data.rejected.map((r: any) => r.eventUuid).filter(Boolean) : []),
-    ]
+    ].filter((u) => chunkUuids.has(u))
     await removeQueuedEvents(done)
     totalSynced += done.length
   }

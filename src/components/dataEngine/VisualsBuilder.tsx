@@ -1,81 +1,32 @@
 'use client'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
-export interface VisualPlayerAggregate {
-  key: string
-  name: string
-  sportKind: 'football' | 'rugby'
-  matches: number
-  minutes: number
-  ratingAvg: number
-  goals: number
-  assists: number
-  shotsTotal: number
-  shotsOnTarget: number
-  passesComplete: number
-  passesTotal: number
-  progPassesComplete: number
-  chancesCreated: number
-  dribblesWon: number
-  tacklesWon: number
-  tacklesTotal: number
-  interceptions: number
-  clearances: number
-  recoveries: number
-  tries: number
-  carries: number
-  lineBreaks: number
-  tackleBreaks: number
-  offloads: number
-  rugbyPoints: number
-  kicksFromHand: number
+import {
+  FOOTBALL_METRICS,
+  RUGBY_METRICS,
+  resolveVisualAxesForSport,
+  type MetricDef,
+  type VisualPlayerAggregate,
+} from '@/lib/dataEngine/visualsMetrics'
+
+export {
+  FOOTBALL_METRICS,
+  RUGBY_METRICS,
+  resolveVisualAxesForSport,
+  type MetricDef,
+  type VisualPlayerAggregate,
 }
 
 type VisualMode = 'pizza' | 'compare' | 'scatter' | 'distribution'
-
-interface MetricDef {
-  id: keyof VisualPlayerAggregate
-  label: string
-  short: string
-  group: 'Attack' | 'Progression' | 'Defense'
-  per90?: boolean
-}
-
-const FOOTBALL_METRICS: MetricDef[] = [
-  { id: 'goals', label: 'Goals', short: 'Goals', group: 'Attack', per90: true },
-  { id: 'assists', label: 'Assists', short: 'Assists', group: 'Attack', per90: true },
-  { id: 'shotsTotal', label: 'Shots Total', short: 'Shots', group: 'Attack', per90: true },
-  { id: 'shotsOnTarget', label: 'Shots on Target', short: 'SoT', group: 'Attack', per90: true },
-  { id: 'chancesCreated', label: 'Chances Created', short: 'Chances', group: 'Attack', per90: true },
-  { id: 'passesComplete', label: 'Passes Complete', short: 'Passes', group: 'Progression', per90: true },
-  { id: 'progPassesComplete', label: 'Progressive Passes', short: 'Prog Pass', group: 'Progression', per90: true },
-  { id: 'dribblesWon', label: 'Dribbles Won', short: 'Dribbles', group: 'Progression', per90: true },
-  { id: 'tacklesWon', label: 'Tackles Won', short: 'Tackles', group: 'Defense', per90: true },
-  { id: 'interceptions', label: 'Interceptions', short: 'Intercept', group: 'Defense', per90: true },
-  { id: 'clearances', label: 'Clearances', short: 'Clear', group: 'Defense', per90: true },
-  { id: 'recoveries', label: 'Ball Recoveries', short: 'Recover', group: 'Defense', per90: true },
-]
-
-const RUGBY_METRICS: MetricDef[] = [
-  { id: 'tries', label: 'Tries', short: 'Tries', group: 'Attack', per90: true },
-  { id: 'rugbyPoints', label: 'Points', short: 'Points', group: 'Attack', per90: true },
-  { id: 'lineBreaks', label: 'Line Breaks', short: 'Line Brk', group: 'Attack', per90: true },
-  { id: 'tackleBreaks', label: 'Tackle Breaks', short: 'Tck Brk', group: 'Attack', per90: true },
-  { id: 'carries', label: 'Ball Carries', short: 'Carries', group: 'Progression', per90: true },
-  { id: 'offloads', label: 'Offloads', short: 'Offloads', group: 'Progression', per90: true },
-  { id: 'passesComplete', label: 'Passes Complete', short: 'Passes', group: 'Progression', per90: true },
-  { id: 'kicksFromHand', label: 'Kicks from Hand', short: 'Kicks', group: 'Progression', per90: true },
-  { id: 'tacklesWon', label: 'Tackles Won', short: 'Tackles', group: 'Defense', per90: true },
-  { id: 'recoveries', label: 'Turnovers / Rec.', short: 'Turnovers', group: 'Defense', per90: true },
-]
 
 function metricVal(p: VisualPlayerAggregate, id: keyof VisualPlayerAggregate, perMatchMode: 'total' | 'per90'): number {
   const raw = Number(p[id] ?? 0)
   if (perMatchMode === 'total') return raw
   const unit = p.sportKind === 'rugby' ? 80 : 90
-  const mins = Math.max(1, p.minutes || p.matches * unit)
+  const mins = p.minutes || p.matches * unit
+  if (mins <= 0) return 0
   return Number(((raw / mins) * unit).toFixed(2))
 }
 
@@ -136,6 +87,18 @@ export function VisualsBuilder({
   const [p3Key, setP3Key] = useState('')
   const [xMetric, setXMetric] = useState<keyof VisualPlayerAggregate>(metrics[5]?.id || 'passesComplete')
   const [yMetric, setYMetric] = useState<keyof VisualPlayerAggregate>(metrics[6]?.id || 'progPassesComplete')
+
+  useEffect(() => {
+    const resolved = resolveVisualAxesForSport(sportFilter, xMetric, yMetric)
+    if (resolved.xMetric !== xMetric) setXMetric(resolved.xMetric)
+    if (resolved.yMetric !== yMetric) setYMetric(resolved.yMetric)
+    if (cohort.length && !cohort.some((p) => p.key === p1Key)) {
+      setP1Key(cohort[0]?.key || '')
+    }
+    if (cohort.length > 1 && !cohort.some((p) => p.key === p2Key)) {
+      setP2Key(cohort[1]?.key || '')
+    }
+  }, [sportFilter, cohort, p1Key, p2Key, xMetric, yMetric])
 
   const p1 = cohort.find((p) => p.key === p1Key) ?? cohort[0] ?? null
   const p2 = cohort.find((p) => p.key === p2Key) ?? cohort[1] ?? null
@@ -204,8 +167,12 @@ export function VisualsBuilder({
       a.click()
       URL.revokeObjectURL(dlUrl)
       setShareMsg(`Downloaded ${fileName} (1080x1350 PNG).`)
-    } catch {
-      setShareMsg('Export ready on browsers supporting SVG canvas rendering.')
+    } catch (err: any) {
+      if (err?.name === 'AbortError') {
+        setShareMsg('')
+      } else {
+        setShareMsg(err?.message || 'Could not render PNG card on this browser.')
+      }
     } finally {
       setExporting(false)
     }

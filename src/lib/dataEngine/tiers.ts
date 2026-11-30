@@ -39,9 +39,13 @@ const LIMITS: Record<AgentTier, TierLimits> = {
   },
 }
 
+export function isBillingEnforced(): boolean {
+  return process.env.ENFORCE_BILLING_QUOTAS === 'true'
+}
+
 export function getTierLimits(user: any): TierLimits {
   if (isEditorOrAdmin(user)) return LIMITS.enterprise
-  const raw = String(user?.agentTier ?? 'free') as AgentTier
+  const raw = String(user?.agentTier ?? 'free').trim().toLowerCase() as AgentTier
   return LIMITS[raw] ?? LIMITS.free
 }
 

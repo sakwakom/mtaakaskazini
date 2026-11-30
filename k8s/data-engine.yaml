@@ -18,14 +18,70 @@ spec:
       labels:
         app: kaskazini-web
     spec:
+      imagePullSecrets:
+        - name: ghcr-credentials
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values: [kaskazini-web]
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: web
-          image: ghcr.io/kaskazini/web:latest
+          image: ghcr.io/kaskazini/web:v1.0.0
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           env:
             - name: CV_SIDECAR_URL
               value: "http://kaskazini-cv-sidecar.kaskazini.svc.cluster.local:8080"
+            - name: PAYLOAD_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: kaskazini-secrets
+                  key: PAYLOAD_SECRET
+            - name: AI_CV_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: kaskazini-secrets
+                  key: AI_CV_WEBHOOK_SECRET
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: kaskazini-secrets
+                  key: DATABASE_URL
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          startupProbe:
+            httpGet:
+              path: /
+              port: 3000
+            failureThreshold: 12
+            periodSeconds: 5
           resources:
             requests:
               cpu: "250m"
@@ -61,12 +117,43 @@ spec:
       labels:
         app: kaskazini-worker
     spec:
+      imagePullSecrets:
+        - name: ghcr-credentials
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
       containers:
         - name: worker
-          image: ghcr.io/kaskazini/worker:latest
+          image: ghcr.io/kaskazini/worker:v1.0.0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           env:
             - name: CV_SIDECAR_URL
               value: "http://kaskazini-cv-sidecar.kaskazini.svc.cluster.local:8080"
+            - name: PAYLOAD_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: kaskazini-secrets
+                  key: PAYLOAD_SECRET
+            - name: AI_CV_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: kaskazini-secrets
+                  key: AI_CV_WEBHOOK_SECRET
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: kaskazini-secrets
+                  key: DATABASE_URL
+          livenessProbe:
+            exec:
+              command: ["node", "-e", "process.exit(0)"]
+            initialDelaySeconds: 15
+            periodSeconds: 30
           resources:
             requests:
               cpu: "200m"
@@ -81,7 +168,7 @@ metadata:
   name: kaskazini-cv-sidecar
   namespace: kaskazini
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: kaskazini-cv-sidecar
@@ -90,11 +177,33 @@ spec:
       labels:
         app: kaskazini-cv-sidecar
     spec:
+      imagePullSecrets:
+        - name: ghcr-credentials
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
       containers:
         - name: cv-sidecar
-          image: ghcr.io/kaskazini/sports-events-detection:latest
+          image: ghcr.io/kaskazini/sports-events-detection:v1.0.0
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: AI_CV_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: kaskazini-secrets
+                  key: AI_CV_WEBHOOK_SECRET
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
           resources:
             requests:
               cpu: "500m"
@@ -114,6 +223,28 @@ spec:
   ports:
     - port: 8080
       targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cv-sidecar-allow-internal
+  namespace: kaskazini
+spec:
+  podSelector:
+    matchLabels:
+      app: kaskazini-cv-sidecar
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kaskazini-web
+        - podSelector:
+            matchLabels:
+              app: kaskazini-worker
+      ports:
+        - protocol: TCP
+          port: 8080
 ---
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
@@ -155,18 +286,46 @@ spec:
           type: Utilization
           averageUtilization: 70
 ---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: kaskazini-cv-sidecar-hpa
+  namespace: kaskazini
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kaskazini-cv-sidecar
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: kaskazini-gateway
   namespace: kaskazini
   annotations:
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "30"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "30"
-    nginx.ingress.kubernetes.io/limit-rps: "40"
-    nginx.ingress.kubernetes.io/limit-connections: "30"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "512m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "120"
+    nginx.ingress.kubernetes.io/limit-rps: "120"
+    nginx.ingress.kubernetes.io/limit-connections: "60"
     nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "https://kaskaziniintel.com"
 spec:
+  tls:
+    - hosts:
+        - kaskaziniintel.com
+      secretName: kaskazini-tls
   rules:
     - host: kaskaziniintel.com
       http:

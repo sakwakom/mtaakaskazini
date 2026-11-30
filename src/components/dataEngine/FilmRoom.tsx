@@ -15,16 +15,17 @@ import {
   getNextLogicalActions,
   resolveTapAction,
 } from '@/lib/dataEngine/flow'
+import { apiFetch } from '@/lib/dataEngine/apiClient'
+import { TIMING, effectiveStartMs, sortEventsByFrequency } from '@/lib/dataEngine/pitchGeometry'
+import { useOfflineMatchSync } from '@/hooks/dataEngine/useOfflineMatchSync'
 import {
   enqueueOfflineEvent,
-  flushOfflineQueue,
-  getQueuedEvents,
-  requestDurableStorage,
   type QueuedEventPayload,
 } from '@/lib/dataEngine/offlineQueue'
 import { debounce } from '@/lib/dataEngine/resilience'
 import { FilmTimelineBar } from './FilmTimelineBar'
 import type { RosterSlot } from './PitchCollector'
+import { PitchMetricPad } from './PitchMetricPad'
 import { TacticalPitchSvg, buildFormationTokens } from './TacticalPitchSvg'
 
 export interface VideoSegment {
@@ -60,17 +61,18 @@ export interface ExtendedLedgerRow extends LedgerRow {
   confidence?: number | null
 }
 
-function toYouTubeEmbed(url: string): string | null {
+function toYouTubeVideoId(url: string): string | null {
   try {
     const u = new URL(url)
     if (u.hostname.includes('youtu.be')) {
       const id = u.pathname.replace('/', '').trim()
-      return id ? `https://www.youtube.com/embed/${id}?enablejsapi=1` : null
+      return id || null
     }
     if (u.hostname.includes('youtube.com')) {
       const v = u.searchParams.get('v')
-      if (v) return `https://www.youtube.com/embed/${v}?enablejsapi=1`
-      if (u.pathname.startsWith('/embed/')) return url
+      if (v) return v
+      if (u.pathname.startsWith('/embed/')) return u.pathname.split('/')[2] || null
+      if (u.pathname.startsWith('/shorts/')) return u.pathname.split('/')[2] || null
     }
     return null
   } catch {
@@ -93,13 +95,21 @@ export function FilmRoom({
   initialLedger: ExtendedLedgerRow[]
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const ytPlayerRef = useRef<any>(null)
+  const ytContainerRef = useRef<HTMLDivElement | null>(null)
   const pitchSvgRef = useRef<SVGSVGElement | null>(null)
 
   const [match, setMatch] = useState<FilmMatchProp>(initialMatch)
-  const [serverLedger, setServerLedger] = useState<ExtendedLedgerRow[]>(initialLedger)
-  const [queued, setQueued] = useState<QueuedEventPayload[]>([])
-  const [syncing, setSyncing] = useState(false)
-  const [online, setOnline] = useState(true)
+  const {
+    serverLedger,
+    queued,
+    online,
+    syncing,
+    syncError,
+    setSyncError,
+    refreshQueue,
+    syncNow,
+  } = useOfflineMatchSync<ExtendedLedgerRow>(match.id, initialLedger)
   const [statusMsg, setStatusMsg] = useState('')
 
   // Video state
@@ -144,20 +154,25 @@ export function FilmRoom({
     linkedEventUuid: string
     actions: NextLogicalAction[]
   } | null>(null)
-  const filmTapRef = useRef<{ key: string; timer: ReturnType<typeof setTimeout> } | null>(null)
   const [registeredTagKey, setRegisteredTagKey] = useState<string | null>(null)
   const [pitchClickMode, setPitchClickMode] = useState<'location' | 'player'>('location')
-  const [tagCategory, setTagCategory] = useState<'quick' | 'attack' | 'defense' | 'setpiece'>('quick')
 
-  const eventsList = match.sportKind === 'rugby' ? RUGBY_EVENTS : FOOTBALL_EVENTS
+  const eventsList = useMemo(
+    () =>
+      sortEventsByFrequency(
+        match.sportKind === 'rugby' ? RUGBY_EVENTS : FOOTBALL_EVENTS,
+        match.sportKind,
+      ),
+    [match.sportKind],
+  )
   const quickHotkeys = useMemo(() => eventsList.slice(0, 6), [eventsList])
   const activeRoster = activeSide === 'home' ? match.homeRoster : match.awayRoster
 
-  const ytEmbed = useMemo(
-    () => (videoTab === 'link' && streamUrlInput ? toYouTubeEmbed(streamUrlInput) : null),
+  const ytVideoId = useMemo(
+    () => (videoTab === 'link' && streamUrlInput ? toYouTubeVideoId(streamUrlInput) : null),
     [videoTab, streamUrlInput],
   )
-  const videoSrc = videoTab === 'local' ? localVideoUrl : !ytEmbed && streamUrlInput ? streamUrlInput : null
+  const videoSrc = videoTab === 'local' ? localVideoUrl : !ytVideoId && streamUrlInput ? streamUrlInput : null
 
   const activeSegment = segments[activeSegIdx] ?? segments[0]
   const matchClockSec = useMemo(() => {
@@ -167,47 +182,75 @@ export function FilmRoom({
   const currentMinute = Math.min(150, Math.floor(matchClockSec / 60))
   const currentSecond = Math.floor(matchClockSec % 60)
 
-  const refreshQueue = useCallback(async () => {
-    const q = await getQueuedEvents(match.id).catch(() => [])
-    setQueued(q)
-  }, [match.id])
-
-  const syncNow = useCallback(async () => {
-    if (typeof navigator !== 'undefined' && !navigator.onLine) return
-    setSyncing(true)
-    try {
-      const res = await flushOfflineQueue(match.id)
-      await refreshQueue()
-      if (res.response || res.synced > 0) {
-        const stateRes = await fetch(`/api/data-engine/matches/${match.id}/state`, {
-          credentials: 'include',
-        })
-        if (stateRes.ok) {
-          const data = await stateRes.json()
-          if (Array.isArray(data.ledger)) setServerLedger(data.ledger)
-        }
-      }
-    } finally {
-      setSyncing(false)
-    }
-  }, [match.id, refreshQueue])
+  useEffect(() => {
+    setMatch(initialMatch)
+  }, [initialMatch])
 
   useEffect(() => {
-    requestDurableStorage()
-    refreshQueue()
-    const onOnline = () => {
-      setOnline(true)
-      syncNow()
+    if (!ytVideoId) {
+      try { ytPlayerRef.current?.destroy?.() } catch {}
+      ytPlayerRef.current = null
+      return
     }
-    const onOffline = () => setOnline(false)
-    setOnline(typeof navigator !== 'undefined' ? navigator.onLine : true)
-    window.addEventListener('online', onOnline)
-    window.addEventListener('offline', onOffline)
+    let cancelled = false
+    let pollTimer: ReturnType<typeof setInterval> | null = null
+
+    const mountPlayer = () => {
+      if (cancelled || !ytContainerRef.current) return
+      const YT = (window as any).YT
+      if (!YT?.Player) return
+      try { ytPlayerRef.current?.destroy?.() } catch {}
+      ytPlayerRef.current = new YT.Player(ytContainerRef.current, {
+        videoId: ytVideoId,
+        width: '100%',
+        height: '100%',
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+        events: {
+          onReady: (ev: any) => {
+            if (cancelled) return
+            const d = ev.target?.getDuration?.()
+            if (typeof d === 'number' && Number.isFinite(d) && d > 0) setDurationSec(d)
+          },
+          onStateChange: (ev: any) => {
+            if (cancelled) return
+            const st = (window as any).YT?.PlayerState
+            if (st) setPlaying(ev.data === st.PLAYING)
+          },
+        },
+      })
+      pollTimer = setInterval(() => {
+        const p = ytPlayerRef.current
+        if (!p?.getCurrentTime) return
+        const t = p.getCurrentTime()
+        if (typeof t === 'number' && Number.isFinite(t)) setCurrentTimeSec(t)
+        const d = p.getDuration?.()
+        if (typeof d === 'number' && Number.isFinite(d) && d > 0) setDurationSec(d)
+      }, 250)
+    }
+
+    const win = window as any
+    if (win.YT?.Player) {
+      mountPlayer()
+    } else {
+      const prevReady = win.onYouTubeIframeAPIReady
+      win.onYouTubeIframeAPIReady = () => {
+        prevReady?.()
+        mountPlayer()
+      }
+      if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+        const s = document.createElement('script')
+        s.src = 'https://www.youtube.com/iframe_api'
+        document.head.appendChild(s)
+      }
+    }
+
     return () => {
-      window.removeEventListener('online', onOnline)
-      window.removeEventListener('offline', onOffline)
+      cancelled = true
+      if (pollTimer) clearInterval(pollTimer)
+      try { ytPlayerRef.current?.destroy?.() } catch {}
+      ytPlayerRef.current = null
     }
-  }, [refreshQueue, syncNow])
+  }, [ytVideoId])
 
   useEffect(() => {
     return () => {
@@ -274,7 +317,7 @@ export function FilmRoom({
         }
       })
       .filter((r) => r.verificationStatus !== 'rejected')
-      .sort((a, b) => (a.videoStartMs ?? a.minute * 60_000) - (b.videoStartMs ?? b.minute * 60_000))
+      .sort((a, b) => effectiveStartMs(a) - effectiveStartMs(b))
   }, [mergedLedger])
 
   const compiled = useMemo(
@@ -312,14 +355,35 @@ export function FilmRoom({
     )
   }, [activeFeed, currentTimeSec, showCvBoxes])
 
-  const seekToMs = useCallback((ms?: number | null) => {
-    if (ms == null || !videoRef.current) return
-    const sec = Math.max(0, (ms - 2000) / 1000)
-    videoRef.current.currentTime = sec
-    setCurrentTimeSec(sec)
-  }, [])
+  const seekToMs = useCallback(
+    (ms?: number | null) => {
+      if (ms == null) return
+      const sec = Math.max(0, (ms - 2000) / 1000)
+      if (ytVideoId && ytPlayerRef.current?.seekTo) {
+        ytPlayerRef.current.seekTo(sec, true)
+        setCurrentTimeSec(sec)
+        return
+      }
+      if (!videoRef.current) return
+      videoRef.current.currentTime = sec
+      setCurrentTimeSec(sec)
+    },
+    [ytVideoId],
+  )
 
   const togglePlay = useCallback(() => {
+    if (ytVideoId && ytPlayerRef.current) {
+      const st = (window as any).YT?.PlayerState
+      const curState = ytPlayerRef.current.getPlayerState?.()
+      if (st && curState === st.PLAYING) {
+        ytPlayerRef.current.pauseVideo?.()
+        setPlaying(false)
+      } else {
+        ytPlayerRef.current.playVideo?.()
+        setPlaying(true)
+      }
+      return
+    }
     const v = videoRef.current
     if (!v) return
     if (v.paused) {
@@ -329,14 +393,25 @@ export function FilmRoom({
       v.pause()
       setPlaying(false)
     }
-  }, [])
+  }, [ytVideoId])
 
-  const jumpSec = useCallback((delta: number) => {
-    const v = videoRef.current
-    if (!v) return
-    v.currentTime = Math.max(0, Math.min(v.duration || 99999, v.currentTime + delta))
-    setCurrentTimeSec(v.currentTime)
-  }, [])
+  const jumpSec = useCallback(
+    (delta: number) => {
+      if (ytVideoId && ytPlayerRef.current?.getCurrentTime) {
+        const cur = ytPlayerRef.current.getCurrentTime() || 0
+        const dur = ytPlayerRef.current.getDuration?.() || 99999
+        const next = Math.max(0, Math.min(dur, cur + delta))
+        ytPlayerRef.current.seekTo?.(next, true)
+        setCurrentTimeSec(next)
+        return
+      }
+      const v = videoRef.current
+      if (!v) return
+      v.currentTime = Math.max(0, Math.min(v.duration || 99999, v.currentTime + delta))
+      setCurrentTimeSec(v.currentTime)
+    },
+    [ytVideoId],
+  )
 
   // Playlist auto-advance
   useEffect(() => {
@@ -351,14 +426,15 @@ export function FilmRoom({
         seekToMs(filteredPlays[nextIdx].videoStartMs)
       } else {
         setPlaylistActive(false)
-        videoRef.current?.pause()
+        if (ytVideoId) ytPlayerRef.current?.pauseVideo?.()
+        else videoRef.current?.pause()
         setPlaying(false)
       }
     }
-  }, [playlistActive, playlistIdx, filteredPlays, currentTimeSec, seekToMs])
+  }, [playlistActive, playlistIdx, filteredPlays, currentTimeSec, seekToMs, ytVideoId])
 
   const recordTaggedEvent = useCallback(
-    async (def: EventDef, tapCount: 1 | 2 = 1) => {
+    async (def: EventDef, tapCount: 1 | 2 = 1, overrideOutcome?: string, overrideSubType?: string) => {
       const player = activeRoster.find((p) => p.slotId === selectedPlayerSlot)
       const ms = Math.round(currentTimeSec * 1000)
       const resolved = resolveTapAction(def, tapCount)
@@ -369,7 +445,8 @@ export function FilmRoom({
         squadPlayerId: player?.squadPlayerId ?? undefined,
         playerName: player?.name,
         eventType: resolved.eventType,
-        outcome: selectedOutcome || resolved.outcome,
+        outcome: overrideOutcome || selectedOutcome || resolved.outcome,
+        subType: overrideSubType || def.subTypes?.[0],
         minute: currentMinute,
         second: currentSecond,
         period: activeSegment?.period || '1H',
@@ -390,7 +467,7 @@ export function FilmRoom({
         descFeed,
       )
       setRegisteredTagKey(def.eventType)
-      setTimeout(() => setRegisteredTagKey((cur) => (cur === def.eventType ? null : cur)), 900)
+      setTimeout(() => setRegisteredTagKey((cur) => (cur === def.eventType ? null : cur)), TIMING.REGISTER_FLASH_MS)
       await enqueueOfflineEvent(match.id, enrichedPrimary)
       for (const extra of extraEvents) {
         await enqueueOfflineEvent(match.id, extra)
@@ -470,7 +547,7 @@ export function FilmRoom({
       debounce((ev: ExtendedLedgerRow, noteText: string) => {
         appendAmendment(ev, { note: noteText })
         setStatusMsg('Saved coach note (append-only)')
-      }, 450),
+      }, TIMING.NOTE_DEBOUNCE_MS),
     [appendAmendment],
   )
 
@@ -504,10 +581,9 @@ export function FilmRoom({
   }, [togglePlay, jumpSec, quickHotkeys, recordTaggedEvent])
 
   async function saveMatchVideoMeta(overrides?: Partial<FilmMatchProp>) {
-    const res = await fetch(`/api/data-engine/matches/${match.id}/state`, {
+    const res = await apiFetch(`/api/data-engine/matches/${match.id}/state`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
       body: JSON.stringify({
         filmUrl: streamUrlInput,
         videoSegments: segments,
@@ -515,21 +591,24 @@ export function FilmRoom({
         approvalStatus: overrides?.approvalStatus,
       }),
     })
-    const data = await res.json().catch(() => ({}))
-    if (res.ok) {
-      setMatch((m) => ({
-        ...m,
-        filmUrl: streamUrlInput,
-        videoSegments: segments,
-        taggingState: data.match?.taggingState || m.taggingState,
-        approvalStatus: data.match?.approvalStatus || m.approvalStatus,
-      }))
-      setStatusMsg(
-        data.autoPromoted
-          ? `Auto-published Live -> Global Match #${data.promotedMatchId}`
-          : 'Saved video sync & match state.',
-      )
+    if (!res.ok) {
+      setSyncError(res.error || 'Could not save video metadata.')
+      return
     }
+    const data = res.data || {}
+    setSyncError('')
+    setMatch((m) => ({
+      ...m,
+      filmUrl: streamUrlInput,
+      videoSegments: segments,
+      taggingState: data.match?.taggingState || m.taggingState,
+      approvalStatus: data.match?.approvalStatus || m.approvalStatus,
+    }))
+    setStatusMsg(
+      data.autoPromoted
+        ? `Auto-published Live -> Global Match #${data.promotedMatchId}`
+        : 'Saved video sync & match state.',
+    )
   }
 
   function handlePitchPointer(e: React.PointerEvent<SVGSVGElement>, isUp = false) {
@@ -583,6 +662,7 @@ export function FilmRoom({
           <button
             type="button"
             onClick={syncNow}
+            aria-busy={syncing}
             disabled={syncing || !online}
             className="rounded-sm border border-white/25 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] disabled:opacity-50"
           >
@@ -603,6 +683,15 @@ export function FilmRoom({
           </Link>
         </div>
       </div>
+
+      {syncError && (
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-sm border border-red-400/40 bg-red-500/15 px-3 py-2 font-mono text-xs text-red-200">
+          <span>{syncError}</span>
+          <button type="button" onClick={() => setSyncError('')} className="btn-pip text-red-200 underline">
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {statusMsg && (
         <p className="rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/10 px-3 py-2 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
@@ -687,14 +776,8 @@ export function FilmRoom({
 
           {/* VIDEO CANVAS + SVG CV OVERLAY */}
           <div className="relative aspect-video w-full overflow-hidden rounded-sm border border-white/15 bg-black">
-            {ytEmbed ? (
-              <iframe
-                src={ytEmbed}
-                className="h-full w-full"
-                allow="autoplay; encrypted-media"
-                allowFullScreen
-                title={match.label}
-              />
+            {ytVideoId ? (
+              <div ref={ytContainerRef} className="h-full w-full" />
             ) : videoSrc ? (
               <video
                 ref={videoRef}
@@ -773,7 +856,8 @@ export function FilmRoom({
                   type="button"
                   onClick={() => {
                     setPlaybackRate(spd)
-                    if (videoRef.current) videoRef.current.playbackRate = spd
+                    if (ytVideoId && ytPlayerRef.current?.setPlaybackRate) ytPlayerRef.current.setPlaybackRate(spd)
+                    else if (videoRef.current) videoRef.current.playbackRate = spd
                   }}
                   className={`rounded-sm px-2 py-1 font-mono ${
                     playbackRate === spd ? 'bg-[#83c68e] text-[#101a14]' : 'border border-white/20 text-white/75'
@@ -958,69 +1042,18 @@ export function FilmRoom({
             </div>
           )}
 
-          {/* Category Tabs so actions stay organized */}
-          <div className="flex flex-wrap gap-1">
-            {[
-              { k: 'quick' as const, label: 'Quick (Top 9)' },
-              { k: 'attack' as const, label: 'Attack / Pass' },
-              { k: 'defense' as const, label: 'Defense / Disc.' },
-              { k: 'setpiece' as const, label: 'GK / Set-Piece' },
-            ].map((t) => (
-              <button
-                key={t.k}
-                type="button"
-                aria-pressed={tagCategory === t.k}
-                onClick={() => setTagCategory(t.k)}
-                className="rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest"
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <p className="font-mono text-[10px] uppercase tracking-widest text-white/55">
+            Hotkeys 1-6: {quickHotkeys.map((d, i) => `[${i + 1}] ${d.label}`).join(' · ')}
+          </p>
 
-          {/* Action Tag Buttons (1x Tap = Positive, 2x Tap = Opposite, Blue on Register) */}
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-            {eventsList
-              .filter((def, idx) => {
-                if (tagCategory === 'quick') return idx < 9
-                if (tagCategory === 'attack') return ['goal', 'shot', 'cross', 'distribution', 'rugby-score', 'rugby-attack'].includes(def.category)
-                if (tagCategory === 'defense') return ['defense', 'discipline', 'rugby-defense', 'rugby-play'].includes(def.category)
-                return ['gk', 'other', 'rugby-setpiece'].includes(def.category)
-              })
-              .slice(0, 12)
-              .map((def, idx) => (
-              <button
-                key={def.eventType}
-                type="button"
-                data-registered={registeredTagKey === def.eventType ? 'true' : undefined}
-                onClick={() => {
-                  if (!def.doubleTapOutcome && !def.oppositeEventType) {
-                    recordTaggedEvent(def, 1)
-                    return
-                  }
-                  const k = def.eventType
-                  if (filmTapRef.current && filmTapRef.current.key === k) {
-                    clearTimeout(filmTapRef.current.timer)
-                    filmTapRef.current = null
-                    recordTaggedEvent(def, 2)
-                    return
-                  }
-                  if (filmTapRef.current) clearTimeout(filmTapRef.current.timer)
-                  const timer = setTimeout(() => {
-                    filmTapRef.current = null
-                    recordTaggedEvent(def, 1)
-                  }, 320)
-                  filmTapRef.current = { key: k, timer }
-                }}
-                className="rounded-sm border border-white/20 bg-[#101a14] px-2 py-2 text-left font-mono text-[11px] uppercase tracking-wider text-white transition-colors hover:border-[#83c68e] hover:bg-[#83c68e] hover:text-[#101a14]"
-              >
-                <div>{idx < 6 ? `[${idx + 1}] ` : ''}{def.label}</div>
-                {(def.doubleTapOutcome || def.oppositeEventType) && (
-                  <div className="text-[9px] text-[#83c68e]">2x: {def.oppositeEventType || def.doubleTapOutcome}</div>
-                )}
-              </button>
-            ))}
-          </div>
+          <PitchMetricPad
+            eventsList={eventsList}
+            targetLabel={`${activeSide === 'home' ? match.homeName : match.awayName} · ${activeRoster.find((p) => p.slotId === selectedPlayerSlot)?.name || 'Team / Unassigned'}`}
+            registeredActionKey={registeredTagKey}
+            onLogMetric={(def, overrideOutcome, overrideSubType) =>
+              recordTaggedEvent(def, 1, overrideOutcome, overrideSubType)
+            }
+          />
 
           {filmFlowPrompt && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/10 px-2.5 py-2">
@@ -1166,14 +1199,16 @@ export function FilmRoom({
             onClick={() => {
               if (playlistActive) {
                 setPlaylistActive(false)
-                videoRef.current?.pause()
+                if (ytVideoId) ytPlayerRef.current?.pauseVideo?.()
+                else videoRef.current?.pause()
                 setPlaying(false)
                 return
               }
               setPlaylistIdx(0)
               setPlaylistActive(true)
-              seekToMs(filteredPlays[0]?.videoStartMs ?? filteredPlays[0]?.minute * 60_000)
-              videoRef.current?.play().catch(() => {})
+              seekToMs(effectiveStartMs(filteredPlays[0]))
+              if (ytVideoId) ytPlayerRef.current?.playVideo?.()
+              else videoRef.current?.play().catch(() => {})
               setPlaying(true)
             }}
             className="rounded-sm bg-[#83c68e] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] disabled:opacity-40"
@@ -1204,8 +1239,9 @@ export function FilmRoom({
                       <button
                         type="button"
                         onClick={() => {
-                          seekToMs(ev.videoStartMs ?? ev.minute * 60_000)
-                          videoRef.current?.play().catch(() => {})
+                          seekToMs(effectiveStartMs(ev))
+                          if (ytVideoId) ytPlayerRef.current?.playVideo?.()
+                          else videoRef.current?.play().catch(() => {})
                         }}
                         className="font-mono font-bold text-[#83c68e] hover:underline"
                       >

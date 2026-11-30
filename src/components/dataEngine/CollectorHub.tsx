@@ -1,7 +1,9 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { apiFetch } from '@/lib/dataEngine/apiClient'
+import { TIMING } from '@/lib/dataEngine/pitchGeometry'
 
 export interface HubSport {
   id: string | number
@@ -61,6 +63,26 @@ export interface HubInvite {
 
 type NavTab = 'overview' | 'matches' | 'new' | 'film' | 'org' | 'review'
 
+interface AdminUserRow {
+  id: string | number
+  name: string
+  email: string
+  agentTier: 'free' | 'pro' | 'enterprise'
+  verifiedAgent: boolean
+  creditBalance: number
+  roles: string[]
+}
+
+function localDatetimeInputDefault(): string {
+  const d = new Date()
+  const offMs = d.getTimezoneOffset() * 60_000
+  return new Date(d.getTime() - offMs).toISOString().slice(0, 16)
+}
+
+function defaultFormationForSport(sport: 'football' | 'rugby'): string {
+  return sport === 'rugby' ? '15s-standard' : '4-2-3-1'
+}
+
 export function CollectorHub({
   user,
   sports,
@@ -93,9 +115,14 @@ export function CollectorHub({
   const router = useRouter()
   const [tab, setTab] = useState<NavTab>('overview')
   const [matchFilter, setMatchFilter] = useState<'all' | 'live' | 'pending' | 'approved'>('all')
-  const [busy, setBusy] = useState(false)
+  const [busyKey, setBusyKey] = useState<string | null>(null)
+  const busy = busyKey !== null
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
+  const clearFeedback = () => {
+    setMsg('')
+    setErr('')
+  }
 
   // New Match state
   const [sportKind, setSportKind] = useState<'football' | 'rugby'>('football')
@@ -107,7 +134,7 @@ export function CollectorHub({
   const [collectionMode, setCollectionMode] = useState<'single-agent' | 'dual-agent'>(
     'single-agent',
   )
-  const [kickoff, setKickoff] = useState(() => new Date().toISOString().slice(0, 16))
+  const [kickoff, setKickoff] = useState(() => localDatetimeInputDefault())
   const [globalMatchId, setGlobalMatchId] = useState('')
 
   // Tournaments & Invites state
@@ -128,15 +155,72 @@ export function CollectorHub({
   const [filmHomeName, setFilmHomeName] = useState('')
   const [filmAwayName, setFilmAwayName] = useState('')
   const [filmUrl, setFilmUrl] = useState(matches[0]?.filmUrl || '')
-  const [filmFormation, setFilmFormation] = useState(matches[0]?.filmFormation || '4-2-3-1')
+  const [filmFormation, setFilmFormation] = useState(
+    matches[0]?.filmFormation || defaultFormationForSport(matches[0]?.sportKind ?? 'football'),
+  )
   const [filmNotes, setFilmNotes] = useState(matches[0]?.filmNotes || '')
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({})
+
+  // Admin User Tier & Credit Upgrade state
+  const [adminUsers, setAdminUsers] = useState<AdminUserRow[]>([])
+  const [adminUserFilter, setAdminUserFilter] = useState('')
+  const [adminUsersLoaded, setAdminUsersLoaded] = useState(false)
+  const [userDrafts, setUserDrafts] = useState<
+    Record<string, { agentTier: 'free' | 'pro' | 'enterprise'; verifiedAgent: boolean; creditDelta: string }>
+  >({})
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw-collect.js', { scope: '/' }).catch(() => {})
     }
   }, [])
+
+  useEffect(() => {
+    if (filmMatchId === 'new-sandbox') return
+    const cur = matches.find((m) => String(m.id) === filmMatchId) ?? matches[0]
+    if (!cur) return
+    setFilmMatchId(String(cur.id))
+    setFilmUrl(cur.filmUrl || '')
+    setFilmFormation(cur.filmFormation || defaultFormationForSport(cur.sportKind))
+    setFilmNotes(cur.filmNotes || '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matches])
+
+  const loadAdminUsers = useCallback(async () => {
+    if (!user?.isAdmin) return
+    const res = await apiFetch<{ users: AdminUserRow[] }>(
+      '/api/data-engine/admin/upgrade-user',
+      {},
+      { onBusy: (b) => setBusyKey(b ? 'load-users' : null) },
+    )
+    if (!res.ok) {
+      setErr(res.error || 'Could not load users.')
+      return
+    }
+    const list = res.data?.users ?? []
+    setAdminUsers(list)
+    setAdminUsersLoaded(true)
+    setUserDrafts((prev) => {
+      const next = { ...prev }
+      for (const u of list) {
+        const k = String(u.id)
+        if (!next[k]) {
+          next[k] = {
+            agentTier: u.agentTier,
+            verifiedAgent: u.verifiedAgent,
+            creditDelta: '',
+          }
+        }
+      }
+      return next
+    })
+  }, [user?.isAdmin])
+
+  useEffect(() => {
+    if (tab === 'review' && user?.isAdmin && !adminUsersLoaded) {
+      loadAdminUsers()
+    }
+  }, [tab, user?.isAdmin, adminUsersLoaded, loadAdminUsers])
 
   const matchedSport =
     sports.find((s) =>
@@ -150,10 +234,13 @@ export function CollectorHub({
     compType === 'a' ? (agentComps.find((c) => String(c.id) === compId) ?? null) : null
 
   const compGender = pickedGlobalComp?.gender || pickedAgentComp?.gender || null
-  const lockedEntries =
-    pickedGlobalComp && pickedGlobalComp.enteredTeamIds.length > 0
-      ? new Set(pickedGlobalComp.enteredTeamIds)
-      : null
+  const lockedEntries = useMemo(
+    () =>
+      pickedGlobalComp && pickedGlobalComp.enteredTeamIds.length > 0
+        ? new Set(pickedGlobalComp.enteredTeamIds)
+        : null,
+    [pickedGlobalComp],
+  )
 
   const sportTeams = useMemo(() => {
     return teams.filter((t) => {
@@ -212,17 +299,19 @@ export function CollectorHub({
   )
 
   async function activateAgent(mode: 'team' | 'individual' = 'team') {
-    setBusy(true)
-    setErr('')
-    const res = await fetch('/api/data-engine/onboard', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ mode }),
-    })
-    setBusy(false)
+    if (busyKey) return
+    clearFeedback()
+    const res = await apiFetch(
+      '/api/data-engine/onboard',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode }),
+      },
+      { onBusy: (b) => setBusyKey(b ? 'activate' : null) },
+    )
     if (!res.ok) {
-      setErr('Failed to activate collector account.')
+      setErr(res.error || 'Failed to activate collector account.')
       return
     }
     router.refresh()
@@ -230,6 +319,8 @@ export function CollectorHub({
 
   async function createMatch(e: React.FormEvent) {
     e.preventDefault()
+    if (busyKey) return
+    clearFeedback()
     if (!matchedSport) {
       setErr('No Football or Rugby sport record found.')
       return
@@ -259,108 +350,107 @@ export function CollectorHub({
       return
     }
 
-    setBusy(true)
-    setErr('')
-    const res = await fetch('/api/data-engine/matches', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        sport: matchedSport.id,
-        sportKind,
-        kickoff: new Date(kickoff).toISOString(),
-        homeTeam: pickedHome?.id || undefined,
-        awayTeam: pickedAway?.id || undefined,
-        homeName: finalHome,
-        awayName: finalAway,
-        isSandbox: isSandboxMatch,
-        competition: !isSandboxMatch && compType === 'g' ? compId : undefined,
-        agentCompetition: !isSandboxMatch && compType === 'a' ? compId : undefined,
-        globalMatch: !isSandboxMatch ? globalMatchId.trim() || undefined : undefined,
-        collectionMode: isSandboxMatch ? 'single-agent' : collectionMode,
-      }),
-    })
-    const data = await res.json().catch(() => ({}))
-    setBusy(false)
+    const res = await apiFetch(
+      '/api/data-engine/matches',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sport: matchedSport.id,
+          sportKind,
+          kickoff: new Date(kickoff).toISOString(),
+          homeTeam: pickedHome?.id || undefined,
+          awayTeam: pickedAway?.id || undefined,
+          homeName: finalHome,
+          awayName: finalAway,
+          isSandbox: isSandboxMatch,
+          competition: !isSandboxMatch && compType === 'g' ? compId : undefined,
+          agentCompetition: !isSandboxMatch && compType === 'a' ? compId : undefined,
+          globalMatch: !isSandboxMatch ? globalMatchId.trim() || undefined : undefined,
+          collectionMode: isSandboxMatch ? 'single-agent' : collectionMode,
+        }),
+      },
+      { onBusy: (b) => setBusyKey(b ? 'create-match' : null) },
+    )
     if (!res.ok) {
-      setErr(data.error || 'Could not create match.')
+      setErr(res.error || 'Could not create match.')
       return
     }
-    router.push(isSandboxMatch ? `/agent/${data.match.id}/film` : `/agent/${data.match.id}`)
+    router.push(isSandboxMatch ? `/agent/${res.data.match.id}/film` : `/agent/${res.data.match.id}`)
   }
 
   async function saveAndOpenFilm() {
-    setBusy(true)
-    setErr('')
-    setMsg('')
+    if (busyKey) return
+    clearFeedback()
     if (filmMatchId === 'new-sandbox') {
       if (!matchedSport) {
-        setBusy(false)
         setErr('No Football or Rugby sport record found.')
         return
       }
       const h = filmHomeName.trim() || 'Home Side'
       const a = filmAwayName.trim() || 'Away Side'
-      const res = await fetch('/api/data-engine/matches', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          sport: matchedSport.id,
-          sportKind,
-          kickoff: new Date().toISOString(),
-          homeName: h,
-          awayName: a,
-          isSandbox: true,
-          filmUrl: filmUrl.trim() || undefined,
-          filmFormation,
-          filmNotes: filmNotes.trim() || undefined,
-        }),
-      })
-      const data = await res.json().catch(() => ({}))
-      setBusy(false)
+      const res = await apiFetch(
+        '/api/data-engine/matches',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sport: matchedSport.id,
+            sportKind,
+            kickoff: new Date().toISOString(),
+            homeName: h,
+            awayName: a,
+            isSandbox: true,
+            filmUrl: filmUrl.trim() || undefined,
+            filmFormation,
+            filmNotes: filmNotes.trim() || undefined,
+          }),
+        },
+        { onBusy: (b) => setBusyKey(b ? 'save-film' : null) },
+      )
       if (!res.ok) {
-        setErr(data.error || 'Could not create video analysis match.')
+        setErr(res.error || 'Could not create video analysis match.')
         return
       }
-      router.push(`/agent/${data.match.id}/film`)
+      router.push(`/agent/${res.data.match.id}/film`)
       return
     }
 
-    const res = await fetch(`/api/data-engine/matches/${filmMatchId}/state`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        filmUrl: filmUrl.trim(),
-        filmFormation,
-        filmNotes: filmNotes.trim(),
-        taggingState: 'tagging',
-      }),
-    })
-    const data = await res.json().catch(() => ({}))
-    setBusy(false)
+    const res = await apiFetch(
+      `/api/data-engine/matches/${filmMatchId}/state`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filmUrl: filmUrl.trim(),
+          filmFormation,
+          filmNotes: filmNotes.trim(),
+          taggingState: 'tagging',
+        }),
+      },
+      { onBusy: (b) => setBusyKey(b ? 'save-film' : null) },
+    )
     if (!res.ok) {
-      setErr(data.error || 'Could not save film metadata.')
+      setErr(res.error || 'Could not save film metadata.')
       return
     }
     router.push(`/agent/${filmMatchId}/film`)
   }
 
   async function submitMatchForReview(id: string | number) {
-    setBusy(true)
-    setErr('')
-    setMsg('')
-    const res = await fetch(`/api/data-engine/matches/${id}/state`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ approvalStatus: 'pending_review' }),
-    })
-    const data = await res.json().catch(() => ({}))
-    setBusy(false)
+    if (busyKey) return
+    clearFeedback()
+    const res = await apiFetch(
+      `/api/data-engine/matches/${id}/state`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approvalStatus: 'pending_review' }),
+      },
+      { onBusy: (b) => setBusyKey(b ? `submit:${id}` : null) },
+    )
     if (!res.ok) {
-      setErr(data.error || 'Could not submit match for review.')
+      setErr(res.error || 'Could not submit match for review.')
       return
     }
     setMsg('Match submitted for editor/admin review.')
@@ -368,45 +458,45 @@ export function CollectorHub({
   }
 
   async function approveMatch(id: string | number) {
-    setBusy(true)
-    setErr('')
-    setMsg('')
-    const res = await fetch(`/api/data-engine/matches/${id}/approve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        liveSyncApproved: true,
-        reviewNote: reviewNotes[`m:${id}`]?.trim() || undefined,
-      }),
-    })
-    const data = await res.json().catch(() => ({}))
-    setBusy(false)
+    if (busyKey) return
+    clearFeedback()
+    const res = await apiFetch(
+      `/api/data-engine/matches/${id}/approve`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          liveSyncApproved: true,
+          reviewNote: reviewNotes[`m:${id}`]?.trim() || undefined,
+        }),
+      },
+      { onBusy: (b) => setBusyKey(b ? `approve-m:${id}` : null) },
+    )
     if (!res.ok) {
-      setErr(data.error || 'Approval failed.')
+      setErr(res.error || 'Approval failed.')
       return
     }
-    setMsg(`Approved & synced to Global Match #${data.promotedMatchId}`)
+    setMsg(`Approved & synced to Global Match #${res.data.promotedMatchId}`)
     router.refresh()
   }
 
   async function rejectMatch(id: string | number) {
-    setBusy(true)
-    setErr('')
-    setMsg('')
-    const res = await fetch(`/api/data-engine/matches/${id}/approve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        action: 'reject',
-        reviewNote: reviewNotes[`m:${id}`]?.trim() || undefined,
-      }),
-    })
-    const data = await res.json().catch(() => ({}))
-    setBusy(false)
+    if (busyKey) return
+    clearFeedback()
+    const res = await apiFetch(
+      `/api/data-engine/matches/${id}/approve`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'reject',
+          reviewNote: reviewNotes[`m:${id}`]?.trim() || undefined,
+        }),
+      },
+      { onBusy: (b) => setBusyKey(b ? `reject-m:${id}` : null) },
+    )
     if (!res.ok) {
-      setErr(data.error || 'Rejection failed.')
+      setErr(res.error || 'Rejection failed.')
       return
     }
     setMsg('Match marked as rejected.')
@@ -414,27 +504,27 @@ export function CollectorHub({
   }
 
   async function reviewComp(id: string | number, action: 'approve' | 'reject') {
-    setBusy(true)
-    setErr('')
-    setMsg('')
-    const res = await fetch(`/api/data-engine/competitions/${id}/approve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        action,
-        reviewNote: reviewNotes[`c:${id}`]?.trim() || undefined,
-      }),
-    })
-    const data = await res.json().catch(() => ({}))
-    setBusy(false)
+    if (busyKey) return
+    clearFeedback()
+    const res = await apiFetch(
+      `/api/data-engine/competitions/${id}/approve`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          reviewNote: reviewNotes[`c:${id}`]?.trim() || undefined,
+        }),
+      },
+      { onBusy: (b) => setBusyKey(b ? `comp:${action}:${id}` : null) },
+    )
     if (!res.ok) {
-      setErr(data.error || 'Competition review failed.')
+      setErr(res.error || 'Competition review failed.')
       return
     }
     setMsg(
       action === 'approve'
-        ? `Approved tournament -> Global Competition #${data.promotedCompetitionId}`
+        ? `Approved tournament -> Global Competition #${res.data.promotedCompetitionId}`
         : 'Tournament marked as rejected.',
     )
     router.refresh()
@@ -442,63 +532,138 @@ export function CollectorHub({
 
   async function createCompetition(e: React.FormEvent) {
     e.preventDefault()
-    if (!matchedSport) return
-    setBusy(true)
-    setErr('')
-    setMsg('')
-    const res = await fetch('/api/data-engine/competitions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        name: newCompName.trim(),
-        sport: matchedSport.id,
-        season: newCompSeason.trim(),
-        gender: newCompGender,
-      }),
-    })
-    const data = await res.json().catch(() => ({}))
-    setBusy(false)
+    if (busyKey || !matchedSport) return
+    clearFeedback()
+    const res = await apiFetch(
+      '/api/data-engine/competitions',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newCompName.trim(),
+          sport: matchedSport.id,
+          season: newCompSeason.trim(),
+          gender: newCompGender,
+        }),
+      },
+      { onBusy: (b) => setBusyKey(b ? 'create-comp' : null) },
+    )
     if (!res.ok) {
-      setErr(data.error || 'Could not create tournament.')
+      setErr(res.error || 'Could not create tournament.')
       return
     }
     setNewCompName('')
-    setMsg(`Created tournament "${data.competition.name}".`)
+    setMsg(`Created tournament "${res.data.competition.name}".`)
     router.refresh()
   }
 
   async function createInvite(e: React.FormEvent) {
     e.preventDefault()
-    setBusy(true)
-    setErr('')
+    if (busyKey) return
+    clearFeedback()
     setCreatedInviteUrl('')
-    const res = await fetch('/api/data-engine/invites', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        teamName: invTeamName.trim() || undefined,
-        invitedEmail: invEmail.trim() || undefined,
-        agentCompetition: invCompId || undefined,
-        accessScope: invScope,
-        allowedMatches: invScope === 'selected-matches' ? invAllowedMatches : undefined,
-      }),
-    })
-    const data = await res.json().catch(() => ({}))
-    setBusy(false)
+    const res = await apiFetch(
+      '/api/data-engine/invites',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          teamName: invTeamName.trim() || undefined,
+          invitedEmail: invEmail.trim() || undefined,
+          agentCompetition: invCompId || undefined,
+          accessScope: invScope,
+          allowedMatches: invScope === 'selected-matches' ? invAllowedMatches : undefined,
+        }),
+      },
+      { onBusy: (b) => setBusyKey(b ? 'create-invite' : null) },
+    )
     if (!res.ok) {
-      setErr(data.error || 'Could not create invite.')
+      setErr(res.error || 'Could not create invite.')
       return
     }
     const url =
       typeof window !== 'undefined'
-        ? `${window.location.origin}${data.invitePath}`
-        : data.invitePath
+        ? `${window.location.origin}${res.data.invitePath}`
+        : res.data.invitePath
     setCreatedInviteUrl(url)
     setInvTeamName('')
     setInvEmail('')
+    setInvCompId('')
+    setInvScope('all')
+    setInvAllowedMatches([])
+    setCopiedInv(false)
+    setMsg('Invite link generated.')
     router.refresh()
+  }
+
+  async function saveAdminUserUpgrade(u: AdminUserRow) {
+    if (busyKey) return
+    clearFeedback()
+    const draft = userDrafts[String(u.id)] ?? {
+      agentTier: u.agentTier,
+      verifiedAgent: u.verifiedAgent,
+      creditDelta: '',
+    }
+    const rawDelta = draft.creditDelta.trim()
+    let creditDelta = 0
+    if (rawDelta !== '') {
+      const parsed = Number(rawDelta)
+      if (!Number.isInteger(parsed)) {
+        setErr('Credit delta must be a whole integer (e.g. 5 or -1).')
+        return
+      }
+      creditDelta = parsed
+    }
+
+    const res = await apiFetch<{
+      updated: boolean
+      userId: string | number
+      agentTier: 'free' | 'pro' | 'enterprise'
+      verifiedAgent: boolean
+      creditBalance: number
+    }>(
+      '/api/data-engine/admin/upgrade-user',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: u.id,
+          agentTier: draft.agentTier,
+          verifiedAgent: draft.verifiedAgent,
+          creditDelta,
+        }),
+      },
+      { onBusy: (b) => setBusyKey(b ? `upgrade:${u.id}` : null) },
+    )
+    if (!res.ok || !res.data) {
+      setErr(res.error || 'Could not update user.')
+      return
+    }
+    const updated = res.data
+    setAdminUsers((prev) =>
+      prev.map((row) =>
+        String(row.id) === String(u.id)
+          ? {
+              ...row,
+              agentTier: updated.agentTier,
+              verifiedAgent: updated.verifiedAgent,
+              creditBalance: updated.creditBalance,
+            }
+          : row,
+      ),
+    )
+    setUserDrafts((prev) => ({
+      ...prev,
+      [String(u.id)]: {
+        agentTier: updated.agentTier,
+        verifiedAgent: updated.verifiedAgent,
+        creditDelta: '',
+      },
+    }))
+    setMsg(
+      `Updated ${u.name}: tier=${updated.agentTier}, verified=${updated.verifiedAgent ? 'yes' : 'no'}, credits=${updated.creditBalance}`,
+    )
+    if (String(u.id) === String(user?.id)) router.refresh()
   }
 
   const cardCls = 'rounded-sm border border-white/15 bg-[#0a0f0c] text-white'
@@ -661,12 +826,12 @@ export function CollectorHub({
       {/* MAIN WORKSPACE CANVAS */}
       <main className="space-y-6">
         {msg && (
-          <p className="rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/15 p-3 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+          <p role="status" className="rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/15 p-3 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
             {msg}
           </p>
         )}
         {err && (
-          <p className="rounded-sm border border-red-400/40 bg-red-500/15 p-3 font-mono text-xs uppercase tracking-widest text-red-300">
+          <p role="alert" className="rounded-sm border border-red-400/40 bg-red-500/15 p-3 font-mono text-xs uppercase tracking-widest text-red-300">
             {err}
           </p>
         )}
@@ -926,10 +1091,14 @@ export function CollectorHub({
                 <select
                   value={sportKind}
                   onChange={(e) => {
-                    setSportKind(e.target.value as 'football' | 'rugby')
+                    const nextSport = e.target.value as 'football' | 'rugby'
+                    setSportKind(nextSport)
                     setCompChoice('')
                     setHomeTeamId('')
                     setAwayTeamId('')
+                    if (filmMatchId === 'new-sandbox') {
+                      setFilmFormation(defaultFormationForSport(nextSport))
+                    }
                   }}
                   className={inputCls}
                 >
@@ -1137,10 +1306,16 @@ export function CollectorHub({
                   onChange={(e) => {
                     const val = e.target.value
                     setFilmMatchId(val)
+                    if (val === 'new-sandbox') {
+                      setFilmUrl('')
+                      setFilmFormation(defaultFormationForSport(sportKind))
+                      setFilmNotes('')
+                      return
+                    }
                     const m = matches.find((x) => String(x.id) === val)
                     if (m) {
                       setFilmUrl(m.filmUrl || '')
-                      setFilmFormation(m.filmFormation || '4-2-3-1')
+                      setFilmFormation(m.filmFormation || defaultFormationForSport(m.sportKind))
                       setFilmNotes(m.filmNotes || '')
                     }
                   }}
@@ -1154,19 +1329,33 @@ export function CollectorHub({
                   ))}
                 </select>
                 {filmMatchId === 'new-sandbox' && (
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      value={filmHomeName}
-                      onChange={(e) => setFilmHomeName(e.target.value)}
-                      placeholder="Home team"
+                  <div className="space-y-2">
+                    <select
+                      value={sportKind}
+                      onChange={(e) => {
+                        const nextSport = e.target.value as 'football' | 'rugby'
+                        setSportKind(nextSport)
+                        setFilmFormation(defaultFormationForSport(nextSport))
+                      }}
                       className={inputCls}
-                    />
-                    <input
-                      value={filmAwayName}
-                      onChange={(e) => setFilmAwayName(e.target.value)}
-                      placeholder="Away team"
-                      className={inputCls}
-                    />
+                    >
+                      <option value="football">Football</option>
+                      <option value="rugby">Rugby</option>
+                    </select>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        value={filmHomeName}
+                        onChange={(e) => setFilmHomeName(e.target.value)}
+                        placeholder="Home team"
+                        className={inputCls}
+                      />
+                      <input
+                        value={filmAwayName}
+                        onChange={(e) => setFilmAwayName(e.target.value)}
+                        placeholder="Away team"
+                        className={inputCls}
+                      />
+                    </div>
                   </div>
                 )}
                 <input
@@ -1351,9 +1540,15 @@ export function CollectorHub({
                     <button
                       type="button"
                       onClick={() => {
-                        navigator.clipboard?.writeText(createdInviteUrl).catch(() => {})
-                        setCopiedInv(true)
-                        setTimeout(() => setCopiedInv(false), 2000)
+                        navigator.clipboard
+                          ?.writeText(createdInviteUrl)
+                          .then(() => {
+                            setCopiedInv(true)
+                            setTimeout(() => setCopiedInv(false), TIMING.COPY_FLASH_MS)
+                          })
+                          .catch(() => {
+                            setErr('Clipboard access denied - copy the invite link manually.')
+                          })
                       }}
                       className={btnPrimary}
                     >
@@ -1451,6 +1646,133 @@ export function CollectorHub({
                       </div>
                     </div>
                   ))}
+                </div>
+              )}
+            </div>
+
+            <div className={`${cardCls} p-5`}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
+                <div>
+                  <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+                    Billing &amp; Access Controls
+                  </p>
+                  <h2 className="headline text-3xl text-white">
+                    Admin User Tier &amp; Credit Upgrade
+                  </h2>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    value={adminUserFilter}
+                    onChange={(e) => setAdminUserFilter(e.target.value)}
+                    placeholder="Filter by name or email..."
+                    className={`${inputCls} w-56`}
+                  />
+                  <button
+                    type="button"
+                    aria-busy={busyKey === 'load-users'}
+                    disabled={busy}
+                    onClick={loadAdminUsers}
+                    className={btnForest}
+                  >
+                    {busyKey === 'load-users' ? 'Loading...' : 'Refresh Users'}
+                  </button>
+                </div>
+              </div>
+
+              {!adminUsersLoaded ? (
+                <p className="text-sm text-white/60">Loading registered accounts...</p>
+              ) : !adminUsers.length ? (
+                <p className="text-sm text-white/60">No users found.</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {adminUsers
+                    .filter((u) => {
+                      const q = adminUserFilter.trim().toLowerCase()
+                      if (!q) return true
+                      return (
+                        u.name.toLowerCase().includes(q) ||
+                        u.email.toLowerCase().includes(q)
+                      )
+                    })
+                    .slice(0, 25)
+                    .map((u) => {
+                      const k = String(u.id)
+                      const draft = userDrafts[k] ?? {
+                        agentTier: u.agentTier,
+                        verifiedAgent: u.verifiedAgent,
+                        creditDelta: '',
+                      }
+                      const rowBusy = busyKey === `upgrade:${u.id}`
+                      return (
+                        <div
+                          key={k}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-white/15 bg-[#101a14] p-3"
+                        >
+                          <div className="min-w-[200px]">
+                            <p className="font-semibold text-white">{u.name}</p>
+                            <p className="font-mono text-xs text-white/60">
+                              {u.email} · Balance: <strong className="text-[#83c68e]">{u.creditBalance}</strong>
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <select
+                              aria-label={`Tier for ${u.name}`}
+                              value={draft.agentTier}
+                              onChange={(e) =>
+                                setUserDrafts((prev) => ({
+                                  ...prev,
+                                  [k]: {
+                                    ...draft,
+                                    agentTier: e.target.value as 'free' | 'pro' | 'enterprise',
+                                  },
+                                }))
+                              }
+                              className="rounded-sm border border-white/20 bg-[#0a0f0c] px-2.5 py-2 font-mono text-xs uppercase text-white focus:border-[#83c68e] focus:outline-none"
+                            >
+                              <option value="free">Free</option>
+                              <option value="pro">Pro</option>
+                              <option value="enterprise">Enterprise</option>
+                            </select>
+                            <label className="flex cursor-pointer items-center gap-1.5 rounded-sm border border-white/20 bg-[#0a0f0c] px-2.5 py-2 font-mono text-xs uppercase text-white/85">
+                              <input
+                                type="checkbox"
+                                checked={draft.verifiedAgent}
+                                onChange={(e) =>
+                                  setUserDrafts((prev) => ({
+                                    ...prev,
+                                    [k]: { ...draft, verifiedAgent: e.target.checked },
+                                  }))
+                                }
+                              />
+                              Verified
+                            </label>
+                            <input
+                              type="number"
+                              step="1"
+                              value={draft.creditDelta}
+                              onChange={(e) =>
+                                setUserDrafts((prev) => ({
+                                  ...prev,
+                                  [k]: { ...draft, creditDelta: e.target.value },
+                                }))
+                              }
+                              placeholder="+/- Credits"
+                              aria-label={`Credit delta for ${u.name}`}
+                              className="w-28 rounded-sm border border-white/20 bg-[#0a0f0c] px-2.5 py-2 font-mono text-xs text-white placeholder:text-white/40 focus:border-[#83c68e] focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              aria-busy={rowBusy}
+                              disabled={busy}
+                              onClick={() => saveAdminUserUpgrade(u)}
+                              className={btnPrimary}
+                            >
+                              {rowBusy ? 'Saving...' : 'Apply'}
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
                 </div>
               )}
             </div>

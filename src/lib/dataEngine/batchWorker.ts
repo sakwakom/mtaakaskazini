@@ -104,8 +104,6 @@ export class PartitionedIngestionPool {
         return { inserted: [], duplicates: [], batchesExecuted: 0 }
       }
       const items = Array.from(bucket.values())
-      localMap.delete(matchId)
-
       const inserted: string[] = []
       const duplicates: string[] = []
       let batchesExecuted = 0
@@ -121,7 +119,9 @@ export class PartitionedIngestionPool {
         inserted.push(...res.inserted)
         duplicates.push(...res.duplicates)
         batchesExecuted++
+        for (const row of chunk) bucket.delete(row.eventUuid)
       }
+      if (bucket.size === 0) localMap.delete(matchId)
 
       if (inserted.length > 0) {
         publishDataEngineEvent({

@@ -1,13 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Payload } from 'payload'
 import { isEditorOrAdmin, isIndividualAgent, isSuperAgent } from '@/access/roles'
+import { idOf } from './auth'
 import { evaluateMatchVideoAccess } from './rbacFbac'
-
-const idOf = (v: any): string | number | null => {
-  if (v == null || v === '') return null
-  if (typeof v === 'object') return v.id ?? null
-  return v
-}
 
 export interface SuperAgentOversight {
   overseenAgentIds: (string | number)[]
@@ -26,7 +21,8 @@ export async function getSuperAgentOversight(
     payload.find({
       collection: 'agent-competitions',
       where: { owner: { equals: user.id } },
-      limit: 200,
+      limit: 1000,
+      pagination: false,
       depth: 0,
       overrideAccess: true,
     }),
@@ -38,7 +34,8 @@ export async function getSuperAgentOversight(
           { status: { equals: 'accepted' } },
         ],
       },
-      limit: 500,
+      limit: 2000,
+      pagination: false,
       depth: 0,
       overrideAccess: true,
     }),
@@ -78,7 +75,8 @@ async function getAcceptedUserInvites(payload: Payload, userId: string | number)
           { status: { equals: 'accepted' } },
         ],
       },
-      limit: 100,
+      limit: 500,
+      pagination: false,
       depth: 0,
       overrideAccess: true,
     })

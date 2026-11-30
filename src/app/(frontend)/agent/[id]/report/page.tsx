@@ -6,7 +6,7 @@ import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
 import { compileMatchLedger, type LedgerRow } from '@/lib/dataEngine/compiler'
 import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
-import { getTierLimits } from '@/lib/dataEngine/tiers'
+import { getTierLimits, isBillingEnforced } from '@/lib/dataEngine/tiers'
 
 export const dynamic = 'force-dynamic'
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
@@ -102,8 +102,9 @@ export default async function CollectReportPage({
       kickoff={am.kickoff}
       status={am.status || 'scheduled'}
       compiled={compiled}
-      canExportCsv={limits.canExportCsv}
-      canExportPdf={limits.canExportPdf}
+      events={rows}
+      canExportCsv={!isBillingEnforced() || limits.canExportCsv}
+      canExportPdf={!isBillingEnforced() || limits.canExportPdf}
       anonymizeMinorsPublic={Boolean(ac?.anonymizeMinorsPublic)}
     />
   )

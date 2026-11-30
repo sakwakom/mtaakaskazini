@@ -54,6 +54,11 @@ export function enforceDataEngineRateLimit(
   now = Date.now(),
 ): void {
   const cutoff = now - windowMs
+  if (rateWindows.size > 2000) {
+    for (const [k, list] of rateWindows.entries()) {
+      if (!list.some((t) => t > cutoff)) rateWindows.delete(k)
+    }
+  }
   const hits = (rateWindows.get(key) ?? []).filter((t) => t > cutoff)
   if (hits.length >= maxRequests) {
     const oldest = hits[0] ?? now
@@ -91,6 +96,7 @@ export class BoundedTTLCache {
   }
 
   set<T>(key: string, value: T, ttlMs = 30_000): void {
+    if (this.store.has(key)) this.store.delete(key)
     if (this.store.size >= this.maxEntries) {
       const oldest = this.store.keys().next().value
       if (oldest) this.store.delete(oldest)
@@ -169,7 +175,7 @@ export async function withExponentialBackoff<T>(
     shouldRetry?: (err: unknown) => boolean
   } = {},
 ): Promise<T> {
-  const retries = opts.retries ?? 3
+  const retries = Math.max(1, opts.retries ?? 3)
   const baseMs = opts.baseMs ?? 120
   const maxMs = opts.maxMs ?? 4_000
   const timeoutMs = opts.timeoutMs ?? 5_000
@@ -257,8 +263,16 @@ export function publishDataEngineEvent(ev: DataEngineDomainEvent): void {
   if (ev.topic === 'match.events.committed' || ev.topic === 'match.promoted') {
     dataEngineCache.invalidatePrefix(`report:${ev.matchId}`)
   }
-  const exact = subscribers.get(ev.topic)
-  if (exact) for (const fn of exact) fn(ev)
-  const wildcard = subscribers.get('*')
-  if (wildcard) for (const fn of wildcard) fn(ev)
+  const deliver = (set?: Set<Subscriber>) => {
+    if (!set) return
+    for (const fn of set) {
+      try {
+        fn(ev)
+      } catch {
+        // isolate failing subscriber from other listeners & caller
+      }
+    }
+  }
+  deliver(subscribers.get(ev.topic))
+  deliver(subscribers.get('*'))
 }

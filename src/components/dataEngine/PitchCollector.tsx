@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { TacticalPitchSvg, buildFormationTokens } from './TacticalPitchSvg'
 import { compileMatchLedger, type LedgerRow } from '@/lib/dataEngine/compiler'
@@ -17,13 +17,12 @@ import {
   getNextLogicalActions,
   resolveTapAction,
 } from '@/lib/dataEngine/flow'
+import { apiFetch } from '@/lib/dataEngine/apiClient'
+import { sortEventsByFrequency, TIMING } from '@/lib/dataEngine/pitchGeometry'
+import { useOfflineMatchSync } from '@/hooks/dataEngine/useOfflineMatchSync'
+import { PitchMetricPad } from './PitchMetricPad'
 import {
   enqueueOfflineEvent,
-  flushOfflineQueue,
-  getQueuedEvents,
-  loadMatchSnapshot,
-  requestDurableStorage,
-  saveMatchSnapshot,
   type QueuedEventPayload,
 } from '@/lib/dataEngine/offlineQueue'
 
@@ -53,23 +52,7 @@ export interface CollectorMatchProp {
 
 const DEFAULT_FOOTBALL_POS = ['GK', 'RB', 'CB', 'CB', 'LB', 'MID', 'MID', 'MID', 'RW', 'S', 'LW']
 
-const FOOTBALL_FREQ_ORDER = [
-  'pass', 'progressive-pass', 'ball-recovery', 'tackle', 'interception', 'dribble', 'ball-lost',
-  'second-ball', 'ball-won', 'cross-left', 'cross-right', 'clearance', 'aerial-duel',
-  'shot-in-box', 'shot-out-box', 'key-pass', 'through-pass', 'foul', 'throw-in', 'corner',
-  'block', 'box-touch', 'box-carry', 'gk-save', 'gk-goal-kick', 'gk-throw-out', 'gk-kick-out',
-  'gk-claim', 'gk-run-out', 'set-piece-chance', 'freekick', 'goal', 'assist', 'offside',
-  'yellow-card', 'second-yellow', 'red-card', 'sub', 'own-goal', 'penalty', 'penalty-missed',
-]
 
-const RUGBY_FREQ_ORDER = [
-  'rugby-pass', 'ball-carry', 'ruck', 'tackle', 'base-pass', 'kick-from-hand', 'kick-reception',
-  'lineout', 'scrum', 'turnover-won', 'turnover-conceded', 'knock-on', 'lost-in-tackle',
-  'tackle-break', 'line-break', 'offload', 'entry-22', 'penalty-conceded', 'penalty-gain',
-  'maul', 'restart', 'restart-reception', 'restart-retrieval', 'advantage-gained', 'assist-tackle',
-  'lineout-throw', 'lineout-jumper', 'no8-pickup', 'try', 'conversion', 'penalty-goal', 'drop-goal',
-  'held-up', 'charge-down', 'step-out', 'rugby-assist', 'free-kick-conceded', 'yellow-card', 'red-card', 'sub',
-]
 
 function defaultRugbyPos(shirt: number): string {
   if (shirt <= 8) return 'FWD'
@@ -101,11 +84,18 @@ export function PitchCollector({
   dualJoinPath?: string | null
 }) {
   const [match, setMatch] = useState<CollectorMatchProp>(initialMatch)
-  const [serverLedger, setServerLedger] = useState<LedgerRow[]>(initialLedger)
-  const [queued, setQueued] = useState<QueuedEventPayload[]>([])
-  const [online, setOnline] = useState(true)
-  const [syncing, setSyncing] = useState(false)
+  const {
+    serverLedger,
+    queued,
+    online,
+    syncing,
+    syncError,
+    setSyncError,
+    refreshQueue,
+    syncNow,
+  } = useOfflineMatchSync(match.id, initialLedger, { pollLive: match.status === 'live' })
   const [copiedJoin, setCopiedJoin] = useState(false)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [activeSide, setActiveSide] = useState<'home' | 'away'>('home')
   const [period, setPeriod] = useState<'1H' | '2H' | 'ET1' | 'ET2'>('1H')
@@ -149,11 +139,6 @@ export function PitchCollector({
   const playerTapRef = useRef<{ slotId: string; timer: ReturnType<typeof setTimeout> } | null>(null)
   const lastPasserRef = useRef<{ side: 'home' | 'away'; slotId: string; name: string } | null>(null)
   const [desktopTarget, setDesktopTarget] = useState<{ side: 'home' | 'away'; player: RosterSlot } | null>(null)
-  const [desktopSubDef, setDesktopSubDef] = useState<EventDef | null>(null)
-  const [desktopSubType, setDesktopSubType] = useState('')
-  const [desktopOutcome, setDesktopOutcome] = useState('')
-  const metricHoldRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const metricHoldFiredRef = useRef(false)
 
   const [showRosterEdit, setShowRosterEdit] = useState(false)
   const [newPlayerName, setNewPlayerName] = useState('')
@@ -167,77 +152,33 @@ export function PitchCollector({
     ? match.awayRoster
     : buildFallbackRoster('away', match.sportKind)
 
-  const refreshQueue = useCallback(async () => {
-    const q = await getQueuedEvents(match.id).catch(() => [])
-    setQueued(q)
-  }, [match.id])
-
-  const syncNow = useCallback(async () => {
-    if (typeof navigator !== 'undefined' && !navigator.onLine) return
-    setSyncing(true)
-    try {
-      const res = await flushOfflineQueue(match.id)
-      await refreshQueue()
-      if (res.response || res.synced > 0) {
-        const stateRes = await fetch(`/api/data-engine/matches/${match.id}/state`, {
-          credentials: 'include',
-        })
-        if (stateRes.ok) {
-          const d = await stateRes.json()
-          setServerLedger(d.ledger || [])
-          await saveMatchSnapshot(match.id, d)
-        }
-      }
-    } finally {
-      setSyncing(false)
-    }
-  }, [match.id, refreshQueue])
+  useEffect(() => {
+    setMatch(initialMatch)
+    setClockRunning(initialMatch.status === 'live')
+    setMinute(initialMatch.currentMinute || 0)
+  }, [initialMatch])
 
   useEffect(() => {
-    requestDurableStorage()
-    setOnline(typeof navigator !== 'undefined' ? navigator.onLine : true)
-    loadMatchSnapshot(match.id).then((snap: any) => {
-      if (snap?.ledger && !navigator.onLine) setServerLedger(snap.ledger)
-    }).catch(() => {})
-    refreshQueue()
-
-    const onOnline = () => {
-      setOnline(true)
-      syncNow()
-    }
-    const onOffline = () => setOnline(false)
-    const onVis = () => {
-      if (document.visibilityState === 'visible' && navigator.onLine) syncNow()
-    }
-    window.addEventListener('online', onOnline)
-    window.addEventListener('offline', onOffline)
-    document.addEventListener('visibilitychange', onVis)
-    const flushTimer = setInterval(() => {
-      if (navigator.onLine) syncNow()
-    }, 10000)
-
     return () => {
-      window.removeEventListener('online', onOnline)
-      window.removeEventListener('offline', onOffline)
-      document.removeEventListener('visibilitychange', onVis)
-      clearInterval(flushTimer)
+      if (tapTimerRef.current) clearTimeout(tapTimerRef.current.timer)
+      if (holdTimerRef.current) clearTimeout(holdTimerRef.current)
+      if (playerTapRef.current) clearTimeout(playerTapRef.current.timer)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
     }
-  }, [match.id, refreshQueue, syncNow])
+  }, [])
 
   useEffect(() => {
-    if (!online || match.status !== 'live') return
-    const t = setInterval(async () => {
-      const res = await fetch(`/api/data-engine/matches/${match.id}/state`, {
-        credentials: 'include',
-      }).catch(() => null)
-      if (res?.ok) {
-        const d = await res.json()
-        setServerLedger(d.ledger || [])
-        await saveMatchSnapshot(match.id, d).catch(() => {})
+    if (!selectedSlot && !pendingGkShot) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedSlot(null)
+        setSelectedDef(null)
+        setPendingGkShot(null)
       }
-    }, 5000)
-    return () => clearInterval(t)
-  }, [match.id, match.status, online])
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selectedSlot, pendingGkShot])
 
   useEffect(() => {
     if (!clockRunning) return
@@ -314,12 +255,12 @@ export function PitchCollector({
   async function updateMatchMeta(patch: Record<string, unknown>) {
     setMatch((prev) => ({ ...prev, ...(patch as any) }))
     if (typeof navigator !== 'undefined' && navigator.onLine) {
-      await fetch(`/api/data-engine/matches/${match.id}/state`, {
+      const res = await apiFetch(`/api/data-engine/matches/${match.id}/state`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify(patch),
-      }).catch(() => {})
+      })
+      if (!res.ok) setSyncError(res.error || 'Could not update match metadata.')
     }
   }
 
@@ -330,7 +271,7 @@ export function PitchCollector({
       activeFeed,
     )
     setRegisteredActionKey(enrichedPrimary.eventType)
-    setTimeout(() => setRegisteredActionKey((cur) => (cur === enrichedPrimary.eventType ? null : cur)), 900)
+    setTimeout(() => setRegisteredActionKey((cur) => (cur === enrichedPrimary.eventType ? null : cur)), TIMING.REGISTER_FLASH_MS)
     await enqueueOfflineEvent(match.id, enrichedPrimary)
     for (const extra of extraEvents) {
       await enqueueOfflineEvent(match.id, extra)
@@ -483,7 +424,7 @@ export function PitchCollector({
     const timer = setTimeout(() => {
       tapTimerRef.current = null
       quickRecordTap(def, 1)
-    }, 320)
+    }, TIMING.DOUBLE_TAP_MS)
     tapTimerRef.current = { key, timer }
   }
 
@@ -495,7 +436,7 @@ export function PitchCollector({
 
     const uuid = newEventUuid()
     setRegisteredPlayerSlot(player.slotId)
-    setTimeout(() => setRegisteredPlayerSlot((c) => (c === player.slotId ? null : c)), 700)
+    setTimeout(() => setRegisteredPlayerSlot((c) => (c === player.slotId ? null : c)), TIMING.REGISTER_FLASH_MS)
 
     await recordEvent({
       eventUuid: uuid,
@@ -540,7 +481,7 @@ export function PitchCollector({
     const subVal = overrideSubType ?? def.subTypes?.[0]
     const uuid = newEventUuid()
     setRegisteredActionKey(def.eventType)
-    setTimeout(() => setRegisteredActionKey((c) => (c === def.eventType ? null : c)), 700)
+    setTimeout(() => setRegisteredActionKey((c) => (c === def.eventType ? null : c)), TIMING.REGISTER_FLASH_MS)
     await recordEvent({
       eventUuid: uuid,
       teamSide: target.side,
@@ -565,27 +506,6 @@ export function PitchCollector({
         shooterName: target.player.name,
       })
     }
-    setDesktopSubDef(null)
-  }
-
-  function handleDesktopMetricDown(def: EventDef) {
-    metricHoldFiredRef.current = false
-    if (metricHoldRef.current) clearTimeout(metricHoldRef.current)
-    metricHoldRef.current = setTimeout(() => {
-      metricHoldFiredRef.current = true
-      setDesktopSubDef(def)
-      setDesktopSubType(def.subTypes?.[0] || '')
-      setDesktopOutcome(def.outcomes?.[0] || '')
-    }, 350)
-  }
-
-  function handleDesktopMetricUp(def: EventDef) {
-    if (metricHoldRef.current) {
-      clearTimeout(metricHoldRef.current)
-      metricHoldRef.current = null
-    }
-    if (metricHoldFiredRef.current) return
-    logDesktopMetric(def)
   }
 
   function handlePlayerPointerDown(side: 'home' | 'away', player: RosterSlot) {
@@ -598,7 +518,7 @@ export function PitchCollector({
         playerTapRef.current = null
       }
       openPlayerMenu(side, player)
-    }, 350)
+    }, TIMING.HOLD_MS)
   }
 
   function handlePlayerPointerUp(side: 'home' | 'away', player: RosterSlot) {
@@ -622,7 +542,7 @@ export function PitchCollector({
     const timer = setTimeout(() => {
       playerTapRef.current = null
       logPlayerTouchlinePass(side, player, true)
-    }, 260)
+    }, TIMING.DOUBLE_TAP_MS)
     playerTapRef.current = { slotId: key, timer }
   }
 
@@ -726,14 +646,14 @@ export function PitchCollector({
     setNewPlayerShirt('')
   }
 
-  const eventsList = useMemo(() => {
-    const order = match.sportKind === 'football' ? FOOTBALL_FREQ_ORDER : RUGBY_FREQ_ORDER
-    const rank = new Map(order.map((k, idx) => [k, idx]))
-    return (match.sportKind === 'football' ? FOOTBALL_EVENTS : RUGBY_EVENTS)
-      .filter((d) => d.category !== 'meta')
-      .slice()
-      .sort((a, b) => (rank.get(a.eventType) ?? 999) - (rank.get(b.eventType) ?? 999))
-  }, [match.sportKind])
+  const eventsList = useMemo(
+    () =>
+      sortEventsByFrequency(
+        match.sportKind === 'football' ? FOOTBALL_EVENTS : RUGBY_EVENTS,
+        match.sportKind,
+      ),
+    [match.sportKind],
+  )
   const shownRoster = activeSide === 'home' ? homeRoster : awayRoster
   const starters = shownRoster.filter((p) => p.isStarter)
   const bench = shownRoster.filter((p) => !p.isStarter)
@@ -761,6 +681,7 @@ export function PitchCollector({
           <button
             type="button"
             onClick={syncNow}
+            aria-busy={syncing}
             disabled={syncing || !online}
             className="rounded-sm bg-[#83c68e] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] transition-opacity hover:opacity-90 disabled:opacity-50"
           >
@@ -791,9 +712,14 @@ export function PitchCollector({
               type="button"
               onClick={() => {
                 const fullUrl = typeof window !== 'undefined' ? `${window.location.origin}${dualJoinPath}` : dualJoinPath
-                navigator.clipboard?.writeText(fullUrl).catch(() => {})
-                setCopiedJoin(true)
-                setTimeout(() => setCopiedJoin(false), 2000)
+                navigator.clipboard
+                  ?.writeText(fullUrl)
+                  .then(() => {
+                    setCopiedJoin(true)
+                    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+                    copyTimerRef.current = setTimeout(() => setCopiedJoin(false), TIMING.COPY_FLASH_MS)
+                  })
+                  .catch(() => {})
               }}
               className="rounded-sm border border-[#83c68e]/40 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e] transition-colors hover:border-[#83c68e]"
             >
@@ -802,6 +728,15 @@ export function PitchCollector({
           )}
         </div>
       </div>
+
+      {syncError && (
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-sm border border-red-400/40 bg-red-500/15 px-3 py-2 font-mono text-xs text-red-200">
+          <span>{syncError}</span>
+          <button type="button" onClick={() => setSyncError('')} className="btn-pip text-red-200 underline">
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1163,81 +1098,14 @@ export function PitchCollector({
         )}
       </div>
 
-      {/* DESKTOP RIGHT PANE: FREQUENCY-ORDERED METRICS (1-Tap Complete / Hold Sub-Events) */}
-      <div className="hidden space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white lg:block">
-        <div className="border-b border-white/10 pb-2">
-          <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
-            Desktop Metric Pad (Closest = Most Frequent)
-          </p>
-          <p className="mt-0.5 text-xs text-white/75">
-            Target: <strong className="text-white">#{activeDesktopTarget?.player?.shirtNumber ?? '-'} {activeDesktopTarget?.player?.name || 'Pick Player'}</strong>
-            <span className="ml-2 text-white/50">· 1-Tap = Complete · Hold / Right-Click = Sub-Events</span>
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-1.5">
-          {eventsList.slice(0, 21).map((def) => (
-            <button
-              key={def.eventType}
-              type="button"
-              data-registered={registeredActionKey === def.eventType ? 'true' : undefined}
-              onPointerDown={() => handleDesktopMetricDown(def)}
-              onPointerUp={() => handleDesktopMetricUp(def)}
-              onPointerCancel={() => { if (metricHoldRef.current) clearTimeout(metricHoldRef.current) }}
-              onContextMenu={(e) => {
-                e.preventDefault()
-                setDesktopSubDef(def)
-                setDesktopSubType(def.subTypes?.[0] || '')
-                setDesktopOutcome(def.outcomes?.[0] || '')
-              }}
-              className="rounded-sm border border-[#2a4a3a] bg-[#1a2e22] px-2 py-2 text-left font-mono text-[11px] uppercase tracking-wider text-white"
-            >
-              <div className="truncate">{def.label}</div>
-              {(def.subTypes?.length || (def.outcomes?.length ?? 0) > 1) && (
-                <div className="text-[9px] text-[#83c68e]">Hold: sub-events</div>
-              )}
-            </button>
-          ))}
-        </div>
-
-        {desktopSubDef && (
-          <div className="space-y-2 rounded-sm border border-[#83c68e]/40 bg-[#101a14] p-3">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
-                {desktopSubDef.label} · Sub-Events
-              </span>
-              <button type="button" onClick={() => setDesktopSubDef(null)} className="btn-pip font-mono text-xs text-white/60">Close</button>
-            </div>
-            {desktopSubDef.subTypes && (
-              <div className="flex flex-wrap gap-1.5">
-                {desktopSubDef.subTypes.map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => logDesktopMetric(desktopSubDef, desktopOutcome || desktopSubDef.outcomes?.[0], st)}
-                    className="rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest"
-                  >
-                    {st}
-                  </button>
-                ))}
-              </div>
-            )}
-            {desktopSubDef.outcomes && (
-              <div className="flex flex-wrap gap-1.5">
-                {desktopSubDef.outcomes.map((o) => (
-                  <button
-                    key={o}
-                    type="button"
-                    onClick={() => logDesktopMetric(desktopSubDef, o, desktopSubType || desktopSubDef.subTypes?.[0])}
-                    className="rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest"
-                  >
-                    {o}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+      {/* DESKTOP RIGHT PANE: SHARED FREQUENCY-ORDERED METRIC PAD */}
+      <div className="hidden lg:block">
+        <PitchMetricPad
+          eventsList={eventsList}
+          targetLabel={`#${activeDesktopTarget?.player?.shirtNumber ?? '-'} ${activeDesktopTarget?.player?.name || 'Pick Player'}`}
+          registeredActionKey={registeredActionKey}
+          onLogMetric={logDesktopMetric}
+        />
       </div>
       </div>
 

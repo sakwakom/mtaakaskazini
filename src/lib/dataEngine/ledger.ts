@@ -124,13 +124,10 @@ export class DoubleEntryCreditLedger {
     const nextTo = toBal + input.amount
     const now = new Date().toISOString()
 
-    // Commit atomically in memory (only mutate state after all checks succeed)
-    this.balances.set(input.fromAccount, nextFrom)
-    this.balances.set(input.toAccount, nextTo)
-    this.seenKeys.add(input.idempotencyKey)
-
+    const seq1 = this.seqCounter + 1
+    const seq2 = this.seqCounter + 2
     const debitRow: CreditLedgerRow = {
-      seq: ++this.seqCounter,
+      seq: seq1,
       idempotencyKey: `${input.idempotencyKey}:debit`,
       correlationId: input.correlationId,
       accountKey: input.fromAccount,
@@ -141,7 +138,7 @@ export class DoubleEntryCreditLedger {
       recordedAt: now,
     }
     const creditRow: CreditLedgerRow = {
-      seq: ++this.seqCounter,
+      seq: seq2,
       idempotencyKey: `${input.idempotencyKey}:credit`,
       correlationId: input.correlationId,
       accountKey: input.toAccount,
@@ -151,6 +148,10 @@ export class DoubleEntryCreditLedger {
       balanceAfter: nextTo,
       recordedAt: now,
     }
+    this.seqCounter = seq2
+    this.balances.set(input.fromAccount, nextFrom)
+    this.balances.set(input.toAccount, nextTo)
+    this.seenKeys.add(input.idempotencyKey)
     this.rows.push(debitRow, creditRow)
     return { applied: true, rows: [debitRow, creditRow] }
   }
@@ -162,6 +163,7 @@ export class DoubleEntryCreditLedger {
  */
 export function buildAmendmentEvent(params: {
   originalEventUuid: string
+  sportKind?: 'football' | 'rugby'
   teamSide: 'home' | 'away'
   eventType: string
   category: string
@@ -176,6 +178,7 @@ export function buildAmendmentEvent(params: {
 }) {
   return {
     eventUuid: newEventUuid(),
+    sportKind: params.sportKind ?? 'football',
     supersedesEventUuid: params.originalEventUuid,
     teamSide: params.teamSide,
     eventType: params.eventType,
@@ -292,4 +295,65 @@ export async function enqueueOutboxEvent(
     overrideAccess: true,
     ...(input.transactionID ? { req: { transactionID: input.transactionID } as any } : {}),
   })
+}
+
+export async function persistCreditAdjustment(
+  payload: Payload,
+  params: {
+    targetCollection: 'users' | 'agent-competitions'
+    targetId: string | number
+    delta: number
+    entryType: CreditEntryType
+    correlationId: string
+    idempotencyKey: string
+    actorId?: string | number | null
+    agentMatchId?: string | number | null
+    transactionID?: string | number
+  },
+): Promise<{ balanceAfter: number }> {
+  if (!Number.isInteger(params.delta) || params.delta === 0) {
+    throw new Error('Exact non-zero integer delta required for credit ledger adjustment.')
+  }
+  const reqOpts = params.transactionID ? { req: { transactionID: params.transactionID } as any } : {}
+  const doc: any = await payload
+    .findByID({ collection: params.targetCollection, id: params.targetId, depth: 0, overrideAccess: true, ...reqOpts })
+    .catch(() => null)
+  const curBal = Math.max(0, Math.floor(Number(doc?.creditBalance ?? 0)))
+  const nextBal = Math.max(0, curBal + params.delta)
+
+  if (doc) {
+    await payload.update({
+      collection: params.targetCollection,
+      id: params.targetId,
+      data: { creditBalance: nextBal } as any,
+      overrideAccess: true,
+      ...reqOpts,
+    })
+  }
+
+  const seq = await nextMonotonicLedgerSeq(payload)
+  const acct = `${params.targetCollection === 'users' ? 'user' : 'comp'}:${params.targetId}`
+  await payload
+    .create({
+      collection: 'credit-seat-ledger' as any,
+      data: {
+        seq,
+        idempotencyKey: params.idempotencyKey,
+        correlationId: params.correlationId,
+        accountKey: acct,
+        counterpartyKey: 'treasury:platform',
+        entryType: params.entryType,
+        delta: params.delta,
+        balanceAfter: nextBal,
+        ...(params.targetCollection === 'agent-competitions' ? { agentCompetition: params.targetId } : {}),
+        ...(params.agentMatchId ? { agentMatch: params.agentMatchId } : {}),
+        ...(params.actorId ? { actor: params.actorId } : {}),
+        recordedAt: new Date().toISOString(),
+      } as any,
+      overrideAccess: true,
+      ...reqOpts,
+    })
+    .catch(() => {})
+
+  return { balanceAfter: nextBal }
 }

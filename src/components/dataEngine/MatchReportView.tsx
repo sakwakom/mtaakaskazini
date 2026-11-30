@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { generateMatchInsights } from '@/lib/dataEngine/insights'
@@ -11,9 +11,11 @@ import { TacticalPitchSvg } from './TacticalPitchSvg'
 import type {
   CompiledMatchResult,
   HalfSplitMetrics,
+  LedgerRow,
   PlayerStatRow,
   ZoneCounts,
 } from '@/lib/dataEngine/compiler'
+import { scalePitchY } from '@/lib/dataEngine/pitchGeometry'
 
 const pct = (num: number, den: number) => (den > 0 ? `${Math.round((num / den) * 100)}%` : '-')
 
@@ -200,6 +202,7 @@ export function MatchReportView({
   kickoff,
   status,
   compiled,
+  events = [],
   canExportCsv,
   canExportPdf,
   anonymizeMinorsPublic = false,
@@ -210,6 +213,7 @@ export function MatchReportView({
   kickoff: string
   status: string
   compiled: CompiledMatchResult
+  events?: LedgerRow[]
   canExportCsv: boolean
   canExportPdf: boolean
   anonymizeMinorsPublic?: boolean
@@ -217,7 +221,20 @@ export function MatchReportView({
   const router = useRouter()
   const [hidePlayerNames, setHidePlayerNames] = useState(anonymizeMinorsPublic)
   const [expandedFigure, setExpandedFigure] = useState<'shots' | 'passes' | 'zones' | 'events' | null>(null)
-  const insights = generateMatchInsights(compiled, homeName, awayName)
+  useEffect(() => { setHidePlayerNames(anonymizeMinorsPublic) }, [anonymizeMinorsPublic])
+  useEffect(() => {
+    if (!expandedFigure) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setExpandedFigure(null) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [expandedFigure])
+  const insights = useMemo(() => {
+    try {
+      return generateMatchInsights(compiled, homeName, awayName)
+    } catch {
+      return { passMapTakeaway: '', shotMomentumTakeaway: '', territoryTakeaway: '', disciplineOrBreakdownTakeaway: '', all: [] }
+    }
+  }, [compiled, homeName, awayName])
   const openClip = () => router.push(`/agent/${matchId}/film`)
   const h1 = compiled.halfSplits.home.first
   const h2 = compiled.halfSplits.home.second
@@ -468,13 +485,13 @@ export function MatchReportView({
                         <div
                           className="w-3 rounded-t-sm bg-emerald-600"
                           style={{
-                            height: `${Math.max(4, (b.homeShots / maxBucketShots) * 100)}%`,
+                            height: `${b.homeShots === 0 ? 0 : Math.max(4, (b.homeShots / maxBucketShots) * 100)}%`,
                           }}
                         />
                         <div
                           className="w-3 rounded-t-sm bg-accent"
                           style={{
-                            height: `${Math.max(4, (b.awayShots / maxBucketShots) * 100)}%`,
+                            height: `${b.awayShots === 0 ? 0 : Math.max(4, (b.awayShots / maxBucketShots) * 100)}%`,
                           }}
                         />
                       </div>
@@ -678,7 +695,7 @@ export function MatchReportView({
                   </circle>
                 ))}
               </TacticalPitchSvg>
-              <FilmTimelineBar sportKind="football" events={[]} homeName={homeName} awayName={awayName} />
+              <FilmTimelineBar sportKind="football" events={events} homeName={homeName} awayName={awayName} onSelectEvent={openClip} />
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
@@ -1026,39 +1043,13 @@ export function MatchReportView({
                 <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/75">
                   Goal Kicking Map ({compiled.kickMap.length}) · Gold = Made · Red = Missed
                 </p>
-                <svg
-                  viewBox="0 0 100 66"
-                  className="w-full rounded-sm border border-white/40 bg-[#013b07]"
-                >
-                  <line
-                    x1="50"
-                    y1="0"
-                    x2="50"
-                    y2="66"
-                    stroke="rgba(255,255,255,0.4)"
-                    strokeWidth="0.6"
-                  />
-                  <line
-                    x1="78"
-                    y1="0"
-                    x2="78"
-                    y2="66"
-                    stroke="rgba(255,255,255,0.4)"
-                    strokeDasharray="2 2"
-                    strokeWidth="0.5"
-                  />
-                  <line
-                    x1="22"
-                    y1="0"
-                    x2="22"
-                    y2="66"
-                    stroke="rgba(255,255,255,0.4)"
-                    strokeDasharray="2 2"
-                    strokeWidth="0.5"
-                  />
+                <div className="mb-2 flex justify-end">
+                  <button type="button" onClick={() => setExpandedFigure('shots')} className="rounded-sm border border-[#2a4a3a] bg-[#1a2e22] px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-white">Open Rugby Pitch</button>
+                </div>
+                <TacticalPitchSvg sportKind="rugby">
                   {compiled.kickMap.map((k) => {
                     const cx = k.teamSide === 'home' ? k.x : 100 - k.x
-                    const cy = (k.y / 100) * 66
+                    const cy = scalePitchY(k.y)
                     return (
                       <circle
                         key={k.eventUuid}
@@ -1073,7 +1064,7 @@ export function MatchReportView({
                       </circle>
                     )
                   })}
-                </svg>
+                </TacticalPitchSvg>
                 {compiled.kickMap.length > 0 && (
                   <div className="mt-3 space-y-1 text-xs">
                     {compiled.kickMap.map((k) => (
@@ -1326,8 +1317,17 @@ export function MatchReportView({
       </section>
 
       {expandedFigure && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 print:hidden">
-          <div className="max-h-[90vh] w-full max-w-4xl space-y-4 overflow-y-auto rounded-sm border border-white/20 bg-[#0a0f0c] p-5 text-white">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Expanded Figure ${expandedFigure}`}
+          onClick={() => setExpandedFigure(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 print:hidden"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-4xl space-y-4 overflow-y-auto rounded-sm border border-white/20 bg-[#0a0f0c] p-5 text-white"
+          >
             <div className="flex items-center justify-between border-b border-white/15 pb-3">
               <h3 className="headline text-2xl text-white">Expanded Figure: {expandedFigure.toUpperCase()}</h3>
               <div className="flex gap-2">

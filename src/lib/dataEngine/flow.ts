@@ -86,8 +86,13 @@ export function deriveAutoChainedEvents(
   const nowSec = primary.minute * 60 + (primary.second ?? 0)
 
   const findLastBuilder = (allowedTypes: Set<string>) => {
-    for (let i = 0; i < recentFeed.length; i++) {
-      const cand = recentFeed[i]
+    const ordered = [...recentFeed].sort((a, b) => {
+      const at = a.minute * 60 + (a.second ?? 0)
+      const bt = b.minute * 60 + (b.second ?? 0)
+      return bt - at || b.eventUuid.localeCompare(a.eventUuid)
+    })
+    for (let i = 0; i < ordered.length; i++) {
+      const cand = ordered[i]
       if (cand.teamSide !== primary.teamSide) continue
       if (!allowedTypes.has(cand.eventType)) continue
       if (cand.outcome === 'incomplete' || cand.outcome === 'bad-pass' || cand.outcome === 'blocked') continue

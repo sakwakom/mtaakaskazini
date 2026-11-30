@@ -3,7 +3,14 @@ import crypto from 'node:crypto'
 export type DualJoinSide = 'home' | 'away'
 
 function getSecret(): string {
-  return process.env.PAYLOAD_SECRET || 'dev-kaskazini-data-engine-secret'
+  const secret = process.env.PAYLOAD_SECRET
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('PAYLOAD_SECRET must be set in production for dual-join token signing.')
+    }
+    return 'dev-kaskazini-data-engine-secret'
+  }
+  return secret
 }
 
 export function signDualJoinToken(

@@ -12,8 +12,10 @@ import {
   DoubleEntryCreditLedger,
   enqueueOutboxEvent,
   normalizeVideoTiming,
+  persistCreditAdjustment,
   runInAtomicTransaction,
 } from './ledger'
+import { isBillingEnforced } from './tiers'
 import { recompileAndSyncAgentMatch } from './promote'
 import { shouldAutoPublishCompetition } from './rbacFbac'
 import {
@@ -141,21 +143,21 @@ export async function runVideoAiSaga(
   const acId = idOf(match.agentCompetition)
 
   const accountKey = acId ? `comp:${acId}` : `user:${actorId}`
-  let currentBalance = 1
-  if (acId) {
-    const acDoc: any = await payload
-      .findByID({ collection: 'agent-competitions', id: acId, depth: 0, overrideAccess: true })
-      .catch(() => null)
-    currentBalance = Number(acDoc?.creditBalance ?? 1)
-  } else {
-    const uDoc: any = await payload
-      .findByID({ collection: 'users', id: actorId, depth: 0, overrideAccess: true })
-      .catch(() => null)
-    currentBalance = Number(uDoc?.creditBalance ?? 1)
+  const targetCollection: 'users' | 'agent-competitions' = acId ? 'agent-competitions' : 'users'
+  const targetId = acId ?? actorId
+  const holderDoc: any = await payload
+    .findByID({ collection: targetCollection, id: targetId, depth: 0, overrideAccess: true })
+    .catch(() => null)
+
+  if (isBillingEnforced() && params.chargeCredit && !holderDoc) {
+    throw new Error('Unable to verify credit balance for AI CV processing.')
   }
 
+  const rawBalance = Number(holderDoc?.creditBalance ?? (isBillingEnforced() ? 0 : 1))
+  const effectiveBalance = !isBillingEnforced() ? Math.max(1, Math.floor(rawBalance)) : Math.max(0, Math.floor(rawBalance))
+
   const book = new DoubleEntryCreditLedger({
-    [accountKey]: Math.max(1, Math.floor(currentBalance)),
+    [accountKey]: effectiveBalance,
     'escrow:ai_cv': 0,
   })
 
@@ -269,6 +271,19 @@ export async function runVideoAiSaga(
           agentCompetitionId: acId,
           agentMatchId: match.id,
         })
+        if (rawBalance > 0) {
+          await persistCreditAdjustment(payload, {
+            targetCollection,
+            targetId,
+            delta: -1,
+            entryType: 'commit_ai',
+            correlationId,
+            idempotencyKey: `ai-commit-db:${match.id}:${correlationId}`,
+            actorId,
+            agentMatchId: match.id,
+            transactionID,
+          })
+        }
       }
     })
 

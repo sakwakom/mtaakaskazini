@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { KickSpot, ShotSpot, TimeBucketCounts } from '@/lib/dataEngine/compiler'
+import { scalePitchY } from '@/lib/dataEngine/pitchGeometry'
+import { TacticalPitchSvg } from './TacticalPitchSvg'
 
 export function PublicMatchInsights({
   homeName,
@@ -89,22 +91,18 @@ export function PublicMatchInsights({
           <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/75">
             Shot Map ({shotMap.length}) · Gold = Goal · Emerald = {homeName} · Blue = {awayName}
           </p>
-          <svg viewBox="0 0 100 66" className="w-full max-w-lg rounded-sm border border-white/40 bg-[#013b07]">
-            <line x1="50" y1="0" x2="50" y2="66" stroke="rgba(255,255,255,0.35)" strokeWidth="0.6" />
-            <circle cx="50" cy="33" r="9" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.6" />
-            <rect x="0" y="13" width="16" height="40" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.6" />
-            <rect x="84" y="13" width="16" height="40" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.6" />
+          <TacticalPitchSvg sportKind="football" className="w-full max-w-lg rounded-sm border border-[#1f3b2c] bg-[#0b1115]">
             {shotMap.map((s) => {
               const cx = s.teamSide === 'home' ? s.x : 100 - s.x
-              const cy = (s.y / 100) * 66
-              const fill = s.outcome === 'goal' ? '#facc15' : s.teamSide === 'home' ? '#10b981' : '#0a7cff'
+              const cy = scalePitchY(s.y)
+              const fill = s.outcome === 'goal' ? '#facc15' : s.teamSide === 'home' ? '#83c68e' : '#fbbf24'
               return (
                 <circle key={s.eventUuid} cx={cx} cy={cy} r={s.outcome === 'goal' ? 2.4 : 1.7} fill={fill} stroke="#fff" strokeWidth="0.5">
                   <title>{`${s.minute}' ${hideMinors ? (s.teamSide === 'home' ? homeName : awayName) : s.playerName} (${s.outcome})`}</title>
                 </circle>
               )
             })}
-          </svg>
+          </TacticalPitchSvg>
         </div>
       )}
 
@@ -113,20 +111,17 @@ export function PublicMatchInsights({
           <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/75">
             Goal Kicking Map ({kickMap.length}) · Gold = Made · Red = Missed
           </p>
-          <svg viewBox="0 0 100 66" className="w-full max-w-lg rounded-sm border border-white/40 bg-[#013b07]">
-            <line x1="50" y1="0" x2="50" y2="66" stroke="rgba(255,255,255,0.4)" strokeWidth="0.6" />
-            <line x1="78" y1="0" x2="78" y2="66" stroke="rgba(255,255,255,0.4)" strokeDasharray="2 2" strokeWidth="0.5" />
-            <line x1="22" y1="0" x2="22" y2="66" stroke="rgba(255,255,255,0.4)" strokeDasharray="2 2" strokeWidth="0.5" />
+          <TacticalPitchSvg sportKind="rugby" className="w-full max-w-lg rounded-sm border border-[#1f3b2c] bg-[#0b1115]">
             {kickMap.map((k) => {
               const cx = k.teamSide === 'home' ? k.x : 100 - k.x
-              const cy = (k.y / 100) * 66
+              const cy = scalePitchY(k.y)
               return (
                 <circle key={k.eventUuid} cx={cx} cy={cy} r={2.2} fill={k.made ? '#facc15' : '#ef4444'} stroke="#fff" strokeWidth="0.5">
                   <title>{`${k.minute}' ${hideMinors ? (k.teamSide === 'home' ? homeName : awayName) : k.playerName} (${k.eventType})`}</title>
                 </circle>
               )
             })}
-          </svg>
+          </TacticalPitchSvg>
         </div>
       )}
 
