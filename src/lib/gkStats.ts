@@ -61,6 +61,12 @@ export function gkTable(matches: any[], lineups: any[]): Keeper[] {
 export function byGroup(matches: any[], lineups: any[]) {
   const key = (m: any) => String(m.group ?? '').trim()
   const groups = [...new Set(matches.map(key))].sort()
+  const matchIdsByGroup = new Map<string, Set<string>>()
+  for (const m of matches) {
+    const g = key(m)
+    if (!matchIdsByGroup.has(g)) matchIdsByGroup.set(g, new Set())
+    matchIdsByGroup.get(g)!.add(String(m.id))
+  }
   return {
     scorers: groups.flatMap((g) =>
       topScorers(eventsOf(matches.filter((m) => key(m) === g))).map((r) => ({ ...r, group: g })),
@@ -68,7 +74,11 @@ export function byGroup(matches: any[], lineups: any[]) {
     keepers: groups.flatMap((g) =>
       gkTable(
         matches.filter((m) => key(m) === g),
-        lineups,
+        // only the lineups whose match is in this group
+        lineups.filter((l) => {
+          const id = String(typeof l.match === 'object' ? l.match?.id : l.match)
+          return matchIdsByGroup.get(g)?.has(id)
+        }),
       ).map((k) => ({ ...k, group: g })),
     ),
   }
