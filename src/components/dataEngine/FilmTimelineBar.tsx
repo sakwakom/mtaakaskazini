@@ -1,6 +1,7 @@
 'use client'
 import type { LedgerRow } from '@/lib/dataEngine/compiler'
 import type { EngineSportKind } from '@/lib/dataEngine/dictionary'
+import { effectiveStartMs, maxMatchMinutes } from '@/lib/dataEngine/pitchGeometry'
 
 function pipColor(ev: LedgerRow): string {
   if (ev.eventType === 'goal' || ev.eventType === 'try') return '#34d399'
@@ -28,7 +29,7 @@ export function FilmTimelineBar({
   awayName?: string
   onSelectEvent?: (ev: LedgerRow) => void
 }) {
-  const maxMin = sportKind === 'rugby' ? 80 : 90
+  const maxMin = maxMatchMinutes(sportKind)
   const maxMs = Math.max(maxMin * 60_000, durationSec * 1000)
   const progressPct = Math.max(
     0,
@@ -49,12 +50,12 @@ export function FilmTimelineBar({
 
       {/* Triangular marker pips row */}
       <div className="relative h-3.5 w-full">
-        {events.map((ev) => {
-          const ms = ev.videoStartMs ?? ev.minute * 60_000
+        {events.map((ev, idx) => {
+          const ms = effectiveStartMs(ev)
           const leftPct = Math.max(0.5, Math.min(99, (ms / maxMs) * 100))
           return (
             <button
-              key={ev.eventUuid}
+              key={ev.eventUuid || `${ev.minute}-${ev.eventType}-${idx}`}
               type="button"
               onClick={() => onSelectEvent?.(ev)}
               title={`${ev.minute}' ${ev.playerName || ev.teamSide} - ${ev.eventType}`}

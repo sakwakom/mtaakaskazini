@@ -341,7 +341,7 @@ export function MatchReportView({
             {awayName}
           </h1>
           <p className="mt-1 font-mono text-xs tabular-nums text-white/75 print:text-neutral-600">
-            {new Date(kickoff).toLocaleString('en-KE', { dateStyle: 'full', timeStyle: 'short' })} ·
+            {Number.isNaN(new Date(kickoff).getTime()) ? '—' : new Date(kickoff).toLocaleString('en-KE', { dateStyle: 'full', timeStyle: 'short' })} ·
             Active events: {compiled.activeEventCount}
             {compiled.possession.tracked
               ? ` · Possession: ${compiled.possession.homePossessionPct}%-${compiled.possession.awayPossessionPct}% · Territory: ${compiled.possession.homeTerritoryPct}%-${compiled.possession.awayTerritoryPct}%`
@@ -614,13 +614,13 @@ export function MatchReportView({
                         <div
                           className="w-2.5 rounded-t-sm bg-emerald-600"
                           style={{
-                            height: `${Math.max(4, (series.pickH(b) / series.max) * 100)}%`,
+                            height: `${series.pickH(b) === 0 ? 0 : Math.max(4, (series.pickH(b) / series.max) * 100)}%`,
                           }}
                         />
                         <div
                           className="w-2.5 rounded-t-sm bg-[#83c68e]"
                           style={{
-                            height: `${Math.max(4, (series.pickA(b) / series.max) * 100)}%`,
+                            height: `${series.pickA(b) === 0 ? 0 : Math.max(4, (series.pickA(b) / series.max) * 100)}%`,
                           }}
                         />
                       </div>
@@ -703,47 +703,10 @@ export function MatchReportView({
                   Shots ({compiled.shotMap.length}) · Gold = Goal · Emerald = {homeName} · Blue ={' '}
                   {awayName}
                 </p>
-                <svg
-                  viewBox="0 0 100 66"
-                  className="w-full rounded-sm border border-white/40 bg-[#013b07]"
-                >
-                  <line
-                    x1="50"
-                    y1="0"
-                    x2="50"
-                    y2="66"
-                    stroke="rgba(255,255,255,0.35)"
-                    strokeWidth="0.6"
-                  />
-                  <circle
-                    cx="50"
-                    cy="33"
-                    r="9"
-                    fill="none"
-                    stroke="rgba(255,255,255,0.35)"
-                    strokeWidth="0.6"
-                  />
-                  <rect
-                    x="0"
-                    y="13"
-                    width="16"
-                    height="40"
-                    fill="none"
-                    stroke="rgba(255,255,255,0.35)"
-                    strokeWidth="0.6"
-                  />
-                  <rect
-                    x="84"
-                    y="13"
-                    width="16"
-                    height="40"
-                    fill="none"
-                    stroke="rgba(255,255,255,0.35)"
-                    strokeWidth="0.6"
-                  />
+                <TacticalPitchSvg sportKind="football">
                   {compiled.shotMap.map((s) => {
                     const cx = s.teamSide === 'home' ? s.x : 100 - s.x
-                    const cy = (s.y / 100) * 66
+                    const cy = scalePitchY(s.y)
                     const fill =
                       s.outcome === 'goal'
                         ? '#facc15'
@@ -764,7 +727,7 @@ export function MatchReportView({
                       </circle>
                     )
                   })}
-                </svg>
+                </TacticalPitchSvg>
               </div>
               <div className="grid gap-3">
                 <ZoneSummary

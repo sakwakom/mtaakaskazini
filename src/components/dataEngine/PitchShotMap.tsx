@@ -1,6 +1,7 @@
 'use client'
 import type { KickSpot, ShotSpot } from '@/lib/dataEngine/compiler'
 import type { EngineSportKind } from '@/lib/dataEngine/dictionary'
+import { DEFAULT_XG, maxMatchMinutes, scalePitchY } from '@/lib/dataEngine/pitchGeometry'
 import { TacticalPitchSvg } from './TacticalPitchSvg'
 
 export function PitchShotMap({
@@ -20,7 +21,9 @@ export function PitchShotMap({
   takeaway?: string
   onSelectEvent?: (eventUuid: string) => void
 }) {
-  const maxMin = sportKind === 'rugby' ? 80 : 90
+  const safeShots = Array.isArray(shots) ? shots : []
+  const safeKicks = Array.isArray(kicks) ? kicks : []
+  const maxMin = maxMatchMinutes(sportKind)
 
   // Build cumulative xG / scoring momentum step series
   const homeSteps: { min: number; val: number; isScore: boolean; uuid: string; label: string }[] = [
@@ -33,9 +36,9 @@ export function PitchShotMap({
   let hAcc = 0
   let aAcc = 0
   if (sportKind === 'football') {
-    const sorted = [...shots].sort((a, b) => a.minute - b.minute)
+    const sorted = [...safeShots].sort((a, b) => a.minute - b.minute)
     for (const s of sorted) {
-      const xg = s.xgValue ?? 0.08
+      const xg = s.xgValue ?? DEFAULT_XG
       if (s.teamSide === 'home') {
         hAcc = Number((hAcc + xg).toFixed(3))
         homeSteps.push({
@@ -57,7 +60,7 @@ export function PitchShotMap({
       }
     }
   } else {
-    const sorted = [...kicks].sort((a, b) => a.minute - b.minute)
+    const sorted = [...safeKicks].sort((a, b) => a.minute - b.minute)
     for (const k of sorted) {
       const pts = k.made ? (k.eventType === 'conversion' ? 2 : 3) : 0
       if (k.teamSide === 'home') {
@@ -108,15 +111,15 @@ export function PitchShotMap({
         </p>
         <TacticalPitchSvg sportKind={sportKind}>
           {sportKind === 'football'
-            ? shots.map((s) => {
-                const r = Math.max(1.4, Math.min(4.2, 1.3 + (s.xgValue ?? 0.08) * 5))
+            ? safeShots.map((s) => {
+                const r = Math.max(1.4, Math.min(4.2, 1.3 + (s.xgValue ?? DEFAULT_XG) * 5))
                 const isHome = s.teamSide === 'home'
                 const color = isHome ? '#34d399' : '#fbbf24'
                 return (
                   <circle
                     key={s.eventUuid}
                     cx={s.x}
-                    cy={(s.y / 100) * 64}
+                    cy={scalePitchY(s.y)}
                     r={r}
                     fill={s.outcome === 'goal' ? color : 'transparent'}
                     stroke={color}
@@ -124,17 +127,17 @@ export function PitchShotMap({
                     onClick={() => onSelectEvent?.(s.eventUuid)}
                     className={onSelectEvent ? 'cursor-pointer' : undefined}
                   >
-                    <title>{`${s.minute}' ${s.playerName} (${s.outcome}, ${(s.xgValue ?? 0.08).toFixed(2)} xG)`}</title>
+                    <title>{`${s.minute}' ${s.playerName} (${s.outcome}, ${(s.xgValue ?? DEFAULT_XG).toFixed(2)} xG)`}</title>
                   </circle>
                 )
               })
-            : kicks.map((k) => {
+            : safeKicks.map((k) => {
                 const color = k.teamSide === 'home' ? '#34d399' : '#fbbf24'
                 return (
                   <circle
                     key={k.eventUuid}
                     cx={k.x}
-                    cy={(k.y / 100) * 64}
+                    cy={scalePitchY(k.y)}
                     r={k.made ? 2.6 : 1.8}
                     fill={k.made ? color : 'transparent'}
                     stroke={color}

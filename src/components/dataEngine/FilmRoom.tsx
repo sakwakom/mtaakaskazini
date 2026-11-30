@@ -291,7 +291,9 @@ export function FilmRoom({
       if (r.ledgerStatus === 'revoked') revoked.add(r.eventUuid)
       if (r.supersedesEventUuid) {
         const prev = amendments.get(r.supersedesEventUuid)
-        if (!prev || r.eventUuid.localeCompare(prev.eventUuid) >= 0) {
+        const rTime = r.recordedAt || ''
+        const pTime = prev?.recordedAt || ''
+        if (!prev || rTime > pTime || (rTime === pTime && r.eventUuid.localeCompare(prev.eventUuid) >= 0)) {
           amendments.set(r.supersedesEventUuid, r)
         }
       }
@@ -542,12 +544,27 @@ export function FilmRoom({
     [match.id, online, refreshQueue, syncNow],
   )
 
-  const debouncedSaveNote = useMemo(
-    () =>
-      debounce((ev: ExtendedLedgerRow, noteText: string) => {
-        appendAmendment(ev, { note: noteText })
-        setStatusMsg('Saved coach note (append-only)')
-      }, TIMING.NOTE_DEBOUNCE_MS),
+  const noteDebouncersRef = useRef<Map<string, ReturnType<typeof debounce>>>(new Map())
+  useEffect(() => {
+    const map = noteDebouncersRef.current
+    return () => {
+      for (const d of map.values()) d.cancel()
+      map.clear()
+    }
+  }, [])
+
+  const debouncedSaveNote = useCallback(
+    (ev: ExtendedLedgerRow, noteText: string) => {
+      let fn = noteDebouncersRef.current.get(ev.eventUuid)
+      if (!fn) {
+        fn = debounce((row: ExtendedLedgerRow, txt: string) => {
+          appendAmendment(row, { note: txt })
+          setStatusMsg('Saved coach note (append-only)')
+        }, TIMING.NOTE_DEBOUNCE_MS)
+        noteDebouncersRef.current.set(ev.eventUuid, fn)
+      }
+      fn(ev, noteText)
+    },
     [appendAmendment],
   )
 
@@ -555,7 +572,7 @@ export function FilmRoom({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A') return
       if (e.code === 'Space' || e.key.toLowerCase() === 'k') {
         e.preventDefault()
         togglePlay()
@@ -564,8 +581,10 @@ export function FilmRoom({
       } else if (e.key.toLowerCase() === 'l') {
         jumpSec(5)
       } else if (e.key === 'ArrowLeft') {
+        e.preventDefault()
         jumpSec(e.shiftKey ? -10 : -2)
       } else if (e.key === 'ArrowRight') {
+        e.preventDefault()
         jumpSec(e.shiftKey ? 10 : 2)
       } else if (e.key.toLowerCase() === 'a') {
         setActiveSide('home')
@@ -784,7 +803,7 @@ export function FilmRoom({
                 src={videoSrc}
                 controls
                 onTimeUpdate={(e) => setCurrentTimeSec(e.currentTarget.currentTime)}
-                onLoadedMetadata={(e) => setDurationSec(e.currentTarget.duration || 0)}
+                onLoadedMetadata={(e) => { setDurationSec(e.currentTarget.duration || 0); e.currentTarget.playbackRate = playbackRate }}
                 onPlay={() => setPlaying(true)}
                 onPause={() => setPlaying(false)}
                 className="h-full w-full object-contain"
@@ -894,18 +913,20 @@ export function FilmRoom({
               <button
                 type="button"
                 onClick={() => {
-                  const nextIdx = segments.length + 1
-                  setSegments((prev) => [
-                    ...prev,
-                    {
-                      segmentId: `seg-${nextIdx}`,
-                      label: `Segment ${nextIdx} (2H)`,
-                      period: '2H',
-                      clockStartSec: match.sportKind === 'rugby' ? 2400 : 2700,
-                      videoOffsetSec: currentTimeSec,
-                    },
-                  ])
-                  setActiveSegIdx(segments.length)
+                  setSegments((prev) => {
+                    const nextIdx = prev.length + 1
+                    setActiveSegIdx(prev.length)
+                    return [
+                      ...prev,
+                      {
+                        segmentId: `seg-${nextIdx}-${Date.now()}`,
+                        label: `Segment ${nextIdx} (2H)`,
+                        period: '2H',
+                        clockStartSec: match.sportKind === 'rugby' ? 2400 : 2700,
+                        videoOffsetSec: currentTimeSec,
+                      },
+                    ]
+                  })
                 }}
                 className="rounded-sm border border-white/20 px-2 py-1 font-mono text-[11px] uppercase tracking-widest text-white/75"
               >
@@ -1253,9 +1274,9 @@ export function FilmRoom({
                     </td>
                     <td className="p-2">
                       <select
-                        value={ev.playerName || ''}
+                        value={ev.playerSlot || roster.find((p) => p.name === ev.playerName)?.slotId || ''}
                         onChange={(e) => {
-                          const picked = roster.find((p) => p.name === e.target.value)
+                          const picked = roster.find((p) => p.slotId === e.target.value)
                           if (!picked) return
                           appendAmendment(ev, {
                             playerSlot: picked.slotId,
@@ -1267,7 +1288,7 @@ export function FilmRoom({
                       >
                         <option value="">Nobody named</option>
                         {roster.map((p) => (
-                          <option key={p.slotId} value={p.name}>
+                          <option key={p.slotId} value={p.slotId}>
                             #{p.shirtNumber ?? '-'} {p.name}
                           </option>
                         ))}

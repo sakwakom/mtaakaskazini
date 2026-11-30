@@ -96,6 +96,12 @@ export function PitchCollector({
   } = useOfflineMatchSync(match.id, initialLedger, { pollLive: match.status === 'live' })
   const [copiedJoin, setCopiedJoin] = useState(false)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const regActionTokenRef = useRef(0)
+  const regPlayerTokenRef = useRef(0)
+  const clockAnchorRef = useRef<{ startedAtMs: number; baseSeconds: number } | null>(null)
+  const matchSecondRef = useRef(0)
+  const lastSyncedMinRef = useRef(initialMatch.currentMinute || 0)
+  const [submittingModal, setSubmittingModal] = useState(false)
 
   const [activeSide, setActiveSide] = useState<'home' | 'away'>('home')
   const [period, setPeriod] = useState<'1H' | '2H' | 'ET1' | 'ET2'>('1H')
@@ -145,12 +151,20 @@ export function PitchCollector({
   const [newPlayerShirt, setNewPlayerShirt] = useState('')
   const [newPlayerPos, setNewPlayerPos] = useState(initialMatch.sportKind === 'rugby' ? 'FWD' : 'MID')
 
-  const homeRoster = match.homeRoster.length
-    ? match.homeRoster
-    : buildFallbackRoster('home', match.sportKind)
-  const awayRoster = match.awayRoster.length
-    ? match.awayRoster
-    : buildFallbackRoster('away', match.sportKind)
+  const homeRoster = useMemo(
+    () =>
+      match.homeRoster.length
+        ? match.homeRoster
+        : buildFallbackRoster('home', match.sportKind),
+    [match.homeRoster, match.sportKind],
+  )
+  const awayRoster = useMemo(
+    () =>
+      match.awayRoster.length
+        ? match.awayRoster
+        : buildFallbackRoster('away', match.sportKind),
+    [match.awayRoster, match.sportKind],
+  )
 
   useEffect(() => {
     setMatch(initialMatch)
@@ -181,10 +195,38 @@ export function PitchCollector({
   }, [selectedSlot, pendingGkShot])
 
   useEffect(() => {
-    if (!clockRunning) return
-    const t = setInterval(() => setMinute((m) => Math.min(150, m + 1)), 60000)
-    return () => clearInterval(t)
-  }, [clockRunning])
+    if (!clockRunning) {
+      clockAnchorRef.current = null
+      return
+    }
+    clockAnchorRef.current = {
+      startedAtMs: Date.now(),
+      baseSeconds: minute * 60 + matchSecondRef.current,
+    }
+    const syncFromAnchor = () => {
+      const anchor = clockAnchorRef.current
+      if (!anchor) return
+      const totalSec =
+        anchor.baseSeconds + Math.max(0, Math.floor((Date.now() - anchor.startedAtMs) / 1000))
+      const nextMin = Math.min(150, Math.floor(totalSec / 60))
+      matchSecondRef.current = totalSec % 60
+      setMinute(nextMin)
+      if (nextMin !== lastSyncedMinRef.current) {
+        lastSyncedMinRef.current = nextMin
+        updateMatchMeta({ currentMinute: nextMin })
+      }
+    }
+    const t = setInterval(syncFromAnchor, 1000)
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncFromAnchor()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clockRunning, match.id])
 
   const mergedLedger = useMemo<LedgerRow[]>(() => {
     const byUuid = new Map<string, LedgerRow>()
@@ -249,7 +291,7 @@ export function PitchCollector({
           r.eventType !== 'possession-state' &&
           !revoked.has(r.eventUuid),
       )
-      .sort((a, b) => b.minute - a.minute || b.eventUuid.localeCompare(a.eventUuid))
+      .sort((a, b) => b.minute - a.minute || (b.second ?? 0) - (a.second ?? 0) || b.eventUuid.localeCompare(a.eventUuid))
   }, [mergedLedger])
 
   async function updateMatchMeta(patch: Record<string, unknown>) {
@@ -264,30 +306,60 @@ export function PitchCollector({
     }
   }
 
-  async function recordEvent(payload: QueuedEventPayload) {
-    const { enrichedPrimary, extraEvents } = deriveAutoChainedEvents(
-      match.sportKind,
-      payload,
-      activeFeed,
-    )
-    setRegisteredActionKey(enrichedPrimary.eventType)
-    setTimeout(() => setRegisteredActionKey((cur) => (cur === enrichedPrimary.eventType ? null : cur)), TIMING.REGISTER_FLASH_MS)
-    await enqueueOfflineEvent(match.id, enrichedPrimary)
-    for (const extra of extraEvents) {
-      await enqueueOfflineEvent(match.id, extra)
+  function nextEventSecond(): number {
+    if (clockRunning) return matchSecondRef.current
+    const s = matchSecondRef.current
+    matchSecondRef.current = (s + 1) % 60
+    return s
+  }
+
+  function setClockMinute(nextMin: number) {
+    const clamped = Math.max(0, Math.min(150, nextMin))
+    setMinute(clamped)
+    lastSyncedMinRef.current = clamped
+    if (clockAnchorRef.current) {
+      clockAnchorRef.current = { startedAtMs: Date.now(), baseSeconds: clamped * 60 }
+      matchSecondRef.current = 0
     }
-    await refreshQueue()
-    const next = getNextLogicalActions(match.sportKind, enrichedPrimary.eventType)
-    if (next.length > 0 && enrichedPrimary.eventType !== 'possession-state') {
-      setFlowPrompt({
-        sourceSide: enrichedPrimary.teamSide,
-        sourceLabel: `${enrichedPrimary.playerName || enrichedPrimary.teamSide.toUpperCase()} · ${enrichedPrimary.eventType}`,
-        linkedEventUuid: enrichedPrimary.eventUuid,
-        actions: next,
-      })
-    }
-    if (typeof navigator !== 'undefined' && navigator.onLine) {
-      syncNow()
+    updateMatchMeta({ currentMinute: clamped })
+  }
+
+  async function recordEvent(payload: QueuedEventPayload): Promise<boolean> {
+    try {
+      const { enrichedPrimary, extraEvents } = deriveAutoChainedEvents(
+        match.sportKind,
+        payload,
+        activeFeed,
+      )
+      const tok = ++regActionTokenRef.current
+      setRegisteredActionKey(enrichedPrimary.eventType)
+      setTimeout(() => {
+        if (regActionTokenRef.current === tok) setRegisteredActionKey(null)
+      }, TIMING.REGISTER_FLASH_MS)
+
+      await enqueueOfflineEvent(match.id, enrichedPrimary)
+      for (const extra of extraEvents) {
+        await enqueueOfflineEvent(match.id, extra)
+      }
+      await refreshQueue()
+      const next = getNextLogicalActions(match.sportKind, enrichedPrimary.eventType)
+      if (next.length > 0 && enrichedPrimary.eventType !== 'possession-state') {
+        setFlowPrompt({
+          sourceSide: enrichedPrimary.teamSide,
+          sourceLabel: `${enrichedPrimary.playerName || enrichedPrimary.teamSide.toUpperCase()} · ${enrichedPrimary.eventType}`,
+          linkedEventUuid: enrichedPrimary.eventUuid,
+          actions: next,
+        })
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine) {
+        syncNow().catch((err: any) => {
+          setSyncError(err?.message || 'Background sync failed; event queued offline.')
+        })
+      }
+      return true
+    } catch (err: any) {
+      setSyncError(err?.message || 'Could not record event. Please retry.')
+      return false
     }
   }
 
@@ -305,89 +377,97 @@ export function PitchCollector({
       outcome,
       subType,
       minute,
-      second: new Date().getSeconds(),
+      second: nextEventSecond(),
       period,
       recordedAt: new Date().toISOString(),
     })
   }
 
   async function submitModalEvent() {
-    if (!selectedSlot || !selectedDef) return
-    const uuid = newEventUuid()
-    const roster = selectedSlot.side === 'home' ? homeRoster : awayRoster
-    const secPlayer = secondarySlotId ? roster.find((r) => r.slotId === secondarySlotId) : null
+    if (!selectedSlot || !selectedDef || submittingModal) return
+    setSubmittingModal(true)
+    try {
+      const uuid = newEventUuid()
+      const roster = selectedSlot.side === 'home' ? homeRoster : awayRoster
+      const livePlayer = roster.find((r) => r.slotId === selectedSlot.player.slotId) ?? selectedSlot.player
+      const secPlayer = secondarySlotId ? roster.find((r) => r.slotId === secondarySlotId) : null
 
-    const outcomeVal = chosenOutcome || selectedDef.outcomes?.[0] || undefined
-    const subTypeVal = chosenSubType || selectedDef.subTypes?.[0] || undefined
+      const outcomeVal = chosenOutcome || selectedDef.outcomes?.[0] || undefined
+      const subTypeVal = chosenSubType || selectedDef.subTypes?.[0] || undefined
 
-    await recordEvent({
-      eventUuid: uuid,
-      teamSide: selectedSlot.side,
-      playerSlot: selectedSlot.player.slotId,
-      squadPlayerId: selectedSlot.player.squadPlayerId ?? undefined,
-      playerName: selectedSlot.player.name,
-      eventType: selectedDef.eventType,
-      outcome: outcomeVal,
-      subType: subTypeVal,
-      secondaryPlayerSlot: secPlayer?.slotId,
-      secondaryPlayerName: secPlayer?.name,
-      pitchX: pitchZone?.x,
-      pitchY: pitchZone?.y,
-      minute,
-      second: new Date().getSeconds(),
-      period,
-      recordedAt: new Date().toISOString(),
-    })
-
-    const needsSingleGkPrompt =
-      match.collectionMode === 'single-agent' &&
-      triggersPendingOutcome(match.sportKind, selectedDef.eventType, outcomeVal)
-
-    const shotSide = selectedSlot.side
-    const shooter = selectedSlot.player
-    setSelectedSlot(null)
-    setSelectedDef(null)
-    setChosenOutcome('')
-    setChosenSubType('')
-    setSecondarySlotId('')
-    setPitchZone(null)
-    setModalCat('all')
-
-    if (needsSingleGkPrompt) {
-      setPendingGkShot({
-        shotUuid: uuid,
-        shotTeamSide: shotSide,
+      const ok = await recordEvent({
+        eventUuid: uuid,
+        teamSide: selectedSlot.side,
+        playerSlot: livePlayer.slotId,
+        squadPlayerId: livePlayer.squadPlayerId ?? undefined,
+        playerName: livePlayer.name,
+        eventType: selectedDef.eventType,
+        outcome: outcomeVal,
+        subType: subTypeVal,
+        secondaryPlayerSlot: secPlayer?.slotId,
+        secondaryPlayerName: secPlayer?.name,
+        pitchX: pitchZone?.x,
+        pitchY: pitchZone?.y,
         minute,
-        shooterSlot: shooter.slotId,
-        shooterSquadPlayerId: shooter.squadPlayerId ?? null,
-        shooterName: shooter.name,
+        second: nextEventSecond(),
+        period,
+        recordedAt: new Date().toISOString(),
       })
+      if (!ok) return
+
+      const needsSingleGkPrompt =
+        match.collectionMode === 'single-agent' &&
+        triggersPendingOutcome(match.sportKind, selectedDef.eventType, outcomeVal)
+
+      const shotSide = selectedSlot.side
+      setSelectedSlot(null)
+      setSelectedDef(null)
+      setChosenOutcome('')
+      setChosenSubType('')
+      setSecondarySlotId('')
+      setPitchZone(null)
+      setModalCat('all')
+
+      if (needsSingleGkPrompt) {
+        setPendingGkShot({
+          shotUuid: uuid,
+          shotTeamSide: shotSide,
+          minute,
+          shooterSlot: livePlayer.slotId,
+          shooterSquadPlayerId: livePlayer.squadPlayerId ?? null,
+          shooterName: livePlayer.name,
+        })
+      }
+    } finally {
+      setSubmittingModal(false)
     }
   }
 
   async function quickRecordTap(def: EventDef, tapCount: 1 | 2) {
     if (!selectedSlot) return
+    const roster = selectedSlot.side === 'home' ? homeRoster : awayRoster
+    const livePlayer = roster.find((r) => r.slotId === selectedSlot.player.slotId) ?? selectedSlot.player
     const resolved = resolveTapAction(def, tapCount)
     const uuid = newEventUuid()
-    await recordEvent({
+    const ok = await recordEvent({
       eventUuid: uuid,
       teamSide: selectedSlot.side,
-      playerSlot: selectedSlot.player.slotId,
-      squadPlayerId: selectedSlot.player.squadPlayerId ?? undefined,
-      playerName: selectedSlot.player.name,
+      playerSlot: livePlayer.slotId,
+      squadPlayerId: livePlayer.squadPlayerId ?? undefined,
+      playerName: livePlayer.name,
       eventType: resolved.eventType,
       outcome: resolved.outcome,
       subType: def.subTypes?.[0],
       minute,
-      second: new Date().getSeconds(),
+      second: nextEventSecond(),
       period,
       recordedAt: new Date().toISOString(),
     })
+    if (!ok) return
     const needsSingleGkPrompt =
       match.collectionMode === 'single-agent' &&
       triggersPendingOutcome(match.sportKind, resolved.eventType, resolved.outcome)
     const shotSide = selectedSlot.side
-    const shooter = selectedSlot.player
     setSelectedSlot(null)
     setSelectedDef(null)
     setModalCat('all')
@@ -396,9 +476,9 @@ export function PitchCollector({
         shotUuid: uuid,
         shotTeamSide: shotSide,
         minute,
-        shooterSlot: shooter.slotId,
-        shooterSquadPlayerId: shooter.squadPlayerId ?? null,
-        shooterName: shooter.name,
+        shooterSlot: livePlayer.slotId,
+        shooterSquadPlayerId: livePlayer.squadPlayerId ?? null,
+        shooterName: livePlayer.name,
       })
     }
   }
@@ -435,10 +515,13 @@ export function PitchCollector({
       prev && prev.side === side && prev.slotId !== player.slotId
 
     const uuid = newEventUuid()
+    const pTok = ++regPlayerTokenRef.current
     setRegisteredPlayerSlot(player.slotId)
-    setTimeout(() => setRegisteredPlayerSlot((c) => (c === player.slotId ? null : c)), TIMING.REGISTER_FLASH_MS)
+    setTimeout(() => {
+      if (regPlayerTokenRef.current === pTok) setRegisteredPlayerSlot(null)
+    }, TIMING.REGISTER_FLASH_MS)
 
-    await recordEvent({
+    const ok = await recordEvent({
       eventUuid: uuid,
       teamSide: side,
       playerSlot: player.slotId,
@@ -449,10 +532,11 @@ export function PitchCollector({
       secondaryPlayerSlot: isTeammateLink ? prev.slotId : undefined,
       secondaryPlayerName: isTeammateLink ? prev.name : undefined,
       minute,
-      second: new Date().getSeconds(),
+      second: nextEventSecond(),
       period,
       recordedAt: new Date().toISOString(),
     })
+    if (!ok) return
 
     setDesktopTarget({ side, player })
     if (complete) {
@@ -480,9 +564,7 @@ export function PitchCollector({
     const outcomeVal = overrideOutcome ?? resolved.outcome
     const subVal = overrideSubType ?? def.subTypes?.[0]
     const uuid = newEventUuid()
-    setRegisteredActionKey(def.eventType)
-    setTimeout(() => setRegisteredActionKey((c) => (c === def.eventType ? null : c)), TIMING.REGISTER_FLASH_MS)
-    await recordEvent({
+    const ok = await recordEvent({
       eventUuid: uuid,
       teamSide: target.side,
       playerSlot: target.player.slotId,
@@ -492,10 +574,11 @@ export function PitchCollector({
       outcome: outcomeVal,
       subType: subVal,
       minute,
-      second: new Date().getSeconds(),
+      second: nextEventSecond(),
       period,
       recordedAt: new Date().toISOString(),
     })
+    if (!ok) return
     if (match.collectionMode === 'single-agent' && triggersPendingOutcome(match.sportKind, resolved.eventType, outcomeVal)) {
       setPendingGkShot({
         shotUuid: uuid,
@@ -567,7 +650,7 @@ export function PitchCollector({
       outcome: act.outcome,
       subType: act.subType,
       minute,
-      second: new Date().getSeconds(),
+      second: nextEventSecond(),
       period,
       linkedEventUuid: flowPrompt.linkedEventUuid,
       recordedAt: new Date().toISOString(),
@@ -631,12 +714,17 @@ export function PitchCollector({
     e.preventDefault()
     if (!newPlayerName.trim()) return
     const current = activeSide === 'home' ? homeRoster : awayRoster
+    const shirtNum = newPlayerShirt ? Number(newPlayerShirt) : current.length + 1
+    if (current.some((p) => p.shirtNumber === shirtNum)) {
+      setSyncError(`Shirt #${shirtNum} is already assigned on this team.`)
+      return
+    }
     const next: RosterSlot[] = [
       ...current,
       {
-        slotId: `${activeSide}-${Date.now()}`,
+        slotId: `${activeSide}-${newEventUuid().slice(-8)}`,
         name: newPlayerName.trim(),
-        shirtNumber: newPlayerShirt ? Number(newPlayerShirt) : current.length + 1,
+        shirtNumber: shirtNum,
         position: newPlayerPos,
         isStarter: current.filter((p) => p.isStarter).length < (match.sportKind === 'rugby' ? 15 : 11),
       },
@@ -761,7 +849,15 @@ export function PitchCollector({
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={period}
-              onChange={(e) => setPeriod(e.target.value as any)}
+              onChange={(e) => {
+                const nextP = e.target.value as '1H' | '2H' | 'ET1' | 'ET2'
+                setPeriod(nextP)
+                setClockRunning(false)
+                const halfLen = match.sportKind === 'rugby' ? 40 : 45
+                const startMin =
+                  nextP === '1H' ? 0 : nextP === '2H' ? halfLen : nextP === 'ET1' ? halfLen * 2 : halfLen * 2 + 15
+                setClockMinute(startMin)
+              }}
               className="rounded-sm border border-white/25 bg-[#101a14] px-2.5 py-2 font-mono text-xs uppercase tracking-widest text-white focus:border-[#83c68e] focus:outline-none"
             >
               <option value="1H">1H</option>
@@ -772,7 +868,7 @@ export function PitchCollector({
             <span className="font-mono text-2xl font-bold tabular-nums text-white">{minute}&apos;</span>
             <button
               type="button"
-              onClick={() => setMinute((m) => Math.min(150, m + 1))}
+              onClick={() => setClockMinute(minute + 1)}
               className="rounded-sm border border-white/25 px-2.5 py-2 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] hover:text-[#83c68e]"
             >
               +1&apos;
@@ -812,7 +908,14 @@ export function PitchCollector({
               <button
                 type="button"
                 onClick={() =>
-                  setPendingGkShot({ shotUuid: p.eventUuid, shotTeamSide: p.teamSide, minute: p.minute })
+                  setPendingGkShot({
+                    shotUuid: p.eventUuid,
+                    shotTeamSide: p.teamSide,
+                    minute: p.minute,
+                    shooterSlot: p.playerSlot ?? undefined,
+                    shooterSquadPlayerId: p.squadPlayerId ?? null,
+                    shooterName: p.playerName ?? undefined,
+                  })
                 }
                 className="rounded-sm bg-[#83c68e] px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
               >
@@ -994,7 +1097,7 @@ export function PitchCollector({
             </p>
             <TacticalPitchSvg
               sportKind={match.sportKind}
-              players={buildFormationTokens(match.sportKind, starters, awayRoster.filter((p) => p.isStarter))}
+              players={buildFormationTokens(match.sportKind, homeRoster.filter((p) => p.isStarter), awayRoster.filter((p) => p.isStarter))}
               onSelectPlayer={(tok) => {
                 const roster = tok.teamSide === 'home' ? homeRoster : awayRoster
                 const found = roster.find((r) => r.slotId === tok.slotId)
@@ -1046,7 +1149,8 @@ export function PitchCollector({
                       data-registered={registeredPlayerSlot === p.slotId ? 'true' : undefined}
                       onPointerDown={() => handlePlayerPointerDown(activeSide, p)}
                       onPointerUp={() => handlePlayerPointerUp(activeSide, p)}
-                      onPointerCancel={() => { if (holdTimerRef.current) clearTimeout(holdTimerRef.current) }}
+                      onPointerLeave={() => { if (holdTimerRef.current) { clearTimeout(holdTimerRef.current); holdTimerRef.current = null } }}
+                      onPointerCancel={() => { if (holdTimerRef.current) { clearTimeout(holdTimerRef.current); holdTimerRef.current = null } }}
                       onContextMenu={(e) => {
                         e.preventDefault()
                         openPlayerMenu(activeSide, p)
@@ -1084,6 +1188,7 @@ export function PitchCollector({
                   key={p.slotId}
                   type="button"
                   onClick={() => {
+                    setDesktopTarget({ side: activeSide, player: p })
                     setSelectedSlot({ side: activeSide, player: p })
                     setSelectedDef(null)
                   }}
@@ -1344,10 +1449,12 @@ export function PitchCollector({
                   </button>
                   <button
                     type="button"
+                    aria-busy={submittingModal}
+                    disabled={submittingModal}
                     onClick={submitModalEvent}
-                    className="flex-1 rounded-sm bg-[#83c68e] px-4 py-3 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
+                    className="flex-1 rounded-sm bg-[#83c68e] px-4 py-3 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90 disabled:opacity-50"
                   >
-                    Save Event ({minute}&apos;)
+                    {submittingModal ? 'Saving...' : `Save Event (${minute}')`}
                   </button>
                 </div>
               </div>

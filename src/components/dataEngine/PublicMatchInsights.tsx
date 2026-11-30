@@ -19,7 +19,7 @@ export function PublicMatchInsights({
   const hideMinors = Boolean(stats.anonymizeMinorsPublic)
   const poss = stats.possession
   const players: any[] = hideMinors ? [] : Array.isArray(stats.playerStats) ? stats.playerStats : []
-  const maxShots = Math.max(1, ...buckets.map((b) => Math.max(b.homeShots, b.awayShots)))
+  const maxShots = Math.max(1, ...buckets.map((b) => Math.max(b.homeShots ?? 0, b.awayShots ?? 0)))
 
   const topPerformers = players
     .filter((p) => (p.totalActions ?? 0) > 0)
@@ -69,11 +69,11 @@ export function PublicMatchInsights({
                 <div className="flex h-24 w-full items-end justify-center gap-1 border-b border-rule pb-1">
                   <div
                     className="w-3 rounded-t-sm bg-emerald-600"
-                    style={{ height: `${Math.max(4, (b.homeShots / maxShots) * 100)}%` }}
+                    style={{ height: `${(b.homeShots ?? 0) === 0 ? 0 : Math.max(4, ((b.homeShots ?? 0) / maxShots) * 100)}%` }}
                   />
                   <div
                     className="w-3 rounded-t-sm bg-accent"
-                    style={{ height: `${Math.max(4, (b.awayShots / maxShots) * 100)}%` }}
+                    style={{ height: `${(b.awayShots ?? 0) === 0 ? 0 : Math.max(4, ((b.awayShots ?? 0) / maxShots) * 100)}%` }}
                   />
                 </div>
                 <span className="font-mono text-[10px] tabular-nums">{b.bucket}</span>

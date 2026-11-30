@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { apiFetch } from '@/lib/dataEngine/apiClient'
@@ -83,6 +83,10 @@ function defaultFormationForSport(sport: 'football' | 'rugby'): string {
   return sport === 'rugby' ? '15s-standard' : '4-2-3-1'
 }
 
+function isPendingReviewMatch(m: HubMatch): boolean {
+  return !m.liveSyncApproved && m.approvalStatus !== 'rejected'
+}
+
 export function CollectorHub({
   user,
   sports,
@@ -148,6 +152,7 @@ export function CollectorHub({
   const [invAllowedMatches, setInvAllowedMatches] = useState<string[]>([])
   const [createdInviteUrl, setCreatedInviteUrl] = useState('')
   const [copiedInv, setCopiedInv] = useState(false)
+  const copyInvTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Sandbox & Video Film Slot state
   const [isSandboxMatch, setIsSandboxMatch] = useState(Boolean(user?.isIndividualAgent && !user?.isSuperAgent))
@@ -168,6 +173,12 @@ export function CollectorHub({
   const [userDrafts, setUserDrafts] = useState<
     Record<string, { agentTier: 'free' | 'pro' | 'enterprise'; verifiedAgent: boolean; creditDelta: string }>
   >({})
+
+  useEffect(() => {
+    return () => {
+      if (copyInvTimerRef.current) clearTimeout(copyInvTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
@@ -263,9 +274,7 @@ export function CollectorHub({
   const stats = useMemo(() => {
     const finished = matches.filter((m) => m.status === 'finished')
     const live = matches.filter((m) => m.status === 'live' || m.status === 'halftime')
-    const pendingReview = matches.filter(
-      (m) => !m.liveSyncApproved && m.approvalStatus === 'pending_review',
-    )
+    const pendingReview = matches.filter(isPendingReviewMatch)
     const approved = matches.filter((m) => m.liveSyncApproved || m.approvalStatus === 'approved')
     const totalGoalsFor = finished.reduce((s, m) => s + m.homeScore, 0)
     const totalGoalsAgainst = finished.reduce((s, m) => s + m.awayScore, 0)
@@ -283,13 +292,13 @@ export function CollectorHub({
   const shownMatches = useMemo(() => {
     if (matchFilter === 'live')
       return matches.filter((m) => m.status === 'live' || m.status === 'halftime')
-    if (matchFilter === 'pending') return matches.filter((m) => !m.liveSyncApproved)
+    if (matchFilter === 'pending') return matches.filter(isPendingReviewMatch)
     if (matchFilter === 'approved') return matches.filter((m) => m.liveSyncApproved)
     return matches
   }, [matchFilter, matches])
 
   const reviewMatches = useMemo(
-    () => matches.filter((m) => !m.liveSyncApproved && m.approvalStatus !== 'rejected'),
+    () => matches.filter(isPendingReviewMatch),
     [matches],
   )
   const reviewComps = useMemo(
@@ -476,7 +485,7 @@ export function CollectorHub({
       setErr(res.error || 'Approval failed.')
       return
     }
-    setMsg(`Approved & synced to Global Match #${res.data.promotedMatchId}`)
+    setMsg(`Approved & synced to Global Match #${res.data?.promotedMatchId ?? "pending"}`)
     router.refresh()
   }
 
@@ -524,7 +533,7 @@ export function CollectorHub({
     }
     setMsg(
       action === 'approve'
-        ? `Approved tournament -> Global Competition #${res.data.promotedCompetitionId}`
+        ? `Approved tournament -> Global Competition #${res.data?.promotedCompetitionId ?? "pending"}`
         : 'Tournament marked as rejected.',
     )
     router.refresh()
@@ -752,7 +761,7 @@ export function CollectorHub({
             </p>
           </div>
 
-          <nav className="flex flex-wrap gap-1.5 lg:flex-col">
+          <nav role="tablist" aria-label="Agent Workspace" className="flex flex-wrap gap-1.5 lg:flex-col">
             {[
               { id: 'overview' as const, label: 'Overview' },
               { id: 'matches' as const, label: `Matches & Tagger (${matches.length})` },
@@ -771,6 +780,8 @@ export function CollectorHub({
               <button
                 key={item.id}
                 type="button"
+                role="tab"
+                aria-selected={tab === item.id}
                 onClick={() => setTab(item.id)}
                 className={`w-auto rounded-sm px-3 py-2 text-left font-mono text-xs uppercase tracking-widest transition-colors lg:w-full ${
                   tab === item.id
@@ -1111,15 +1122,17 @@ export function CollectorHub({
                   Collection Mode
                 </label>
                 <select
-                  value={collectionMode}
+                  value={isSandboxMatch ? 'single-agent' : collectionMode}
+                  disabled={isSandboxMatch}
                   onChange={(e) => setCollectionMode(e.target.value as any)}
-                  className={inputCls}
+                  className={`${inputCls} disabled:opacity-50`}
                 >
                   <option value="single-agent">Single Agent (one device logs both sides)</option>
                   <option value="dual-agent">Dual Agent (Home + Away live prompts)</option>
                 </select>
               </div>
 
+              {!isSandboxMatch ? (
               <div className="md:col-span-2">
                 <label className="mb-1 block font-mono text-xs uppercase tracking-widest text-[#83c68e]">
                   Competition (optional)
@@ -1169,6 +1182,11 @@ export function CollectorHub({
                   </p>
                 )}
               </div>
+              ) : (
+                <p className="md:col-span-2 rounded-sm border border-[#83c68e]/30 bg-[#101a14] px-3 py-2 font-mono text-xs text-[#83c68e]">
+                  One-Off Sandbox Video opens directly in single-agent Film Room mode without league binding.
+                </p>
+              )}
 
               <div>
                 <label className="mb-1 block font-mono text-xs uppercase tracking-widest text-[#83c68e]">
@@ -1544,7 +1562,8 @@ export function CollectorHub({
                           ?.writeText(createdInviteUrl)
                           .then(() => {
                             setCopiedInv(true)
-                            setTimeout(() => setCopiedInv(false), TIMING.COPY_FLASH_MS)
+                            if (copyInvTimerRef.current) clearTimeout(copyInvTimerRef.current)
+                            copyInvTimerRef.current = setTimeout(() => setCopiedInv(false), TIMING.COPY_FLASH_MS)
                           })
                           .catch(() => {
                             setErr('Clipboard access denied - copy the invite link manually.')

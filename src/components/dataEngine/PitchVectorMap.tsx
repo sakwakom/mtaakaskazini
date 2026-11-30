@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import type { PassVector } from '@/lib/dataEngine/compiler'
 import type { EngineSportKind } from '@/lib/dataEngine/dictionary'
+import { scalePitchY } from '@/lib/dataEngine/pitchGeometry'
 import { TacticalPitchSvg } from './TacticalPitchSvg'
 
 export function PitchVectorMap({
@@ -22,9 +23,11 @@ export function PitchVectorMap({
   const [sideFilter, setSideFilter] = useState<'all' | 'home' | 'away'>('all')
   const shown = vectors.filter((v) => sideFilter === 'all' || v.teamSide === sideFilter)
 
-  const leftCount = shown.filter((v) => v.y < 33.34).length
-  const midCount = shown.filter((v) => v.y >= 33.34 && v.y <= 66.67).length
-  const rightCount = shown.filter((v) => v.y > 66.67).length
+  const third1 = 100 / 3
+  const third2 = 200 / 3
+  const leftCount = shown.filter((v) => v.y < third1).length
+  const midCount = shown.filter((v) => v.y >= third1 && v.y <= third2).length
+  const rightCount = shown.filter((v) => v.y > third2).length
   const chTotal = Math.max(1, leftCount + midCount + rightCount)
 
   return (
@@ -72,9 +75,9 @@ export function PitchVectorMap({
             >
               <line
                 x1={v.x}
-                y1={(v.y / 100) * 64}
+                y1={scalePitchY(v.y)}
                 x2={v.endX}
-                y2={(v.endY / 100) * 64}
+                y2={scalePitchY(v.endY)}
                 stroke={stroke}
                 strokeWidth="0.8"
                 strokeOpacity={v.complete ? 0.92 : 0.48}
