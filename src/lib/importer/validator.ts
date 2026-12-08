@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+﻿/* eslint-disable @typescript-eslint/no-explicit-any */
 import { formatByValue, defaultFormat } from '../lineupFormats'
 import type { ResolvedRow } from './types'
 
@@ -19,11 +19,13 @@ export function extractCompetitionRules(
 } {
   const fmt = formatByValue(comp?.lineupFormat) ?? defaultFormat(sportSlug)
   const raw = comp?.lineupRules ?? {}
+  const defaultShirts: CompetitionLineupRules['shirtNumbersRequired'] =
+    fmt.value.startsWith('football') || fmt.value === 'hockey' ? 'starters-only' : 'none'
+
   return {
     format: fmt,
     rules: {
-      shirtNumbersRequired:
-        raw.shirtNumbersRequired ?? (fmt.value.startsWith('football') ? 'starters-only' : 'none'),
+      shirtNumbersRequired: raw.shirtNumbersRequired ?? defaultShirts,
       allowDuplicateShirtNumbers: Boolean(raw.allowDuplicateShirtNumbers),
       requireCaptain: Boolean(raw.requireCaptain),
       minSubstitutes: typeof raw.minSubstitutes === 'number' ? raw.minSubstitutes : 1,
@@ -48,8 +50,15 @@ export function validateResolvedSheet(params: {
   const blockingErrors: string[] = []
   const warnings: string[] = []
 
-  const starters = rows.filter((r) => r.section === 'starter')
-  const subs = rows.filter((r) => r.section === 'substitute')
+  const clonedRows: ResolvedRow[] = rows.map((r) => ({
+    ...r,
+    candidates: [...(r.candidates ?? [])],
+    warnings: [...(r.warnings ?? [])],
+    errors: [...(r.errors ?? [])],
+  }))
+
+  const starters = clonedRows.filter((r) => r.section === 'starter')
+  const subs = clonedRows.filter((r) => r.section === 'substitute')
 
   if (starters.length !== format.starters) {
     blockingErrors.push(
@@ -70,17 +79,13 @@ export function validateResolvedSheet(params: {
   const seenPlayerIds = new Set<string>()
   const seenShirtNumbers = new Map<number, string>()
 
-  for (const r of rows) {
-    r.errors = [...r.errors]
-
-    // Unresolved identity check
+  for (const r of clonedRows) {
     if (!r.selectedPlayerId && !r.approvedCreate) {
       const msg = `Row ${r.rowIndex} ("${r.rawName}") has an unresolved identity. Select a candidate or approve new player creation.`
       r.errors.push(msg)
       blockingErrors.push(msg)
     }
 
-    // Duplicate player in same match-side lineup
     if (r.selectedPlayerId) {
       const pid = String(r.selectedPlayerId)
       if (seenPlayerIds.has(pid)) {
@@ -97,7 +102,6 @@ export function validateResolvedSheet(params: {
       }
     }
 
-    // Competition shirt number rules
     const needsShirt =
       rules.shirtNumbersRequired === 'all' ||
       (rules.shirtNumbersRequired === 'starters-only' && r.section === 'starter')
@@ -122,12 +126,12 @@ export function validateResolvedSheet(params: {
     warnings.push(...r.warnings)
   }
 
-  if (rules.requireCaptain && !rows.some((r) => r.role === 'captain')) {
+  if (rules.requireCaptain && !clonedRows.some((r) => r.role === 'captain')) {
     warnings.push('No captain (C) was designated on this team sheet.')
   }
 
   return {
-    rows,
+    rows: clonedRows,
     blockingErrors: Array.from(new Set(blockingErrors)),
     warnings: Array.from(new Set(warnings)),
     canMarkComplete: blockingErrors.length === 0,

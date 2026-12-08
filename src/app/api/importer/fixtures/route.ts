@@ -1,10 +1,16 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+﻿/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { isStaff } from '@/access/roles'
 import { createFixtureWithChecks } from '@/lib/importer/fixtureService'
-import { enforceRateLimit, RateLimitError } from '@/lib/importer/resilience'
+import {
+  enforceRateLimit,
+  importerCache,
+  ImporterTimeoutError,
+  RateLimitError,
+  withRetry,
+} from '@/lib/importer/resilience'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? (v.id ?? v.value) : v)
 const clientIp = (req: NextRequest) =>
@@ -31,7 +37,6 @@ function normStr(s: unknown): string {
 }
 
 function resolveTeamWithAliases(
-  payload: any,
   rawTeamIdOrName: any,
   teams: any[],
   expectedGender: 'male' | 'female' | null,
@@ -98,12 +103,16 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const compDoc: any = await payload.findByID({
-      collection: 'competitions',
-      id: competitionId,
-      depth: 0,
-      overrideAccess: true,
-    }).catch(() => null)
+    const compDoc: any = await withRetry(
+      () =>
+        payload.findByID({
+          collection: 'competitions',
+          id: competitionId,
+          depth: 0,
+          overrideAccess: true,
+        }),
+      { label: 'Load competition for fixture import' },
+    ).catch(() => null)
 
     const compName = String(compDoc?.name ?? '').toLowerCase()
     const expectedGender: 'male' | 'female' | null =
@@ -111,13 +120,36 @@ export async function POST(req: NextRequest) {
         ? 'female'
         : null
 
-    const [teamsRes, stadiumsRes] = await Promise.all([
-      payload.find({ collection: 'teams', limit: 5000, depth: 0, overrideAccess: true }),
-      payload.find({ collection: 'stadiums', limit: 5000, depth: 0, overrideAccess: true }),
-    ])
+    let teams = importerCache.get<any[]>('teams:all')
+    if (!teams) {
+      const teamsRes = await withRetry(
+        () => payload.find({ collection: 'teams', limit: 5000, depth: 0, overrideAccess: true }),
+        { label: 'Fetch teams directory' },
+      )
+      teams = teamsRes.docs as any[]
+      importerCache.set('teams:all', teams, 120_000)
+    }
 
-    const homeTeam = resolveTeamWithAliases(payload, body?.homeTeamId ?? body?.homeTeamName, teamsRes.docs as any[], expectedGender)
-    const awayTeam = resolveTeamWithAliases(payload, body?.awayTeamId ?? body?.awayTeamName, teamsRes.docs as any[], expectedGender)
+    let stadiums = importerCache.get<any[]>('stadiums:all')
+    if (!stadiums) {
+      const stadiumsRes = await withRetry(
+        () => payload.find({ collection: 'stadiums', limit: 5000, depth: 0, overrideAccess: true }),
+        { label: 'Fetch stadiums directory' },
+      )
+      stadiums = stadiumsRes.docs as any[]
+      importerCache.set('stadiums:all', stadiums, 120_000)
+    }
+
+    const homeTeam = resolveTeamWithAliases(
+      body?.homeTeamId ?? body?.homeTeamName,
+      teams,
+      expectedGender,
+    )
+    const awayTeam = resolveTeamWithAliases(
+      body?.awayTeamId ?? body?.awayTeamName,
+      teams,
+      expectedGender,
+    )
 
     if (!homeTeam?.id || !awayTeam?.id) {
       return NextResponse.json(
@@ -132,7 +164,7 @@ export async function POST(req: NextRequest) {
     if (!stadiumId) {
       const matchedStadium = resolveStadiumWithAliases(
         stadiumInput?.name ?? body?.venue ?? body?.stadiumName,
-        stadiumsRes.docs as any[],
+        stadiums,
       )
       if (matchedStadium) {
         stadiumId = matchedStadium.id
@@ -172,6 +204,9 @@ export async function POST(req: NextRequest) {
         { error: err.message },
         { status: 429, headers: { 'Retry-After': String(err.retryAfterSeconds) } },
       )
+    }
+    if (err instanceof ImporterTimeoutError) {
+      return NextResponse.json({ error: err.message }, { status: 504 })
     }
     return NextResponse.json({ error: String(err?.message ?? err) }, { status: 400 })
   }

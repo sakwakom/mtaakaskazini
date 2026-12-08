@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+﻿/* eslint-disable @typescript-eslint/no-explicit-any */
 import crypto from 'node:crypto'
 
 export class ImporterTimeoutError extends Error {
@@ -17,7 +17,6 @@ export class RateLimitError extends Error {
   }
 }
 
-// 1. Sliding-window rate limiter (in-memory per process; swap with Redis if multi-instance)
 const rateBuckets = new Map<string, number[]>()
 
 export function enforceRateLimit(key: string, maxRequests: number, windowMs: number): void {
@@ -33,7 +32,6 @@ export function enforceRateLimit(key: string, maxRequests: number, windowMs: num
   rateBuckets.set(key, timestamps)
 }
 
-// 2. Bounded LRU + TTL cache with explicit invalidation
 type CacheEntry<T> = { value: T; expiresAt: number }
 
 class BoundedTTLCache {
@@ -47,7 +45,6 @@ class BoundedTTLCache {
       this.store.delete(key)
       return null
     }
-    // Refresh LRU order
     this.store.delete(key)
     this.store.set(key, hit)
     return hit.value as T
@@ -80,17 +77,33 @@ export function invalidateTeamImporterCache(teamId: string | number | null | und
   importerCache.invalidatePrefix(`history:${String(teamId)}`)
 }
 
+export function invalidateTeamsImporterCache(
+  teamIds: Iterable<string | number | null | undefined>,
+): void {
+  const seen = new Set<string>()
+  for (const id of teamIds) {
+    if (id == null) continue
+    const key = String(id)
+    if (seen.has(key)) continue
+    seen.add(key)
+    invalidateTeamImporterCache(key)
+  }
+}
+
 export function invalidateStadiumImporterCache(): void {
   importerCache.invalidatePrefix('stadiums:')
 }
 
-// 3. Timeout guard
 export async function withTimeout<T>(
   promiseOrFn: Promise<T> | (() => Promise<T>),
   timeoutMs = 8_000,
   label = 'Database operation',
 ): Promise<T> {
-  const promise = typeof promiseOrFn === 'function' ? promiseOrFn() : promiseOrFn
+  const promise = Promise.resolve().then(() =>
+    typeof promiseOrFn === 'function' ? promiseOrFn() : promiseOrFn,
+  )
+  promise.catch(() => {})
+
   let timer: NodeJS.Timeout | undefined
   const timeoutPromise = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
@@ -104,12 +117,11 @@ export async function withTimeout<T>(
   }
 }
 
-// 4. Retries with exponential backoff + jitter (only for transient errors)
 const TRANSIENT_CODES = new Set([
-  '40001', // PostgreSQL serialization_failure
-  '40P01', // PostgreSQL deadlock_detected
-  '57P01', // admin_shutdown
-  '57P03', // cannot_connect_now
+  '40001',
+  '40P01',
+  '57P01',
+  '57P03',
   'ECONNRESET',
   'ETIMEDOUT',
   'EPIPE',
@@ -134,33 +146,29 @@ export async function withRetry<T>(
   fn: (attempt: number) => Promise<T>,
   opts: { retries?: number; baseMs?: number; timeoutMs?: number; label?: string } = {},
 ): Promise<T> {
-  const retries = opts.retries ?? 3
+  const retries = Math.max(1, opts.retries ?? 3)
   const baseMs = opts.baseMs ?? 120
   const timeoutMs = opts.timeoutMs ?? 8_000
-  let lastErr: unknown
 
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
       return await withTimeout(() => fn(attempt), timeoutMs, opts.label)
     } catch (err) {
-      lastErr = err
       if (attempt >= retries || !isTransientError(err)) throw err
       const jitter = Math.floor(Math.random() * 50)
       const delay = baseMs * Math.pow(2, attempt - 1) + jitter
       await new Promise((r) => setTimeout(r, delay))
     }
   }
-  throw lastErr
+  throw new Error('Retry loop exited unexpectedly')
 }
 
-// 5. Canonical SHA-256 hashing & Idempotency keys
 export function canonicalStringify(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value)
   if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(',')}]`
-  const keys = Object.keys(value as Record<string, unknown>).sort()
-  const pairs = keys.map(
-    (k) => `${JSON.stringify(k)}:${canonicalStringify((value as Record<string, unknown>)[k])}`,
-  )
+  const obj = value as Record<string, unknown>
+  const keys = Object.keys(obj).sort()
+  const pairs = keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(obj[k])}`)
   return `{${pairs.join(',')}}`
 }
 

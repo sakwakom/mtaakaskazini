@@ -1,8 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+﻿/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
-import { createWorker } from 'tesseract.js'
 import { isAdmin, isStaff } from '@/access/roles'
 import { enforceRateLimit, RateLimitError } from '@/lib/importer/resilience'
 
@@ -17,6 +16,16 @@ const clientIp = (req: NextRequest) =>
   req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
   req.headers.get('x-real-ip') ||
   'local'
+
+function buildModePrompt(mode: ExtractMode): string {
+  if (mode === 'fixtures') {
+    return 'Extract match fixtures cleanly with home team, away team, date/time, round, and venue/stadium if present. Return plain structured lines without markdown fences.'
+  }
+  if (mode === 'events') {
+    return 'Extract match events (goals, assists, cards, substitutions) with minute, team/side, and player name(s). Return plain structured lines without markdown fences.'
+  }
+  return 'Extract the team lineup cleanly: starters first (with shirt number and player name if shown), then substitutes (marked SUB). Return plain text without markdown fences.'
+}
 
 async function extractPdfText(buffer: Buffer): Promise<string> {
   try {
@@ -38,18 +47,82 @@ async function extractPdfText(buffer: Buffer): Promise<string> {
     .trim()
 }
 
-async function runLocalOcrBuffer(buffer: Buffer): Promise<string> {
-  const worker = await createWorker('eng')
-  try {
-    const ret = await worker.recognize(buffer)
-    return String(ret?.data?.text ?? '').trim()
-  } finally {
-    await worker.terminate()
+async function runVisionExtraction(buffer: Buffer, mimeType: string, mode: ExtractMode): Promise<string> {
+  const prompt = buildModePrompt(mode)
+  const base64 = buffer.toString('base64')
+  const normalizedMime = IMAGE_MIME_RE.test(mimeType) ? mimeType.toLowerCase() : 'image/png'
+
+  if (process.env.OPENAI_API_KEY) {
+    const model = process.env.IMPORTER_VLM_MODEL || 'gpt-4o-mini'
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: prompt },
+              {
+                type: 'image_url',
+                image_url: { url: `data:${normalizedMime};base64,${base64}` },
+              },
+            ],
+          },
+        ],
+      }),
+    })
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '')
+      throw new Error(`Vision extraction failed (${res.status}): ${errText.slice(0, 200)}`)
+    }
+    const json: any = await res.json()
+    return String(json?.choices?.[0]?.message?.content ?? '').trim()
   }
+
+  if (process.env.GEMINI_API_KEY) {
+    const model = process.env.IMPORTER_GEMINI_MODEL || 'gemini-2.5-flash'
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: normalizedMime, data: base64 } },
+            ],
+          },
+        ],
+      }),
+    })
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '')
+      throw new Error(`Gemini vision extraction failed (${res.status}): ${errText.slice(0, 200)}`)
+    }
+    const json: any = await res.json()
+    const parts: any[] = json?.candidates?.[0]?.content?.parts ?? []
+    return parts
+      .map((p) => (typeof p?.text === 'string' ? p.text : ''))
+      .join('\n')
+      .trim()
+  }
+
+  throw Object.assign(
+    new Error('Vision extraction is not configured. Set OPENAI_API_KEY or GEMINI_API_KEY.'),
+    { status: 503 },
+  )
 }
 
 async function extractSingleFile(
   file: File,
+  mode: ExtractMode,
   userIsAdmin: boolean,
 ): Promise<{ text: string; sourceType: 'csv' | 'pdf' | 'image' | 'text' }> {
   if (file.size > MAX_FILE_BYTES) {
@@ -63,7 +136,7 @@ async function extractSingleFile(
       throw Object.assign(new Error('Only admins can paste or upload images.'), { status: 403 })
     }
     const buf = Buffer.from(await file.arrayBuffer())
-    const text = await runLocalOcrBuffer(buf)
+    const text = await runVisionExtraction(buf, mime, mode)
     return { text, sourceType: 'image' }
   }
   if (mime === 'application/pdf' || /\.pdf$/i.test(name)) {
@@ -139,7 +212,7 @@ export async function POST(req: NextRequest) {
         const extractedParts: string[] = []
         const types = new Set<'csv' | 'pdf' | 'image' | 'text'>()
         for (const f of files) {
-          const out = await extractSingleFile(f, userIsAdmin)
+          const out = await extractSingleFile(f, mode, userIsAdmin)
           const cleaned = out.text.replace(/^```(?:json|text|csv)?\s*/i, '').replace(/\s*```$/i, '').trim()
           if (cleaned) extractedParts.push(cleaned)
           types.add(out.sourceType)
@@ -171,7 +244,7 @@ export async function POST(req: NextRequest) {
         }
         sourceType = 'image'
         fileCount = 1
-        rawText = await runLocalOcrBuffer(Buffer.from(String(body.imageBase64), 'base64'))
+        rawText = await runVisionExtraction(Buffer.from(String(body.imageBase64), 'base64'), mime, mode)
       } else {
         rawText = String(body?.text || '')
       }

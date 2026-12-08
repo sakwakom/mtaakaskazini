@@ -1,10 +1,11 @@
-import { extractRoleTags, normalizePlayerName } from './normalizer'
+﻿import { extractRoleTags, normalizePlayerName } from './normalizer'
 import type { ParsedSheetRow } from './types'
 
 const SUB_HEADER_RE =
   /^(?:substitutes?|subs?|replacements?|reserves?|bench|bomb\s*squad|finishers?)\b[:\s-]*/i
 const STARTER_HEADER_RE =
   /^(?:starting\s*(?:xi|xv|11|15|7|5|lineup)?|first\s*(?:xi|xv)|lineup)\b[:\s-]*/i
+const GK_PREFIX_RE = /^(?:gk|goalkeeper)\s*[:\-]\s*(.+)$/i
 const NOISE_LINE_RE =
   /^(?:tech(?:nical)?\s*bench|coach|head\s*coach|assistant\s*coach|team\s*manager|physio|doctor|vs\b|kickoff|venue|stadium)/i
 
@@ -32,8 +33,8 @@ export function parseRawTeamSheet(rawText: string, starterCount = 11): ParsedShe
       if (!rest) continue
       const inlineItems = rest.includes(',')
         ? rest.split(',')
-        : rest.includes('•')
-          ? rest.split('•')
+        : rest.includes('\u2022')
+          ? rest.split('\u2022')
           : rest.split(/\s*-\s*/).length >= 3
             ? rest.split(/\s*-\s*/)
             : [rest]
@@ -45,8 +46,8 @@ export function parseRawTeamSheet(rawText: string, starterCount = 11): ParsedShe
       continue
     }
 
-    if (section === 'substitute' && (line.includes(',') || line.includes('•'))) {
-      for (const item of line.split(/[,•]/)) {
+    if (section === 'substitute' && (line.includes(',') || line.includes('\u2022'))) {
+      for (const item of line.split(/[,\u2022]/)) {
         const parsed = parseSingleEntry(item, section, rows.length + 1)
         if (parsed) rows.push(parsed)
       }
@@ -76,8 +77,15 @@ function parseSingleEntry(
   section: 'starter' | 'substitute',
   rowIndex: number,
 ): ParsedSheetRow | null {
-  const trimmed = rawLine.trim()
+  let trimmed = rawLine.trim()
   if (!trimmed) return null
+
+  let explicitGk = false
+  const gkPrefix = trimmed.match(GK_PREFIX_RE)
+  if (gkPrefix) {
+    explicitGk = true
+    trimmed = gkPrefix[1].trim()
+  }
 
   const { cleaned, role, positionHint } = extractRoleTags(trimmed)
   if (!cleaned) return null
@@ -113,11 +121,11 @@ function parseSingleEntry(
   return {
     rowIndex,
     section,
-    rawLine: trimmed,
+    rawLine: rawLine.trim(),
     rawName: displayRawName,
     normalizedName,
     shirtNumber,
     role,
-    positionHint,
+    positionHint: explicitGk ? 'GK' : positionHint,
   }
 }

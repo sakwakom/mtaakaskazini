@@ -4,6 +4,7 @@
 - The Standings tab with six sub tabs: League, Home, Away, Form (last 5), Top scorers and Goalkeepers.
  */
 import { useState, Fragment } from 'react'
+import Link from 'next/link'
 import type { Keeper } from '@/lib/gkStats'
 import type { TeamRes } from '@/lib/teamResults'
 import { zonePositions, type Tables, type Views } from '@/lib/standingsViews'
@@ -93,6 +94,7 @@ export function StandingsTabs({
   results = {},
   matches = [],
   statuses = {},
+  links = {},
 }: {
   views: Views
   logos: Record<string, string>
@@ -107,6 +109,7 @@ export function StandingsTabs({
   results?: Record<string, TeamRes>
   matches?: any[]
   statuses?: Record<string, StatusInfo>
+  links?: Record<string, string>
 }) {
   const [sub, setSub] = useState<Sub>('league')
   const [open, setOpen] = useState<string | null>(null)
@@ -194,13 +197,23 @@ export function StandingsTabs({
             <Logo team={teamName} />
             <h3 className="font-display text-[24px] text-text-main uppercase">{teamName}</h3>
           </div>
-          <button
-            type="button"
-            onClick={() => setOpen(null)}
-            className="font-mono text-[11px] uppercase tracking-widest text-accent hover:underline"
-          >
-            Close
-          </button>
+          <div className="flex items-center gap-4">
+            {links[teamName.trim().toLowerCase()] && (
+              <Link
+                href={links[teamName.trim().toLowerCase()]}
+                className="font-mono text-[11px] uppercase tracking-widest text-accent hover:underline"
+              >
+                Club page
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setOpen(null)}
+              className="font-mono text-[11px] uppercase tracking-widest text-accent hover:underline"
+            >
+              Close
+            </button>
+          </div>
         </div>
 
         <div className="grid gap-8 md:grid-cols-[1fr_1fr]">
@@ -548,16 +561,29 @@ export function StandingsTabs({
                         {i + 1}
                       </td>
                       <td className="px-3 py-3 font-semibold text-text-main">
-                        <button
-                          type="button"
-                          aria-expanded={isOpen}
-                          onClick={() => setOpen(isOpen ? null : r.team)}
-                          className="flex items-center gap-2 text-left hover:text-accent transition-colors"
-                        >
-                          <Logo team={r.team} />
-                          {r.team}
-                          {sub === 'league' && <StatusBadge s={statuses[r.team.trim().toLowerCase()]} />}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          {links[r.team.trim().toLowerCase()] ? (
+                            <Link
+                              href={links[r.team.trim().toLowerCase()]}
+                              aria-label={`${r.team} club page`}
+                              title="Club page"
+                              className="-m-1 shrink-0 p-1"
+                            >
+                              <Logo team={r.team} />
+                            </Link>
+                          ) : (
+                            <Logo team={r.team} />
+                          )}
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            onClick={() => setOpen(isOpen ? null : r.team)}
+                            className="flex items-center gap-2 text-left hover:text-accent transition-colors"
+                          >
+                            {r.team}
+                            {sub === 'league' && <StatusBadge s={statuses[r.team.trim().toLowerCase()]} />}
+                          </button>
+                        </div>
                       </td>
                       {[
                         r.played,

@@ -1,265 +1,475 @@
-/**
- * ScorelineCharts.tsx
- * Pacer Dark Theme.
- */
-/* eslint-disable @typescript-eslint/no-explicit-any */
+﻿'use client'
+
 import { ChartCard } from '@/components/ChartCard'
-import { ScoringHeatmap } from '@/components/ScoringHeatmap'
-import { DotPlot } from '@/components/DotPlot'
-import { Heatmap } from '@/components/Heatmap'
-import { Scatter } from '@/components/Scatter'
-import { ScoreBubbles } from '@/components/ScoreBubbles'
 import { StackedBars } from '@/components/StackedBars'
-import { quarterByTeam } from '@/lib/compCharts'
+import { BarChart } from '@/components/BarChart'
+import { Heatmap } from '@/components/Heatmap'
+import { GameStateChart } from '@/components/GameStateChart'
+import { LineChart } from '@/components/LineChart'
+import { TeamScatter } from '@/components/TeamScatter'
 import {
-  btts,
-  cumulative,
-  dropped,
   firstGoal,
-  goalMinutes,
   scorelineList,
-  specials,
-  teamGoals,
-  toTeamGoals,
   topByKind,
+  btts,
+  dropped,
+  teamGoals,
+  specials,
+  cumulative,
+  goalMinutes,
+  toTeamGoals,
+  gameStateDurations,
+  topTeamsByGameState,
+  toConcedingGoals,
+  comebacks,
+  firstGoalTiming,
+  matchVolatility,
+  overUnder25,
+  winningMargins,
+  homeAwayGoals,
+  lateDrama,
+  cleanSheetVsFailedToScore,
 } from '@/lib/scoreStats'
-import { QUARTERS, quarters } from '@/lib/teamStats'
 
-export function ScorelineCharts({ matches }: { matches: any[] }) {
-  const sl = scorelineList(matches)
-  const wins = topByKind(sl, 'W'),
-    draws = topByKind(sl, 'D')
-  const q = quarters(matches),
-    qt = quarterByTeam(matches)
-  const totalGoals = q.rows.reduce((n, r) => n + r.n, 0)
-  const best = [...q.rows].sort((a, b) => b.n - a.n)[0]
-  const minutes = goalMinutes(matches)
-  const cum = cumulative(matches)
-  const tg = teamGoals(matches)
-  const fg = firstGoal(matches)
-  const bt = btts(matches)
-  const dr = dropped(matches)
-  const sp = specials(matches)
-  const fx = (l: { label: string; n: number; fixtures: string[] }[]) =>
-    l.map((s) => ({ label: s.label, value: s.n, note: s.fixtures.slice(0, 3).join(' · ') }))
-
-  const goalsForHeatmap = matches.flatMap((m: any) =>
-    (m.status === 'finished' && m.resultType !== 'walkover' ? (m.events ?? []) : [])
-      .filter(
-        (e: any) =>
-          ['goal', 'penalty', 'own-goal'].includes(e.type) &&
-          typeof e.minute === 'number' &&
-          (e.team === 'home' || e.team === 'away'),
-      )
-      .map((e: any) => {
-        const side = e.type === 'own-goal' ? (e.team === 'home' ? 'away' : 'home') : e.team
-        const teamName = side === 'home' ? m.home || 'Unknown' : m.away || 'Unknown'
-        return { team: String(teamName).trim(), minute: e.minute as number }
+export function ScorelineCharts({
+  matches,
+  logos = {},
+}: {
+  matches: any[]
+  logos?: Record<string, string>
+}) {
+  // â”€â”€ Data Processing â”€â”€
+  const firstGoalData = firstGoal(matches)
+  const gameStates = gameStateDurations(matches)
+  const topGameStates = topTeamsByGameState(gameStates)
+  const scoringData = toTeamGoals(
+    matches
+      .filter((m) => m.status === 'finished')
+      .flatMap((m) => {
+        const evs = Array.isArray(m.events) ? m.events : []
+        return evs
+          .filter(
+            (e: any) => ['goal', 'penalty', 'own-goal'].includes(e.type) && typeof e.minute === 'number',
+          )
+          .map((e: any) => ({
+            team: String(
+              e.type === 'own-goal'
+                ? e.team === 'home'
+                  ? m.away
+                  : m.home
+                : e.team === 'home'
+                  ? m.home
+                  : m.away,
+            ),
+            minute: e.minute,
+          }))
       }),
   )
+  const concedingData = toConcedingGoals(matches)
+  const bttsData = btts(matches, 1)
+  const droppedData = dropped(matches)
+  const teamGoalsData = teamGoals(matches)
+  const specialsData = specials(matches)
+  const cumulativeData = cumulative(matches)
+  const scorelines = scorelineList(matches)
+  const commonWins = topByKind(scorelines, 'W', 3)
+  const commonDraws = topByKind(scorelines, 'D', 3)
+  const rawGoalMins = goalMinutes(matches)
+
+  const goalDistIntervals = [
+    { label: '1-15', min: 1, max: 15, count: 0 },
+    { label: '16-30', min: 16, max: 30, count: 0 },
+    { label: '31-45', min: 31, max: 45, count: 0 },
+    { label: '46-60', min: 46, max: 60, count: 0 },
+    { label: '61-75', min: 61, max: 75, count: 0 },
+    { label: '76-90+', min: 76, max: 120, count: 0 },
+  ]
+  rawGoalMins.forEach((m) => {
+    const int = goalDistIntervals.find((i) => m >= i.min && m <= i.max)
+    if (int) int.count++
+  })
+
+  const quarters = ['1-22', '23-45', '46-67', '68+']
+  const getHeatmapValues = (data: any[]) => data.map((d) => d.goalsByInterval)
+  const getHeatmapRows = (data: any[]) => data.map((d) => d.teamName)
+
+  const comebackData = comebacks(matches)
+  const firstGoalTimingData = firstGoalTiming(matches)
+  const volatilityData = matchVolatility(matches)
+  const overUnderData = overUnder25(matches)
+  const marginData = winningMargins(matches)
+  const homeAwayData = homeAwayGoals(matches)
+  const lateDramaData = lateDrama(matches, 1)
+  const scatterData = cleanSheetVsFailedToScore(matches)
 
   return (
-    <div className="space-y-12">
-      <div className="grid gap-12 lg:grid-cols-2">
-        <ChartCard
-          id="scorelines"
-          title="Most common scorelines"
-          what="How often each final score has happened, winner's score first. A 1-2 and a 2-1 both count as 2-1."
-          how="Hover a row for a bubble listing every fixture with that score."
-          quick={sl[0] ? `${sl[0].label} is the most common: ${sl[0].n} matches.` : undefined}
-        >
-          <ScoreBubbles rows={sl} />
-        </ChartCard>
+    <div className="space-y-24 pb-12">
+      {/* â”€â”€ SECTION 1: Match Dynamics â”€â”€ */}
+      <section>
+        <h2 className="type-title text-white mb-6 border-b border-dotted border-white/15 pb-2">
+          Match Drama & Volatility
+        </h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-12">
+          <ChartCard
+            title="Comeback Kings"
+            what="Points gained from losing positions."
+            how="Shows resilience. Teams that trailed but won or drew."
+          >
+            <BarChart
+              rows={comebackData.map((r) => ({
+                label: r.team,
+                value: r.points,
+                note: `${r.times} times`,
+              }))}
+              unit="pts"
+              max={10}
+              name="Comebacks"
+            />
+          </ChartCard>
+          <ChartCard
+            title="Points dropped from winning positions"
+            what="Teams that took the lead but failed to win."
+            how="Points lost: 3 for a loss, 2 for a draw."
+          >
+            <BarChart
+              rows={droppedData.map((r) => ({
+                label: r.team,
+                value: r.points,
+                note: `${r.times} times`,
+              }))}
+              unit="pts"
+              max={10}
+              name="Points Dropped"
+            />
+          </ChartCard>
+          <ChartCard
+            title="Late Drama (85+ mins)"
+            what="Goals scored in the dying minutes of matches."
+            how="Highlights teams that fight to the final whistle."
+          >
+            <BarChart
+              rows={lateDramaData.map((r) => ({ label: r.team, value: r.goals }))}
+              unit="goals"
+              max={10}
+              name="Late Goals"
+            />
+          </ChartCard>
+          <ChartCard
+            title="Match Volatility"
+            what="How often does the lead change in a match?"
+            how="High lead changes = unpredictable, high-drama league."
+          >
+            <BarChart rows={volatilityData} unit="matches" max={6} name="Volatility" />
+          </ChartCard>
+        </div>
+      </section>
 
-        <div className="flex flex-col gap-12">
+      {/* â”€â”€ SECTION 2: Goal Timings & Heatmaps â”€â”€ */}
+      <section>
+        <h2 className="type-title text-white mb-6 border-b border-dotted border-white/15 pb-2">
+          Goal Timings & Trends
+        </h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-12 mb-12">
           <ChartCard
-            id="top-wins"
-            title="Top 3 winning scorelines"
-            what="The three most common scores in matches that had a winner."
-            how="The note shows the first fixtures behind each score."
-            rows={fx(wins)}
-            empty="No wins yet."
-          />
+            title="First Goal Timing"
+            what="When is the deadlock usually broken?"
+            how="Shows if the league features early blitzes or cagey first halves."
+          >
+            <BarChart rows={firstGoalTimingData} unit="matches" max={6} name="First Goal Timing" />
+          </ChartCard>
           <ChartCard
-            id="top-draws"
-            title="Top 3 drawing scorelines"
-            what="The three most common scores in drawn matches."
-            how="The note shows the first fixtures behind each score."
-            rows={fx(draws)}
-            empty="No draws yet."
-          />
+            title="When goals are scored"
+            what="The distribution of all goals across the 90 minutes."
+            how="Shows which periods of the match are most dangerous."
+          >
+            <BarChart
+              rows={goalDistIntervals.map((i) => ({ label: `${i.label} min`, value: i.count }))}
+              unit="goals"
+              max={6}
+              name="Goal Distribution"
+            />
+          </ChartCard>
         </div>
 
-        <ChartCard
-          id="quarters"
-          title="Goals by quarter of the match"
-          what="Minutes 1 to 22, 23 to 45, 46 to 67 and 68 onwards. Own goals and penalties count."
-          how="A longer bar means more goals in that part of the match."
-          quick={
-            totalGoals > 0 && best
-              ? `${best.label} has the most: ${best.n} of ${totalGoals} (${Math.round((best.n / totalGoals) * 100)}%).`
-              : undefined
-          }
-          rows={q.rows.map((r) => ({ label: r.label, value: r.n }))}
-          empty="No goals with a minute yet."
-        >
-          {q.noMinute > 0 && (
-            <p className="font-mono text-[11px] uppercase tracking-widest text-white/40 mt-4">
-              {q.noMinute} goals have no minute and are left out.
-            </p>
-          )}
-        </ChartCard>
-
-        <ChartCard
-          id="minute-dots"
-          title="Goal minute density"
-          what={`Every timed goal as a dot on its minute (${minutes.length} goals). Dots at the same minute sit side by side.`}
-          how="Look for clusters, such as a heavy one at 45 from first-half stoppage time or at 90. Hover a dot for its minute."
-          kicker="Dot plot"
-        >
-          <DotPlot minutes={minutes} />
-        </ChartCard>
-
-        <div className="lg:col-span-2">
-          <ScoringHeatmap teams={toTeamGoals(goalsForHeatmap)} />
+        {/* Heatmaps immediately after Timing */}
+        <div className="space-y-12">
+          <ChartCard
+            title="When teams score"
+            what="The minutes in which teams score their goals, split into four quarters."
+            how="Hover a cell to see the exact number of goals."
+          >
+            <Heatmap
+              rows={getHeatmapRows(scoringData)}
+              cols={quarters}
+              values={getHeatmapValues(scoringData)}
+              name="Scoring Heatmap"
+              unit="goals"
+            />
+          </ChartCard>
+          <ChartCard
+            title="When teams concede"
+            what="The minutes in which teams concede goals, split into four quarters."
+            how="Hover a cell to see the exact number of goals conceded."
+          >
+            <Heatmap
+              rows={getHeatmapRows(concedingData)}
+              cols={quarters}
+              values={getHeatmapValues(concedingData)}
+              name="Conceding Heatmap"
+              unit="goals"
+            />
+          </ChartCard>
         </div>
+      </section>
 
-        <ChartCard
-          id="cumulative"
-          title="Goals scored per gameweek"
-          what="Goals scored in each gameweek, in date order."
-          how="A higher point means a higher-scoring gameweek. Hover a point for that gameweek's goals and the cumulative total at that point."
-          asLine
-          rows={cum.map((c) => ({
-            label: c.round.replace('Gameweek ', 'GW '),
-            value: c.goals,
-            note: `Goals this round: ${c.goals} · Cumulative: ${c.total}`,
-          }))}
-          empty="No finished matches yet."
-        />
+      {/* â”€â”€ SECTION 3: Attack vs Defense â”€â”€ */}
+      <section>
+        <h2 className="type-title text-white mb-6 border-b border-dotted border-white/15 pb-2">
+          Attack vs Defense
+        </h2>
+        <div className="space-y-16">
+          <ChartCard
+            title="Clean Sheets vs Failed to Score"
+            what="Team performance matrix."
+            how="Top-Left: Solid defense, struggles to score. Bottom-Right: Leaky defense, free-scoring. Hover for exact numbers."
+          >
+            <TeamScatter
+              data={scatterData}
+              logos={logos}
+              xLabel="Clean Sheets"
+              yLabel="Failed to Score"
+            />
+          </ChartCard>
 
+          <ChartCard
+            title="Goals scored vs conceded"
+            what="The total number of goals each team has scored and conceded."
+            how="A higher 'For' number means a more potent attack."
+          >
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {teamGoalsData.map((r) => (
+                <div
+                  key={r.team}
+                  className="border border-dotted border-white/15 p-3 flex flex-col gap-2 bg-white/5"
+                >
+                  <span className="truncate font-sans text-[13px] font-bold text-white">
+                    {r.team}
+                  </span>
+                  <div className="flex justify-between items-center">
+                    <span className="font-mono text-[11px] text-[#83c68e]">{r.gf} For</span>
+                    <span className="font-mono text-[11px] text-[#ef4444]">{r.ga} Ag</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </ChartCard>
+        </div>
+      </section>
+
+      {/* â”€â”€ SECTION 4: Match Outcomes â”€â”€ */}
+      <section>
+        <h2 className="type-title text-white mb-6 border-b border-dotted border-white/15 pb-2">
+          Match Outcomes & Scorelines
+        </h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-12">
+          <ChartCard
+            title="Scoring first: what happens next"
+            what="When a team scores first, how often it goes on to win, draw or lose."
+            how="Hover a segment for the count."
+          >
+            <StackedBars
+              rows={firstGoalData.rows.map((r) => ({
+                team: r.team,
+                w: r.w,
+                d: r.d,
+                l: r.l,
+                n: r.n,
+              }))}
+            />
+          </ChartCard>
+          <ChartCard
+            title="Most common scorelines"
+            what="The most frequent full-time results in this competition."
+            how="The top 3 winning and drawing scorelines."
+          >
+            <div className="grid grid-cols-2 gap-8">
+              <div>
+                <h4 className="type-mono text-white/40 mb-4">Winning</h4>
+                <div className="space-y-4">
+                  {commonWins.length > 0 ? (
+                    commonWins.map((s) => (
+                      <div key={s.label} className="flex flex-col gap-1">
+                        <span className="type-title text-white">{s.label}</span>
+                        <span className="type-mono text-[#83c68e]">{s.n} times</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="type-mono text-white/40">No wins yet.</p>
+                  )}
+                </div>
+              </div>
+              <div>
+                <h4 className="type-mono text-white/40 mb-4">Drawing</h4>
+                <div className="space-y-4">
+                  {commonDraws.length > 0 ? (
+                    commonDraws.map((s) => (
+                      <div key={s.label} className="flex flex-col gap-1">
+                        <span className="type-title text-white">{s.label}</span>
+                        <span className="type-mono text-white/60">{s.n} times</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="type-mono text-white/40">No draws yet.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </ChartCard>
+          <ChartCard
+            title="Both teams to score (BTTS)"
+            what="The percentage of matches where both teams found the net."
+            how="A higher percentage means high-scoring matches."
+          >
+            <BarChart
+              rows={bttsData.map((r) => ({
+                label: r.team,
+                value: r.pct,
+                note: `${r.both} of ${r.n} matches`,
+              }))}
+              unit="%"
+              max={10}
+              name="BTTS"
+            />
+          </ChartCard>
+          <ChartCard
+            title="Over / Under 2.5 Goals"
+            what="Match total goal lines."
+            how="A 50/50 split indicates an average of 2.5 goals per game."
+          >
+            <BarChart rows={overUnderData} unit="matches" max={5} name="Over/Under 2.5" />
+          </ChartCard>
+          <ChartCard
+            title="Winning Margins"
+            what="How close are the matches?"
+            how="A dominance of 1-goal margins means a highly competitive league."
+          >
+            <BarChart rows={marginData} unit="matches" max={5} name="Winning Margins" />
+          </ChartCard>
+
+          {/* Updated Home vs Away Chart */}
+          <ChartCard
+            title="Home vs Away Advantage"
+            what={`The goal split per team. Total Home Goals: ${homeAwayData.totalHome} | Total Away Goals: ${homeAwayData.totalAway}.`}
+            how="Shows if a team relies on home advantage or travels well. Sorted by most goals in each category."
+          >
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Home Column */}
+              <div>
+                <h4 className="type-mono text-[#83c68e] mb-4 border-b border-dotted border-white/15 pb-2">
+                  Home Goals
+                </h4>
+                <div className="space-y-1">
+                  {homeAwayData.homeRankings.map((r, i) => (
+                    <div
+                      key={r.team}
+                      className="group relative flex justify-between items-center hover:bg-white/5 px-2 py-1.5 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-[10px] text-white/40 w-4 text-right">
+                          {i + 1}.
+                        </span>
+                        <span className="font-sans text-[13px] text-white truncate max-w-[120px]">
+                          {r.team}
+                        </span>
+                      </div>
+                      <span className="font-mono text-[13px] font-bold text-[#83c68e]">
+                        {r.home}
+                      </span>
+
+                      {/* Tooltip */}
+                      <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden -translate-x-1/2 whitespace-nowrap border border-dotted border-white/30 bg-[#101a14] px-3 py-1.5 text-[11px] font-mono text-white shadow-float group-hover:block">
+                        {r.team}: {r.home} Home Goals (Total: {r.total})
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Away Column */}
+              <div>
+                <h4 className="type-mono text-white/60 mb-4 border-b border-dotted border-white/15 pb-2">
+                  Away Goals
+                </h4>
+                <div className="space-y-1">
+                  {homeAwayData.awayRankings.map((r, i) => (
+                    <div
+                      key={r.team}
+                      className="group relative flex justify-between items-center hover:bg-white/5 px-2 py-1.5 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-[10px] text-white/40 w-4 text-right">
+                          {i + 1}.
+                        </span>
+                        <span className="font-sans text-[13px] text-white truncate max-w-[120px]">
+                          {r.team}
+                        </span>
+                      </div>
+                      <span className="font-mono text-[13px] font-bold text-white/80">
+                        {r.away}
+                      </span>
+
+                      {/* Tooltip */}
+                      <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden -translate-x-1/2 whitespace-nowrap border border-dotted border-white/30 bg-[#101a14] px-3 py-1.5 text-[11px] font-mono text-white shadow-float group-hover:block">
+                        {r.team}: {r.away} Away Goals (Total: {r.total})
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </ChartCard>
+        </div>
+      </section>
+
+      {/* â”€â”€ SECTION 5: Cumulative Goals â”€â”€ */}
+      <section>
         <ChartCard
-          id="scatter"
-          title="Goals scored against goals conceded"
-          what="Each dot is a team (3 or more matches): goals scored across, goals conceded up."
-          how="The dashed lines are the medians. Bottom right scores a lot and concedes little (title contenders); top right scores and concedes a lot (attack-heavy, leaky); bottom left is tight but low-scoring; top left is struggling."
-          kicker="Quadrants"
+          title="Goals over time"
+          what="The number of goals scored in each gameweek."
+          how="Hover a point to see the goals scored that gameweek and the total accrued."
         >
-          <Scatter
-            name="Goals scored against conceded"
-            xLabel="Goals scored"
-            yLabel="Goals conceded"
-            quads={[
-              'Low-scoring, leaky',
-              'Attack-heavy, leaky',
-              'Low-scoring, tight',
-              'Title contenders',
-            ]}
-            points={tg.map((t) => ({
-              label: t.team,
-              x: t.gf,
-              y: t.ga,
-              note: `${t.n} matches · goal difference ${t.gf - t.ga >= 0 ? '+' : ''}${t.gf - t.ga}`,
-            }))}
+          <LineChart
+            x={cumulativeData.map((r) => r.round)}
+            series={[{ name: 'Goals', values: cumulativeData.map((r) => r.goals) }]}
+            notes={cumulativeData.map((r) => `Week: ${r.goals} | Total: ${r.total}`)}
+            unit="goals"
+            name="Goals per Gameweek"
           />
         </ChartCard>
+      </section>
 
-        <ChartCard
-          id="first-goal"
-          title="Scoring first: what happens next"
-          what="When a team scores first, how often it goes on to win, draw or lose. Teams need 3 matches with a timed first goal."
-          how="A longer green bar means the team holds on to a lead. Hover a segment for the count."
-          quick={
-            fg.rows[0]
-              ? `${fg.rows[0].team} win ${Math.round((fg.rows[0].w / fg.rows[0].n) * 100)}% of matches when they score first.`
-              : undefined
-          }
-          kicker="Stacked bars"
-          empty="Needs goals with minutes entered."
-        >
-          {fg.rows.length > 0 && <StackedBars rows={fg.rows} />}
-          {fg.untimed > 0 && (
-            <p className="font-mono text-[11px] uppercase tracking-widest text-white/40 mt-4">
-              {fg.untimed} matches with goals have no goal minutes and are left out.
-            </p>
-          )}
-        </ChartCard>
-
-        <ChartCard
-          id="btts"
-          title="Both teams to score"
-          what="The share of each team's matches where both sides scored. Teams need 3 matches."
-          how="A longer bar means more end-to-end matches. The note gives the count."
-          rows={bt.map((t) => ({
-            label: t.team,
-            value: t.pct,
-            note: `${t.both} of ${t.n} matches`,
-          }))}
-          unit="%"
-          max={12}
-          empty="No team has 3 matches yet."
-        />
-
-        <ChartCard
-          id="dropped"
-          title="Points dropped from winning positions"
-          what="Points lost after leading at any moment: 2 for a draw, 3 for a defeat. Needs goal minutes."
-          how="A longer bar means more thrown-away leads. The note counts the matches."
-          rows={dr.map((t) => ({
-            label: t.team,
-            value: t.points,
-            note: `${t.times} matches after leading`,
-          }))}
-          max={12}
-          empty="No team has dropped points from a lead yet."
-        />
-
-        <ChartCard
-          id="special"
-          title="Walkovers and abandoned matches"
-          what="Matches decided by walkover (a team did not show up) or abandoned before full time. The awarded scoreline is entered on the match."
-          how="Counts and the teams involved in each are below."
-          quick={`${sp.walkovers} walkovers · ${sp.abandoned} abandoned.`}
-          rows={[
-            { label: 'Walkovers', value: sp.walkovers },
-            { label: 'Abandoned', value: sp.abandoned },
-          ]}
-        >
-          {sp.list.length > 0 && (
-            <ul className="mt-6 space-y-2">
-              {sp.list.slice(0, 8).map((l, i) => (
+      {/* â”€â”€ Specials â”€â”€ */}
+      {specialsData.list.length > 0 && (
+        <section>
+          <ChartCard
+            title="Walkovers & Abandoned Matches"
+            what="Matches that did not finish normally."
+            how="Includes the reason where given."
+          >
+            <ul className="space-y-2">
+              {specialsData.list.map((s, i) => (
                 <li
                   key={i}
-                  className="border-t border-dotted border-white/15 pt-2 font-mono text-[11px] uppercase tracking-widest text-white/60"
+                  className="type-mono text-white/60 border-b border-dotted border-white/10 pb-2"
                 >
-                  {l}
+                  {s}
                 </li>
               ))}
             </ul>
-          )}
-        </ChartCard>
-
-        <div className="flex flex-col gap-12">
-          <ChartCard
-            id="walkover-teams"
-            title="Teams in walkovers"
-            what="How many walkovers each team was part of, either side."
-            how="A longer bar means more."
-            rows={sp.walkoverTeams}
-            max={8}
-            empty="No walkovers recorded."
-          />
-          <ChartCard
-            id="abandoned-teams"
-            title="Teams in abandoned matches"
-            what="How many abandoned matches each team was part of."
-            how="A longer bar means more."
-            rows={sp.abandonedTeams}
-            max={8}
-            empty="No abandoned matches recorded."
-          />
-        </div>
-      </div>
+          </ChartCard>
+        </section>
+      )}
     </div>
   )
 }
+

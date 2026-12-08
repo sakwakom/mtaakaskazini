@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
 - LineupQuickEdit.tsx (admin)
@@ -13,7 +13,6 @@ import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAllFormFields, useDocumentInfo, useForm } from '@payloadcms/ui'
 import { QuickLineupImporter } from './QuickLineupImporter'
-import { QuickEventsImporter } from './QuickEventsImporter'
 
 type Who = { id: string; name: string; position?: string }
 type Row = {
@@ -335,3 +334,4 @@ export default function LineupQuickEdit() {
     </>
   )
 }
+

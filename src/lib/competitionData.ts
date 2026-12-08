@@ -148,14 +148,14 @@ export async function loadCompetition(id: number) {
   ])
 
   const logos: Record<string, string> = {}
-  for (const t of teams.docs as any[])
-    if (t.logo?.url) {
-      logos[
-        String(t.displayName || t.name)
-          .trim()
-          .toLowerCase()
-      ] = t.logo.url
-    }
+  const teamLinks: Record<string, string> = {}
+  for (const t of teams.docs as any[]) {
+    const key = String(t.displayName || t.name)
+      .trim()
+      .toLowerCase()
+    teamLinks[key] = `/sports/teams/${t.id}`
+    if (t.logo?.url) logos[key] = t.logo.url
+  }
 
   const events = eventsOf(matches)
   const rp = comp.rugbyPoints
@@ -199,6 +199,7 @@ export async function loadCompetition(id: number) {
     events,
     lineups: lineups as any[],
     logos,
+    teamLinks,
     precomputed: {
       tables,
       scorers: groups.scorers,

@@ -1,10 +1,10 @@
-import type { PlayerRole } from './types'
+﻿import type { PlayerRole } from './types'
 
 export function normalizePlayerName(raw: unknown): string {
   return String(raw ?? '')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[’'`]/g, '')
+    .replace(/[\u2018\u2019'`]/g, '')
     .replace(/[^a-zA-Z0-9\s-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()

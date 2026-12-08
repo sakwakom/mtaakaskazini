@@ -45,7 +45,6 @@ export function BarChart({
   const shown = all ? ordered : ordered.slice(0, max)
   const top = scaleMax ?? (unit === '%' ? 100 : Math.max(...rows.map((r) => r.value), 0))
   const rankOf = (v: number) => byValue.filter((r) => r.value > v).length + 1
-  const cur = active !== null ? shown[active] : null
   const pick = (s: Sort) => {
     setSort(s)
     setActive(null)
@@ -92,7 +91,7 @@ export function BarChart({
           const w =
             top > 0 ? Math.max(r.value > 0 ? 2 : 0, Math.min(100, (r.value / top) * 100)) : 0
           return (
-            <li key={`${r.label}-${i}`}>
+            <li key={`${r.label}-${i}`} className="group relative">
               <button
                 type="button"
                 onMouseEnter={() => setActive(i)}
@@ -100,7 +99,7 @@ export function BarChart({
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
                 onClick={() => setActive(i)}
-                className={`group grid w-full grid-cols-[minmax(5.5rem,11rem)_1fr_auto] items-center gap-4 px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#83c68e] ${
+                className={`grid w-full grid-cols-[minmax(5.5rem,11rem)_1fr_auto] items-center gap-4 px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#83c68e] ${
                   on ? 'bg-white/10' : 'hover:bg-white/5'
                 }`}
               >
@@ -125,36 +124,30 @@ export function BarChart({
                   {unit}
                 </span>
               </button>
+
+              {/* Metadata Hover Tooltip */}
+              {on && (
+                <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden -translate-x-1/2 whitespace-nowrap border border-dotted border-white/30 bg-[#101a14] px-3 py-1.5 font-mono text-[11px] text-white shadow-float group-hover:block">
+                  <strong className="text-white font-sans text-[13px]">{r.label}</strong>:{' '}
+                  <span className="font-bold text-[#83c68e]">
+                    {fmt(r.value)}
+                    {unit}
+                  </span>
+                  {' · '}rank {rankOf(r.value)} of {rows.length}
+                  {unit !== '%' && total > 0 && (
+                    <>
+                      {' · '}
+                      {Math.round((r.value / total) * 1000) / 10}% of the total {fmt(total)}
+                      {unit}
+                    </>
+                  )}
+                  {r.note && <span className="ml-2">· {r.note}</span>}
+                </div>
+              )}
             </li>
           )
         })}
       </ol>
-
-      <div
-        aria-live="polite"
-        className="mt-5 min-h-[3rem] border border-dotted border-white/15 bg-white/5 px-4 py-3 font-mono text-[11px] leading-relaxed text-white/50"
-      >
-        {cur ? (
-          <>
-            <strong className="text-white font-sans text-[13px]">{cur.label}</strong>:{' '}
-            <span className="font-bold text-[#83c68e]">
-              {fmt(cur.value)}
-              {unit}
-            </span>
-            {' · '}rank {rankOf(cur.value)} of {rows.length}
-            {unit !== '%' && total > 0 && (
-              <>
-                {' · '}
-                {Math.round((cur.value / total) * 1000) / 10}% of the total {fmt(total)}
-                {unit}
-              </>
-            )}
-            {cur.note && <span className="ml-2">· {cur.note}</span>}
-          </>
-        ) : (
-          'Hover, tap or press Tab on a bar to see its exact figure, rank and share.'
-        )}
-      </div>
     </div>
   )
 }

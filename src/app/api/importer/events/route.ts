@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+﻿/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
@@ -33,22 +33,31 @@ export interface PreviewEventRow {
 const ASSIST_ELIGIBLE_TYPES = new Set(['goal', 'penalty', 'try', 'field-goal', 'three-pointer'])
 
 function levenshtein(a: string, b: string): number {
-  const m = a.length
-  const n = b.length
+  let s = a
+  let t = b
+  if (s.length > t.length) {
+    const tmp = s
+    s = t
+    t = tmp
+  }
+  const m = s.length
+  const n = t.length
   if (m === 0) return n
   if (n === 0) return m
-  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0))
-  for (let i = 0; i <= m; i++) dp[i][0] = i
-  for (let j = 0; j <= n; j++) dp[0][j] = j
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      dp[i][j] =
-        a[i - 1] === b[j - 1]
-          ? dp[i - 1][j - 1]
-          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])
+  let prev = Array.from({ length: m + 1 }, (_, i) => i)
+  let curr = new Array<number>(m + 1).fill(0)
+  for (let j = 1; j <= n; j++) {
+    curr[0] = j
+    const tj = t.charCodeAt(j - 1)
+    for (let i = 1; i <= m; i++) {
+      const cost = s.charCodeAt(i - 1) === tj ? 0 : 1
+      curr[i] = Math.min(curr[i - 1] + 1, prev[i] + 1, prev[i - 1] + cost)
     }
+    const swap = prev
+    prev = curr
+    curr = swap
   }
-  return dp[m][n]
+  return prev[m]
 }
 
 function pairAssistsWithGoals(rawEvents: RawImportedEvent[]): RawImportedEvent[] {
@@ -219,25 +228,27 @@ export async function POST(req: NextRequest) {
         const pHit = findPlayerInSquad(ev.player, squad)
         const aHit = ev.assist ? findPlayerInSquad(ev.assist, squad) : null
         const oHit = ev.playerOff ? findPlayerInSquad(ev.playerOff, squad) : null
+        const rawPlayerName = String(ev.player ?? '').trim()
         return {
           type: ev.type,
           teamRef,
           minute: typeof ev.minute === 'number' && !Number.isNaN(ev.minute) ? ev.minute : null,
+          player: pHit ? pHit.name : rawPlayerName,
           playerRef: pHit?.id ?? null,
           assistRef: aHit?.id ?? null,
           offRef: oHit?.id ?? null,
         }
       })
-      .filter(
-        (ne: any) =>
-          ne.playerRef &&
-          !existingEvents.some(
-            (ce: any) =>
-              ce.type === ne.type &&
-              ce.minute === ne.minute &&
-              String(idOf(ce.playerRef)) === String(ne.playerRef),
-          ),
-      )
+      .filter((ne: any) => {
+        if (!ne.playerRef && !ne.player) return false
+        const neActor = ne.playerRef ? `ref:${String(ne.playerRef)}` : `txt:${String(ne.player).toLowerCase()}`
+        return !existingEvents.some((ce: any) => {
+          const ceActor = ce.playerRef
+            ? `ref:${String(idOf(ce.playerRef))}`
+            : `txt:${String(ce.player ?? '').toLowerCase()}`
+          return ce.type === ne.type && ce.minute === ne.minute && ceActor === neActor
+        })
+      })
 
     if (dedupedToAdd.length > 0) {
       await payload.update({
@@ -259,3 +270,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: String(err?.message ?? err) }, { status: 400 })
   }
 }
+

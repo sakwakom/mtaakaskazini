@@ -179,29 +179,289 @@ export function specials(matches: any[]) {
 export const goalMinutes = (matches: any[]) =>
   matches.filter(played).flatMap((m) => goals(m).map((g) => g.minute))
 
-/**
- * Groups the raw goal minutes by team into 4 quarters for the heatmap.
- */
 export function toTeamGoals(items: { team: string; minute: number }[]) {
-  const map = new Map<string, { teamName: string; goalsByInterval: number[] }>()
+  const map = new Map<string, { teamName: string; goalsByInterval: number[]; total: number }>()
   for (const item of items) {
     const teamName = String(item.team ?? 'Unknown').trim()
-
-    // 4 intervals: 1-22, 23-45, 46-67, 68+
-    const e = map.get(teamName) ?? { teamName, goalsByInterval: [0, 0, 0, 0] }
-
+    const e = map.get(teamName) ?? { teamName, goalsByInterval: [0, 0, 0, 0], total: 0 }
     let idx = 3
     if (item.minute <= 22) idx = 0
     else if (item.minute <= 45) idx = 1
     else if (item.minute <= 67) idx = 2
-
     e.goalsByInterval[idx]++
+    e.total++
     map.set(teamName, e)
   }
+  return [...map.values()].sort((a, b) => b.total - a.total)
+}
 
-  return [...map.values()].sort((a, b) => {
-    const totalA = a.goalsByInterval.reduce((x, y) => x + y, 0)
-    const totalB = b.goalsByInterval.reduce((x, y) => x + y, 0)
-    return totalB - totalA
-  })
+export type GameStateRow = {
+  team: string
+  w: number
+  d: number
+  l: number
+  wPct: number
+  dPct: number
+  lPct: number
+  total: number
+}
+
+export function gameStateDurations(matches: any[]): GameStateRow[] {
+  const byTeam = new Map<string, { team: string; w: number; d: number; l: number; total: number }>()
+  for (const m of matches.filter(played)) {
+    const g = goals(m)
+    let h = 0,
+      a = 0,
+      prevMin = 0
+    const endMin = m.abandonedAt ?? 90
+    const addTime = (min: number) => {
+      const duration = Math.min(min, endMin) - prevMin
+      if (duration <= 0) return
+      const homeTeam = String(m.home).trim()
+      const awayTeam = String(m.away).trim()
+      const homeE = byTeam.get(key(homeTeam)) ?? { team: homeTeam, w: 0, d: 0, l: 0, total: 0 }
+      const awayE = byTeam.get(key(awayTeam)) ?? { team: awayTeam, w: 0, d: 0, l: 0, total: 0 }
+      if (h > a) {
+        homeE.w += duration
+        awayE.l += duration
+      } else if (a > h) {
+        homeE.l += duration
+        awayE.w += duration
+      } else {
+        homeE.d += duration
+        awayE.d += duration
+      }
+      homeE.total += duration
+      awayE.total += duration
+      byTeam.set(key(homeTeam), homeE)
+      byTeam.set(key(awayTeam), awayE)
+    }
+    for (const goal of g) {
+      addTime(goal.minute)
+      if (goal.side === 'home') h++
+      else a++
+      prevMin = goal.minute
+    }
+    addTime(endMin)
+  }
+  return [...byTeam.values()]
+    .map((t) => ({
+      ...t,
+      wPct: t.total > 0 ? Math.round((t.w / t.total) * 100) : 0,
+      dPct: t.total > 0 ? Math.round((t.d / t.total) * 100) : 0,
+      lPct: t.total > 0 ? Math.round((t.l / t.total) * 100) : 0,
+    }))
+    .sort((a, b) => b.total - a.total)
+}
+
+export function topTeamsByGameState(durations: GameStateRow[]) {
+  const topW = [...durations].sort((a, b) => b.w - a.w)[0]
+  const topD = [...durations].sort((a, b) => b.d - a.d)[0]
+  const topL = [...durations].sort((a, b) => b.l - a.l)[0]
+  return {
+    winning: topW ? `${topW.team} (${topW.w} mins)` : '-',
+    drawing: topD ? `${topD.team} (${topD.d} mins)` : '-',
+    losing: topL ? `${topL.team} (${topL.l} mins)` : '-',
+  }
+}
+
+export function toConcedingGoals(matches: any[]) {
+  const map = new Map<string, { teamName: string; goalsByInterval: number[]; total: number }>()
+  for (const m of matches.filter(played)) {
+    const g = goals(m)
+    for (const item of g) {
+      const concedingTeamName = String(item.side === 'home' ? m.away : m.home).trim()
+      const e = map.get(concedingTeamName) ?? {
+        teamName: concedingTeamName,
+        goalsByInterval: [0, 0, 0, 0],
+        total: 0,
+      }
+      let idx = 3
+      if (item.minute <= 22) idx = 0
+      else if (item.minute <= 45) idx = 1
+      else if (item.minute <= 67) idx = 2
+      e.goalsByInterval[idx]++
+      e.total++
+      map.set(concedingTeamName, e)
+    }
+  }
+  return [...map.values()].sort((a, b) => b.total - a.total)
+}
+
+export function comebacks(matches: any[]) {
+  const by = new Map<string, { team: string; points: number; times: number }>()
+  for (const m of matches.filter(played)) {
+    const g = goals(m)
+    if (!g.length) continue
+    let h = 0,
+      a = 0,
+      homeTrailed = false,
+      awayTrailed = false
+    for (const x of g) {
+      if (x.side === 'home') h++
+      else a++
+      if (a > h) homeTrailed = true
+      if (h > a) awayTrailed = true
+    }
+    for (const home of [true, false]) {
+      if (!(home ? homeTrailed : awayTrailed)) continue
+      const f = home ? m.homeScore : m.awayScore
+      const o = home ? m.awayScore : m.homeScore
+      if (f < o) continue
+      const name = String(home ? m.home : m.away).trim()
+      const e = by.get(key(name)) ?? { team: name, points: 0, times: 0 }
+      e.points += f === o ? 1 : 3
+      e.times++
+      by.set(key(name), e)
+    }
+  }
+  return [...by.values()].sort((a, b) => b.points - a.points || b.times - a.times)
+}
+
+export function firstGoalTiming(matches: any[]) {
+  const buckets = [0, 0, 0, 0, 0, 0]
+  for (const m of matches.filter(played)) {
+    const g = goals(m)
+    if (!g.length) continue
+    const min = g[0].minute
+    if (min <= 15) buckets[0]++
+    else if (min <= 30) buckets[1]++
+    else if (min <= 45) buckets[2]++
+    else if (min <= 60) buckets[3]++
+    else if (min <= 75) buckets[4]++
+    else buckets[5]++
+  }
+  return [
+    { label: '0-15', value: buckets[0] },
+    { label: '16-30', value: buckets[1] },
+    { label: '31-45', value: buckets[2] },
+    { label: '46-60', value: buckets[3] },
+    { label: '61-75', value: buckets[4] },
+    { label: '76+', value: buckets[5] },
+  ]
+}
+
+export function matchVolatility(matches: any[]) {
+  let zero = 0,
+    one = 0,
+    twoPlus = 0
+  for (const m of matches.filter(played)) {
+    const g = goals(m)
+    let h = 0,
+      a = 0,
+      leadChanges = 0,
+      currentLead: 'tie' | 'home' | 'away' = 'tie'
+    for (const x of g) {
+      if (x.side === 'home') h++
+      else a++
+      const newLead = h > a ? 'home' : a > h ? 'away' : 'tie'
+      if (newLead !== currentLead && newLead !== 'tie') leadChanges++
+      currentLead = newLead
+    }
+    if (leadChanges === 0) zero++
+    else if (leadChanges === 1) one++
+    else twoPlus++
+  }
+  return [
+    { label: '0 Lead Changes', value: zero },
+    { label: '1 Lead Change', value: one },
+    { label: '2+ Lead Changes', value: twoPlus },
+  ]
+}
+
+export function overUnder25(matches: any[]) {
+  let over = 0,
+    under = 0
+  for (const m of matches.filter(played)) {
+    if (m.homeScore + m.awayScore > 2.5) over++
+    else under++
+  }
+  return [
+    { label: 'Over 2.5 Goals', value: over },
+    { label: 'Under 2.5 Goals', value: under },
+  ]
+}
+
+export function winningMargins(matches: any[]) {
+  let one = 0,
+    two = 0,
+    three = 0,
+    draw = 0
+  for (const m of matches.filter(played)) {
+    const diff = Math.abs(m.homeScore - m.awayScore)
+    if (diff === 0) draw++
+    else if (diff === 1) one++
+    else if (diff === 2) two++
+    else three++
+  }
+  return [
+    { label: 'Draws', value: draw },
+    { label: '1-Goal Margin', value: one },
+    { label: '2-Goal Margin', value: two },
+    { label: '3+ Goal Margin', value: three },
+  ]
+}
+
+export function homeAwayGoals(matches: any[]) {
+  const by = new Map<string, { team: string; home: number; away: number; total: number }>()
+  let totalHome = 0
+  let totalAway = 0
+
+  for (const m of matches.filter(played)) {
+    const hName = String(m.home).trim()
+    const aName = String(m.away).trim()
+
+    totalHome += m.homeScore
+    totalAway += m.awayScore
+
+    const hE = by.get(key(hName)) ?? { team: hName, home: 0, away: 0, total: 0 }
+    hE.home += m.homeScore
+    hE.total += m.homeScore
+    by.set(key(hName), hE)
+
+    const aE = by.get(key(aName)) ?? { team: aName, home: 0, away: 0, total: 0 }
+    aE.away += m.awayScore
+    aE.total += m.awayScore
+    by.set(key(aName), aE)
+  }
+
+  const teams = [...by.values()]
+
+  return {
+    homeRankings: [...teams].sort((a, b) => b.home - a.home),
+    awayRankings: [...teams].sort((a, b) => b.away - a.away),
+    totalHome,
+    totalAway,
+  }
+}
+
+export function lateDrama(matches: any[], min = 3) {
+  const by = new Map<string, { team: string; goals: number }>()
+  for (const m of matches.filter(played)) {
+    for (const g of goals(m)) {
+      if (g.minute >= 85) {
+        const name = String(g.side === 'home' ? m.home : m.away).trim()
+        const e = by.get(key(name)) ?? { team: name, goals: 0 }
+        e.goals++
+        by.set(key(name), e)
+      }
+    }
+  }
+  return [...by.values()].filter((r) => r.goals >= min).sort((a, b) => b.goals - a.goals)
+}
+
+export function cleanSheetVsFailedToScore(matches: any[], min = 3) {
+  const by = new Map<string, { team: string; cs: number; fts: number }>()
+  for (const m of matches.filter(played)) {
+    for (const home of [true, false]) {
+      const name = String(home ? m.home : m.away).trim()
+      const gf = home ? m.homeScore : m.awayScore
+      const ga = home ? m.awayScore : m.homeScore
+      const e = by.get(key(name)) ?? { team: name, cs: 0, fts: 0 }
+      if (ga === 0) e.cs++
+      if (gf === 0) e.fts++
+      by.set(key(name), e)
+    }
+  }
+  return [...by.values()].filter((r) => r.cs + r.fts > 0).sort((a, b) => b.cs - a.cs)
 }

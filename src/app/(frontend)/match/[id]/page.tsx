@@ -219,10 +219,33 @@ export default async function MatchPage({ params, searchParams }: Props) {
   const awayName = nameOf(m.awayTeam) || m.away
   const Crest = ({ t, size = 80 }: { t: any; size?: number }) => {
     const u = logoOf(t)
-    return u ? (
+    const img = u ? (
       <img src={u} alt="" style={{ width: size, height: size }} className="object-contain" />
     ) : (
       <span style={{ width: size, height: size }} aria-hidden="true" />
+    )
+    const tid = idOf(t)
+    return tid ? (
+      <Link
+        href={`/sports/teams/${tid}`}
+        aria-label={`${nameOf(t) || 'Team'} club page`}
+        title={`${nameOf(t) || 'Team'} club page`}
+      >
+        {img}
+      </Link>
+    ) : (
+      img
+    )
+  }
+
+  const TeamLink = ({ t, children }: { t: any; children: React.ReactNode }) => {
+    const tid = idOf(t)
+    return tid ? (
+      <Link href={`/sports/teams/${tid}`} className="transition-colors hover:text-[#83c68e]">
+        {children}
+      </Link>
+    ) : (
+      <>{children}</>
     )
   }
 
@@ -449,7 +472,9 @@ export default async function MatchPage({ params, searchParams }: Props) {
         <div className="border border-dotted border-white/15 p-5">
           <div className="mb-4 flex items-center gap-3 pb-3 border-b border-dotted border-white/15">
             <Crest t={s === 'home' ? m.homeTeam : m.awayTeam} size={40} />
-            <h3 className="type-title text-white">{s === 'home' ? homeName : awayName}</h3>
+            <h3 className="type-title text-white">
+              <TeamLink t={s === 'home' ? m.homeTeam : m.awayTeam}>{s === 'home' ? homeName : awayName}</TeamLink>
+            </h3>
           </div>
           <p className={`type-mono mb-2 ${l.complete === true ? 'text-[#83c68e]' : 'text-yellow-500'}`}>{l.complete === true ? 'Confirmed lineup' : 'Draft lineup'}</p>
           <p className="type-mono text-white/40 mb-2">Starting XI</p>
@@ -717,7 +742,9 @@ export default async function MatchPage({ params, searchParams }: Props) {
       <div className="mb-10 grid grid-cols-[1fr_auto_1fr] items-center gap-6 border-b border-dotted border-white/15 pb-10">
         <div className="flex flex-col items-center gap-4 text-center">
           <Crest t={m.homeTeam} size={80} />
-          <p className="type-title text-white leading-tight">{homeName}</p>
+          <p className="type-title text-white leading-tight">
+            <TeamLink t={m.homeTeam}>{homeName}</TeamLink>
+          </p>
         </div>
         <div className="text-center px-4">
           {started ? (
@@ -744,7 +771,9 @@ export default async function MatchPage({ params, searchParams }: Props) {
         </div>
         <div className="flex flex-col items-center gap-4 text-center">
           <Crest t={m.awayTeam} size={80} />
-          <p className="type-title text-white leading-tight">{awayName}</p>
+          <p className="type-title text-white leading-tight">
+            <TeamLink t={m.awayTeam}>{awayName}</TeamLink>
+          </p>
         </div>
       </div>
 

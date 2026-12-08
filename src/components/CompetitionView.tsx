@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CompetitionView.tsx
  * Pacer Dark Theme.
  */
@@ -51,7 +51,7 @@ function scorersBySide(m: any): { home: string[]; away: string[] } {
     const name = String(e.player ?? '').trim() || 'Unknown'
     const minute = typeof e.minute === 'number' ? e.minute : 999
     out[side].push({
-      text: `⚽ ${name}${typeof e.minute === 'number' ? ` ${e.minute}'` : ''}${own ? ' (OG)' : e.type === 'penalty' ? ' (pen)' : ''}`,
+      text: `âš½ ${name}${typeof e.minute === 'number' ? ` ${e.minute}'` : ''}${own ? ' (OG)' : e.type === 'penalty' ? ' (pen)' : ''}`,
       minute,
     })
   }
@@ -59,7 +59,7 @@ function scorersBySide(m: any): { home: string[]; away: string[] } {
   return { home: list('home'), away: list('away') }
 }
 
-const CARD_TAG: Record<string, string> = { yellow: '🟨', 'second-yellow': '🟨🟥', red: '🟥' }
+const CARD_TAG: Record<string, string> = { yellow: 'ðŸŸ¨', 'second-yellow': 'ðŸŸ¨ðŸŸ¥', red: 'ðŸŸ¥' }
 function cardsBySide(m: any): { home: string[]; away: string[] } {
   const out: Record<'home' | 'away', { text: string; minute: number }[]> = { home: [], away: [] }
   for (const e of m.events ?? []) {
@@ -130,7 +130,7 @@ function GameLogo({ src }: { src?: string }) {
   )
 }
 
-function Games({ list, logos = {} }: { list: any[]; logos?: Record<string, string> }) {
+function Games({ list, logos = {} }: { list: any[]; logos?: Record<string, string>; teamLinks?: Record<string, string> }) {
   if (!list.length) return <p className="font-mono text-[12px] text-white/40 uppercase">None.</p>
   // eslint-disable-next-line react-hooks/purity -- server component, request time is intended
   const now = Date.now()
@@ -157,17 +157,23 @@ function Games({ list, logos = {} }: { list: any[]; logos?: Record<string, strin
                 href={`/match/${m.id}`}
                 className="ki-card-main flex items-center justify-center gap-4 font-semibold text-white"
               >
-                <span className="flex min-w-0 flex-1 items-center justify-end gap-2"><span className="truncate">{m.home}</span><GameLogo src={logos[String(m.home).trim().toLowerCase()]} /></span>
+                <span className="flex min-w-0 flex-1 items-center justify-end gap-2">
+                  <span className="truncate">{m.home}</span>
+                  <GameLogo src={logos[String(m.home).trim().toLowerCase()]} />
+                </span>
                 <strong className="w-8 text-center font-mono text-[15px]">
                   {m.homeScore ?? ''}
                 </strong>
                 <span aria-hidden="true" className="text-white/20">
-                  –
+                  â€“
                 </span>
                 <strong className="w-8 text-center font-mono text-[15px]">
                   {m.awayScore ?? ''}
                 </strong>
-                <span className="flex min-w-0 flex-1 items-center gap-2"><GameLogo src={logos[String(m.away).trim().toLowerCase()]} /><span className="truncate">{m.away}</span></span>
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <GameLogo src={logos[String(m.away).trim().toLowerCase()]} />
+                  <span className="truncate">{m.away}</span>
+                </span>
               </Link>
               {(sc.home.length > 0 || sc.away.length > 0) && (
                 <div className="mt-2 flex justify-center gap-3 font-mono text-[11px] text-white/50">
@@ -242,7 +248,7 @@ export function CompetitionView({
     matches: any[]
     events: any[]
     lineups: any[]
-    logos?: Record<string, string>
+    logos?: Record<string, string>; teamLinks?: Record<string, string>
     precomputed?: any
   }
   tab: Tab
@@ -316,11 +322,14 @@ export function CompetitionView({
           views={extras.views}
           statuses={extras.statuses}
           logos={data.logos ?? {}}
+          links={data.teamLinks ?? {}}
           scorers={scorers}
           keepers={keepers}
           assists={data.precomputed?.assists ?? []}
           showTabs={comp.showTabs ?? {}}
-          goalkeepers={/football|hockey/i.test(typeof comp.sport === 'object' && comp.sport ? String(comp.sport.slug ?? '') : '')}
+          goalkeepers={/football|hockey/i.test(
+            typeof comp.sport === 'object' && comp.sport ? String(comp.sport.slug ?? '') : '',
+          )}
           rugby={/rugby/i.test(
             typeof comp.sport === 'object' && comp.sport ? String(comp.sport.slug ?? '') : '',
           )}
@@ -359,14 +368,21 @@ export function CompetitionView({
         </>
       )}
       {current === 'fixtures' && (
-        <Games logos={data.logos ?? {}} list={matches.filter((m) => ['scheduled', 'live', 'halftime'].includes(m.status))} />
+        <Games
+          logos={data.logos ?? {}}
+          list={matches.filter((m) => ['scheduled', 'live', 'halftime'].includes(m.status))}
+        />
       )}
       {current === 'results' && (
-        <Games logos={data.logos ?? {}} list={matches.filter((m) => m.status === 'finished').reverse()} />
+        <Games
+          logos={data.logos ?? {}}
+          list={matches.filter((m) => m.status === 'finished').reverse()}
+        />
       )}
       {current === 'teamstats' && <TeamStatsTab matches={matches} />}
-      {current === 'scorelines' && <ScorelineCharts matches={matches} />}
+      {current === 'scorelines' && <ScorelineCharts matches={matches} logos={data.logos ?? {}} />}
       {current === 'bracket' && <Bracket matches={matches} />}
     </div>
   )
 }
+

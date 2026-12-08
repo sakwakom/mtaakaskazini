@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+﻿/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
@@ -7,7 +7,12 @@ import { defaultFormat, formatByValue } from '@/lib/lineupFormats'
 import { parseRawTeamSheet } from '@/lib/importer/parser'
 import { resolveTeamSheet } from '@/lib/importer/resolver'
 import { validateResolvedSheet } from '@/lib/importer/validator'
-import { enforceRateLimit, RateLimitError, withRetry } from '@/lib/importer/resilience'
+import {
+  enforceRateLimit,
+  ImporterTimeoutError,
+  RateLimitError,
+  withRetry,
+} from '@/lib/importer/resilience'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? (v.id ?? v.value) : v)
 const asList = (v: any): any[] =>
@@ -93,7 +98,11 @@ export async function POST(req: NextRequest) {
 
     const parsedRows = parseRawTeamSheet(rawText, chosenFormat.starters)
     const teamGender: 'male' | 'female' | null =
-      team?.gender === 'men' ? 'male' : team?.gender === 'women' ? 'female' : null
+      team?.gender === 'men' || team?.gender === 'male'
+        ? 'male'
+        : team?.gender === 'women' || team?.gender === 'female'
+          ? 'female'
+          : null
 
     const resolvedRows = await resolveTeamSheet({
       payload,
@@ -104,13 +113,17 @@ export async function POST(req: NextRequest) {
 
     // Collect opposing lineup IDs so a player cannot be imported onto both sides
     const oppSide = side === 'home' ? 'away' : 'home'
-    const oppRes = await payload.find({
-      collection: 'lineups',
-      where: { and: [{ match: { equals: matchId } }, { side: { equals: oppSide } }] },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-    })
+    const oppRes = await withRetry(
+      () =>
+        payload.find({
+          collection: 'lineups',
+          where: { and: [{ match: { equals: matchId } }, { side: { equals: oppSide } }] },
+          limit: 1,
+          depth: 0,
+          overrideAccess: true,
+        }),
+      { label: 'Load opposing lineup for preview' },
+    )
     const oppLineup: any = oppRes.docs[0]
     const opposingPlayerIds = new Set<string>(
       oppLineup
@@ -125,13 +138,17 @@ export async function POST(req: NextRequest) {
         : [],
     )
 
-    const existingRes = await payload.find({
-      collection: 'lineups',
-      where: { and: [{ match: { equals: matchId } }, { side: { equals: side } }] },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-    })
+    const existingRes = await withRetry(
+      () =>
+        payload.find({
+          collection: 'lineups',
+          where: { and: [{ match: { equals: matchId } }, { side: { equals: side } }] },
+          limit: 1,
+          depth: 0,
+          overrideAccess: true,
+        }),
+      { label: 'Load existing lineup for preview' },
+    )
     const existingLineup: any = existingRes.docs[0] ?? null
 
     const validation = validateResolvedSheet({
@@ -167,6 +184,9 @@ export async function POST(req: NextRequest) {
         { error: err.message },
         { status: 429, headers: { 'Retry-After': String(err.retryAfterSeconds) } },
       )
+    }
+    if (err instanceof ImporterTimeoutError) {
+      return NextResponse.json({ error: err.message }, { status: 504 })
     }
     return NextResponse.json({ error: String(err?.message ?? err) }, { status: 500 })
   }

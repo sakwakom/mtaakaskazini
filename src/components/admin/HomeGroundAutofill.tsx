@@ -1,13 +1,5 @@
-'use client'
+﻿'use client'
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/**
- * HomeGroundAutofill.tsx (admin)
- * Sits on the match form. The moment the Home team is picked or changed, it fills the Stadium with that
- * team's home ground (Stadiums > Home teams): the only active ground, or when there are several the one
- * the team last used as home in a non-neutral match. It never changes a match that is just being opened,
- * never fills a neutral-venue match, and never overwrites a ground you picked yourself (it only replaces
- * a ground it filled itself). You can change the Stadium freely afterwards; Save keeps it.
- */
 import React, { useEffect, useRef, useState } from 'react'
 import { useAllFormFields, useForm } from '@payloadcms/ui'
 
@@ -24,24 +16,26 @@ export default function HomeGroundAutofill() {
   const neutral = f?.isNeutral?.value === true
 
   const stadiumNow = useRef(stadium)
-  stadiumNow.current = stadium
   const neutralNow = useRef(neutral)
-  neutralNow.current = neutral
   const prevHome = useRef<string | null>(null)
   const lastAuto = useRef('')
   const [note, setNote] = useState('')
 
   useEffect(() => {
+    stadiumNow.current = stadium
+    neutralNow.current = neutral
+  }, [stadium, neutral])
+
+  useEffect(() => {
     if (prevHome.current === null) {
-      prevHome.current = home // first render: never touch a match that is just being opened
+      prevHome.current = home
       return
     }
     if (home === prevHome.current) return
     prevHome.current = home
-    setNote('')
     if (!home || neutralNow.current) return
     const cur = stadiumNow.current
-    if (cur && cur !== lastAuto.current) return // the admin picked a ground: keep it
+    if (cur && cur !== lastAuto.current) return
     let off = false
     ;(async () => {
       const res = await fetch(
@@ -76,7 +70,7 @@ export default function HomeGroundAutofill() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [home])
 
-  if (!note) return null
+  if (!home || neutral || !note) return null
   return (
     <p style={{ fontSize: 12, opacity: 0.75, margin: '4px 0 12px' }}>
       Home ground filled in: {note}. Change it on the Gate and tickets tab if the match is

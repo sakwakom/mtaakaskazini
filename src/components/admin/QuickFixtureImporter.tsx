@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import React, { useEffect, useMemo, useState } from 'react'
 import { DuplicateConflictModal } from './DuplicateConflictModal'
@@ -547,6 +547,24 @@ export function QuickFixtureImporter({ onCreated }: Props) {
           }}
         >
           {submitting ? 'Creating...' : 'Create Fixture'}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleClear}
+          style={{
+            height: 40,
+            padding: '0 16px',
+            fontSize: 13,
+            fontWeight: 600,
+            borderRadius: 6,
+            border: '1px solid #4a2a2a',
+            background: '#1c1111',
+            color: '#fca5a5',
+            cursor: 'pointer',
+          }}
+        >
+          Clear
         </button>
 
         {statusMessage && (

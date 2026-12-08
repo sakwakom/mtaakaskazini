@@ -1,15 +1,29 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+﻿/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Payload } from 'payload'
 import { LedgerBuilder, nextMonotonicAuditSeq } from './ledger'
 import {
   buildIdempotencyKey,
-  invalidateTeamImporterCache,
+  invalidateTeamsImporterCache,
   sha256Hex,
   withRetry,
 } from './resilience'
 import type { DuplicateConflictPayload, ResolvedRow } from './types'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? (v.id ?? v.value) : v)
+const ALIAS_LEARNING_STATUSES = new Set([
+  'shirt-mismatch',
+  'confirm-identity',
+  'historical-match',
+])
+
+function isUniqueViolation(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false
+  const e = err as any
+  const code = String(e.code ?? e.cause?.code ?? '')
+  if (code === '23505') return true
+  const msg = String(e.message ?? e.cause?.message ?? '').toLowerCase()
+  return msg.includes('duplicate key') || msg.includes('unique constraint') || msg.includes('idempotencykey')
+}
 
 export async function applyLineupImport(params: {
   payload: Payload
@@ -52,6 +66,10 @@ export async function applyLineupImport(params: {
     recordAliases = true,
   } = params
 
+  if (typeof payload.db?.beginTransaction !== 'function') {
+    throw new Error('Database driver does not support transactions; refusing non-atomic lineup import.')
+  }
+
   const payloadHash = sha256Hex({
     matchId: String(matchId),
     side,
@@ -69,113 +87,124 @@ export async function applyLineupImport(params: {
   })
   const idempotencyKey = buildIdempotencyKey({ matchId, side, payloadHash })
 
-  // 1. Idempotency check: return prior commit if identical payload was already committed
-  const priorAuditRes = await withRetry(
-    () =>
-      payload.find({
-        collection: 'import-audits' as any,
-        where: { idempotencyKey: { equals: idempotencyKey } },
-        limit: 1,
-        depth: 0,
-        overrideAccess: true,
-      }),
-    { label: 'Check idempotency key' },
-  )
-
-  if (priorAuditRes.docs[0]) {
-    const prior: any = priorAuditRes.docs[0]
-    return {
-      status: 'committed',
-      idempotentReplay: true,
-      auditId: prior.id,
-      sequenceNumber: prior.sequenceNumber,
-      lineupId: idOf(prior.lineup),
-      ledger: prior.ledger,
-    }
+  const txId = await payload.db.beginTransaction()
+  if (!txId) {
+    throw new Error('Failed to start database transaction; refusing non-atomic lineup import.')
   }
 
-  // 2. Check existing lineup & optimistic concurrency revision
-  const existingRes = await withRetry(
-    () =>
-      payload.find({
-        collection: 'lineups',
-        where: { and: [{ match: { equals: matchId } }, { side: { equals: side } }] },
-        limit: 1,
-        depth: 0,
-        overrideAccess: true,
-      }),
-    { label: 'Check existing lineup' },
-  )
-  const existingLineup: any = existingRes.docs[0] ?? null
-
-  if (existingLineup) {
-    const currentRev = Number(existingLineup.revision ?? 1)
-    if (expectedRevision != null && currentRev !== Number(expectedRevision)) {
-      return {
-        status: 'conflict',
-        conflict: {
-          code: 'CONCURRENT_MODIFICATION',
-          message: `This lineup was updated by another administrator (revision ${currentRev} vs your preview revision ${expectedRevision}). Refresh preview before saving.`,
-          incoming: { expectedRevision, currentRevision: currentRev },
-          candidates: [
-            {
-              id: existingLineup.id,
-              title: String(existingLineup.label ?? `${side} lineup`),
-              subtitle: `Revision ${currentRev} • Updated at ${existingLineup.updatedAt}`,
-              metadata: { complete: Boolean(existingLineup.complete), revision: currentRev },
-              usageCount: 1,
-              lastUsedAt: existingLineup.updatedAt,
-            },
-          ],
-          allowKeepBoth: false,
-        },
-      }
-    }
-
-    if (!confirmReplaceExisting) {
-      return {
-        status: 'conflict',
-        conflict: {
-          code: 'EXISTING_LINEUP_CONFIRM',
-          message: `A ${side} lineup already exists for this match. Confirm whether to replace it (previous version will be preserved in the audit log).`,
-          incoming: { matchId, side },
-          candidates: [
-            {
-              id: existingLineup.id,
-              title: String(existingLineup.label ?? `${side} lineup`),
-              subtitle: `Complete: ${existingLineup.complete ? 'Yes' : 'Draft'} • Updated: ${existingLineup.updatedAt}`,
-              metadata: { complete: Boolean(existingLineup.complete), revision: currentRev },
-              usageCount: 1,
-              lastUsedAt: existingLineup.updatedAt,
-            },
-          ],
-          allowKeepBoth: false,
-        },
-      }
-    }
-  }
-
-  // 3. Begin Atomic PostgreSQL Transaction
-  const txId = await payload.db.beginTransaction?.()
   const txReq: any = {
     payload,
     user,
-    ...(txId ? { transactionID: txId } : {}),
+    transactionID: txId,
     context: { skipLineupCopy: true },
   }
 
+  const touchedTeamIds = new Set<string | number>([teamId])
   const ledgerBuilder = new LedgerBuilder(rows.length)
 
   try {
+    // 1. Idempotency check inside transaction snapshot
+    const priorAuditRes = await payload.find({
+      collection: 'import-audits' as any,
+      where: { idempotencyKey: { equals: idempotencyKey } },
+      limit: 1,
+      depth: 0,
+      req: txReq,
+      overrideAccess: true,
+    })
+
+    if (priorAuditRes.docs[0]) {
+      const prior: any = priorAuditRes.docs[0]
+      if (payload.db.commitTransaction) {
+        await payload.db.commitTransaction(txId)
+      }
+      return {
+        status: 'committed',
+        idempotentReplay: true,
+        auditId: prior.id,
+        sequenceNumber: prior.sequenceNumber,
+        lineupId: idOf(prior.lineup),
+        ledger: prior.ledger,
+      }
+    }
+
+    // 2. Existing lineup & optimistic concurrency check inside transaction snapshot
+    const existingRes = await payload.find({
+      collection: 'lineups',
+      where: { and: [{ match: { equals: matchId } }, { side: { equals: side } }] },
+      limit: 1,
+      depth: 0,
+      req: txReq,
+      overrideAccess: true,
+    })
+    const existingLineup: any = existingRes.docs[0] ?? null
+
+    if (existingLineup) {
+      const currentRev = Number(existingLineup.revision ?? 1)
+      if (expectedRevision != null && currentRev !== Number(expectedRevision)) {
+        if (payload.db.rollbackTransaction) {
+          await payload.db.rollbackTransaction(txId).catch(() => null)
+        }
+        return {
+          status: 'conflict',
+          conflict: {
+            code: 'CONCURRENT_MODIFICATION',
+            message: `This lineup was updated by another administrator (revision ${currentRev} vs your preview revision ${expectedRevision}). Refresh preview before saving.`,
+            incoming: { expectedRevision, currentRevision: currentRev },
+            candidates: [
+              {
+                id: existingLineup.id,
+                title: String(existingLineup.label ?? `${side} lineup`),
+                subtitle: `Revision ${currentRev} • Updated at ${existingLineup.updatedAt}`,
+                metadata: { complete: Boolean(existingLineup.complete), revision: currentRev },
+                usageCount: 1,
+                lastUsedAt: existingLineup.updatedAt,
+              },
+            ],
+            allowKeepBoth: false,
+          },
+        }
+      }
+
+      if (!confirmReplaceExisting) {
+        if (payload.db.rollbackTransaction) {
+          await payload.db.rollbackTransaction(txId).catch(() => null)
+        }
+        return {
+          status: 'conflict',
+          conflict: {
+            code: 'EXISTING_LINEUP_CONFIRM',
+            message: `A ${side} lineup already exists for this match. Confirm whether to replace it (previous version will be preserved in the audit log).`,
+            incoming: { matchId, side },
+            candidates: [
+              {
+                id: existingLineup.id,
+                title: String(existingLineup.label ?? `${side} lineup`),
+                subtitle: `Complete: ${existingLineup.complete ? 'Yes' : 'Draft'} • Updated: ${existingLineup.updatedAt}`,
+                metadata: { complete: Boolean(existingLineup.complete), revision: currentRev },
+                usageCount: 1,
+                lastUsedAt: existingLineup.updatedAt,
+              },
+            ],
+            allowKeepBoth: false,
+          },
+        }
+      }
+    }
+
+    // 3. Resolve / create squad players & learn aliases inside transaction
     const resolvedPlayerIds = new Map<number, string | number>()
 
     for (const row of rows) {
+      for (const cand of row.candidates ?? []) {
+        if (cand?.teamId != null) touchedTeamIds.add(cand.teamId)
+      }
+
       if (row.selectedPlayerId) {
         resolvedPlayerIds.set(row.rowIndex, row.selectedPlayerId)
 
-        // Optionally append newly seen spelling as alias on existing squad player
         let updatedAlias = false
-        if (recordAliases && row.status === 'shirt-mismatch') {
+        if (recordAliases && ALIAS_LEARNING_STATUSES.has(row.status)) {
           const existingPlayer: any = await payload.findByID({
             collection: 'squad-players',
             id: row.selectedPlayerId,
@@ -183,13 +212,18 @@ export async function applyLineupImport(params: {
             req: txReq,
             overrideAccess: true,
           })
+          if (existingPlayer?.team != null) touchedTeamIds.add(idOf(existingPlayer.team))
           const aliases: any[] = Array.isArray(existingPlayer?.aliases)
             ? existingPlayer.aliases
             : []
           const alreadyHas = aliases.some(
             (a) => String(a?.alias ?? a).toLowerCase() === row.rawName.toLowerCase(),
           )
-          if (!alreadyHas && existingPlayer.name.toLowerCase() !== row.rawName.toLowerCase()) {
+          if (
+            existingPlayer &&
+            !alreadyHas &&
+            String(existingPlayer.name ?? '').toLowerCase() !== row.rawName.toLowerCase()
+          ) {
             await payload.update({
               collection: 'squad-players',
               id: row.selectedPlayerId,
@@ -278,6 +312,7 @@ export async function applyLineupImport(params: {
       importedRawName: r.rawName,
     })
 
+    const nextRev = existingLineup ? Number(existingLineup.revision ?? 1) + 1 : 1
     const lineupPayload: any = {
       match: matchId,
       side,
@@ -302,7 +337,7 @@ export async function applyLineupImport(params: {
           : [],
       substitutes: subs.map(mapRow).filter((r) => r.player),
       complete: markComplete,
-      revision: existingLineup ? Number(existingLineup.revision ?? 1) + 1 : 1,
+      revision: nextRev,
     }
 
     let savedLineup: any
@@ -314,6 +349,14 @@ export async function applyLineupImport(params: {
         req: txReq,
         overrideAccess: false,
       })
+      if (
+        savedLineup?.revision != null &&
+        Number(savedLineup.revision) !== nextRev
+      ) {
+        throw new Error(
+          `Revision mismatch after update: expected ${nextRev}, got ${savedLineup.revision}.`,
+        )
+      }
     } else {
       savedLineup = await payload.create({
         collection: 'lineups',
@@ -324,7 +367,7 @@ export async function applyLineupImport(params: {
     }
 
     const balancedLedger = ledgerBuilder.build()
-    const sequenceNumber = await nextMonotonicAuditSeq(payload)
+    const sequenceNumber = await nextMonotonicAuditSeq(payload, txReq)
 
     const auditDoc: any = await payload.create({
       collection: 'import-audits' as any,
@@ -345,12 +388,11 @@ export async function applyLineupImport(params: {
       overrideAccess: true,
     })
 
-    if (txId && payload.db.commitTransaction) {
+    if (payload.db.commitTransaction) {
       await payload.db.commitTransaction(txId)
     }
 
-    // Invalidate cached squad & historical appearances after successful commit
-    invalidateTeamImporterCache(teamId)
+    invalidateTeamsImporterCache(touchedTeamIds)
 
     return {
       status: 'committed',
@@ -361,9 +403,36 @@ export async function applyLineupImport(params: {
       ledger: balancedLedger,
     }
   } catch (err) {
-    if (txId && payload.db.rollbackTransaction) {
+    if (payload.db.rollbackTransaction) {
       await payload.db.rollbackTransaction(txId).catch(() => null)
     }
+
+    if (isUniqueViolation(err)) {
+      const replayRes = await withRetry(
+        () =>
+          payload.find({
+            collection: 'import-audits' as any,
+            where: { idempotencyKey: { equals: idempotencyKey } },
+            limit: 1,
+            depth: 0,
+            overrideAccess: true,
+          }),
+        { label: 'Replay duplicate audit after unique violation' },
+      )
+      const prior: any = replayRes.docs[0]
+      if (prior) {
+        invalidateTeamsImporterCache(touchedTeamIds)
+        return {
+          status: 'committed',
+          idempotentReplay: true,
+          auditId: prior.id,
+          sequenceNumber: prior.sequenceNumber,
+          lineupId: idOf(prior.lineup),
+          ledger: prior.ledger,
+        }
+      }
+    }
+
     throw err
   }
 }

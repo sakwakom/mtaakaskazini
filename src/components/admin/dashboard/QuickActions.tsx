@@ -44,6 +44,8 @@ export const QuickActions = () => {
   )
 }
 
+export default QuickActions
+
 const cardStyle = {
   display: 'flex',
   flexDirection: 'column' as const,

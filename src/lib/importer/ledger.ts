@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+﻿/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Payload } from 'payload'
 import type { BalancedLedger, LedgerEntry } from './types'
 
@@ -8,26 +8,37 @@ let seqEnsured = false
  * Queries a PostgreSQL sequence (`import_audit_seq`) so event sequence numbers
  * strictly increase and are never reused even after transaction rollbacks.
  */
-export async function nextMonotonicAuditSeq(payload: Payload): Promise<number> {
+export async function nextMonotonicAuditSeq(
+  payload: Payload,
+  txReq?: any,
+): Promise<number> {
   const db = (payload as any).db
-  const pool = db?.pool ?? db?.sessions
-  if (pool && typeof pool.query === 'function') {
+  const runner =
+    txReq?.transactionID && typeof db?.query === 'function'
+      ? (sql: string) => db.query({ req: txReq, query: sql })
+      : db?.pool && typeof db.pool.query === 'function'
+        ? (sql: string) => db.pool.query(sql)
+        : db?.sessions && typeof db.sessions.query === 'function'
+          ? (sql: string) => db.sessions.query(sql)
+          : null
+
+  if (runner) {
     if (!seqEnsured) {
-      await pool.query('CREATE SEQUENCE IF NOT EXISTS import_audit_seq START 1 INCREMENT 1;')
+      await runner('CREATE SEQUENCE IF NOT EXISTS import_audit_seq START 1 INCREMENT 1;')
       seqEnsured = true
     }
-    const res = await pool.query("SELECT nextval('import_audit_seq') AS seq;")
-    const val = Number(res?.rows?.[0]?.seq)
+    const res = await runner("SELECT nextval('import_audit_seq') AS seq;")
+    const val = Number(res?.rows?.[0]?.seq ?? res?.[0]?.seq)
     if (Number.isFinite(val) && val > 0) return val
   }
 
-  // Fallback for non-pool adapters: monotonic high-resolution timestamp + counter
   const latest = await payload
     .find({
       collection: 'import-audits' as any,
       sort: '-sequenceNumber',
       limit: 1,
       depth: 0,
+      ...(txReq ? { req: txReq } : {}),
       overrideAccess: true,
     })
     .catch(() => null)

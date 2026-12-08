@@ -1,0 +1,4571 @@
+
+==================== FILE: C:\Projects\mtaakaskazini\src\components\dataEngine\FilmRoom.tsx ====================
+
+'use client'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
+import { compileMatchLedger, type LedgerRow } from '@/lib/dataEngine/compiler'
+import {
+  FOOTBALL_EVENTS,
+  RUGBY_EVENTS,
+  newEventUuid,
+  type EngineSportKind,
+  type EventDef,
+  type NextLogicalAction,
+} from '@/lib/dataEngine/dictionary'
+import {
+  deriveAutoChainedEvents,
+  getNextLogicalActions,
+  resolveTapAction,
+} from '@/lib/dataEngine/flow'
+import { apiFetch } from '@/lib/dataEngine/apiClient'
+import { TIMING, effectiveStartMs, sortEventsByFrequency } from '@/lib/dataEngine/pitchGeometry'
+import { useOfflineMatchSync } from '@/hooks/dataEngine/useOfflineMatchSync'
+import {
+  enqueueOfflineEvent,
+  type QueuedEventPayload,
+} from '@/lib/dataEngine/offlineQueue'
+import { debounce } from '@/lib/dataEngine/resilience'
+import { FilmTimelineBar } from './FilmTimelineBar'
+import type { RosterSlot } from './PitchCollector'
+import { PitchMetricPad } from './PitchMetricPad'
+import { TacticalPitchSvg, buildFormationTokens } from './TacticalPitchSvg'
+
+export interface VideoSegment {
+  segmentId: string
+  label: string
+  period: '1H' | '2H' | 'ET1' | 'ET2'
+  clockStartSec: number
+  videoOffsetSec: number
+  videoMissing?: boolean
+}
+
+export interface FilmMatchProp {
+  id: string
+  label: string
+  sportKind: EngineSportKind
+  homeName: string
+  awayName: string
+  status: 'scheduled' | 'live' | 'halftime' | 'finished' | 'cancelled'
+  taggingState: 'queued' | 'tagging' | 'in_review' | 'live'
+  approvalStatus: string
+  isSandbox: boolean
+  filmUrl: string
+  filmFormation: string
+  filmNotes: string
+  videoSegments: VideoSegment[]
+  homeAttackDirection1H: 'ltr' | 'rtl'
+  homeRoster: RosterSlot[]
+  awayRoster: RosterSlot[]
+}
+
+export interface ExtendedLedgerRow extends LedgerRow {
+  bbox?: { label?: string; x?: number; y?: number; w?: number; h?: number; confidence?: number } | null
+  confidence?: number | null
+}
+
+function toYouTubeVideoId(url: string): string | null {
+  try {
+    const u = new URL(url)
+    if (u.hostname.includes('youtu.be')) {
+      const id = u.pathname.replace('/', '').trim()
+      return id || null
+    }
+    if (u.hostname.includes('youtube.com')) {
+      const v = u.searchParams.get('v')
+      if (v) return v
+      if (u.pathname.startsWith('/embed/')) return u.pathname.split('/')[2] || null
+      if (u.pathname.startsWith('/shorts/')) return u.pathname.split('/')[2] || null
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+function fmtClock(secTotal: number): string {
+  const s = Math.max(0, Math.floor(secTotal))
+  const m = Math.floor(s / 60)
+  const r = s % 60
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`
+}
+
+export function FilmRoom({
+  initialMatch,
+  initialLedger,
+}: {
+  initialMatch: FilmMatchProp
+  initialLedger: ExtendedLedgerRow[]
+}) {
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const ytPlayerRef = useRef<any>(null)
+  const ytContainerRef = useRef<HTMLDivElement | null>(null)
+  const pitchSvgRef = useRef<SVGSVGElement | null>(null)
+
+  const [match, setMatch] = useState<FilmMatchProp>(initialMatch)
+  const {
+    serverLedger,
+    queued,
+    online,
+    syncing,
+    syncError,
+    setSyncError,
+    refreshQueue,
+    syncNow,
+  } = useOfflineMatchSync<ExtendedLedgerRow>(match.id, initialLedger)
+  const [statusMsg, setStatusMsg] = useState('')
+
+  // Video state
+  const [localVideoUrl, setLocalVideoUrl] = useState<string | null>(null)
+  const [localFileName, setLocalFileName] = useState<string>('')
+  const [streamUrlInput, setStreamUrlInput] = useState(initialMatch.filmUrl || '')
+  const [videoTab, setVideoTab] = useState<'local' | 'link'>(
+    initialMatch.filmUrl ? 'link' : 'local',
+  )
+  const [currentTimeSec, setCurrentTimeSec] = useState(0)
+  const [durationSec, setDurationSec] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [playbackRate, setPlaybackRate] = useState(1)
+  const [showCvBoxes, setShowCvBoxes] = useState(true)
+
+  // Segments calibration
+  const [segments, setSegments] = useState<VideoSegment[]>(
+    initialMatch.videoSegments.length
+      ? initialMatch.videoSegments
+      : [{ segmentId: 'seg-1', label: '1st Half', period: '1H', clockStartSec: 0, videoOffsetSec: 0 }],
+  )
+  const [activeSegIdx, setActiveSegIdx] = useState(0)
+
+  // Tagging state
+  const [activeSide, setActiveSide] = useState<'home' | 'away'>('home')
+  const [tagMode, setTagMode] = useState<'quick' | 'detailed'>('quick')
+  const [selectedOutcome, setSelectedOutcome] = useState('')
+  const [selectedPlayerSlot, setSelectedPlayerSlot] = useState('')
+  const [pitchStart, setPitchStart] = useState<{ x: number; y: number } | null>(null)
+  const [pitchEnd, setPitchEnd] = useState<{ x: number; y: number } | null>(null)
+  const [draggingPitch, setDraggingPitch] = useState(false)
+
+  // Log, Pass-2 Naming & Playlist state
+  const [filterUnassigned, setFilterUnassigned] = useState(false)
+  const [filterTeam, setFilterTeam] = useState<'all' | 'home' | 'away'>('all')
+  const [filterAction, setFilterAction] = useState<string>('all')
+  const [playlistActive, setPlaylistActive] = useState(false)
+  const [playlistIdx, setPlaylistIdx] = useState(0)
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({})
+  const [filmFlowPrompt, setFilmFlowPrompt] = useState<{
+    sourceSide: 'home' | 'away'
+    linkedEventUuid: string
+    actions: NextLogicalAction[]
+  } | null>(null)
+  const [registeredTagKey, setRegisteredTagKey] = useState<string | null>(null)
+  const [pitchClickMode, setPitchClickMode] = useState<'location' | 'player'>('location')
+
+  const eventsList = useMemo(
+    () =>
+      sortEventsByFrequency(
+        match.sportKind === 'rugby' ? RUGBY_EVENTS : FOOTBALL_EVENTS,
+        match.sportKind,
+      ),
+    [match.sportKind],
+  )
+  const quickHotkeys = useMemo(() => eventsList.slice(0, 6), [eventsList])
+  const activeRoster = activeSide === 'home' ? match.homeRoster : match.awayRoster
+
+  const ytVideoId = useMemo(
+    () => (videoTab === 'link' && streamUrlInput ? toYouTubeVideoId(streamUrlInput) : null),
+    [videoTab, streamUrlInput],
+  )
+  const videoSrc = videoTab === 'local' ? localVideoUrl : !ytVideoId && streamUrlInput ? streamUrlInput : null
+
+  const activeSegment = segments[activeSegIdx] ?? segments[0]
+  const matchClockSec = useMemo(() => {
+    const delta = Math.max(0, currentTimeSec - (activeSegment?.videoOffsetSec ?? 0))
+    return (activeSegment?.clockStartSec ?? 0) + delta
+  }, [currentTimeSec, activeSegment])
+  const currentMinute = Math.min(150, Math.floor(matchClockSec / 60))
+  const currentSecond = Math.floor(matchClockSec % 60)
+
+  useEffect(() => {
+    setMatch(initialMatch)
+  }, [initialMatch])
+
+  useEffect(() => {
+    if (!ytVideoId) {
+      try { ytPlayerRef.current?.destroy?.() } catch {}
+      ytPlayerRef.current = null
+      return
+    }
+    let cancelled = false
+    let pollTimer: ReturnType<typeof setInterval> | null = null
+
+    const mountPlayer = () => {
+      if (cancelled || !ytContainerRef.current) return
+      const YT = (window as any).YT
+      if (!YT?.Player) return
+      try { ytPlayerRef.current?.destroy?.() } catch {}
+      ytPlayerRef.current = new YT.Player(ytContainerRef.current, {
+        videoId: ytVideoId,
+        width: '100%',
+        height: '100%',
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+        events: {
+          onReady: (ev: any) => {
+            if (cancelled) return
+            const d = ev.target?.getDuration?.()
+            if (typeof d === 'number' && Number.isFinite(d) && d > 0) setDurationSec(d)
+          },
+          onStateChange: (ev: any) => {
+            if (cancelled) return
+            const st = (window as any).YT?.PlayerState
+            if (st) setPlaying(ev.data === st.PLAYING)
+          },
+        },
+      })
+      pollTimer = setInterval(() => {
+        const p = ytPlayerRef.current
+        if (!p?.getCurrentTime) return
+        const t = p.getCurrentTime()
+        if (typeof t === 'number' && Number.isFinite(t)) setCurrentTimeSec(t)
+        const d = p.getDuration?.()
+        if (typeof d === 'number' && Number.isFinite(d) && d > 0) setDurationSec(d)
+      }, 250)
+    }
+
+    const win = window as any
+    if (win.YT?.Player) {
+      mountPlayer()
+    } else {
+      const prevReady = win.onYouTubeIframeAPIReady
+      win.onYouTubeIframeAPIReady = () => {
+        prevReady?.()
+        mountPlayer()
+      }
+      if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+        const s = document.createElement('script')
+        s.src = 'https://www.youtube.com/iframe_api'
+        document.head.appendChild(s)
+      }
+    }
+
+    return () => {
+      cancelled = true
+      if (pollTimer) clearInterval(pollTimer)
+      try { ytPlayerRef.current?.destroy?.() } catch {}
+      ytPlayerRef.current = null
+    }
+  }, [ytVideoId])
+
+  useEffect(() => {
+    return () => {
+      if (localVideoUrl) URL.revokeObjectURL(localVideoUrl)
+    }
+  }, [localVideoUrl])
+
+  const mergedLedger = useMemo(() => {
+    const seen = new Set<string>()
+    const out: ExtendedLedgerRow[] = []
+    for (const r of serverLedger) {
+      if (!seen.has(r.eventUuid)) {
+        seen.add(r.eventUuid)
+        out.push(r)
+      }
+    }
+    for (const q of queued) {
+      if (!seen.has(q.eventUuid)) {
+        seen.add(q.eventUuid)
+        out.push({
+          ...q,
+          bbox: (q.bbox as ExtendedLedgerRow['bbox']) ?? null,
+          sportKind: match.sportKind,
+          category: eventsList.find((e) => e.eventType === q.eventType)?.category || 'action',
+          ledgerStatus: 'resolved',
+        })
+      }
+    }
+    return out
+  }, [serverLedger, queued, match.sportKind, eventsList])
+
+  // Apply revokes + superseding amendments for display
+  const activeFeed = useMemo(() => {
+    const revoked = new Set<string>()
+    const amendments = new Map<string, ExtendedLedgerRow>()
+    for (const r of mergedLedger) {
+      if (r.revokesEventUuid) revoked.add(r.revokesEventUuid)
+      if (r.ledgerStatus === 'revoked') revoked.add(r.eventUuid)
+      if (r.supersedesEventUuid) {
+        const prev = amendments.get(r.supersedesEventUuid)
+        const rTime = r.recordedAt || ''
+        const pTime = prev?.recordedAt || ''
+        if (!prev || rTime > pTime || (rTime === pTime && r.eventUuid.localeCompare(prev.eventUuid) >= 0)) {
+          amendments.set(r.supersedesEventUuid, r)
+        }
+      }
+    }
+    return mergedLedger
+      .filter(
+        (r) =>
+          !r.revokesEventUuid &&
+          !r.supersedesEventUuid &&
+          r.eventType !== 'revoke' &&
+          !revoked.has(r.eventUuid),
+      )
+      .map((r) => {
+        const am = amendments.get(r.eventUuid)
+        if (!am) return r
+        return {
+          ...r,
+          playerSlot: am.playerSlot ?? r.playerSlot,
+          squadPlayerId: am.squadPlayerId ?? r.squadPlayerId,
+          playerName: am.playerName ?? r.playerName,
+          note: am.note ?? r.note,
+          verificationStatus: am.verificationStatus ?? r.verificationStatus,
+        }
+      })
+      .filter((r) => r.verificationStatus !== 'rejected')
+      .sort((a, b) => effectiveStartMs(a) - effectiveStartMs(b))
+  }, [mergedLedger])
+
+  const compiled = useMemo(
+    () => compileMatchLedger(mergedLedger, match.sportKind),
+    [mergedLedger, match.sportKind],
+  )
+
+  const aiSuggestions = useMemo(
+    () => activeFeed.filter((r) => r.source === 'ai_cv' && r.verificationStatus === 'suggested'),
+    [activeFeed],
+  )
+
+  const unassignedCount = useMemo(
+    () => activeFeed.filter((r) => !r.playerName).length,
+    [activeFeed],
+  )
+
+  const filteredPlays = useMemo(() => {
+    return activeFeed.filter((r) => {
+      if (filterTeam !== 'all' && r.teamSide !== filterTeam) return false
+      if (filterAction !== 'all' && r.eventType !== filterAction) return false
+      if (filterUnassigned && r.playerName) return false
+      return true
+    })
+  }, [activeFeed, filterTeam, filterAction, filterUnassigned])
+
+  const activeCvBoxes = useMemo(() => {
+    if (!showCvBoxes) return []
+    const curMs = currentTimeSec * 1000
+    return activeFeed.filter(
+      (r) =>
+        r.bbox &&
+        r.videoStartMs != null &&
+        Math.abs(r.videoStartMs - curMs) <= 2500,
+    )
+  }, [activeFeed, currentTimeSec, showCvBoxes])
+
+  const seekToMs = useCallback(
+    (ms?: number | null) => {
+      if (ms == null) return
+      const sec = Math.max(0, (ms - 2000) / 1000)
+      if (ytVideoId && ytPlayerRef.current?.seekTo) {
+        ytPlayerRef.current.seekTo(sec, true)
+        setCurrentTimeSec(sec)
+        return
+      }
+      if (!videoRef.current) return
+      videoRef.current.currentTime = sec
+      setCurrentTimeSec(sec)
+    },
+    [ytVideoId],
+  )
+
+  const togglePlay = useCallback(() => {
+    if (ytVideoId && ytPlayerRef.current) {
+      const st = (window as any).YT?.PlayerState
+      const curState = ytPlayerRef.current.getPlayerState?.()
+      if (st && curState === st.PLAYING) {
+        ytPlayerRef.current.pauseVideo?.()
+        setPlaying(false)
+      } else {
+        ytPlayerRef.current.playVideo?.()
+        setPlaying(true)
+      }
+      return
+    }
+    const v = videoRef.current
+    if (!v) return
+    if (v.paused) {
+      v.play().catch(() => {})
+      setPlaying(true)
+    } else {
+      v.pause()
+      setPlaying(false)
+    }
+  }, [ytVideoId])
+
+  const jumpSec = useCallback(
+    (delta: number) => {
+      if (ytVideoId && ytPlayerRef.current?.getCurrentTime) {
+        const cur = ytPlayerRef.current.getCurrentTime() || 0
+        const dur = ytPlayerRef.current.getDuration?.() || 99999
+        const next = Math.max(0, Math.min(dur, cur + delta))
+        ytPlayerRef.current.seekTo?.(next, true)
+        setCurrentTimeSec(next)
+        return
+      }
+      const v = videoRef.current
+      if (!v) return
+      v.currentTime = Math.max(0, Math.min(v.duration || 99999, v.currentTime + delta))
+      setCurrentTimeSec(v.currentTime)
+    },
+    [ytVideoId],
+  )
+
+  // Playlist auto-advance
+  useEffect(() => {
+    if (!playlistActive || !filteredPlays.length) return
+    const currentClip = filteredPlays[playlistIdx]
+    if (!currentClip || currentClip.videoStartMs == null) return
+    const endSec = ((currentClip.videoEndMs ?? currentClip.videoStartMs + 4000) + 1500) / 1000
+    if (currentTimeSec >= endSec) {
+      if (playlistIdx + 1 < filteredPlays.length) {
+        const nextIdx = playlistIdx + 1
+        setPlaylistIdx(nextIdx)
+        seekToMs(filteredPlays[nextIdx].videoStartMs)
+      } else {
+        setPlaylistActive(false)
+        if (ytVideoId) ytPlayerRef.current?.pauseVideo?.()
+        else videoRef.current?.pause()
+        setPlaying(false)
+      }
+    }
+  }, [playlistActive, playlistIdx, filteredPlays, currentTimeSec, seekToMs, ytVideoId])
+
+  const recordTaggedEvent = useCallback(
+    async (def: EventDef, tapCount: 1 | 2 = 1, overrideOutcome?: string, overrideSubType?: string) => {
+      const player = activeRoster.find((p) => p.slotId === selectedPlayerSlot)
+      const ms = Math.round(currentTimeSec * 1000)
+      const resolved = resolveTapAction(def, tapCount)
+      const payload: QueuedEventPayload = {
+        eventUuid: newEventUuid(),
+        teamSide: activeSide,
+        playerSlot: player?.slotId,
+        squadPlayerId: player?.squadPlayerId ?? undefined,
+        playerName: player?.name,
+        eventType: resolved.eventType,
+        outcome: overrideOutcome || selectedOutcome || resolved.outcome,
+        subType: overrideSubType || def.subTypes?.[0],
+        minute: currentMinute,
+        second: currentSecond,
+        period: activeSegment?.period || '1H',
+        pitchX: pitchStart?.x,
+        pitchY: pitchStart?.y,
+        endX: pitchEnd?.x,
+        endY: pitchEnd?.y,
+        videoStartMs: ms,
+        videoEndMs: ms + 3000,
+        source: 'manual',
+        verificationStatus: 'verified',
+        recordedAt: new Date().toISOString(),
+      }
+      const descFeed = [...activeFeed].reverse()
+      const { enrichedPrimary, extraEvents } = deriveAutoChainedEvents(
+        match.sportKind,
+        payload,
+        descFeed,
+      )
+      setRegisteredTagKey(def.eventType)
+      setTimeout(() => setRegisteredTagKey((cur) => (cur === def.eventType ? null : cur)), TIMING.REGISTER_FLASH_MS)
+      await enqueueOfflineEvent(match.id, enrichedPrimary)
+      for (const extra of extraEvents) {
+        await enqueueOfflineEvent(match.id, extra)
+      }
+      await refreshQueue()
+      setPitchStart(null)
+      setPitchEnd(null)
+      const next = getNextLogicalActions(match.sportKind, enrichedPrimary.eventType)
+      if (next.length > 0) {
+        setFilmFlowPrompt({
+          sourceSide: enrichedPrimary.teamSide,
+          linkedEventUuid: enrichedPrimary.eventUuid,
+          actions: next,
+        })
+      }
+      const assistTag = extraEvents.length ? ' (+ Auto-Assist!)' : ''
+      setStatusMsg(`Logged ${enrichedPrimary.eventType} (${enrichedPrimary.outcome || 'ok'}) @ ${fmtClock(matchClockSec)}${assistTag}`)
+      if (online) syncNow()
+    },
+    [
+      activeRoster,
+      selectedPlayerSlot,
+      currentTimeSec,
+      activeSide,
+      selectedOutcome,
+      currentMinute,
+      currentSecond,
+      activeSegment,
+      pitchStart,
+      pitchEnd,
+      activeFeed,
+      match.id,
+      match.sportKind,
+      matchClockSec,
+      online,
+      refreshQueue,
+      syncNow,
+    ],
+  )
+
+  const appendAmendment = useCallback(
+    async (
+      original: ExtendedLedgerRow,
+      patch: {
+        playerSlot?: string
+        squadPlayerId?: number | string | null
+        playerName?: string
+        note?: string
+        verificationStatus?: 'verified' | 'suggested' | 'rejected'
+      },
+    ) => {
+      const payload: QueuedEventPayload = {
+        eventUuid: newEventUuid(),
+        supersedesEventUuid: original.eventUuid,
+        teamSide: original.teamSide,
+        eventType: original.eventType,
+        minute: original.minute,
+        second: original.second ?? 0,
+        period: (original.period as any) || '1H',
+        playerSlot: patch.playerSlot ?? original.playerSlot ?? undefined,
+        squadPlayerId: patch.squadPlayerId ?? original.squadPlayerId ?? undefined,
+        playerName: patch.playerName ?? original.playerName ?? undefined,
+        note: patch.note ?? original.note ?? undefined,
+        verificationStatus: patch.verificationStatus ?? 'verified',
+        source: 'manual',
+        recordedAt: new Date().toISOString(),
+      }
+      await enqueueOfflineEvent(match.id, payload)
+      await refreshQueue()
+      if (online) syncNow()
+    },
+    [match.id, online, refreshQueue, syncNow],
+  )
+
+  const noteDebouncersRef = useRef<Map<string, ReturnType<typeof debounce>>>(new Map())
+  useEffect(() => {
+    const map = noteDebouncersRef.current
+    return () => {
+      for (const d of map.values()) d.cancel()
+      map.clear()
+    }
+  }, [])
+
+  const debouncedSaveNote = useCallback(
+    (ev: ExtendedLedgerRow, noteText: string) => {
+      let fn = noteDebouncersRef.current.get(ev.eventUuid)
+      if (!fn) {
+        fn = debounce((row: ExtendedLedgerRow, txt: string) => {
+          appendAmendment(row, { note: txt })
+          setStatusMsg('Saved coach note (append-only)')
+        }, TIMING.NOTE_DEBOUNCE_MS)
+        noteDebouncersRef.current.set(ev.eventUuid, fn)
+      }
+      fn(ev, noteText)
+    },
+    [appendAmendment],
+  )
+
+  // Keyboard hotkeys
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A') return
+      if (e.code === 'Space' || e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        togglePlay()
+      } else if (e.key.toLowerCase() === 'j') {
+        jumpSec(-5)
+      } else if (e.key.toLowerCase() === 'l') {
+        jumpSec(5)
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault()
+        jumpSec(e.shiftKey ? -10 : -2)
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault()
+        jumpSec(e.shiftKey ? 10 : 2)
+      } else if (e.key.toLowerCase() === 'a') {
+        setActiveSide('home')
+      } else if (e.key.toLowerCase() === 's') {
+        setActiveSide('away')
+      } else if (/^[1-6]$/.test(e.key)) {
+        const def = quickHotkeys[Number(e.key) - 1]
+        if (def) recordTaggedEvent(def)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [togglePlay, jumpSec, quickHotkeys, recordTaggedEvent])
+
+  async function saveMatchVideoMeta(overrides?: Partial<FilmMatchProp>) {
+    const res = await apiFetch(`/api/data-engine/matches/${match.id}/state`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filmUrl: streamUrlInput,
+        videoSegments: segments,
+        taggingState: overrides?.taggingState ?? 'tagging',
+        approvalStatus: overrides?.approvalStatus,
+      }),
+    })
+    if (!res.ok) {
+      setSyncError(res.error || 'Could not save video metadata.')
+      return
+    }
+    const data = res.data || {}
+    setSyncError('')
+    setMatch((m) => ({
+      ...m,
+      filmUrl: streamUrlInput,
+      videoSegments: segments,
+      taggingState: data.match?.taggingState || m.taggingState,
+      approvalStatus: data.match?.approvalStatus || m.approvalStatus,
+    }))
+    setStatusMsg(
+      data.autoPromoted
+        ? `Auto-published Live -> Global Match #${data.promotedMatchId}`
+        : 'Saved video sync & match state.',
+    )
+  }
+
+  function handlePitchPointer(e: React.PointerEvent<SVGSVGElement>, isUp = false) {
+    const svg = pitchSvgRef.current
+    if (!svg) return
+    const rect = svg.getBoundingClientRect()
+    const x = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)))
+    const y = Math.max(0, Math.min(100, Math.round(((e.clientY - rect.top) / rect.height) * 100)))
+    if (!isUp) {
+      setPitchStart({ x, y })
+      setPitchEnd(null)
+      setDraggingPitch(true)
+    } else if (draggingPitch) {
+      setDraggingPitch(false)
+      if (pitchStart && (Math.abs(x - pitchStart.x) > 2 || Math.abs(y - pitchStart.y) > 2)) {
+        setPitchEnd({ x, y })
+      }
+    }
+  }
+
+  const formationTokens = useMemo(
+    () => buildFormationTokens(match.sportKind, match.homeRoster, match.awayRoster),
+    [match.sportKind, match.homeRoster, match.awayRoster],
+  )
+
+  return (
+    <div className="collect-page mx-auto max-w-7xl space-y-5 px-4 py-6 text-white">
+      {/* TOP BAR */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/agent"
+            className="font-mono text-xs uppercase tracking-widest text-[#83c68e] underline"
+          >
+            &larr; Agent Hub
+          </Link>
+          <h1 className="headline text-2xl text-white">
+            {match.label}{' '}
+            <span className="font-mono text-base text-[#83c68e]">
+              ({compiled.homeScore}-{compiled.awayScore})
+            </span>
+          </h1>
+          <span className="rounded-sm border border-white/20 bg-[#0a0f0c] px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-white/75">
+            {match.taggingState}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-sm border border-white/20 bg-[#0a0f0c] px-2.5 py-1 font-mono text-[11px] uppercase tracking-widest text-white/75">
+            Queue: {queued.length}
+          </span>
+          <button
+            type="button"
+            onClick={syncNow}
+            aria-busy={syncing}
+            disabled={syncing || !online}
+            className="rounded-sm border border-white/25 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] disabled:opacity-50"
+          >
+            {syncing ? 'Syncing...' : 'Sync Now'}
+          </button>
+          <button
+            type="button"
+            onClick={() => saveMatchVideoMeta({ taggingState: 'in_review', approvalStatus: 'pending_review' })}
+            className="rounded-sm bg-[#83c68e] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
+          >
+            Complete &amp; Submit
+          </button>
+          <Link
+            href={`/agent/${match.id}/report`}
+            className="rounded-sm border border-white/25 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] hover:text-[#83c68e]"
+          >
+            Report
+          </Link>
+        </div>
+      </div>
+
+      {syncError && (
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-sm border border-red-400/40 bg-red-500/15 px-3 py-2 font-mono text-xs text-red-200">
+          <span>{syncError}</span>
+          <button type="button" onClick={() => setSyncError('')} className="btn-pip text-red-200 underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {statusMsg && (
+        <p className="rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/10 px-3 py-2 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+          {statusMsg}
+        </p>
+      )}
+
+      {/* PANE 1 (LEFT 60%) & PANE 2 (RIGHT 40%) */}
+      <div className="grid gap-5 lg:grid-cols-[1.45fr_1fr]">
+        {/* PANE 1: VIDEO PLAYER + AI BOXES + TIMELINE SCRUBBER */}
+        <section className="space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => setVideoTab('local')}
+                className={`rounded-sm px-2.5 py-1 font-mono text-[11px] uppercase tracking-widest ${
+                  videoTab === 'local'
+                    ? 'bg-[#83c68e] font-semibold text-[#101a14]'
+                    : 'border border-white/20 text-white/75'
+                }`}
+              >
+                Local File (Zero Upload)
+              </button>
+              <button
+                type="button"
+                onClick={() => setVideoTab('link')}
+                className={`rounded-sm px-2.5 py-1 font-mono text-[11px] uppercase tracking-widest ${
+                  videoTab === 'link'
+                    ? 'bg-[#83c68e] font-semibold text-[#101a14]'
+                    : 'border border-white/20 text-white/75'
+                }`}
+              >
+                Stream / YouTube URL
+              </button>
+            </div>
+            <label className="flex cursor-pointer items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-white/75">
+              <input
+                type="checkbox"
+                checked={showCvBoxes}
+                onChange={(e) => setShowCvBoxes(e.target.checked)}
+              />
+              AI CV Boxes
+            </label>
+          </div>
+
+          {videoTab === 'local' ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-white/15 bg-[#101a14] px-3 py-2">
+              <input
+                type="file"
+                accept="video/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  if (!file) return
+                  if (localVideoUrl) URL.revokeObjectURL(localVideoUrl)
+                  setLocalVideoUrl(URL.createObjectURL(file))
+                  setLocalFileName(file.name)
+                }}
+                className="text-xs text-white/80 file:mr-3 file:rounded-sm file:border-0 file:bg-[#83c68e] file:px-3 file:py-1 file:font-mono file:text-xs file:font-semibold file:text-[#101a14]"
+              />
+              <span className="font-mono text-[10px] uppercase tracking-widest text-[#83c68e]">
+                {localFileName ? `${localFileName} · On-Device` : 'Stays on your device — never uploaded'}
+              </span>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <input
+                value={streamUrlInput}
+                onChange={(e) => setStreamUrlInput(e.target.value)}
+                placeholder="Paste YouTube, MP4, or stream URL"
+                className="flex-1 rounded-sm border border-white/20 bg-[#101a14] px-3 py-1.5 text-sm text-white placeholder:text-white/40 focus:border-[#83c68e] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => saveMatchVideoMeta()}
+                className="rounded-sm bg-[#83c68e] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14]"
+              >
+                Save Link
+              </button>
+            </div>
+          )}
+
+          {/* VIDEO CANVAS + SVG CV OVERLAY */}
+          <div className="relative aspect-video w-full overflow-hidden rounded-sm border border-white/15 bg-black">
+            {ytVideoId ? (
+              <div ref={ytContainerRef} className="h-full w-full" />
+            ) : videoSrc ? (
+              <video
+                ref={videoRef}
+                src={videoSrc}
+                controls
+                onTimeUpdate={(e) => setCurrentTimeSec(e.currentTarget.currentTime)}
+                onLoadedMetadata={(e) => { setDurationSec(e.currentTarget.duration || 0); e.currentTarget.playbackRate = playbackRate }}
+                onPlay={() => setPlaying(true)}
+                onPause={() => setPlaying(false)}
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center p-6 text-center text-white/50">
+                <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+                  Drop or choose a match video file
+                </p>
+                <p className="mt-1 text-xs">
+                  Zero upload latency. Hotkeys: Space (Play/Pause), J/L (±5s), ←/→ (±2s), A/S (Home/Away), 1–6 (Tag).
+                </p>
+              </div>
+            )}
+
+            {/* Toggleable YOLO CV Bounding-Box HUD */}
+            {showCvBoxes && activeCvBoxes.length > 0 && (
+              <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-0 h-full w-full"
+              >
+                {activeCvBoxes.map((ev) => {
+                  const b = ev.bbox!
+                  const w = Number(b.w ?? 0.2) * 100
+                  const h = Number(b.h ?? 0.2) * 100
+                  const x = Number(b.x ?? 0.5) * 100 - w / 2
+                  const y = Number(b.y ?? 0.5) * 100 - h / 2
+                  const conf = Math.round((Number(b.confidence ?? ev.confidence ?? 0.85)) * 100)
+                  return (
+                    <g key={ev.eventUuid}>
+                      <rect
+                        x={x}
+                        y={y}
+                        width={w}
+                        height={h}
+                        fill="none"
+                        stroke="#83c68e"
+                        strokeWidth="0.6"
+                      />
+                      <text x={x} y={Math.max(4, y - 1)} fill="#83c68e" fontSize="3">
+                        {b.label || ev.eventType} {conf}%
+                      </text>
+                    </g>
+                  )
+                })}
+              </svg>
+            )}
+
+            {/* Live Match Clock HUD */}
+            <div className="pointer-events-none absolute left-2 top-2 rounded-sm bg-black/75 px-2 py-1 font-mono text-xs text-[#83c68e]">
+              {activeSegment?.period || '1H'} {fmtClock(matchClockSec)}
+            </div>
+          </div>
+
+          {/* PLAYBACK + SEGMENT SYNC BAR */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button type="button" onClick={() => jumpSec(-10)} className="rounded-sm border border-white/20 px-2 py-1 font-mono">-10s</button>
+              <button type="button" onClick={() => jumpSec(-2)} className="rounded-sm border border-white/20 px-2 py-1 font-mono">-2s</button>
+              <button type="button" onClick={togglePlay} className="rounded-sm bg-[#83c68e] px-3 py-1 font-mono font-semibold text-[#101a14]">
+                {playing ? 'Pause' : 'Play'}
+              </button>
+              <button type="button" onClick={() => jumpSec(2)} className="rounded-sm border border-white/20 px-2 py-1 font-mono">+2s</button>
+              <button type="button" onClick={() => jumpSec(10)} className="rounded-sm border border-white/20 px-2 py-1 font-mono">+10s</button>
+              {[0.5, 1, 1.5, 2].map((spd) => (
+                <button
+                  key={spd}
+                  type="button"
+                  onClick={() => {
+                    setPlaybackRate(spd)
+                    if (ytVideoId && ytPlayerRef.current?.setPlaybackRate) ytPlayerRef.current.setPlaybackRate(spd)
+                    else if (videoRef.current) videoRef.current.playbackRate = spd
+                  }}
+                  className={`rounded-sm px-2 py-1 font-mono ${
+                    playbackRate === spd ? 'bg-[#83c68e] text-[#101a14]' : 'border border-white/20 text-white/75'
+                  }`}
+                >
+                  {spd}x
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <select
+                value={activeSegIdx}
+                onChange={(e) => setActiveSegIdx(Number(e.target.value))}
+                className="rounded-sm border border-white/20 bg-[#101a14] px-2 py-1 font-mono text-xs text-white"
+              >
+                {segments.map((s, idx) => (
+                  <option key={s.segmentId} value={idx}>
+                    {s.label} ({s.period} @{Math.floor(s.clockStartSec / 60)}&apos;)
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = [...segments]
+                  next[activeSegIdx] = { ...activeSegment, videoOffsetSec: currentTimeSec }
+                  setSegments(next)
+                  saveMatchVideoMeta()
+                }}
+                className="rounded-sm border border-[#83c68e]/40 px-2 py-1 font-mono text-[11px] uppercase tracking-widest text-[#83c68e]"
+              >
+                Set Kickoff Here
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSegments((prev) => {
+                    const nextIdx = prev.length + 1
+                    setActiveSegIdx(prev.length)
+                    return [
+                      ...prev,
+                      {
+                        segmentId: `seg-${nextIdx}-${Date.now()}`,
+                        label: `Segment ${nextIdx} (2H)`,
+                        period: '2H',
+                        clockStartSec: match.sportKind === 'rugby' ? 2400 : 2700,
+                        videoOffsetSec: currentTimeSec,
+                      },
+                    ]
+                  })
+                }}
+                className="rounded-sm border border-white/20 px-2 py-1 font-mono text-[11px] uppercase tracking-widest text-white/75"
+              >
+                + Segment
+              </button>
+            </div>
+          </div>
+
+          {/* FILM TIMELINE SCRUBBER ("Every mark opens its play") */}
+          <FilmTimelineBar
+            sportKind={match.sportKind}
+            events={activeFeed}
+            currentTimeSec={currentTimeSec}
+            durationSec={durationSec}
+            homeName={match.homeName}
+            awayName={match.awayName}
+            onSelectEvent={(ev) => seekToMs(ev.videoStartMs ?? ev.minute * 60_000)}
+          />
+        </section>
+
+        {/* PANE 2: TAGGING PAD + INTERACTIVE PITCH SVG + AI INBOX */}
+        <section className="space-y-4 rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => setActiveSide('home')}
+                className={`rounded-sm px-3 py-1.5 font-mono text-xs uppercase tracking-widest ${
+                  activeSide === 'home'
+                    ? 'bg-[#83c68e] font-semibold text-[#101a14]'
+                    : 'border border-white/20 text-white/75'
+                }`}
+              >
+                [A] {match.homeName}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSide('away')}
+                className={`rounded-sm px-3 py-1.5 font-mono text-xs uppercase tracking-widest ${
+                  activeSide === 'away'
+                    ? 'bg-[#83c68e] font-semibold text-[#101a14]'
+                    : 'border border-white/20 text-white/75'
+                }`}
+              >
+                [S] {match.awayName}
+              </button>
+            </div>
+            <div className="flex gap-1">
+              {(['quick', 'detailed'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setTagMode(m)}
+                  className={`rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest ${
+                    tagMode === m ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 text-white/75'
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Clear Tagging Context Pill */}
+          <div className="rounded-sm border border-white/15 bg-[#101a14] px-3 py-2 text-xs">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-white/60">Tagging For: </span>
+            <strong className="font-mono text-[#83c68e]">
+              {activeSide === 'home' ? match.homeName : match.awayName}
+            </strong>
+            <span className="mx-1.5 text-white/30">·</span>
+            <span className="text-white">
+              {activeRoster.find((p) => p.slotId === selectedPlayerSlot)?.name || 'Team / Nobody named yet'}
+            </span>
+          </div>
+
+          {/* Player & Outcome selector */}
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={selectedPlayerSlot}
+              onChange={(e) => setSelectedPlayerSlot(e.target.value)}
+              className="rounded-sm border border-white/20 bg-[#101a14] px-2.5 py-1.5 text-xs text-white"
+            >
+              <option value="">Nobody named (Name in Pass-2)</option>
+              {activeRoster.map((p) => (
+                <option key={p.slotId} value={p.slotId}>
+                  #{p.shirtNumber ?? '-'} {p.name}
+                </option>
+              ))}
+            </select>
+            <input
+              value={selectedOutcome}
+              onChange={(e) => setSelectedOutcome(e.target.value)}
+              placeholder="Outcome override (optional)"
+              className="rounded-sm border border-white/20 bg-[#101a14] px-2.5 py-1.5 text-xs text-white placeholder:text-white/40"
+            />
+          </div>
+
+          {/* Interactive SVG Pitch (Football / Rugby) */}
+          {tagMode === 'detailed' && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">
+                  {pitchClickMode === 'location'
+                    ? `Drag pitch for arrow ${pitchStart ? `(${pitchStart.x},${pitchStart.y})` : ''}${pitchEnd ? ` -> (${pitchEnd.x},${pitchEnd.y})` : ''}`
+                    : 'Click a numbered circle to pick player'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setPitchClickMode((m) => (m === 'location' ? 'player' : 'location'))}
+                  className="rounded-sm px-2 py-1 font-mono text-[10px] uppercase tracking-widest"
+                >
+                  Mode: {pitchClickMode === 'location' ? 'Draw Arrow' : 'Pick Player'}
+                </button>
+              </div>
+              <TacticalPitchSvg
+                sportKind={match.sportKind}
+                svgRef={pitchSvgRef}
+                onPointerDown={pitchClickMode === 'location' ? (e) => handlePitchPointer(e, false) : undefined}
+                onPointerUp={pitchClickMode === 'location' ? (e) => handlePitchPointer(e, true) : undefined}
+                players={pitchClickMode === 'player' ? formationTokens : []}
+                onSelectPlayer={
+                  pitchClickMode === 'player'
+                    ? (tok) => {
+                        setActiveSide(tok.teamSide)
+                        setSelectedPlayerSlot(tok.slotId)
+                      }
+                    : undefined
+                }
+                vectorStart={pitchStart}
+                vectorEnd={pitchEnd}
+                ballPos={pitchStart}
+                className="w-full cursor-crosshair rounded-sm border border-[#1f3b2c] bg-[#0b1115]"
+              />
+            </div>
+          )}
+
+          <p className="font-mono text-[10px] uppercase tracking-widest text-white/55">
+            Hotkeys 1-6: {quickHotkeys.map((d, i) => `[${i + 1}] ${d.label}`).join(' · ')}
+          </p>
+
+          <PitchMetricPad
+            eventsList={eventsList}
+            targetLabel={`${activeSide === 'home' ? match.homeName : match.awayName} · ${activeRoster.find((p) => p.slotId === selectedPlayerSlot)?.name || 'Team / Unassigned'}`}
+            registeredActionKey={registeredTagKey}
+            onLogMetric={(def, overrideOutcome, overrideSubType) =>
+              recordTaggedEvent(def, 1, overrideOutcome, overrideSubType)
+            }
+          />
+
+          {filmFlowPrompt && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/10 px-2.5 py-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-[#83c68e]">Next:</span>
+                {filmFlowPrompt.actions.map((act) => (
+                  <button
+                    key={`${act.eventType}-${act.outcome || ''}`}
+                    type="button"
+                    onClick={async () => {
+                      const targetSide =
+                        act.teamSide === 'same'
+                          ? filmFlowPrompt.sourceSide
+                          : filmFlowPrompt.sourceSide === 'home' ? 'away' : 'home'
+                      const ms = Math.round(currentTimeSec * 1000)
+                      const rawEv: QueuedEventPayload = {
+                        eventUuid: newEventUuid(),
+                        teamSide: targetSide,
+                        eventType: act.eventType,
+                        outcome: act.outcome,
+                        subType: act.subType,
+                        minute: currentMinute,
+                        second: currentSecond,
+                        period: activeSegment?.period || '1H',
+                        videoStartMs: ms,
+                        videoEndMs: ms + 3000,
+                        linkedEventUuid: filmFlowPrompt.linkedEventUuid,
+                        source: 'manual',
+                        verificationStatus: 'verified',
+                        recordedAt: new Date().toISOString(),
+                      }
+                      const { enrichedPrimary, extraEvents } = deriveAutoChainedEvents(
+                        match.sportKind,
+                        rawEv,
+                        [...activeFeed].reverse(),
+                      )
+                      await enqueueOfflineEvent(match.id, enrichedPrimary)
+                      for (const extra of extraEvents) await enqueueOfflineEvent(match.id, extra)
+                      await refreshQueue()
+                      setFilmFlowPrompt(null)
+                      if (online) syncNow()
+                    }}
+                    className="rounded-sm bg-[#83c68e] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#101a14]"
+                  >
+                    {act.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setFilmFlowPrompt(null)}
+                className="font-mono text-[10px] uppercase text-white/60"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {/* AI CV SUGGESTION INBOX */}
+          {aiSuggestions.length > 0 && (
+            <div className="space-y-2 border-t border-white/15 pt-3">
+              <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+                AI CV Suggestions ({aiSuggestions.length})
+              </p>
+              <div className="max-h-40 space-y-1.5 overflow-y-auto">
+                {aiSuggestions.map((ev) => (
+                  <div
+                    key={ev.eventUuid}
+                    className="flex items-center justify-between gap-2 rounded-sm border border-white/15 bg-[#101a14] px-2.5 py-1.5 text-xs"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => seekToMs(ev.videoStartMs)}
+                      className="text-left font-mono text-white/90 hover:text-[#83c68e]"
+                    >
+                      {ev.eventType} · {ev.minute}&apos; ({Math.round((ev.confidence ?? 0.85) * 100)}%)
+                    </button>
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => appendAmendment(ev, { verificationStatus: 'verified' })}
+                        className="rounded-sm bg-[#83c68e] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#101a14]"
+                      >
+                        Accept
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => appendAmendment(ev, { verificationStatus: 'rejected' })}
+                        className="rounded-sm border border-red-400/40 px-2 py-0.5 font-mono text-[10px] text-red-300"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* PANE 3: EVERY ACTION LOG + PASS-2 NAMING + PLAYLIST SEEKER */}
+      <section className="space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="headline text-2xl text-white">Every Action ({filteredPlays.length})</h2>
+            <button
+              type="button"
+              onClick={() => setFilterUnassigned((v) => !v)}
+              className={`rounded-sm px-2.5 py-1 font-mono text-[11px] uppercase tracking-widest ${
+                filterUnassigned
+                  ? 'bg-[#83c68e] font-semibold text-[#101a14]'
+                  : 'border border-white/20 text-white/80'
+              }`}
+            >
+              Only Nobody Named ({unassignedCount})
+            </button>
+            <select
+              value={filterTeam}
+              onChange={(e) => setFilterTeam(e.target.value as any)}
+              className="rounded-sm border border-white/20 bg-[#101a14] px-2 py-1 font-mono text-xs text-white"
+            >
+              <option value="all">Both Teams</option>
+              <option value="home">{match.homeName}</option>
+              <option value="away">{match.awayName}</option>
+            </select>
+            <select
+              value={filterAction}
+              onChange={(e) => setFilterAction(e.target.value)}
+              className="rounded-sm border border-white/20 bg-[#101a14] px-2 py-1 font-mono text-xs text-white"
+            >
+              <option value="all">All Actions</option>
+              {eventsList.map((e) => (
+                <option key={e.eventType} value={e.eventType}>
+                  {e.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            disabled={!filteredPlays.length}
+            onClick={() => {
+              if (playlistActive) {
+                setPlaylistActive(false)
+                if (ytVideoId) ytPlayerRef.current?.pauseVideo?.()
+                else videoRef.current?.pause()
+                setPlaying(false)
+                return
+              }
+              setPlaylistIdx(0)
+              setPlaylistActive(true)
+              seekToMs(effectiveStartMs(filteredPlays[0]))
+              if (ytVideoId) ytPlayerRef.current?.playVideo?.()
+              else videoRef.current?.play().catch(() => {})
+              setPlaying(true)
+            }}
+            className="rounded-sm bg-[#83c68e] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] disabled:opacity-40"
+          >
+            {playlistActive
+              ? `Stop Playlist (${playlistIdx + 1}/${filteredPlays.length})`
+              : `Play Filtered Clips (${filteredPlays.length})`}
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs text-white">
+            <thead>
+              <tr className="bg-white/[0.04] font-mono text-[10px] uppercase tracking-widest text-white/60">
+                <th className="p-2">Film / Clock</th>
+                <th className="p-2">Team</th>
+                <th className="p-2">Player (Pass-2 Naming)</th>
+                <th className="p-2">Action</th>
+                <th className="p-2">Note</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/10">
+              {filteredPlays.map((ev) => {
+                const roster = ev.teamSide === 'home' ? match.homeRoster : match.awayRoster
+                return (
+                  <tr key={ev.eventUuid} className="hover:bg-white/[0.03]">
+                    <td className="p-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          seekToMs(effectiveStartMs(ev))
+                          if (ytVideoId) ytPlayerRef.current?.playVideo?.()
+                          else videoRef.current?.play().catch(() => {})
+                        }}
+                        className="font-mono font-bold text-[#83c68e] hover:underline"
+                      >
+                        {ev.period || '1H'} {ev.minute}&apos;{String(ev.second ?? 0).padStart(2, '0')}
+                      </button>
+                    </td>
+                    <td className="p-2 font-mono uppercase text-white/75">
+                      {ev.teamSide === 'home' ? match.homeName : match.awayName}
+                    </td>
+                    <td className="p-2">
+                      <select
+                        value={ev.playerSlot || roster.find((p) => p.name === ev.playerName)?.slotId || ''}
+                        onChange={(e) => {
+                          const picked = roster.find((p) => p.slotId === e.target.value)
+                          if (!picked) return
+                          appendAmendment(ev, {
+                            playerSlot: picked.slotId,
+                            squadPlayerId: picked.squadPlayerId,
+                            playerName: picked.name,
+                          })
+                        }}
+                        className="rounded-sm border border-white/20 bg-[#101a14] px-2 py-1 text-xs text-white"
+                      >
+                        <option value="">Nobody named</option>
+                        {roster.map((p) => (
+                          <option key={p.slotId} value={p.slotId}>
+                            #{p.shirtNumber ?? '-'} {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="p-2 font-mono uppercase">
+                      {ev.eventType}
+                      {ev.outcome ? ` (${ev.outcome})` : ''}
+                    </td>
+                    <td className="p-2">
+                      <input
+                        value={noteDrafts[ev.eventUuid] ?? ev.note ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          setNoteDrafts((d) => ({ ...d, [ev.eventUuid]: val }))
+                          debouncedSaveNote(ev, val)
+                        }}
+                        placeholder="Add coach note..."
+                        className="w-full min-w-[160px] rounded-sm border border-white/15 bg-[#101a14] px-2 py-1 text-xs text-white placeholder:text-white/35 focus:border-[#83c68e] focus:outline-none"
+                      />
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+==================== FILE: C:\Projects\mtaakaskazini\src\components\dataEngine\PitchCollector.tsx ====================
+
+'use client'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
+import { TacticalPitchSvg, buildFormationTokens } from './TacticalPitchSvg'
+import { compileMatchLedger, type LedgerRow } from '@/lib/dataEngine/compiler'
+import {
+  FOOTBALL_EVENTS,
+  RUGBY_EVENTS,
+  newEventUuid,
+  triggersPendingOutcome,
+  type EngineSportKind,
+  type EventDef,
+  type NextLogicalAction,
+} from '@/lib/dataEngine/dictionary'
+import {
+  deriveAutoChainedEvents,
+  getNextLogicalActions,
+  resolveTapAction,
+} from '@/lib/dataEngine/flow'
+import { apiFetch } from '@/lib/dataEngine/apiClient'
+import { sortEventsByFrequency, TIMING } from '@/lib/dataEngine/pitchGeometry'
+import { useOfflineMatchSync } from '@/hooks/dataEngine/useOfflineMatchSync'
+import { PitchMetricPad } from './PitchMetricPad'
+import {
+  enqueueOfflineEvent,
+  type QueuedEventPayload,
+} from '@/lib/dataEngine/offlineQueue'
+
+export interface RosterSlot {
+  slotId: string
+  squadPlayerId?: number | string | null
+  name: string
+  shirtNumber?: number | null
+  position?: string | null
+  isStarter: boolean
+}
+
+export interface CollectorMatchProp {
+  id: string
+  label: string
+  sportKind: EngineSportKind
+  homeName: string
+  awayName: string
+  status: 'scheduled' | 'live' | 'halftime' | 'finished' | 'cancelled'
+  currentMinute: number
+  collectionMode: 'single-agent' | 'dual-agent'
+  liveSyncApproved: boolean
+  approvalStatus: string
+  homeRoster: RosterSlot[]
+  awayRoster: RosterSlot[]
+}
+
+const DEFAULT_FOOTBALL_POS = ['GK', 'RB', 'CB', 'CB', 'LB', 'MID', 'MID', 'MID', 'RW', 'S', 'LW']
+
+
+
+function defaultRugbyPos(shirt: number): string {
+  if (shirt <= 8) return 'FWD'
+  if (shirt === 9) return 'SH'
+  if (shirt === 10) return 'FH'
+  return 'BACK'
+}
+
+function buildFallbackRoster(side: 'home' | 'away', sportKind: EngineSportKind): RosterSlot[] {
+  const count = sportKind === 'rugby' ? 15 : 11
+  return Array.from({ length: count }, (_, i) => ({
+    slotId: `${side}-${i + 1}`,
+    name: `${side === 'home' ? 'Home' : 'Away'} #${i + 1}`,
+    shirtNumber: i + 1,
+    position: sportKind === 'football' ? DEFAULT_FOOTBALL_POS[i] || 'MID' : defaultRugbyPos(i + 1),
+    isStarter: true,
+  }))
+}
+
+export function PitchCollector({
+  initialMatch,
+  initialLedger,
+  canExportCsv,
+  dualJoinPath = null,
+}: {
+  initialMatch: CollectorMatchProp
+  initialLedger: LedgerRow[]
+  canExportCsv: boolean
+  dualJoinPath?: string | null
+}) {
+  const [match, setMatch] = useState<CollectorMatchProp>(initialMatch)
+  const {
+    serverLedger,
+    queued,
+    online,
+    syncing,
+    syncError,
+    setSyncError,
+    refreshQueue,
+    syncNow,
+  } = useOfflineMatchSync(match.id, initialLedger, { pollLive: match.status === 'live' })
+  const [copiedJoin, setCopiedJoin] = useState(false)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const regActionTokenRef = useRef(0)
+  const regPlayerTokenRef = useRef(0)
+  const clockAnchorRef = useRef<{ startedAtMs: number; baseSeconds: number } | null>(null)
+  const matchSecondRef = useRef(0)
+  const lastSyncedMinRef = useRef(initialMatch.currentMinute || 0)
+  const [submittingModal, setSubmittingModal] = useState(false)
+
+  const [activeSide, setActiveSide] = useState<'home' | 'away'>('home')
+  const [period, setPeriod] = useState<'1H' | '2H' | 'ET1' | 'ET2'>('1H')
+  const [clockRunning, setClockRunning] = useState(initialMatch.status === 'live')
+  const [minute, setMinute] = useState<number>(initialMatch.currentMinute || 0)
+
+  const [selectedSlot, setSelectedSlot] = useState<{ side: 'home' | 'away'; player: RosterSlot } | null>(null)
+  const [selectedDef, setSelectedDef] = useState<EventDef | null>(null)
+  const [modalCat, setModalCat] = useState<string>('all')
+  const [chosenOutcome, setChosenOutcome] = useState<string>('')
+  const [chosenSubType, setChosenSubType] = useState<string>('')
+  const [secondarySlotId, setSecondarySlotId] = useState<string>('')
+  const [pitchZone, setPitchZone] = useState<{ x: number; y: number; label: string } | null>(null)
+
+  const [showPossBar, setShowPossBar] = useState(initialMatch.sportKind === 'rugby')
+  const [possState, setPossState] = useState<string>('dead')
+
+  const [pendingGkShot, setPendingGkShot] = useState<{
+    shotUuid: string
+    shotTeamSide: 'home' | 'away'
+    minute: number
+    shooterSlot?: string
+    shooterSquadPlayerId?: number | string | null
+    shooterName?: string
+  } | null>(null)
+  const [quickTapMode, setQuickTapMode] = useState(true)
+  const [flowPrompt, setFlowPrompt] = useState<{
+    sourceSide: 'home' | 'away'
+    sourceLabel: string
+    linkedEventUuid: string
+    actions: NextLogicalAction[]
+  } | null>(null)
+  const tapTimerRef = useRef<{ key: string; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const [registeredActionKey, setRegisteredActionKey] = useState<string | null>(null)
+  const [squadView, setSquadView] = useState<'grid' | 'pitch'>('grid')
+  const [touchlinePassMode, setTouchlinePassMode] = useState(true)
+  const [registeredPlayerSlot, setRegisteredPlayerSlot] = useState<string | null>(null)
+  const [lastPassNote, setLastPassNote] = useState<string>('')
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const holdTriggeredRef = useRef(false)
+  const playerTapRef = useRef<{ slotId: string; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const lastPasserRef = useRef<{ side: 'home' | 'away'; slotId: string; name: string } | null>(null)
+  const [desktopTarget, setDesktopTarget] = useState<{ side: 'home' | 'away'; player: RosterSlot } | null>(null)
+
+  const [showRosterEdit, setShowRosterEdit] = useState(false)
+  const [newPlayerName, setNewPlayerName] = useState('')
+  const [newPlayerShirt, setNewPlayerShirt] = useState('')
+  const [newPlayerPos, setNewPlayerPos] = useState(initialMatch.sportKind === 'rugby' ? 'FWD' : 'MID')
+
+  const homeRoster = useMemo(
+    () =>
+      match.homeRoster.length
+        ? match.homeRoster
+        : buildFallbackRoster('home', match.sportKind),
+    [match.homeRoster, match.sportKind],
+  )
+  const awayRoster = useMemo(
+    () =>
+      match.awayRoster.length
+        ? match.awayRoster
+        : buildFallbackRoster('away', match.sportKind),
+    [match.awayRoster, match.sportKind],
+  )
+
+  useEffect(() => {
+    setMatch(initialMatch)
+    setClockRunning(initialMatch.status === 'live')
+    setMinute(initialMatch.currentMinute || 0)
+  }, [initialMatch])
+
+  useEffect(() => {
+    return () => {
+      if (tapTimerRef.current) clearTimeout(tapTimerRef.current.timer)
+      if (holdTimerRef.current) clearTimeout(holdTimerRef.current)
+      if (playerTapRef.current) clearTimeout(playerTapRef.current.timer)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!selectedSlot && !pendingGkShot) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedSlot(null)
+        setSelectedDef(null)
+        setPendingGkShot(null)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selectedSlot, pendingGkShot])
+
+  useEffect(() => {
+    if (!clockRunning) {
+      clockAnchorRef.current = null
+      return
+    }
+    clockAnchorRef.current = {
+      startedAtMs: Date.now(),
+      baseSeconds: minute * 60 + matchSecondRef.current,
+    }
+    const syncFromAnchor = () => {
+      const anchor = clockAnchorRef.current
+      if (!anchor) return
+      const totalSec =
+        anchor.baseSeconds + Math.max(0, Math.floor((Date.now() - anchor.startedAtMs) / 1000))
+      const nextMin = Math.min(150, Math.floor(totalSec / 60))
+      matchSecondRef.current = totalSec % 60
+      setMinute(nextMin)
+      if (nextMin !== lastSyncedMinRef.current) {
+        lastSyncedMinRef.current = nextMin
+        updateMatchMeta({ currentMinute: nextMin })
+      }
+    }
+    const t = setInterval(syncFromAnchor, 1000)
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncFromAnchor()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clockRunning, match.id])
+
+  const mergedLedger = useMemo<LedgerRow[]>(() => {
+    const byUuid = new Map<string, LedgerRow>()
+    for (const r of serverLedger) byUuid.set(r.eventUuid, r)
+    for (const q of queued) {
+      if (byUuid.has(q.eventUuid)) continue
+      const defList = match.sportKind === 'football' ? FOOTBALL_EVENTS : RUGBY_EVENTS
+      const def = defList.find((d) => d.eventType === q.eventType)
+      byUuid.set(q.eventUuid, {
+        eventUuid: q.eventUuid,
+        sportKind: match.sportKind,
+        teamSide: q.teamSide,
+        playerSlot: q.playerSlot,
+        squadPlayerId: q.squadPlayerId,
+        playerName: q.playerName,
+        category: q.revokesEventUuid ? 'revoke' : def?.category || 'other',
+        eventType: q.revokesEventUuid ? 'revoke' : q.eventType,
+        outcome: q.outcome,
+        subType: q.subType,
+        secondaryPlayerSlot: q.secondaryPlayerSlot,
+        secondaryPlayerName: q.secondaryPlayerName,
+        minute: q.minute,
+        second: q.second ?? 0,
+        period: q.period ?? '1H',
+        pitchX: q.pitchX,
+        pitchY: q.pitchY,
+        ledgerStatus: triggersPendingOutcome(match.sportKind, q.eventType, q.outcome)
+          ? 'pending_outcome'
+          : 'resolved',
+        linkedEventUuid: q.linkedEventUuid,
+        revokesEventUuid: q.revokesEventUuid,
+        recordedAt: q.recordedAt,
+      })
+    }
+    return Array.from(byUuid.values())
+  }, [match.sportKind, queued, serverLedger])
+
+  const compiled = useMemo(
+    () =>
+      compileMatchLedger(mergedLedger, match.sportKind, {
+        rosters: { home: homeRoster, away: awayRoster },
+      }),
+    [awayRoster, homeRoster, match.sportKind, mergedLedger],
+  )
+
+  const pendingPrompts = useMemo(() => {
+    const set = new Set(compiled.pendingOutcomes)
+    return mergedLedger.filter((r) => set.has(r.eventUuid))
+  }, [compiled.pendingOutcomes, mergedLedger])
+
+  const activeFeed = useMemo(() => {
+    const revoked = new Set<string>()
+    for (const r of mergedLedger) {
+      if (r.revokesEventUuid) revoked.add(r.revokesEventUuid)
+      if (r.ledgerStatus === 'revoked') revoked.add(r.eventUuid)
+    }
+    return mergedLedger
+      .filter(
+        (r) =>
+          !r.revokesEventUuid &&
+          r.eventType !== 'revoke' &&
+          r.eventType !== 'possession-state' &&
+          !revoked.has(r.eventUuid),
+      )
+      .sort((a, b) => b.minute - a.minute || (b.second ?? 0) - (a.second ?? 0) || b.eventUuid.localeCompare(a.eventUuid))
+  }, [mergedLedger])
+
+  async function updateMatchMeta(patch: Record<string, unknown>) {
+    setMatch((prev) => ({ ...prev, ...(patch as any) }))
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      const res = await apiFetch(`/api/data-engine/matches/${match.id}/state`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      })
+      if (!res.ok) setSyncError(res.error || 'Could not update match metadata.')
+    }
+  }
+
+  function nextEventSecond(): number {
+    if (clockRunning) return matchSecondRef.current
+    const s = matchSecondRef.current
+    matchSecondRef.current = (s + 1) % 60
+    return s
+  }
+
+  function setClockMinute(nextMin: number) {
+    const clamped = Math.max(0, Math.min(150, nextMin))
+    setMinute(clamped)
+    lastSyncedMinRef.current = clamped
+    if (clockAnchorRef.current) {
+      clockAnchorRef.current = { startedAtMs: Date.now(), baseSeconds: clamped * 60 }
+      matchSecondRef.current = 0
+    }
+    updateMatchMeta({ currentMinute: clamped })
+  }
+
+  async function recordEvent(payload: QueuedEventPayload): Promise<boolean> {
+    try {
+      const { enrichedPrimary, extraEvents } = deriveAutoChainedEvents(
+        match.sportKind,
+        payload,
+        activeFeed,
+      )
+      const tok = ++regActionTokenRef.current
+      setRegisteredActionKey(enrichedPrimary.eventType)
+      setTimeout(() => {
+        if (regActionTokenRef.current === tok) setRegisteredActionKey(null)
+      }, TIMING.REGISTER_FLASH_MS)
+
+      await enqueueOfflineEvent(match.id, enrichedPrimary)
+      for (const extra of extraEvents) {
+        await enqueueOfflineEvent(match.id, extra)
+      }
+      await refreshQueue()
+      const next = getNextLogicalActions(match.sportKind, enrichedPrimary.eventType)
+      if (next.length > 0 && enrichedPrimary.eventType !== 'possession-state') {
+        setFlowPrompt({
+          sourceSide: enrichedPrimary.teamSide,
+          sourceLabel: `${enrichedPrimary.playerName || enrichedPrimary.teamSide.toUpperCase()} · ${enrichedPrimary.eventType}`,
+          linkedEventUuid: enrichedPrimary.eventUuid,
+          actions: next,
+        })
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine) {
+        syncNow().catch((err: any) => {
+          setSyncError(err?.message || 'Background sync failed; event queued offline.')
+        })
+      }
+      return true
+    } catch (err: any) {
+      setSyncError(err?.message || 'Could not record event. Please retry.')
+      return false
+    }
+  }
+
+  async function switchPossession(
+    key: string,
+    teamSide: 'home' | 'away',
+    outcome: 'in-play' | 'dead',
+    subType?: 'own-half' | 'opp-half',
+  ) {
+    setPossState(key)
+    await recordEvent({
+      eventUuid: newEventUuid(),
+      teamSide,
+      eventType: 'possession-state',
+      outcome,
+      subType,
+      minute,
+      second: nextEventSecond(),
+      period,
+      recordedAt: new Date().toISOString(),
+    })
+  }
+
+  async function submitModalEvent() {
+    if (!selectedSlot || !selectedDef || submittingModal) return
+    setSubmittingModal(true)
+    try {
+      const uuid = newEventUuid()
+      const roster = selectedSlot.side === 'home' ? homeRoster : awayRoster
+      const livePlayer = roster.find((r) => r.slotId === selectedSlot.player.slotId) ?? selectedSlot.player
+      const secPlayer = secondarySlotId ? roster.find((r) => r.slotId === secondarySlotId) : null
+
+      const outcomeVal = chosenOutcome || selectedDef.outcomes?.[0] || undefined
+      const subTypeVal = chosenSubType || selectedDef.subTypes?.[0] || undefined
+
+      const ok = await recordEvent({
+        eventUuid: uuid,
+        teamSide: selectedSlot.side,
+        playerSlot: livePlayer.slotId,
+        squadPlayerId: livePlayer.squadPlayerId ?? undefined,
+        playerName: livePlayer.name,
+        eventType: selectedDef.eventType,
+        outcome: outcomeVal,
+        subType: subTypeVal,
+        secondaryPlayerSlot: secPlayer?.slotId,
+        secondaryPlayerName: secPlayer?.name,
+        pitchX: pitchZone?.x,
+        pitchY: pitchZone?.y,
+        minute,
+        second: nextEventSecond(),
+        period,
+        recordedAt: new Date().toISOString(),
+      })
+      if (!ok) return
+
+      const needsSingleGkPrompt =
+        match.collectionMode === 'single-agent' &&
+        triggersPendingOutcome(match.sportKind, selectedDef.eventType, outcomeVal)
+
+      const shotSide = selectedSlot.side
+      setSelectedSlot(null)
+      setSelectedDef(null)
+      setChosenOutcome('')
+      setChosenSubType('')
+      setSecondarySlotId('')
+      setPitchZone(null)
+      setModalCat('all')
+
+      if (needsSingleGkPrompt) {
+        setPendingGkShot({
+          shotUuid: uuid,
+          shotTeamSide: shotSide,
+          minute,
+          shooterSlot: livePlayer.slotId,
+          shooterSquadPlayerId: livePlayer.squadPlayerId ?? null,
+          shooterName: livePlayer.name,
+        })
+      }
+    } finally {
+      setSubmittingModal(false)
+    }
+  }
+
+  async function quickRecordTap(def: EventDef, tapCount: 1 | 2) {
+    if (!selectedSlot) return
+    const roster = selectedSlot.side === 'home' ? homeRoster : awayRoster
+    const livePlayer = roster.find((r) => r.slotId === selectedSlot.player.slotId) ?? selectedSlot.player
+    const resolved = resolveTapAction(def, tapCount)
+    const uuid = newEventUuid()
+    const ok = await recordEvent({
+      eventUuid: uuid,
+      teamSide: selectedSlot.side,
+      playerSlot: livePlayer.slotId,
+      squadPlayerId: livePlayer.squadPlayerId ?? undefined,
+      playerName: livePlayer.name,
+      eventType: resolved.eventType,
+      outcome: resolved.outcome,
+      subType: def.subTypes?.[0],
+      minute,
+      second: nextEventSecond(),
+      period,
+      recordedAt: new Date().toISOString(),
+    })
+    if (!ok) return
+    const needsSingleGkPrompt =
+      match.collectionMode === 'single-agent' &&
+      triggersPendingOutcome(match.sportKind, resolved.eventType, resolved.outcome)
+    const shotSide = selectedSlot.side
+    setSelectedSlot(null)
+    setSelectedDef(null)
+    setModalCat('all')
+    if (needsSingleGkPrompt) {
+      setPendingGkShot({
+        shotUuid: uuid,
+        shotTeamSide: shotSide,
+        minute,
+        shooterSlot: livePlayer.slotId,
+        shooterSquadPlayerId: livePlayer.squadPlayerId ?? null,
+        shooterName: livePlayer.name,
+      })
+    }
+  }
+
+  function handleActionTileClick(def: EventDef) {
+    const supportsDualTap =
+      quickTapMode && Boolean(def.singleTapOutcome || def.oppositeEventType)
+    if (!supportsDualTap) {
+      setSelectedDef(def)
+      setChosenOutcome(def.outcomes?.[0] || '')
+      setChosenSubType(def.subTypes?.[0] || '')
+      setSecondarySlotId('')
+      return
+    }
+    const key = `${selectedSlot?.player.slotId}:${def.eventType}`
+    if (tapTimerRef.current && tapTimerRef.current.key === key) {
+      clearTimeout(tapTimerRef.current.timer)
+      tapTimerRef.current = null
+      quickRecordTap(def, 2)
+      return
+    }
+    if (tapTimerRef.current) clearTimeout(tapTimerRef.current.timer)
+    const timer = setTimeout(() => {
+      tapTimerRef.current = null
+      quickRecordTap(def, 1)
+    }, TIMING.DOUBLE_TAP_MS)
+    tapTimerRef.current = { key, timer }
+  }
+
+  async function logPlayerTouchlinePass(side: 'home' | 'away', player: RosterSlot, complete: boolean) {
+    const isRugby = match.sportKind === 'rugby'
+    const prev = lastPasserRef.current
+    const isTeammateLink =
+      prev && prev.side === side && prev.slotId !== player.slotId
+
+    const uuid = newEventUuid()
+    const pTok = ++regPlayerTokenRef.current
+    setRegisteredPlayerSlot(player.slotId)
+    setTimeout(() => {
+      if (regPlayerTokenRef.current === pTok) setRegisteredPlayerSlot(null)
+    }, TIMING.REGISTER_FLASH_MS)
+
+    const ok = await recordEvent({
+      eventUuid: uuid,
+      teamSide: side,
+      playerSlot: player.slotId,
+      squadPlayerId: player.squadPlayerId ?? undefined,
+      playerName: player.name,
+      eventType: isRugby ? 'rugby-pass' : 'pass',
+      outcome: complete ? 'complete' : isRugby ? 'bad-pass' : 'incomplete',
+      secondaryPlayerSlot: isTeammateLink ? prev.slotId : undefined,
+      secondaryPlayerName: isTeammateLink ? prev.name : undefined,
+      minute,
+      second: nextEventSecond(),
+      period,
+      recordedAt: new Date().toISOString(),
+    })
+    if (!ok) return
+
+    setDesktopTarget({ side, player })
+    if (complete) {
+      lastPasserRef.current = { side, slotId: player.slotId, name: player.name }
+      setLastPassNote(`Pass: #${player.shirtNumber ?? '-'} ${player.name}`)
+    } else {
+      lastPasserRef.current = null
+      setLastPassNote(`Incomplete Pass: #${player.shirtNumber ?? '-'} ${player.name}`)
+    }
+  }
+
+  const activeDesktopTarget =
+    desktopTarget ?? { side: activeSide, player: (activeSide === 'home' ? homeRoster : awayRoster)[0] }
+
+  function openPlayerMenu(side: 'home' | 'away', player: RosterSlot) {
+    setDesktopTarget({ side, player })
+    setSelectedSlot({ side, player })
+    setSelectedDef(null)
+  }
+
+  async function logDesktopMetric(def: EventDef, overrideOutcome?: string, overrideSubType?: string) {
+    const target = activeDesktopTarget
+    if (!target?.player) return
+    const resolved = resolveTapAction(def, 1)
+    const outcomeVal = overrideOutcome ?? resolved.outcome
+    const subVal = overrideSubType ?? def.subTypes?.[0]
+    const uuid = newEventUuid()
+    const ok = await recordEvent({
+      eventUuid: uuid,
+      teamSide: target.side,
+      playerSlot: target.player.slotId,
+      squadPlayerId: target.player.squadPlayerId ?? undefined,
+      playerName: target.player.name,
+      eventType: resolved.eventType,
+      outcome: outcomeVal,
+      subType: subVal,
+      minute,
+      second: nextEventSecond(),
+      period,
+      recordedAt: new Date().toISOString(),
+    })
+    if (!ok) return
+    if (match.collectionMode === 'single-agent' && triggersPendingOutcome(match.sportKind, resolved.eventType, outcomeVal)) {
+      setPendingGkShot({
+        shotUuid: uuid,
+        shotTeamSide: target.side,
+        minute,
+        shooterSlot: target.player.slotId,
+        shooterSquadPlayerId: target.player.squadPlayerId ?? null,
+        shooterName: target.player.name,
+      })
+    }
+  }
+
+  function handlePlayerPointerDown(side: 'home' | 'away', player: RosterSlot) {
+    holdTriggeredRef.current = false
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current)
+    holdTimerRef.current = setTimeout(() => {
+      holdTriggeredRef.current = true
+      if (playerTapRef.current) {
+        clearTimeout(playerTapRef.current.timer)
+        playerTapRef.current = null
+      }
+      openPlayerMenu(side, player)
+    }, TIMING.HOLD_MS)
+  }
+
+  function handlePlayerPointerUp(side: 'home' | 'away', player: RosterSlot) {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current)
+      holdTimerRef.current = null
+    }
+    if (holdTriggeredRef.current) return
+    if (!touchlinePassMode) {
+      openPlayerMenu(side, player)
+      return
+    }
+    const key = `${side}:${player.slotId}`
+    if (playerTapRef.current && playerTapRef.current.slotId === key) {
+      clearTimeout(playerTapRef.current.timer)
+      playerTapRef.current = null
+      logPlayerTouchlinePass(side, player, false)
+      return
+    }
+    if (playerTapRef.current) clearTimeout(playerTapRef.current.timer)
+    const timer = setTimeout(() => {
+      playerTapRef.current = null
+      logPlayerTouchlinePass(side, player, true)
+    }, TIMING.DOUBLE_TAP_MS)
+    playerTapRef.current = { slotId: key, timer }
+  }
+
+  async function triggerNextAction(act: NextLogicalAction) {
+    if (!flowPrompt) return
+    const targetSide =
+      act.teamSide === 'same'
+        ? flowPrompt.sourceSide
+        : flowPrompt.sourceSide === 'home' ? 'away' : 'home'
+    const targetRoster = targetSide === 'home' ? homeRoster : awayRoster
+    const defaultPlayer =
+      act.eventType === 'gk-save'
+        ? targetRoster.find((p) => p.position === 'GK') || targetRoster[0]
+        : undefined
+    await recordEvent({
+      eventUuid: newEventUuid(),
+      teamSide: targetSide,
+      playerSlot: defaultPlayer?.slotId,
+      squadPlayerId: defaultPlayer?.squadPlayerId ?? undefined,
+      playerName: defaultPlayer?.name,
+      eventType: act.eventType,
+      outcome: act.outcome,
+      subType: act.subType,
+      minute,
+      second: nextEventSecond(),
+      period,
+      linkedEventUuid: flowPrompt.linkedEventUuid,
+      recordedAt: new Date().toISOString(),
+    })
+    setFlowPrompt(null)
+  }
+
+  async function resolveGkAction(outcome: 'saved' | 'conceded', gkSlot?: RosterSlot) {
+    if (!pendingGkShot) return
+    const gkSide = pendingGkShot.shotTeamSide === 'home' ? 'away' : 'home'
+    const oppRoster = gkSide === 'home' ? homeRoster : awayRoster
+    const gk = gkSlot || oppRoster.find((p) => p.position === 'GK') || oppRoster[0]
+
+    await recordEvent({
+      eventUuid: newEventUuid(),
+      teamSide: gkSide,
+      playerSlot: gk?.slotId,
+      squadPlayerId: gk?.squadPlayerId ?? undefined,
+      playerName: gk?.name || 'Goalkeeper',
+      eventType: 'gk-save',
+      subType: 'normal',
+      outcome,
+      minute: pendingGkShot.minute,
+      period,
+      linkedEventUuid: pendingGkShot.shotUuid,
+      recordedAt: new Date().toISOString(),
+    })
+
+    if (outcome === 'conceded') {
+      await recordEvent({
+        eventUuid: newEventUuid(),
+        teamSide: pendingGkShot.shotTeamSide,
+        playerSlot: pendingGkShot.shooterSlot,
+        squadPlayerId: pendingGkShot.shooterSquadPlayerId ?? undefined,
+        playerName: pendingGkShot.shooterName,
+        eventType: 'goal',
+        subType: 'open-play',
+        outcome: 'scored',
+        minute: pendingGkShot.minute,
+        period,
+        linkedEventUuid: pendingGkShot.shotUuid,
+        recordedAt: new Date().toISOString(),
+      })
+    }
+    setPendingGkShot(null)
+  }
+
+  async function undoEvent(target: LedgerRow) {
+    await recordEvent({
+      eventUuid: newEventUuid(),
+      teamSide: target.teamSide,
+      eventType: 'revoke',
+      minute: target.minute,
+      period,
+      revokesEventUuid: target.eventUuid,
+      recordedAt: new Date().toISOString(),
+    })
+  }
+
+  async function addRosterPlayer(e: React.FormEvent) {
+    e.preventDefault()
+    if (!newPlayerName.trim()) return
+    const current = activeSide === 'home' ? homeRoster : awayRoster
+    const shirtNum = newPlayerShirt ? Number(newPlayerShirt) : current.length + 1
+    if (current.some((p) => p.shirtNumber === shirtNum)) {
+      setSyncError(`Shirt #${shirtNum} is already assigned on this team.`)
+      return
+    }
+    const next: RosterSlot[] = [
+      ...current,
+      {
+        slotId: `${activeSide}-${newEventUuid().slice(-8)}`,
+        name: newPlayerName.trim(),
+        shirtNumber: shirtNum,
+        position: newPlayerPos,
+        isStarter: current.filter((p) => p.isStarter).length < (match.sportKind === 'rugby' ? 15 : 11),
+      },
+    ]
+    await updateMatchMeta(activeSide === 'home' ? { homeRoster: next } : { awayRoster: next })
+    setNewPlayerName('')
+    setNewPlayerShirt('')
+  }
+
+  const eventsList = useMemo(
+    () =>
+      sortEventsByFrequency(
+        match.sportKind === 'football' ? FOOTBALL_EVENTS : RUGBY_EVENTS,
+        match.sportKind,
+      ),
+    [match.sportKind],
+  )
+  const shownRoster = activeSide === 'home' ? homeRoster : awayRoster
+  const starters = shownRoster.filter((p) => p.isStarter)
+  const bench = shownRoster.filter((p) => !p.isStarter)
+
+  return (
+    <div className="collect-page space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          href="/agent"
+          className="font-mono text-xs uppercase tracking-widest text-[#83c68e] underline"
+        >
+          &larr; Agent Hub
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`rounded-sm px-2 py-1 font-mono text-[11px] uppercase tracking-widest ${
+              online ? 'border border-[#83c68e]/40 bg-[#83c68e]/15 text-[#83c68e]' : 'border border-amber-400/40 bg-amber-500/15 text-amber-300'
+            }`}
+          >
+            {online ? 'Online' : 'Offline Mode'}
+          </span>
+          <span className="rounded-sm border border-white/20 bg-[#0a0f0c] px-2 py-1 font-mono text-[11px] uppercase tracking-widest tabular-nums text-white/80">
+            Queue: {queued.length}
+          </span>
+          <button
+            type="button"
+            onClick={syncNow}
+            aria-busy={syncing}
+            disabled={syncing || !online}
+            className="rounded-sm bg-[#83c68e] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            {syncing ? 'Syncing...' : 'Sync Now'}
+          </button>
+          <Link
+            href={`/agent/${match.id}/film`}
+            className="rounded-sm border border-[#83c68e]/40 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e] transition-colors hover:border-[#83c68e]"
+          >
+            Film Room
+          </Link>
+          <Link
+            href={`/agent/${match.id}/report`}
+            className="rounded-sm border border-white/25 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
+          >
+            Report / PDF
+          </Link>
+          {canExportCsv && (
+            <a
+              href={`/api/data-engine/matches/${match.id}/export`}
+              className="rounded-sm border border-white/25 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
+            >
+              CSV
+            </a>
+          )}
+          {dualJoinPath && (
+            <button
+              type="button"
+              onClick={() => {
+                const fullUrl = typeof window !== 'undefined' ? `${window.location.origin}${dualJoinPath}` : dualJoinPath
+                navigator.clipboard
+                  ?.writeText(fullUrl)
+                  .then(() => {
+                    setCopiedJoin(true)
+                    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+                    copyTimerRef.current = setTimeout(() => setCopiedJoin(false), TIMING.COPY_FLASH_MS)
+                  })
+                  .catch(() => {})
+              }}
+              className="rounded-sm border border-[#83c68e]/40 bg-[#0a0f0c] px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e] transition-colors hover:border-[#83c68e]"
+            >
+              {copiedJoin ? 'Join Link Copied!' : 'Copy Away Join Link'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {syncError && (
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-sm border border-red-400/40 bg-red-500/15 px-3 py-2 font-mono text-xs text-red-200">
+          <span>{syncError}</span>
+          <button type="button" onClick={() => setSyncError('')} className="btn-pip text-red-200 underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-widest text-white/60">
+              {match.sportKind} · {match.collectionMode} {match.liveSyncApproved ? '· LIVE PUBLIC' : '· SHADOW'}
+            </p>
+            <div className="mt-1 flex items-baseline gap-3">
+              <span className="headline text-2xl sm:text-3xl">{match.homeName}</span>
+              <span className="font-mono text-3xl font-bold tabular-nums text-accent sm:text-4xl">
+                {compiled.homeScore} - {compiled.awayScore}
+              </span>
+              <span className="headline text-2xl sm:text-3xl">{match.awayName}</span>
+            </div>
+            {compiled.possession.tracked && (
+              <p className="mt-1 font-mono text-xs tabular-nums text-white/80">
+                Possession: {compiled.possession.homePossessionPct}% - {compiled.possession.awayPossessionPct}% · Territory: {compiled.possession.homeTerritoryPct}% - {compiled.possession.awayTerritoryPct}%
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={period}
+              onChange={(e) => {
+                const nextP = e.target.value as '1H' | '2H' | 'ET1' | 'ET2'
+                setPeriod(nextP)
+                setClockRunning(false)
+                const halfLen = match.sportKind === 'rugby' ? 40 : 45
+                const startMin =
+                  nextP === '1H' ? 0 : nextP === '2H' ? halfLen : nextP === 'ET1' ? halfLen * 2 : halfLen * 2 + 15
+                setClockMinute(startMin)
+              }}
+              className="rounded-sm border border-white/25 bg-[#101a14] px-2.5 py-2 font-mono text-xs uppercase tracking-widest text-white focus:border-[#83c68e] focus:outline-none"
+            >
+              <option value="1H">1H</option>
+              <option value="2H">2H</option>
+              <option value="ET1">ET1</option>
+              <option value="ET2">ET2</option>
+            </select>
+            <span className="font-mono text-2xl font-bold tabular-nums text-white">{minute}&apos;</span>
+            <button
+              type="button"
+              onClick={() => setClockMinute(minute + 1)}
+              className="rounded-sm border border-white/25 px-2.5 py-2 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] hover:text-[#83c68e]"
+            >
+              +1&apos;
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const nextRunning = !clockRunning
+                setClockRunning(nextRunning)
+                updateMatchMeta({ status: nextRunning ? 'live' : 'halftime', currentMinute: minute })
+              }}
+              className="rounded-sm bg-[#83c68e] px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
+            >
+              {clockRunning ? 'Pause / HT' : 'Kick Off / Live'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setClockRunning(false)
+                updateMatchMeta({ status: 'finished', currentMinute: minute, approvalStatus: 'pending_review' })
+              }}
+              className="rounded-sm border border-white/25 px-3 py-2 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] hover:text-[#83c68e]"
+            >
+              Finish
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {pendingPrompts.length > 0 && (
+        <div className="rounded-sm border border-amber-400/50 bg-amber-500/15 p-3">
+          {pendingPrompts.map((p) => (
+            <div key={p.eventUuid} className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-xs uppercase tracking-widest text-amber-200">
+                Action Needed ({p.minute}&apos;): {p.teamSide.toUpperCase()} Shot on Target — Record Opponent GK Action
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  setPendingGkShot({
+                    shotUuid: p.eventUuid,
+                    shotTeamSide: p.teamSide,
+                    minute: p.minute,
+                    shooterSlot: p.playerSlot ?? undefined,
+                    shooterSquadPlayerId: p.squadPlayerId ?? null,
+                    shooterName: p.playerName ?? undefined,
+                  })
+                }
+                className="rounded-sm bg-[#83c68e] px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
+              >
+                Resolve GK Action
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {flowPrompt && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/10 p-3">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-[#83c68e]">
+              Next Logical Action ({flowPrompt.sourceLabel})
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {flowPrompt.actions.map((act) => (
+                <button
+                  key={`${act.eventType}-${act.outcome || ''}`}
+                  type="button"
+                  onClick={() => triggerNextAction(act)}
+                  className="rounded-sm bg-[#83c68e] px-3 py-1 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
+                >
+                  {act.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFlowPrompt(null)}
+            className="rounded-sm border border-white/25 px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-white/75"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveSide('home')}
+            className={`rounded-sm px-4 py-2.5 font-mono text-xs uppercase tracking-widest transition-colors ${
+              activeSide === 'home' ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 bg-[#0a0f0c] text-white/80 hover:border-[#83c68e] hover:text-white'
+            }`}
+          >
+            {match.homeName}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSide('away')}
+            className={`rounded-sm px-4 py-2.5 font-mono text-xs uppercase tracking-widest transition-colors ${
+              activeSide === 'away' ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 bg-[#0a0f0c] text-white/80 hover:border-[#83c68e] hover:text-white'
+            }`}
+          >
+            {match.awayName}
+          </button>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setShowPossBar((v) => !v)}
+            className={`rounded-sm border px-3 py-2 font-mono text-xs uppercase tracking-widest transition-colors ${
+              showPossBar ? 'border-[#83c68e] bg-[#83c68e]/15 text-[#83c68e]' : 'border-white/20 bg-[#0a0f0c] text-white/80 hover:border-[#83c68e]'
+            }`}
+          >
+            Possession ({possState === 'dead' ? 'Dead' : possState.toUpperCase()})
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowRosterEdit((v) => !v)}
+            className="rounded-sm border border-white/20 bg-[#0a0f0c] px-3 py-2 font-mono text-xs uppercase tracking-widest text-white/80 transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
+          >
+            {showRosterEdit ? 'Close Roster' : '+ Add / Edit Players'}
+          </button>
+        </div>
+      </div>
+
+      {showPossBar && (
+        <div className="grid grid-cols-5 gap-1.5 rounded-sm border border-white/15 bg-[#0a0f0c] p-2">
+          {[
+            { k: 'h-own', label: `${match.homeName} Own`, side: 'home' as const, out: 'in-play' as const, sub: 'own-half' as const },
+            { k: 'h-opp', label: `${match.homeName} Opp`, side: 'home' as const, out: 'in-play' as const, sub: 'opp-half' as const },
+            { k: 'dead', label: 'Ball Dead', side: 'home' as const, out: 'dead' as const, sub: undefined },
+            { k: 'a-opp', label: `${match.awayName} Opp`, side: 'away' as const, out: 'in-play' as const, sub: 'opp-half' as const },
+            { k: 'a-own', label: `${match.awayName} Own`, side: 'away' as const, out: 'in-play' as const, sub: 'own-half' as const },
+          ].map((btn) => (
+            <button
+              key={btn.k}
+              type="button"
+              onClick={() => switchPossession(btn.k, btn.side, btn.out, btn.sub)}
+              className={`rounded-sm py-2 font-mono text-[10px] uppercase tracking-widest transition-colors ${
+                possState === btn.k ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 bg-[#101a14] text-white/80 hover:border-[#83c68e]'
+              }`}
+            >
+              {btn.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {showRosterEdit && (
+        <form onSubmit={addRosterPlayer} className="flex flex-wrap gap-2 rounded-sm border border-white/15 bg-[#0a0f0c] p-3">
+          <input
+            value={newPlayerName}
+            onChange={(e) => setNewPlayerName(e.target.value)}
+            placeholder="Player name"
+            required
+            className="flex-1 rounded-sm border border-white/20 bg-[#101a14] px-3 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#83c68e] focus:outline-none"
+          />
+          <input
+            type="number"
+            value={newPlayerShirt}
+            onChange={(e) => setNewPlayerShirt(e.target.value)}
+            placeholder="#"
+            className="w-20 rounded-sm border border-white/20 bg-[#101a14] px-3 py-2 font-mono text-sm text-white placeholder:text-white/40 focus:border-[#83c68e] focus:outline-none"
+          />
+          <select
+            value={newPlayerPos}
+            onChange={(e) => setNewPlayerPos(e.target.value)}
+            className="rounded-sm border border-white/20 bg-[#101a14] px-3 py-2 text-sm text-white focus:border-[#83c68e] focus:outline-none"
+          >
+            {match.sportKind === 'rugby' ? (
+              <>
+                <option value="FWD">FWD (1-8)</option>
+                <option value="SH">SH (9)</option>
+                <option value="FH">FH (10)</option>
+                <option value="BACK">BACK (11-15)</option>
+              </>
+            ) : (
+              <>
+                <option value="GK">GK</option>
+                <option value="CB">DEF</option>
+                <option value="MID">MID</option>
+                <option value="S">FWD</option>
+              </>
+            )}
+          </select>
+          <button type="submit" className="rounded-sm bg-[#83c68e] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90">
+            Add Player
+          </button>
+        </form>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+      <div className="space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+              Step 1: Pick Player · Step 2: Tap Action (1x Positive / 2x Opposite)
+            </p>
+            <p className="text-xs text-white/60">
+              Active Team: <strong className="text-white">{activeSide === 'home' ? match.homeName : match.awayName}</strong>
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setTouchlinePassMode((v) => !v)}
+              aria-pressed={touchlinePassMode}
+              className="rounded-sm px-3 py-1.5 font-mono text-xs uppercase tracking-widest"
+            >
+              {touchlinePassMode ? 'Touchline: 1-Tap Pass / Hold Menu' : 'Touchline: Always Open Menu'}
+            </button>
+            <button type="button" onClick={() => setSquadView('grid')} aria-pressed={squadView === 'grid'} className="rounded-sm px-3 py-1.5 font-mono text-xs uppercase tracking-widest">
+              Lineup Rows
+            </button>
+            <button type="button" onClick={() => setSquadView('pitch')} aria-pressed={squadView === 'pitch'} className="rounded-sm px-3 py-1.5 font-mono text-xs uppercase tracking-widest">
+              Pitch Map
+            </button>
+          </div>
+        </div>
+        {squadView === 'pitch' && (
+          <div className="space-y-1.5">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">
+              Mint circles = {match.homeName} · Dark circles = {match.awayName} · Tap any player circle to log
+            </p>
+            <TacticalPitchSvg
+              sportKind={match.sportKind}
+              players={buildFormationTokens(match.sportKind, homeRoster.filter((p) => p.isStarter), awayRoster.filter((p) => p.isStarter))}
+              onSelectPlayer={(tok) => {
+                const roster = tok.teamSide === 'home' ? homeRoster : awayRoster
+                const found = roster.find((r) => r.slotId === tok.slotId)
+                if (!found) return
+                setActiveSide(tok.teamSide)
+                setSelectedSlot({ side: tok.teamSide, player: found })
+                setSelectedDef(null)
+              }}
+              ballPos={{ x: 50, y: 50 }}
+            />
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-mono text-xs uppercase tracking-widest text-white/60">
+            {touchlinePassMode
+              ? `1-Tap = Pass · 2-Tap = Incomplete · Hold / Right-Click = All Metrics (${activeSide === 'home' ? match.homeName : match.awayName})`
+              : `Tap player to open metrics menu (${activeSide === 'home' ? match.homeName : match.awayName})`}
+          </p>
+          {lastPassNote && (
+            <span className="rounded-sm border border-[#3b82f6]/50 bg-[#2563eb]/20 px-2.5 py-0.5 font-mono text-[11px] text-white">
+              {lastPassNote}
+            </span>
+          )}
+        </div>
+
+        {([
+          ...(match.sportKind === 'rugby'
+            ? [
+                { label: 'Forwards (1-8)', list: starters.filter((p) => (p.shirtNumber ?? 99) <= 8 || p.position === 'FWD') },
+                { label: 'Halfbacks (9-10)', list: starters.filter((p) => p.shirtNumber === 9 || p.shirtNumber === 10 || p.position === 'SH' || p.position === 'FH') },
+                { label: 'Backs (11-15)', list: starters.filter((p) => (p.shirtNumber ?? 0) >= 11 && p.position !== 'FWD' && p.position !== 'SH' && p.position !== 'FH') },
+              ]
+            : [
+                { label: 'Goalkeeper', list: starters.filter((p) => p.position === 'GK') },
+                { label: 'Defenders', list: starters.filter((p) => ['RB', 'CB', 'LB', 'DEF', 'RWB', 'LWB'].includes(String(p.position || '').toUpperCase())) },
+                { label: 'Midfielders', list: starters.filter((p) => ['MID', 'DM', 'CM', 'CAM', 'LM', 'RM'].includes(String(p.position || '').toUpperCase())) },
+                { label: 'Forwards', list: starters.filter((p) => !['GK', 'RB', 'CB', 'LB', 'DEF', 'RWB', 'LWB', 'MID', 'DM', 'CM', 'CAM', 'LM', 'RM'].includes(String(p.position || '').toUpperCase())) },
+              ]),
+        ] as const)
+          .filter((row) => row.list.length > 0)
+          .map((row) => (
+            <div key={row.label} className="space-y-1.5">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-white/45">{row.label}</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {row.list.map((p) => (
+                  <div key={p.slotId} className="relative flex">
+                    <button
+                      type="button"
+                      data-registered={registeredPlayerSlot === p.slotId ? 'true' : undefined}
+                      onPointerDown={() => handlePlayerPointerDown(activeSide, p)}
+                      onPointerUp={() => handlePlayerPointerUp(activeSide, p)}
+                      onPointerLeave={() => { if (holdTimerRef.current) { clearTimeout(holdTimerRef.current); holdTimerRef.current = null } }}
+                      onPointerCancel={() => { if (holdTimerRef.current) { clearTimeout(holdTimerRef.current); holdTimerRef.current = null } }}
+                      onContextMenu={(e) => {
+                        e.preventDefault()
+                        openPlayerMenu(activeSide, p)
+                      }}
+                      className="flex min-h-[58px] w-full items-center justify-between gap-2 rounded-sm border border-[#2a4a3a] bg-[#1a2e22] px-3 py-2 pr-9 text-left text-white transition-colors"
+                    >
+                      <span className="truncate text-xs font-semibold">{p.name}</span>
+                      <span className="shrink-0 font-mono text-base font-bold tabular-nums text-[#83c68e]">
+                        #{p.shirtNumber ?? '-'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      title={`Open all metrics for ${p.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        openPlayerMenu(activeSide, p)
+                      }}
+                      className="btn-pip absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-1 font-mono text-xs text-white/70 hover:text-[#83c68e]"
+                    >
+                      ⋮
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+
+        {bench.length > 0 && (
+          <div className="mt-4 border-t border-white/15 pt-3">
+            <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/60">Bench</p>
+            <div className="flex flex-wrap gap-2">
+              {bench.map((p) => (
+                <button
+                  key={p.slotId}
+                  type="button"
+                  onClick={() => {
+                    setDesktopTarget({ side: activeSide, player: p })
+                    setSelectedSlot({ side: activeSide, player: p })
+                    setSelectedDef(null)
+                  }}
+                  className="rounded-sm border border-white/25 bg-black/25 px-3 py-2 text-xs font-semibold transition-colors hover:border-accent"
+                >
+                  <span className="mr-1 font-mono tabular-nums text-accent">#{p.shirtNumber ?? '-'}</span>
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* DESKTOP RIGHT PANE: SHARED FREQUENCY-ORDERED METRIC PAD */}
+      <div className="hidden lg:block">
+        <PitchMetricPad
+          eventsList={eventsList}
+          targetLabel={`#${activeDesktopTarget?.player?.shirtNumber ?? '-'} ${activeDesktopTarget?.player?.name || 'Pick Player'}`}
+          registeredActionKey={registeredActionKey}
+          onLogMetric={logDesktopMetric}
+        />
+      </div>
+      </div>
+
+      <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+        <h3 className="headline mb-3 text-2xl text-white">Event Ledger ({activeFeed.length})</h3>
+        {!activeFeed.length ? (
+          <p className="text-sm text-white/60">No events recorded yet.</p>
+        ) : (
+          <ul className="divide-y divide-white/10">
+            {activeFeed.slice(0, 25).map((ev) => (
+              <li key={ev.eventUuid} className="flex items-center justify-between gap-3 py-2.5 text-sm text-white">
+                <div className="flex items-center gap-3">
+                  <span className="font-mono font-bold tabular-nums text-[#83c68e]">{ev.minute}&apos;</span>
+                  <span className="font-mono text-xs uppercase tracking-widest text-white/60">{ev.teamSide}</span>
+                  <span>
+                    <strong>{ev.playerName || 'Team'}</strong> · {ev.eventType}
+                    {ev.subType ? ` [${ev.subType}]` : ''}
+                    {ev.outcome ? ` (${ev.outcome})` : ''}
+                    {ev.secondaryPlayerName ? ` -> ${ev.secondaryPlayerName}` : ''}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => undoEvent(ev)}
+                  className="rounded-sm border border-red-400/40 px-2.5 py-1 font-mono text-xs uppercase tracking-widest text-red-300 transition-colors hover:border-red-400 hover:bg-red-500/15"
+                >
+                  Undo
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {selectedSlot && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 sm:items-center">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-sm border border-white/20 bg-[#0a0f0c] p-5 text-white shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">{selectedSlot.side} event</p>
+                <h3 className="headline text-2xl text-white">
+                  #{selectedSlot.player.shirtNumber ?? '-'} {selectedSlot.player.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSlot(null)
+                  setSelectedDef(null)
+                }}
+                className="rounded-sm border border-white/25 px-3 py-2 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e] hover:text-[#83c68e]"
+              >
+                Close
+              </button>
+            </div>
+
+            {!selectedDef ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {(match.sportKind === 'football'
+                    ? [
+                        { id: 'all', label: 'All' },
+                        { id: 'goal,shot', label: 'Scoring / Shots' },
+                        { id: 'distribution,cross', label: 'Pass / Dribble' },
+                        { id: 'defense,gk', label: 'Defense / GK' },
+                        { id: 'other,discipline,sub', label: 'Set Piece / Cards' },
+                      ]
+                    : [
+                        { id: 'all', label: 'All' },
+                        { id: 'rugby-score', label: 'Scoring' },
+                        { id: 'rugby-attack', label: 'Attack' },
+                        { id: 'rugby-defense,rugby-play', label: 'Defense / Ruck' },
+                        { id: 'rugby-setpiece,discipline,sub', label: 'Set Piece / Cards' },
+                      ]
+                  ).map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setModalCat(c.id)}
+                      className={`rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest transition-colors ${
+                        modalCat === c.id ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 bg-[#101a14] text-white/80 hover:border-[#83c68e]'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between rounded-sm border border-white/15 bg-[#101a14] px-3 py-1.5">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/75">
+                    {quickTapMode ? '1x Tap = Positive · 2x Tap = Opposite' : 'Full Sub-Type & Pitch Mode'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuickTapMode((v) => !v)}
+                    className="rounded-sm border border-[#83c68e]/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-[#83c68e]"
+                  >
+                    {quickTapMode ? 'Switch to Detailed' : 'Switch to 1x/2x Tap'}
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {eventsList
+                    .filter((def) => modalCat === 'all' || modalCat.split(',').includes(def.category))
+                    .map((def) => (
+                      <button
+                        key={def.eventType}
+                        type="button"
+                        data-registered={registeredActionKey === def.eventType ? 'true' : undefined}
+                        onClick={() => handleActionTileClick(def)}
+                        className="min-h-[52px] rounded-sm border border-white/20 bg-[#1a2e22] px-2 py-3 text-center font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:bg-[#83c68e] hover:text-[#101a14]"
+                      >
+                        <div>{def.label}</div>
+                        {quickTapMode && (def.doubleTapOutcome || def.oppositeEventType) && (
+                          <div className="mt-0.5 text-[9px] text-[#83c68e]">
+                            2x: {def.oppositeEventType || def.doubleTapOutcome}
+                          </div>
+                        )}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="headline text-xl text-white">{selectedDef.label}</p>
+                {selectedDef.subTypes && (
+                  <div>
+                    <p className="mb-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e]">Type / Source / Facet</p>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedDef.subTypes.map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setChosenSubType(st)}
+                          className={`rounded-sm px-3 py-2 font-mono text-xs uppercase tracking-widest transition-colors ${
+                            chosenSubType === st ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 bg-[#101a14] text-white/80 hover:border-[#83c68e]'
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {selectedDef.outcomes && (
+                  <div>
+                    <p className="mb-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e]">Outcome</p>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedDef.outcomes.map((o) => (
+                        <button
+                          key={o}
+                          type="button"
+                          onClick={() => setChosenOutcome(o)}
+                          className={`rounded-sm px-3 py-2 font-mono text-xs uppercase tracking-widest transition-colors ${
+                            chosenOutcome === o ? 'bg-[#83c68e] font-semibold text-[#101a14]' : 'border border-white/20 bg-[#101a14] text-white/80 hover:border-[#83c68e]'
+                          }`}
+                        >
+                          {o}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {(selectedDef.supportsAssist || selectedDef.supportsSecondaryPlayer) && (
+                  <div>
+                    <p className="mb-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+                      {selectedDef.eventType === 'sub' ? 'Player coming OFF' : 'Assisted by (optional)'}
+                    </p>
+                    <select
+                      value={secondarySlotId}
+                      onChange={(e) => setSecondarySlotId(e.target.value)}
+                      className="w-full rounded-sm border border-white/20 bg-[#101a14] px-3 py-2 text-sm text-white focus:border-[#83c68e] focus:outline-none"
+                    >
+                      <option value="">-- None --</option>
+                      {(selectedSlot.side === 'home' ? homeRoster : awayRoster)
+                        .filter((p) => p.slotId !== selectedSlot.player.slotId)
+                        .map((p) => (
+                          <option key={p.slotId} value={p.slotId}>
+                            #{p.shirtNumber ?? '-'} {p.name}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
+
+                <div>
+                  <p className="mb-1.5 font-mono text-xs uppercase tracking-widest text-[#83c68e]">Pitch Zone (optional, for Shot/Try/Kick maps)</p>
+                  <div className="grid grid-cols-3 gap-1 rounded-sm border border-white/20 bg-[#101a14] p-1.5">
+                    {(match.sportKind === 'rugby'
+                      ? [
+                          { label: 'In 22m L', x: 85, y: 17 },
+                          { label: 'In 22m C', x: 85, y: 50 },
+                          { label: 'In 22m R', x: 85, y: 83 },
+                          { label: 'HW-22 L', x: 60, y: 17 },
+                          { label: 'HW-22 C', x: 60, y: 50 },
+                          { label: 'HW-22 R', x: 60, y: 83 },
+                          { label: 'Own L', x: 25, y: 17 },
+                          { label: 'Own C', x: 25, y: 50 },
+                          { label: 'Own R', x: 25, y: 83 },
+                        ]
+                      : [
+                          { label: 'Final L', x: 84, y: 17 },
+                          { label: 'Final C', x: 84, y: 50 },
+                          { label: 'Final R', x: 84, y: 83 },
+                          { label: 'Mid L', x: 50, y: 17 },
+                          { label: 'Mid C', x: 50, y: 50 },
+                          { label: 'Mid R', x: 50, y: 83 },
+                          { label: 'Own L', x: 17, y: 17 },
+                          { label: 'Own C', x: 17, y: 50 },
+                          { label: 'Own R', x: 17, y: 83 },
+                        ]
+                    ).map((z) => (
+                      <button
+                        key={z.label}
+                        type="button"
+                        onClick={() => setPitchZone(pitchZone?.label === z.label ? null : z)}
+                        className={`rounded-sm py-1.5 font-mono text-[10px] uppercase tracking-widest transition-colors ${
+                          pitchZone?.label === z.label
+                            ? 'bg-[#83c68e] font-semibold text-[#101a14]'
+                            : 'border border-white/20 text-white/80 hover:border-[#83c68e]'
+                        }`}
+                      >
+                        {z.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDef(null)}
+                    className="rounded-sm border border-white/25 px-4 py-3 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e]"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="button"
+                    aria-busy={submittingModal}
+                    disabled={submittingModal}
+                    onClick={submitModalEvent}
+                    className="flex-1 rounded-sm bg-[#83c68e] px-4 py-3 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90 disabled:opacity-50"
+                  >
+                    {submittingModal ? 'Saving...' : `Save Event (${minute}')`}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {pendingGkShot && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-md rounded-sm border border-white/20 bg-[#0a0f0c] p-5 text-white">
+            <p className="font-mono text-xs uppercase tracking-widest text-amber-300">Dual-Entry Resolution</p>
+            <h3 className="headline mt-1 text-2xl text-white">Goalkeeper Outcome ({pendingGkShot.minute}&apos;)</h3>
+            <p className="mt-1 text-sm text-white/60">
+              A Shot on Target requires a Goalkeeper outcome to resolve the ledger.
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => resolveGkAction('saved')}
+                className="rounded-sm border border-white/25 bg-[#101a14] px-4 py-4 font-mono text-xs uppercase tracking-widest text-white hover:border-[#83c68e]"
+              >
+                GK Saved
+              </button>
+              <button
+                type="button"
+                onClick={() => resolveGkAction('conceded')}
+                className="rounded-sm bg-[#83c68e] px-4 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14] hover:opacity-90"
+              >
+                Goal Conceded
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPendingGkShot(null)}
+              className="mt-3 w-full rounded-sm border border-white/25 py-2 font-mono text-xs uppercase tracking-widest text-white/80 hover:border-[#83c68e] hover:text-white"
+            >
+              Leave Pending
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+==================== FILE: C:\Projects\mtaakaskazini\src\components\dataEngine\PitchMetricPad.tsx ====================
+
+'use client'
+import { useEffect, useRef, useState } from 'react'
+import type { EventDef } from '@/lib/dataEngine/dictionary'
+import { TIMING } from '@/lib/dataEngine/pitchGeometry'
+
+export function PitchMetricPad({
+  eventsList,
+  targetLabel,
+  registeredActionKey,
+  onLogMetric,
+}: {
+  eventsList: EventDef[]
+  targetLabel: string
+  registeredActionKey: string | null
+  onLogMetric: (def: EventDef, overrideOutcome?: string, overrideSubType?: string) => void
+}) {
+  const [showAll, setShowAll] = useState(false)
+  const [subDef, setSubDef] = useState<EventDef | null>(null)
+  const [chosenSubType, setChosenSubType] = useState('')
+  const [chosenOutcome, setChosenOutcome] = useState('')
+  const holdRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const holdFiredRef = useRef(false)
+
+  useEffect(() => {
+    return () => {
+      if (holdRef.current) clearTimeout(holdRef.current)
+    }
+  }, [])
+
+  const shown = showAll ? eventsList : eventsList.slice(0, 24)
+
+  function openSubPanel(def: EventDef) {
+    setSubDef(def)
+    setChosenSubType(def.subTypes?.[0] || '')
+    setChosenOutcome(def.outcomes?.[0] || '')
+  }
+
+  function handleDown(def: EventDef) {
+    holdFiredRef.current = false
+    if (holdRef.current) clearTimeout(holdRef.current)
+    holdRef.current = setTimeout(() => {
+      holdFiredRef.current = true
+      openSubPanel(def)
+    }, TIMING.HOLD_MS)
+  }
+
+  function handleUp(def: EventDef) {
+    if (holdRef.current) {
+      clearTimeout(holdRef.current)
+      holdRef.current = null
+    }
+    if (holdFiredRef.current) return
+    onLogMetric(def)
+  }
+
+  return (
+    <div className="space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+            Metric Pad (Top-Left = Most Frequent)
+          </p>
+          <p className="mt-0.5 text-xs text-white/80">
+            Target: <strong className="text-white">{targetLabel}</strong>
+            <span className="ml-2 text-white/50">· 1-Tap = Complete · Hold / Right-Click = Sub-Events</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest"
+        >
+          {showAll ? 'Top 24' : `All (${eventsList.length})`}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {shown.map((def) => (
+          <button
+            key={def.eventType}
+            type="button"
+            data-registered={registeredActionKey === def.eventType ? 'true' : undefined}
+            onPointerDown={() => handleDown(def)}
+            onPointerUp={() => handleUp(def)}
+            onPointerLeave={() => {
+              if (holdRef.current) {
+                clearTimeout(holdRef.current)
+                holdRef.current = null
+              }
+            }}
+            onPointerCancel={() => {
+              if (holdRef.current) {
+                clearTimeout(holdRef.current)
+                holdRef.current = null
+              }
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              openSubPanel(def)
+            }}
+            className="min-h-[48px] rounded-sm border border-[#2a4a3a] bg-[#1a2e22] px-2.5 py-2 text-left font-mono text-xs uppercase tracking-wider text-white"
+          >
+            <div className="truncate font-semibold">{def.label}</div>
+            {(def.subTypes?.length || (def.outcomes?.length ?? 0) > 1) && (
+              <div className="text-[10px] text-[#83c68e]">Hold: sub-events</div>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {subDef && (
+        <div className="space-y-2 rounded-sm border border-[#83c68e]/40 bg-[#101a14] p-3">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+              {subDef.label} · Sub-Events
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSubDef(null)
+                setChosenSubType('')
+                setChosenOutcome('')
+              }}
+              className="btn-pip font-mono text-xs text-white/60"
+            >
+              Close
+            </button>
+          </div>
+          {subDef.subTypes && (
+            <div className="flex flex-wrap gap-1.5">
+              {subDef.subTypes.map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => {
+                    onLogMetric(subDef, chosenOutcome || subDef.outcomes?.[0], st)
+                    setSubDef(null)
+                  }}
+                  className="rounded-sm px-3 py-1.5 font-mono text-xs uppercase tracking-widest"
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+          )}
+          {subDef.outcomes && (
+            <div className="flex flex-wrap gap-1.5">
+              {subDef.outcomes.map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  onClick={() => {
+                    onLogMetric(subDef, o, chosenSubType || subDef.subTypes?.[0])
+                    setSubDef(null)
+                  }}
+                  className="rounded-sm px-3 py-1.5 font-mono text-xs uppercase tracking-widest"
+                >
+                  {o}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+==================== FILE: C:\Projects\mtaakaskazini\src\components\dataEngine\PitchShotMap.tsx ====================
+
+'use client'
+import type { KickSpot, ShotSpot } from '@/lib/dataEngine/compiler'
+import type { EngineSportKind } from '@/lib/dataEngine/dictionary'
+import { DEFAULT_XG, maxMatchMinutes, scalePitchY } from '@/lib/dataEngine/pitchGeometry'
+import { TacticalPitchSvg } from './TacticalPitchSvg'
+
+export function PitchShotMap({
+  sportKind,
+  shots,
+  kicks,
+  homeName,
+  awayName,
+  takeaway,
+  onSelectEvent,
+}: {
+  sportKind: EngineSportKind
+  shots: ShotSpot[]
+  kicks: KickSpot[]
+  homeName: string
+  awayName: string
+  takeaway?: string
+  onSelectEvent?: (eventUuid: string) => void
+}) {
+  const safeShots = Array.isArray(shots) ? shots : []
+  const safeKicks = Array.isArray(kicks) ? kicks : []
+  const maxMin = maxMatchMinutes(sportKind)
+
+  // Build cumulative xG / scoring momentum step series
+  const homeSteps: { min: number; val: number; isScore: boolean; uuid: string; label: string }[] = [
+    { min: 0, val: 0, isScore: false, uuid: 'start-h', label: '0\'' },
+  ]
+  const awaySteps: { min: number; val: number; isScore: boolean; uuid: string; label: string }[] = [
+    { min: 0, val: 0, isScore: false, uuid: 'start-a', label: '0\'' },
+  ]
+
+  let hAcc = 0
+  let aAcc = 0
+  if (sportKind === 'football') {
+    const sorted = [...safeShots].sort((a, b) => a.minute - b.minute)
+    for (const s of sorted) {
+      const xg = s.xgValue ?? DEFAULT_XG
+      if (s.teamSide === 'home') {
+        hAcc = Number((hAcc + xg).toFixed(3))
+        homeSteps.push({
+          min: s.minute,
+          val: hAcc,
+          isScore: s.outcome === 'goal',
+          uuid: s.eventUuid,
+          label: `${s.minute}' ${s.playerName} (${xg.toFixed(2)} xG)`,
+        })
+      } else {
+        aAcc = Number((aAcc + xg).toFixed(3))
+        awaySteps.push({
+          min: s.minute,
+          val: aAcc,
+          isScore: s.outcome === 'goal',
+          uuid: s.eventUuid,
+          label: `${s.minute}' ${s.playerName} (${xg.toFixed(2)} xG)`,
+        })
+      }
+    }
+  } else {
+    const sorted = [...safeKicks].sort((a, b) => a.minute - b.minute)
+    for (const k of sorted) {
+      const pts = k.made ? (k.eventType === 'conversion' ? 2 : 3) : 0
+      if (k.teamSide === 'home') {
+        hAcc += pts
+        homeSteps.push({
+          min: k.minute,
+          val: hAcc,
+          isScore: k.made,
+          uuid: k.eventUuid,
+          label: `${k.minute}' ${k.playerName} (${k.eventType})`,
+        })
+      } else {
+        aAcc += pts
+        awaySteps.push({
+          min: k.minute,
+          val: aAcc,
+          isScore: k.made,
+          uuid: k.eventUuid,
+          label: `${k.minute}' ${k.playerName} (${k.eventType})`,
+        })
+      }
+    }
+  }
+  homeSteps.push({ min: maxMin, val: hAcc, isScore: false, uuid: 'end-h', label: `${maxMin}'` })
+  awaySteps.push({ min: maxMin, val: aAcc, isScore: false, uuid: 'end-a', label: `${maxMin}'` })
+
+  const maxY = Math.max(1, hAcc, aAcc)
+  const buildStepPolyline = (pts: typeof homeSteps) => {
+    const coords: string[] = []
+    for (let i = 0; i < pts.length; i++) {
+      const x = 6 + (Math.min(maxMin, pts[i].min) / maxMin) * 90
+      const y = 54 - (pts[i].val / maxY) * 44
+      if (i > 0) {
+        const prevY = 54 - (pts[i - 1].val / maxY) * 44
+        coords.push(`${x.toFixed(1)},${prevY.toFixed(1)}`)
+      }
+      coords.push(`${x.toFixed(1)},${y.toFixed(1)}`)
+    }
+    return coords.join(' ')
+  }
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {/* 1. Spatial Shot / Kick Map */}
+      <div className="space-y-2 rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+        <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+          {sportKind === 'rugby' ? 'Every Goal Kick Map' : 'Every Shot (xG Scaled)'}
+        </p>
+        <TacticalPitchSvg sportKind={sportKind}>
+          {sportKind === 'football'
+            ? safeShots.map((s) => {
+                const r = Math.max(1.4, Math.min(4.2, 1.3 + (s.xgValue ?? DEFAULT_XG) * 5))
+                const isHome = s.teamSide === 'home'
+                const color = isHome ? '#34d399' : '#fbbf24'
+                return (
+                  <circle
+                    key={s.eventUuid}
+                    cx={s.x}
+                    cy={scalePitchY(s.y)}
+                    r={r}
+                    fill={s.outcome === 'goal' ? color : 'transparent'}
+                    stroke={color}
+                    strokeWidth="0.7"
+                    onClick={() => onSelectEvent?.(s.eventUuid)}
+                    className={onSelectEvent ? 'cursor-pointer' : undefined}
+                  >
+                    <title>{`${s.minute}' ${s.playerName} (${s.outcome}, ${(s.xgValue ?? DEFAULT_XG).toFixed(2)} xG)`}</title>
+                  </circle>
+                )
+              })
+            : safeKicks.map((k) => {
+                const color = k.teamSide === 'home' ? '#34d399' : '#fbbf24'
+                return (
+                  <circle
+                    key={k.eventUuid}
+                    cx={k.x}
+                    cy={scalePitchY(k.y)}
+                    r={k.made ? 2.6 : 1.8}
+                    fill={k.made ? color : 'transparent'}
+                    stroke={color}
+                    strokeWidth="0.7"
+                    onClick={() => onSelectEvent?.(k.eventUuid)}
+                    className={onSelectEvent ? 'cursor-pointer' : undefined}
+                  >
+                    <title>{`${k.minute}' ${k.playerName} (${k.eventType} ${k.made ? 'Made' : 'Missed'})`}</title>
+                  </circle>
+                )
+              })}
+        </TacticalPitchSvg>
+        <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">
+          Mint = {homeName} · Amber = {awayName} · Filled = Scored/Made
+        </p>
+      </div>
+
+      {/* 2. Cumulative xG / Points Step Chart */}
+      <div className="space-y-2 rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+        <div className="flex items-center justify-between">
+          <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+            {sportKind === 'rugby' ? 'Kick Points Momentum' : 'How Chances Built (Cumulative xG)'}
+          </p>
+          <span className="font-mono text-xs text-white/80">
+            {sportKind === 'football' ? `${hAcc.toFixed(2)} - ${aAcc.toFixed(2)}` : `${hAcc} - ${aAcc}`}
+          </span>
+        </div>
+        <svg viewBox="0 0 100 60" className="w-full rounded-sm border border-white/15 bg-[#101a14]">
+          <line x1="6" y1="54" x2="96" y2="54" stroke="rgba(255,255,255,0.2)" strokeWidth="0.4" />
+          <line x1="6" y1="10" x2="6" y2="54" stroke="rgba(255,255,255,0.2)" strokeWidth="0.4" />
+          <polyline fill="none" stroke="#83c68e" strokeWidth="0.9" points={buildStepPolyline(homeSteps)} />
+          <polyline fill="none" stroke="#fbbf24" strokeWidth="0.9" points={buildStepPolyline(awaySteps)} />
+          {homeSteps
+            .filter((p) => p.isScore)
+            .map((p) => (
+              <circle
+                key={p.uuid}
+                cx={6 + (Math.min(maxMin, p.min) / maxMin) * 90}
+                cy={54 - (p.val / maxY) * 44}
+                r="1.7"
+                fill="#83c68e"
+                onClick={() => onSelectEvent?.(p.uuid)}
+              >
+                <title>{p.label}</title>
+              </circle>
+            ))}
+          {awaySteps
+            .filter((p) => p.isScore)
+            .map((p) => (
+              <circle
+                key={p.uuid}
+                cx={6 + (Math.min(maxMin, p.min) / maxMin) * 90}
+                cy={54 - (p.val / maxY) * 44}
+                r="1.7"
+                fill="#fbbf24"
+                onClick={() => onSelectEvent?.(p.uuid)}
+              >
+                <title>{p.label}</title>
+              </circle>
+            ))}
+        </svg>
+        {takeaway && <p className="text-xs text-white/75">{takeaway}</p>}
+      </div>
+    </div>
+  )
+}
+
+==================== FILE: C:\Projects\mtaakaskazini\src\components\dataEngine\PitchVectorMap.tsx ====================
+
+'use client'
+import { useState } from 'react'
+import type { PassVector } from '@/lib/dataEngine/compiler'
+import type { EngineSportKind } from '@/lib/dataEngine/dictionary'
+import { scalePitchY } from '@/lib/dataEngine/pitchGeometry'
+import { TacticalPitchSvg } from './TacticalPitchSvg'
+
+export function PitchVectorMap({
+  sportKind,
+  vectors,
+  homeName,
+  awayName,
+  takeaway,
+  onSelectEvent,
+}: {
+  sportKind: EngineSportKind
+  vectors: PassVector[]
+  homeName: string
+  awayName: string
+  takeaway?: string
+  onSelectEvent?: (eventUuid: string) => void
+}) {
+  const [sideFilter, setSideFilter] = useState<'all' | 'home' | 'away'>('all')
+  const shown = vectors.filter((v) => sideFilter === 'all' || v.teamSide === sideFilter)
+
+  const third1 = 100 / 3
+  const third2 = 200 / 3
+  const leftCount = shown.filter((v) => v.y < third1).length
+  const midCount = shown.filter((v) => v.y >= third1 && v.y <= third2).length
+  const rightCount = shown.filter((v) => v.y > third2).length
+  const chTotal = Math.max(1, leftCount + midCount + rightCount)
+
+  return (
+    <div className="space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+            {sportKind === 'rugby' ? 'Pass & Kick Vector Map' : 'Pass & Progression Map'}
+          </p>
+          <p className="font-mono text-[11px] text-white/60">
+            {shown.length} vectors · Solid = complete, Dashed = incomplete
+          </p>
+        </div>
+        <div className="flex gap-1">
+          {([
+            { k: 'all', label: 'All' },
+            { k: 'home', label: homeName },
+            { k: 'away', label: awayName },
+          ] as const).map((b) => (
+            <button
+              key={b.k}
+              type="button"
+              onClick={() => setSideFilter(b.k)}
+              className={`rounded-sm px-2 py-1 font-mono text-[10px] uppercase tracking-widest ${
+                sideFilter === b.k
+                  ? 'bg-[#83c68e] font-semibold text-[#101a14]'
+                  : 'border border-white/20 text-white/75'
+              }`}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <TacticalPitchSvg sportKind={sportKind}>
+        {shown.map((v) => {
+          const isHome = v.teamSide === 'home'
+          const stroke = isHome ? '#34d399' : '#fbbf24'
+          return (
+            <g
+              key={v.eventUuid}
+              onClick={() => onSelectEvent?.(v.eventUuid)}
+              className={onSelectEvent ? 'cursor-pointer' : undefined}
+            >
+              <line
+                x1={v.x}
+                y1={scalePitchY(v.y)}
+                x2={v.endX}
+                y2={scalePitchY(v.endY)}
+                stroke={stroke}
+                strokeWidth="0.8"
+                strokeOpacity={v.complete ? 0.92 : 0.48}
+                strokeDasharray={v.complete ? undefined : '1.5 1'}
+                markerEnd={isHome ? 'url(#ki-arrow-mint)' : 'url(#ki-arrow-amber)'}
+              >
+                <title>{`${v.minute}' ${v.playerName} (${v.eventType}) - ${v.complete ? 'Complete' : 'Incomplete'}`}</title>
+              </line>
+            </g>
+          )
+        })}
+      </TacticalPitchSvg>
+
+      {/* Channel Split Bar */}
+      <div className="space-y-1">
+        <div className="flex justify-between font-mono text-[10px] uppercase tracking-widest text-white/70">
+          <span>Left: {Math.round((leftCount / chTotal) * 100)}%</span>
+          <span>Center: {Math.round((midCount / chTotal) * 100)}%</span>
+          <span>Right: {Math.round((rightCount / chTotal) * 100)}%</span>
+        </div>
+        <div className="flex h-2 w-full overflow-hidden rounded-sm bg-white/10">
+          <div className="bg-[#83c68e]" style={{ width: `${(leftCount / chTotal) * 100}%` }} />
+          <div className="bg-white/40" style={{ width: `${(midCount / chTotal) * 100}%` }} />
+          <div className="bg-amber-400" style={{ width: `${(rightCount / chTotal) * 100}%` }} />
+        </div>
+      </div>
+
+      {takeaway && (
+        <p className="border-t border-white/10 pt-2 text-xs text-white/75">{takeaway}</p>
+      )}
+    </div>
+  )
+}
+
+==================== FILE: C:\Projects\mtaakaskazini\src\components\dataEngine\PitchZoneGrid.tsx ====================
+
+'use client'
+import type { ZoneCounts } from '@/lib/dataEngine/compiler'
+import type { EngineSportKind } from '@/lib/dataEngine/dictionary'
+
+export function PitchZoneGrid({
+  sportKind,
+  title,
+  zones,
+  heatGrid,
+  takeaway,
+}: {
+  sportKind: EngineSportKind
+  title: string
+  zones: ZoneCounts
+  heatGrid?: number[][]
+  takeaway?: string
+}) {
+  const rows =
+    heatGrid && heatGrid.length > 0
+      ? heatGrid
+      : (() => {
+          const xVals = [zones.thirds.own, zones.thirds.middle, zones.thirds.final]
+          const yVals = [zones.flanks.left, zones.flanks.center, zones.flanks.right]
+          const yTot = Math.max(1, yVals.reduce((s, v) => s + v, 0))
+          return yVals.map((yv) => xVals.map((xv) => Math.round((xv * yv) / yTot)))
+        })()
+
+  const maxCell = Math.max(1, ...rows.flat())
+  const cols = rows[0]?.length || 3
+
+  return (
+    <div className="space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+      <div className="flex items-center justify-between">
+        <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">{title}</p>
+        <span className="font-mono text-[10px] uppercase tracking-widest text-white/60">
+          {cols}×{rows.length} Grid · Deeper = More Ball
+        </span>
+      </div>
+      <div
+        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+        className="grid gap-1 rounded-sm border border-[#1f3b2c] bg-[#0b1115] p-2"
+      >
+        {rows.map((row, rIdx) =>
+          row.map((val, cIdx) => {
+            const alpha = val === 0 ? 0.08 : Math.min(0.9, 0.18 + (val / maxCell) * 0.72)
+            return (
+              <div
+                key={`${rIdx}-${cIdx}`}
+                style={{ backgroundColor: `rgba(131, 198, 142, ${alpha.toFixed(2)})` }}
+                className="flex h-10 items-center justify-center rounded-sm border border-white/10 font-mono text-xs font-bold tabular-nums text-white"
+              >
+                {val}
+              </div>
+            )
+          }),
+        )}
+      </div>
+      {takeaway && <p className="text-xs text-white/75">{takeaway}</p>}
+    </div>
+  )
+}
+
+==================== FILE: C:\Projects\mtaakaskazini\src\components\dataEngine\TacticalPitchSvg.tsx ====================
+
+'use client'
+import type { ReactNode, Ref } from 'react'
+import type { EngineSportKind } from '@/lib/dataEngine/dictionary'
+import {
+  PITCH_HEIGHT,
+  PITCH_VIEWBOX,
+  PITCH_WIDTH,
+  buildFormationTokens,
+  scalePitchY,
+  shortPlayerName,
+  type PitchPlayerToken,
+} from '@/lib/dataEngine/pitchGeometry'
+
+export { buildFormationTokens, type PitchPlayerToken }
+
+const STRIPE_COUNT = 12
+
+export function TacticalPitchSvg({
+  sportKind,
+  svgRef,
+  className = 'w-full rounded-sm border border-[#1f3b2c] bg-[#0b1115]',
+  onPointerDown,
+  onPointerUp,
+  players = [],
+  onSelectPlayer,
+  showPlayerNames = true,
+  vectorStart,
+  vectorEnd,
+  ballPos,
+  children,
+}: {
+  sportKind: EngineSportKind
+  svgRef?: Ref<SVGSVGElement>
+  className?: string
+  onPointerDown?: (e: React.PointerEvent<SVGSVGElement>) => void
+  onPointerUp?: (e: React.PointerEvent<SVGSVGElement>) => void
+  players?: PitchPlayerToken[]
+  onSelectPlayer?: (token: PitchPlayerToken) => void
+  showPlayerNames?: boolean
+  vectorStart?: { x: number; y: number } | null
+  vectorEnd?: { x: number; y: number } | null
+  ballPos?: { x: number; y: number } | null
+  children?: ReactNode
+}) {
+  const stripeW = 94 / STRIPE_COUNT
+
+  return (
+    <svg
+      ref={svgRef}
+      viewBox={PITCH_VIEWBOX}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      className={className}
+    >
+      <defs>
+        <filter id="ki-glow" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="0.9" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <marker id="ki-arrow-mint" markerWidth="4.5" markerHeight="4.5" refX="3.5" refY="2.2" orient="auto">
+          <path d="M0,0 L4.5,2.2 L0,4.5 Z" fill="#34d399" />
+        </marker>
+        <marker id="ki-arrow-amber" markerWidth="4.5" markerHeight="4.5" refX="3.5" refY="2.2" orient="auto">
+          <path d="M0,0 L4.5,2.2 L0,4.5 Z" fill="#fbbf24" />
+        </marker>
+      </defs>
+
+      <rect x="0" y="0" width={PITCH_WIDTH} height={PITCH_HEIGHT} rx="1.5" fill="#0b1115" />
+
+      {Array.from({ length: STRIPE_COUNT }, (_, i) => (
+        <rect
+          key={i}
+          x={3 + i * stripeW}
+          y="3"
+          width={stripeW + 0.05}
+          height="58"
+          fill={i % 2 === 0 ? '#0b2416' : '#0e2c1b'}
+        />
+      ))}
+
+      {/* Outer touchlines & halfway line */}
+      <rect x="3" y="3" width="94" height="58" fill="none" stroke="rgba(131, 198, 142, 0.28)" strokeWidth="0.45" />
+      <line x1="50" y1="3" x2="50" y2="61" stroke="rgba(131, 198, 142, 0.28)" strokeWidth="0.45" />
+
+      {sportKind === 'rugby' ? (
+        <>
+          {/* Try lines + H-posts */}
+          <line x1="10" y1="3" x2="10" y2="61" stroke="rgba(131, 198, 142, 0.42)" strokeWidth="0.5" />
+          <line x1="90" y1="3" x2="90" y2="61" stroke="rgba(131, 198, 142, 0.42)" strokeWidth="0.5" />
+          <line x1="10" y1="29" x2="8.5" y2="29" stroke="#ffffff" strokeWidth="0.6" strokeOpacity="0.65" />
+          <line x1="10" y1="35" x2="8.5" y2="35" stroke="#ffffff" strokeWidth="0.6" strokeOpacity="0.65" />
+          <line x1="9.2" y1="29" x2="9.2" y2="35" stroke="#ffffff" strokeWidth="0.6" strokeOpacity="0.65" />
+          <line x1="90" y1="29" x2="91.5" y2="29" stroke="#ffffff" strokeWidth="0.6" strokeOpacity="0.65" />
+          <line x1="90" y1="35" x2="91.5" y2="35" stroke="#ffffff" strokeWidth="0.6" strokeOpacity="0.65" />
+          <line x1="90.8" y1="29" x2="90.8" y2="35" stroke="#ffffff" strokeWidth="0.6" strokeOpacity="0.65" />
+          {/* 22m, 10m, 5m & 15m tramlines */}
+          <line x1="25" y1="3" x2="25" y2="61" stroke="rgba(131, 198, 142, 0.28)" strokeDasharray="1.4" strokeWidth="0.4" />
+          <line x1="75" y1="3" x2="75" y2="61" stroke="rgba(131, 198, 142, 0.28)" strokeDasharray="1.4" strokeWidth="0.4" />
+          <line x1="40" y1="3" x2="40" y2="61" stroke="rgba(131, 198, 142, 0.2)" strokeDasharray="1" strokeWidth="0.35" />
+          <line x1="60" y1="3" x2="60" y2="61" stroke="rgba(131, 198, 142, 0.2)" strokeDasharray="1" strokeWidth="0.35" />
+          <line x1="3" y1="15" x2="97" y2="15" stroke="rgba(131, 198, 142, 0.18)" strokeDasharray="1.2" strokeWidth="0.35" />
+          <line x1="3" y1="49" x2="97" y2="49" stroke="rgba(131, 198, 142, 0.18)" strokeDasharray="1.2" strokeWidth="0.35" />
+        </>
+      ) : (
+        <>
+          <circle cx="50" cy="32" r="7.5" fill="none" stroke="rgba(131, 198, 142, 0.28)" strokeWidth="0.45" />
+          <circle cx="50" cy="32" r="0.6" fill="rgba(131, 198, 142, 0.45)" />
+          <rect x="3" y="15" width="14" height="34" fill="none" stroke="rgba(131, 198, 142, 0.28)" strokeWidth="0.45" />
+          <rect x="3" y="23" width="5.5" height="18" fill="none" stroke="rgba(131, 198, 142, 0.25)" strokeWidth="0.4" />
+          <circle cx="12.5" cy="32" r="0.5" fill="rgba(131, 198, 142, 0.45)" />
+          <path d="M 17 26.2 A 7.3 7.3 0 0 1 17 37.8" fill="none" stroke="rgba(131, 198, 142, 0.25)" strokeWidth="0.4" />
+
+          <rect x="83" y="15" width="14" height="34" fill="none" stroke="rgba(131, 198, 142, 0.28)" strokeWidth="0.45" />
+          <rect x="91.5" y="23" width="5.5" height="18" fill="none" stroke="rgba(131, 198, 142, 0.25)" strokeWidth="0.4" />
+          <circle cx="87.5" cy="32" r="0.5" fill="rgba(131, 198, 142, 0.45)" />
+          <path d="M 83 26.2 A 7.3 7.3 0 0 0 83 37.8" fill="none" stroke="rgba(131, 198, 142, 0.25)" strokeWidth="0.4" />
+        </>
+      )}
+
+      {ballPos && (
+        <g filter="url(#ki-glow)">
+          <circle cx={ballPos.x} cy={scalePitchY(ballPos.y)} r="2.1" fill="rgba(16, 185, 129, 0.28)" />
+          <circle cx={ballPos.x} cy={scalePitchY(ballPos.y)} r="0.95" fill="#ffffff" />
+        </g>
+      )}
+
+      {vectorStart && (
+        <circle
+          cx={vectorStart.x}
+          cy={scalePitchY(vectorStart.y)}
+          r="1.5"
+          fill="rgba(52, 211, 153, 0.35)"
+          stroke="#34d399"
+          strokeWidth="0.5"
+        />
+      )}
+      {vectorStart && vectorEnd && (
+        <line
+          x1={vectorStart.x}
+          y1={scalePitchY(vectorStart.y)}
+          x2={vectorEnd.x}
+          y2={scalePitchY(vectorEnd.y)}
+          stroke="#34d399"
+          strokeWidth="0.75"
+          strokeDasharray="1.8 1.2"
+          markerEnd="url(#ki-arrow-mint)"
+        />
+      )}
+
+      {players.map((p) => {
+        const isHome = p.teamSide === 'home'
+        const cx = p.x
+        const cy = scalePitchY(p.y)
+        return (
+          <g
+            key={p.slotId}
+            tabIndex={onSelectPlayer ? 0 : undefined}
+            role={onSelectPlayer ? 'button' : undefined}
+            aria-label={onSelectPlayer ? `#${p.shirtNumber ?? '-'} ${p.name}` : undefined}
+            onClick={(e) => {
+              if (!onSelectPlayer) return
+              e.stopPropagation()
+              onSelectPlayer(p)
+            }}
+            onKeyDown={(e) => {
+              if (!onSelectPlayer) return
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                e.stopPropagation()
+                onSelectPlayer(p)
+              }
+            }}
+            className={onSelectPlayer ? 'cursor-pointer focus:outline-none' : undefined}
+          >
+            <circle
+              cx={cx}
+              cy={cy}
+              r="2.35"
+              fill={isHome ? '#10b981' : '#1e293b'}
+              stroke={isHome ? '#a7f3d0' : '#94a3b8'}
+              strokeWidth="0.55"
+              filter={isHome ? 'url(#ki-glow)' : undefined}
+            />
+            <text
+              x={cx}
+              y={cy + 0.8}
+              textAnchor="middle"
+              fill="#ffffff"
+              fontSize="2.2"
+              fontWeight="700"
+              fontFamily="Space Mono, monospace"
+            >
+              {p.shirtNumber ?? '·'}
+            </text>
+            {showPlayerNames && (
+              <text
+                x={cx}
+                y={Math.min(62, cy + 4.4)}
+                textAnchor="middle"
+                fill="#ffffff"
+                fillOpacity="0.9"
+                fontSize="1.85"
+                fontWeight="600"
+                fontFamily="Space Mono, monospace"
+              >
+                {shortPlayerName(p.name)}
+              </text>
+            )}
+            <title>{`#${p.shirtNumber ?? '-'} ${p.name}`}</title>
+          </g>
+        )
+      })}
+
+      {children}
+    </svg>
+  )
+}
+
+
+
+==================== FILE: C:\Projects\mtaakaskazini\src\lib\scoreStats.ts ====================
+
+/**
+ * scoreStats.ts
+ * Pure maths for the Scorelines tab, from a competition's matches.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const key = (s: unknown) =>
+  String(s ?? '')
+    .trim()
+    .toLowerCase()
+const played = (m: any) =>
+  m.status === 'finished' &&
+  m.homeScore != null &&
+  m.awayScore != null &&
+  m.resultType !== 'walkover'
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: '2-digit',
+    timeZone: 'Africa/Nairobi',
+  })
+const GOALS = ['goal', 'penalty', 'own-goal']
+
+function goals(m: any): { side: 'home' | 'away'; minute: number }[] {
+  const out: { side: 'home' | 'away'; minute: number }[] = []
+  for (const e of Array.isArray(m.events) ? m.events : []) {
+    if (
+      !GOALS.includes(e.type) ||
+      (e.team !== 'home' && e.team !== 'away') ||
+      typeof e.minute !== 'number'
+    )
+      continue
+    out.push({
+      side: e.type === 'own-goal' ? (e.team === 'home' ? 'away' : 'home') : e.team,
+      minute: e.minute,
+    })
+  }
+  return out.sort((a, b) => a.minute - b.minute)
+}
+
+export type SL = { label: string; kind: 'W' | 'D'; n: number; fixtures: string[] }
+export function scorelineList(matches: any[]): SL[] {
+  const map = new Map<string, SL>()
+  for (const m of matches.filter(played)) {
+    const hi = Math.max(m.homeScore, m.awayScore),
+      lo = Math.min(m.homeScore, m.awayScore)
+    const label = `${hi}-${lo}`
+    const e = map.get(label) ?? { label, kind: hi === lo ? 'D' : 'W', n: 0, fixtures: [] }
+    e.n++
+    e.fixtures.push(`${m.home} ${m.homeScore}-${m.awayScore} ${m.away} (${day(m.kickoff)})`)
+    map.set(label, e)
+  }
+  return [...map.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label))
+}
+export const topByKind = (list: SL[], kind: 'W' | 'D', n = 3) =>
+  list.filter((s) => s.kind === kind).slice(0, n)
+
+const outcome = (f: number, a: number): 'w' | 'd' | 'l' => (f > a ? 'w' : f === a ? 'd' : 'l')
+
+export function firstGoal(matches: any[], min = 3) {
+  const by = new Map<string, { team: string; w: number; d: number; l: number }>()
+  let untimed = 0
+  for (const m of matches.filter(played)) {
+    const g = goals(m)
+    if (!g.length) {
+      if (m.homeScore + m.awayScore > 0) untimed++
+      continue
+    }
+    const home = g[0].side === 'home'
+    const name = String(home ? m.home : m.away).trim()
+    const e = by.get(key(name)) ?? { team: name, w: 0, d: 0, l: 0 }
+    e[outcome(home ? m.homeScore : m.awayScore, home ? m.awayScore : m.homeScore)]++
+    by.set(key(name), e)
+  }
+  const rows = [...by.values()].map((r) => ({ ...r, n: r.w + r.d + r.l })).filter((r) => r.n >= min)
+  return { rows: rows.sort((a, b) => b.w / b.n - a.w / a.n || b.n - a.n), untimed }
+}
+
+export function btts(matches: any[], min = 3) {
+  const by = new Map<string, { team: string; n: number; both: number }>()
+  for (const m of matches.filter(played))
+    for (const home of [true, false]) {
+      const name = String(home ? m.home : m.away).trim()
+      const e = by.get(key(name)) ?? { team: name, n: 0, both: 0 }
+      e.n++
+      if (m.homeScore > 0 && m.awayScore > 0) e.both++
+      by.set(key(name), e)
+    }
+  return [...by.values()]
+    .filter((r) => r.n >= min)
+    .map((r) => ({ ...r, pct: Math.round((r.both / r.n) * 100) }))
+    .sort((a, b) => b.pct - a.pct || b.n - a.n)
+}
+
+export function dropped(matches: any[]) {
+  const by = new Map<string, { team: string; points: number; times: number }>()
+  for (const m of matches.filter(played)) {
+    const g = goals(m)
+    let h = 0,
+      a = 0,
+      ledHome = false,
+      ledAway = false
+    for (const x of g) {
+      if (x.side === 'home') h++
+      else a++
+      if (h > a) ledHome = true
+      if (a > h) ledAway = true
+    }
+    for (const home of [true, false]) {
+      if (!(home ? ledHome : ledAway)) continue
+      const f = home ? m.homeScore : m.awayScore,
+        o = home ? m.awayScore : m.homeScore
+      if (f > o) continue
+      const name = String(home ? m.home : m.away).trim()
+      const e = by.get(key(name)) ?? { team: name, points: 0, times: 0 }
+      e.points += f === o ? 2 : 3
+      e.times++
+      by.set(key(name), e)
+    }
+  }
+  return [...by.values()].sort((a, b) => b.points - a.points || b.times - a.times)
+}
+
+export function cumulative(matches: any[]) {
+  const by = new Map<string, { round: string; ms: number; goals: number }>()
+  for (const m of matches.filter(played)) {
+    const r = String(m.round ?? '').trim() || 'No round set'
+    const e = by.get(r) ?? { round: r, ms: Infinity, goals: 0 }
+    e.ms = Math.min(e.ms, Date.parse(m.kickoff))
+    e.goals += m.homeScore + m.awayScore
+    by.set(r, e)
+  }
+  let run = 0
+  return [...by.values()]
+    .sort((a, b) => a.ms - b.ms)
+    .map((r) => ({ round: r.round, goals: r.goals, total: (run += r.goals) }))
+}
+
+export function teamGoals(matches: any[], min = 3) {
+  const by = new Map<string, { team: string; n: number; gf: number; ga: number }>()
+  for (const m of matches.filter(played))
+    for (const home of [true, false]) {
+      const name = String(home ? m.home : m.away).trim()
+      const e = by.get(key(name)) ?? { team: name, n: 0, gf: 0, ga: 0 }
+      e.n++
+      e.gf += home ? m.homeScore : m.awayScore
+      e.ga += home ? m.awayScore : m.homeScore
+      by.set(key(name), e)
+    }
+  return [...by.values()].filter((r) => r.n >= min)
+}
+
+export function specials(matches: any[]) {
+  const list = matches.filter(
+    (m) => m.status === 'finished' && (m.resultType === 'walkover' || m.resultType === 'abandoned'),
+  )
+  const teams = (type: string) => {
+    const by = new Map<string, { label: string; value: number }>()
+    for (const m of list.filter((x) => x.resultType === type))
+      for (const n of [m.home, m.away]) {
+        const e = by.get(key(n)) ?? { label: String(n).trim(), value: 0 }
+        e.value++
+        by.set(key(n), e)
+      }
+    return [...by.values()].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label))
+  }
+  return {
+    walkovers: list.filter((m) => m.resultType === 'walkover').length,
+    abandoned: list.filter((m) => m.resultType === 'abandoned').length,
+    walkoverTeams: teams('walkover'),
+    abandonedTeams: teams('abandoned'),
+    list: list.map(
+      (m) =>
+        `${m.home} ${m.homeScore ?? ''}-${m.awayScore ?? ''} ${m.away} (${day(m.kickoff)}) ${m.resultType}${m.resultReason ? `: ${m.resultReason}` : ''}`,
+    ),
+  }
+}
+
+export const goalMinutes = (matches: any[]) =>
+  matches.filter(played).flatMap((m) => goals(m).map((g) => g.minute))
+
+export function toTeamGoals(items: { team: string; minute: number }[]) {
+  const map = new Map<string, { teamName: string; goalsByInterval: number[]; total: number }>()
+  for (const item of items) {
+    const teamName = String(item.team ?? 'Unknown').trim()
+    const e = map.get(teamName) ?? { teamName, goalsByInterval: [0, 0, 0, 0], total: 0 }
+    let idx = 3
+    if (item.minute <= 22) idx = 0
+    else if (item.minute <= 45) idx = 1
+    else if (item.minute <= 67) idx = 2
+    e.goalsByInterval[idx]++
+    e.total++
+    map.set(teamName, e)
+  }
+  return [...map.values()].sort((a, b) => b.total - a.total)
+}
+
+export type GameStateRow = {
+  team: string
+  w: number
+  d: number
+  l: number
+  wPct: number
+  dPct: number
+  lPct: number
+  total: number
+}
+
+export function gameStateDurations(matches: any[]): GameStateRow[] {
+  const byTeam = new Map<string, { team: string; w: number; d: number; l: number; total: number }>()
+  for (const m of matches.filter(played)) {
+    const g = goals(m)
+    let h = 0,
+      a = 0,
+      prevMin = 0
+    const endMin = m.abandonedAt ?? 90
+    const addTime = (min: number) => {
+      const duration = Math.min(min, endMin) - prevMin
+      if (duration <= 0) return
+      const homeTeam = String(m.home).trim()
+      const awayTeam = String(m.away).trim()
+      const homeE = byTeam.get(key(homeTeam)) ?? { team: homeTeam, w: 0, d: 0, l: 0, total: 0 }
+      const awayE = byTeam.get(key(awayTeam)) ?? { team: awayTeam, w: 0, d: 0, l: 0, total: 0 }
+      if (h > a) {
+        homeE.w += duration
+        awayE.l += duration
+      } else if (a > h) {
+        homeE.l += duration
+        awayE.w += duration
+      } else {
+        homeE.d += duration
+        awayE.d += duration
+      }
+      homeE.total += duration
+      awayE.total += duration
+      byTeam.set(key(homeTeam), homeE)
+      byTeam.set(key(awayTeam), awayE)
+    }
+    for (const goal of g) {
+      addTime(goal.minute)
+      if (goal.side === 'home') h++
+      else a++
+      prevMin = goal.minute
+    }
+    addTime(endMin)
+  }
+  return [...byTeam.values()]
+    .map((t) => ({
+      ...t,
+      wPct: t.total > 0 ? Math.round((t.w / t.total) * 100) : 0,
+      dPct: t.total > 0 ? Math.round((t.d / t.total) * 100) : 0,
+      lPct: t.total > 0 ? Math.round((t.l / t.total) * 100) : 0,
+    }))
+    .sort((a, b) => b.total - a.total)
+}
+
+export function topTeamsByGameState(durations: GameStateRow[]) {
+  const topW = [...durations].sort((a, b) => b.w - a.w)[0]
+  const topD = [...durations].sort((a, b) => b.d - a.d)[0]
+  const topL = [...durations].sort((a, b) => b.l - a.l)[0]
+  return {
+    winning: topW ? `${topW.team} (${topW.w} mins)` : '-',
+    drawing: topD ? `${topD.team} (${topD.d} mins)` : '-',
+    losing: topL ? `${topL.team} (${topL.l} mins)` : '-',
+  }
+}
+
+export function toConcedingGoals(matches: any[]) {
+  const map = new Map<string, { teamName: string; goalsByInterval: number[]; total: number }>()
+  for (const m of matches.filter(played)) {
+    const g = goals(m)
+    for (const item of g) {
+      const concedingTeamName = String(item.side === 'home' ? m.away : m.home).trim()
+      const e = map.get(concedingTeamName) ?? {
+        teamName: concedingTeamName,
+        goalsByInterval: [0, 0, 0, 0],
+        total: 0,
+      }
+      let idx = 3
+      if (item.minute <= 22) idx = 0
+      else if (item.minute <= 45) idx = 1
+      else if (item.minute <= 67) idx = 2
+      e.goalsByInterval[idx]++
+      e.total++
+      map.set(concedingTeamName, e)
+    }
+  }
+  return [...map.values()].sort((a, b) => b.total - a.total)
+}
+
+export function comebacks(matches: any[]) {
+  const by = new Map<string, { team: string; points: number; times: number }>()
+  for (const m of matches.filter(played)) {
+    const g = goals(m)
+    if (!g.length) continue
+    let h = 0,
+      a = 0,
+      homeTrailed = false,
+      awayTrailed = false
+    for (const x of g) {
+      if (x.side === 'home') h++
+      else a++
+      if (a > h) homeTrailed = true
+      if (h > a) awayTrailed = true
+    }
+    for (const home of [true, false]) {
+      if (!(home ? homeTrailed : awayTrailed)) continue
+      const f = home ? m.homeScore : m.awayScore
+      const o = home ? m.awayScore : m.homeScore
+      if (f < o) continue
+      const name = String(home ? m.home : m.away).trim()
+      const e = by.get(key(name)) ?? { team: name, points: 0, times: 0 }
+      e.points += f === o ? 1 : 3
+      e.times++
+      by.set(key(name), e)
+    }
+  }
+  return [...by.values()].sort((a, b) => b.points - a.points || b.times - a.times)
+}
+
+export function firstGoalTiming(matches: any[]) {
+  const buckets = [0, 0, 0, 0, 0, 0]
+  for (const m of matches.filter(played)) {
+    const g = goals(m)
+    if (!g.length) continue
+    const min = g[0].minute
+    if (min <= 15) buckets[0]++
+    else if (min <= 30) buckets[1]++
+    else if (min <= 45) buckets[2]++
+    else if (min <= 60) buckets[3]++
+    else if (min <= 75) buckets[4]++
+    else buckets[5]++
+  }
+  return [
+    { label: '0-15', value: buckets[0] },
+    { label: '16-30', value: buckets[1] },
+    { label: '31-45', value: buckets[2] },
+    { label: '46-60', value: buckets[3] },
+    { label: '61-75', value: buckets[4] },
+    { label: '76+', value: buckets[5] },
+  ]
+}
+
+export function matchVolatility(matches: any[]) {
+  let zero = 0,
+    one = 0,
+    twoPlus = 0
+  for (const m of matches.filter(played)) {
+    const g = goals(m)
+    let h = 0,
+      a = 0,
+      leadChanges = 0,
+      currentLead: 'tie' | 'home' | 'away' = 'tie'
+    for (const x of g) {
+      if (x.side === 'home') h++
+      else a++
+      const newLead = h > a ? 'home' : a > h ? 'away' : 'tie'
+      if (newLead !== currentLead && newLead !== 'tie') leadChanges++
+      currentLead = newLead
+    }
+    if (leadChanges === 0) zero++
+    else if (leadChanges === 1) one++
+    else twoPlus++
+  }
+  return [
+    { label: '0 Lead Changes', value: zero },
+    { label: '1 Lead Change', value: one },
+    { label: '2+ Lead Changes', value: twoPlus },
+  ]
+}
+
+export function overUnder25(matches: any[]) {
+  let over = 0,
+    under = 0
+  for (const m of matches.filter(played)) {
+    if (m.homeScore + m.awayScore > 2.5) over++
+    else under++
+  }
+  return [
+    { label: 'Over 2.5 Goals', value: over },
+    { label: 'Under 2.5 Goals', value: under },
+  ]
+}
+
+export function winningMargins(matches: any[]) {
+  let one = 0,
+    two = 0,
+    three = 0,
+    draw = 0
+  for (const m of matches.filter(played)) {
+    const diff = Math.abs(m.homeScore - m.awayScore)
+    if (diff === 0) draw++
+    else if (diff === 1) one++
+    else if (diff === 2) two++
+    else three++
+  }
+  return [
+    { label: 'Draws', value: draw },
+    { label: '1-Goal Margin', value: one },
+    { label: '2-Goal Margin', value: two },
+    { label: '3+ Goal Margin', value: three },
+  ]
+}
+
+export function homeAwayGoals(matches: any[]) {
+  const by = new Map<string, { team: string; home: number; away: number; total: number }>()
+  let totalHome = 0
+  let totalAway = 0
+
+  for (const m of matches.filter(played)) {
+    const hName = String(m.home).trim()
+    const aName = String(m.away).trim()
+
+    totalHome += m.homeScore
+    totalAway += m.awayScore
+
+    const hE = by.get(key(hName)) ?? { team: hName, home: 0, away: 0, total: 0 }
+    hE.home += m.homeScore
+    hE.total += m.homeScore
+    by.set(key(hName), hE)
+
+    const aE = by.get(key(aName)) ?? { team: aName, home: 0, away: 0, total: 0 }
+    aE.away += m.awayScore
+    aE.total += m.awayScore
+    by.set(key(aName), aE)
+  }
+
+  const teams = [...by.values()]
+
+  return {
+    homeRankings: [...teams].sort((a, b) => b.home - a.home),
+    awayRankings: [...teams].sort((a, b) => b.away - a.away),
+    totalHome,
+    totalAway,
+  }
+}
+
+export function lateDrama(matches: any[], min = 3) {
+  const by = new Map<string, { team: string; goals: number }>()
+  for (const m of matches.filter(played)) {
+    for (const g of goals(m)) {
+      if (g.minute >= 85) {
+        const name = String(g.side === 'home' ? m.home : m.away).trim()
+        const e = by.get(key(name)) ?? { team: name, goals: 0 }
+        e.goals++
+        by.set(key(name), e)
+      }
+    }
+  }
+  return [...by.values()].filter((r) => r.goals >= min).sort((a, b) => b.goals - a.goals)
+}
+
+export function cleanSheetVsFailedToScore(matches: any[], min = 3) {
+  const by = new Map<string, { team: string; cs: number; fts: number }>()
+  for (const m of matches.filter(played)) {
+    for (const home of [true, false]) {
+      const name = String(home ? m.home : m.away).trim()
+      const gf = home ? m.homeScore : m.awayScore
+      const ga = home ? m.awayScore : m.homeScore
+      const e = by.get(key(name)) ?? { team: name, cs: 0, fts: 0 }
+      if (ga === 0) e.cs++
+      if (gf === 0) e.fts++
+      by.set(key(name), e)
+    }
+  }
+  return [...by.values()].filter((r) => r.cs + r.fts > 0).sort((a, b) => b.cs - a.cs)
+}
+
+==================== FILE: C:\Projects\mtaakaskazini\src\lib\standings.ts ====================
+
+/**
+ * standings.ts
+ * Pure table maths, no database access. standings() builds tables from finished matches (points,
+ * goal difference, goals for, then head-to-head; one table per group). topScorers() counts
+ * goals per player: a goal linked to a squad player is credited to that player, otherwise to the
+ * typed name; own goals never count for the scorer. cleanSheets() counts team clean sheets from scores.
+ * goalkeeperCleanSheets() counts a clean sheet for the goalkeeper who STARTED a match the side kept
+ * a clean sheet in; matches with no lineup for that side are skipped, never guessed.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+export type M = {
+  id?: number
+  home: string
+  away: string
+  homeScore?: number | null
+  awayScore?: number | null
+  status: string
+  group?: string | null
+}
+export type StandingRow = {
+  team: string
+  played: number
+  won: number
+  drawn: number
+  lost: number
+  gf: number
+  ga: number
+  gd: number
+  points: number
+}
+export type Ev = {
+  type: string
+  player: string
+  team: 'home' | 'away'
+  match: any
+  playerRef?: any
+}
+export type CountRow = { name: string; team: string; count: number }
+export type Lineup = { match: any; side: 'home' | 'away'; starting: { player: any }[] }
+
+const key = (s: string) => s.trim().toLowerCase()
+const done = (m: M): m is M & { homeScore: number; awayScore: number } =>
+  m.status === 'finished' && m.homeScore != null && m.awayScore != null
+
+/**
+ * Calculates Head-to-Head between two teams.
+ * Returns negative if Team A wins, positive if Team B wins, 0 if tied.
+ */
+function getH2H(
+  teamA: string,
+  teamB: string,
+  groupMatches: M[],
+  win: number,
+  draw: number,
+): number {
+  let ptsA = 0,
+    ptsB = 0
+  let gdA = 0,
+    gdB = 0
+  let gfA = 0,
+    gfB = 0
+
+  const h2h = groupMatches
+    .filter(done) // Ensures types are narrowed to numbers for the compiler
+    .filter(
+      (m) =>
+        (key(m.home) === key(teamA) && key(m.away) === key(teamB)) ||
+        (key(m.away) === key(teamA) && key(m.home) === key(teamB)),
+    )
+
+  for (const m of h2h) {
+    const isHomeA = key(m.home) === key(teamA)
+    // Using non-null assertion (!) because we know done() checked it
+    const scoreA = (isHomeA ? m.homeScore : m.awayScore)!
+    const scoreB = (isHomeA ? m.awayScore : m.homeScore)!
+
+    if (scoreA > scoreB) ptsA += win
+    else if (scoreB > scoreA) ptsB += win
+    else {
+      ptsA += draw
+      ptsB += draw
+    }
+
+    gdA += scoreA - scoreB
+    gdB += scoreB - scoreA
+    gfA += scoreA
+    gfB += scoreB
+  }
+
+  // 1. Head-to-head points
+  if (ptsA !== ptsB) return ptsB - ptsA
+  // 2. Head-to-head goal difference
+  if (gdA !== gdB) return gdB - gdA
+  // 3. Head-to-head goals scored
+  if (gfA !== gfB) return gfB - gfA
+
+  return 0
+}
+
+export function standings(
+  matches: M[],
+  win = 3,
+  draw = 1,
+): { group: string; rows: StandingRow[] }[] {
+  const groups = new Map<string, Map<string, StandingRow>>()
+
+  for (const m of matches.filter(done)) {
+    const g = m.group?.trim() ?? ''
+    const table = groups.get(g) ?? new Map<string, StandingRow>()
+    groups.set(g, table)
+    const row = (name: string) => {
+      const r = table.get(key(name)) ?? {
+        team: name.trim(),
+        played: 0,
+        won: 0,
+        drawn: 0,
+        lost: 0,
+        gf: 0,
+        ga: 0,
+        gd: 0,
+        points: 0,
+      }
+      table.set(key(name), r)
+      return r
+    }
+    const apply = (r: StandingRow, f: number, a: number) => {
+      r.played++
+      r.gf += f
+      r.ga += a
+      r.gd = r.gf - r.ga
+      if (f > a) {
+        r.won++
+        r.points += win
+      } else if (f === a) {
+        r.drawn++
+        r.points += draw
+      } else r.lost++
+    }
+    apply(row(m.home), Number(m.homeScore), Number(m.awayScore))
+    apply(row(m.away), Number(m.awayScore), Number(m.homeScore))
+  }
+
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([group, t]) => {
+      // Filter matches to only this group for the H2H tiebreaker
+      const groupMatches = matches.filter((m) => (m.group?.trim() ?? '') === group)
+
+      return {
+        group,
+        rows: [...t.values()].sort((a, b) => {
+          // 1. Points
+          if (b.points !== a.points) return b.points - a.points
+          // 2. Goal Difference (FKF Rule 11(2): points, GD, goals scored, then head-to-head)
+          if (b.gd !== a.gd) return b.gd - a.gd
+          // 3. Goals For
+          if (b.gf !== a.gf) return b.gf - a.gf
+
+          // 4. Head-to-Head
+          const h2h = getH2H(a.team, b.team, groupMatches, win, draw)
+          if (h2h !== 0) return h2h
+
+          // 5. Alphabetical
+          return a.team.localeCompare(b.team)
+        }),
+      }
+    })
+}
+
+/** Goals per player. A linked squad player is credited by id; otherwise by the typed name. */
+/** Flattens the events stored on matches into one list (the match is attached for team names). */
+export function eventsOf(matches: any[]): Ev[] {
+  return matches.flatMap((m) =>
+    (m.events ?? []).map((e: any) => ({
+      type: e.type,
+      player: e.player ?? '',
+      team: e.team,
+      match: m,
+      playerRef: e.playerRef && typeof e.playerRef === 'object' ? e.playerRef : null,
+    })),
+  )
+}
+
+/** Goals per player (goals and scored penalties only). A linked squad player is credited by id. */
+export function topScorers(events: Ev[]): CountRow[] {
+  const map = new Map<string, CountRow>()
+  for (const e of events) {
+    if (e.type !== 'goal' && e.type !== 'penalty') continue
+    const team =
+      e.match && typeof e.match === 'object'
+        ? ((e.team === 'home' ? e.match.home : e.match.away) ?? '')
+        : ''
+    const linked = e.playerRef && typeof e.playerRef === 'object' ? e.playerRef : null
+    const name = linked ? linked.name : e.player
+    const k = linked ? `ref:${linked.id}` : `txt:${key(e.player)}|${key(team)}`
+    const r = map.get(k) ?? { name, team, count: 0 }
+    r.count++
+    map.set(k, r)
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+}
+
+/** Team clean sheets: a finished match where the other side scored nothing. */
+export function cleanSheets(matches: M[]): CountRow[] {
+  const map = new Map<string, CountRow>()
+  const add = (team: string) => {
+    const r = map.get(key(team)) ?? { name: team.trim(), team: '', count: 0 }
+    r.count++
+    map.set(key(team), r)
+  }
+  for (const m of matches.filter(done)) {
+    if (Number(m.awayScore) === 0) add(m.home)
+    if (Number(m.homeScore) === 0) add(m.away)
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+}
+
+/**
+ * Goalkeeper clean sheets. For each finished match where a side kept a clean sheet, the goalkeeper
+ * is the starting eleven player with position GK in that side's lineup. A match with no lineup for
+ * that side is skipped (it is not guessed). Matches are keyed by id so the same match is counted once.
+ */
+export function goalkeeperCleanSheets(
+  matches: (M & { id: number })[],
+  lineups: Lineup[],
+): CountRow[] {
+  const gkByMatchSide = new Map<string, any>()
+  for (const l of lineups) {
+    const matchId = typeof l.match === 'object' ? l.match?.id : l.match
+    const gk = l.starting
+      .map((s) => s.player)
+      .find((p) => p && typeof p === 'object' && p.position === 'GK')
+    if (gk) gkByMatchSide.set(`${matchId}|${l.side}`, gk)
+  }
+
+  const map = new Map<string, CountRow>()
+  const add = (gk: any, team: string) => {
+    const k = `gk:${gk.id}`
+    const r = map.get(k) ?? { name: gk.name, team, count: 0 }
+    r.count++
+    map.set(k, r)
+  }
+  for (const m of matches.filter(done)) {
+    if (Number(m.awayScore) === 0) {
+      const gk = gkByMatchSide.get(`${m.id}|home`)
+      if (gk) add(gk, m.home)
+    }
+    if (Number(m.homeScore) === 0) {
+      const gk = gkByMatchSide.get(`${m.id}|away`)
+      if (gk) add(gk, m.away)
+    }
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+}
+
+==================== FILE: C:\Projects\mtaakaskazini\src\lib\standingsExtras.ts ====================
+
+/**
+ * standingsExtras.ts
+ * Pure helper for the Standings tab (no database). Given a competition record, its flattened matches and the
+ * tables already built, it returns:
+ *   views     the same tables, plus a zero-played row for every ENTERED team that has no match yet
+ *             (League view, and only when the competition has a single, ungrouped table)
+ *   statuses  where each team stands (qualified, out, champion, runner-up, tbc), keyed by lower-case team name,
+ *             from teamStatus.ts. Empty for plain leagues (rule none) unless an admin marked a team eliminated.
+ * Entered teams come from comp.entryTeams (team objects), else the older comp.entries rows. They arrive as
+ * objects when the competition is loaded at depth 1; plain ids are ignored. Never throws: on any problem it
+ * returns the tables untouched and no statuses, so the page looks exactly as it did before.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { teamStatuses, type StatusMatch, type StatusOverride } from './teamStatus'
+import type { EliminationRule } from './rounds'
+import { rugbyOptsOf } from './rugbyStandings'
+import { rugbyRanker } from './teamStatusRugby'
+import { footballRanker } from './teamStatusFootball'
+
+export type StatusInfo = { status: string; reason: string; outRound: string | null }
+
+const key = (s: unknown) => String(s ?? '').trim().toLowerCase()
+const namesOf = (t: any): string[] =>
+  t && typeof t === 'object' ? [t.name, t.displayName].filter(Boolean).map((x: any) => String(x).trim()) : []
+
+/** Every entered team, each as a list of the names it may be written under (first = the one shown). */
+export function enteredTeams(comp: any): string[][] {
+  const picked: any[] = Array.isArray(comp?.entryTeams) ? comp.entryTeams : []
+  const rows: any[] = Array.isArray(comp?.entries) ? comp.entries.map((e: any) => e?.team) : []
+  const src = picked.some((t) => t && typeof t === 'object') ? picked : rows
+  return src.map(namesOf).filter((n) => n.length > 0)
+}
+
+const zeroRow = (team: string) => ({ team, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, points: 0 })
+
+export function padEntered<T>(views: T, entered: string[][]): T {
+  const v: any = views
+  if (!v || !Array.isArray(v.league) || !entered.length) return views
+  const league: any[] = v.league
+  if (league.length > 1 || (league[0] && String(league[0].group ?? '').trim() !== '')) return views
+  const rows: any[] = league[0]?.rows ?? []
+  const have = new Set(rows.map((r) => key(r.team)))
+  const extra: any[] = []
+  for (const names of entered) {
+    if (names.some((n) => have.has(key(n)))) continue
+    names.forEach((n) => have.add(key(n)))
+    extra.push(zeroRow(names[0]))
+  }
+  if (!extra.length) return views
+  extra.sort((a, b) => a.team.localeCompare(b.team))
+  return { ...v, league: [{ group: '', rows: [...rows, ...extra] }] } as T
+}
+
+const overridesOf = (comp: any): StatusOverride[] =>
+  (Array.isArray(comp?.entries) ? comp.entries : [])
+    .filter((e: any) => e?.eliminated && e?.team && typeof e.team === 'object' && e.team.name)
+    .map((e: any) => ({ team: String(e.team.name), eliminated: true, outRound: e.outRound ?? null }))
+
+export function standingsExtras<T>(comp: any, matches: any[], views: T): { views: T; statuses: Record<string, StatusInfo> } {
+  let padded = views
+  try {
+    const entered = enteredTeams(comp)
+    padded = padEntered(views, entered)
+    const rule = (['none', 'single-elimination', 'stage-then-knockout'].includes(comp?.eliminationRule)
+      ? comp.eliminationRule
+      : 'none') as EliminationRule
+    const overrides = overridesOf(comp)
+    if (rule === 'none' && !overrides.length) return { views: padded, statuses: {} }
+    const win = comp?.pointsWin ?? 3
+    const draw = comp?.pointsDraw ?? 1
+    const ro = rugbyOptsOf(comp)
+    const list = teamStatuses({
+      rule,
+      teams: entered.map((n) => n[0]),
+      matches: (matches ?? []) as StatusMatch[],
+      qualifyPlaces: comp?.qualifyPlaces ?? null,
+      extraQualifiers: comp?.extraQualifiers ?? null,
+      stageMeetings: comp?.stageMeetings ?? null,
+      overrides,
+      rank: ro ? rugbyRanker(win, draw, ro) : footballRanker(win, draw),
+    })
+    const statuses: Record<string, StatusInfo> = {}
+    for (const s of list) if (s.status !== 'active') statuses[key(s.team)] = { status: s.status, reason: s.reason, outRound: s.outRound }
+    return { views: padded, statuses }
+  } catch {
+    return { views: padded, statuses: {} }
+  }
+}
+
+==================== FILE: C:\Projects\mtaakaskazini\src\lib\standingsViews.ts ====================
+
+/**
+ * standingsViews.ts
+ * Pure table maths for the Standings sub tabs. buildTables() returns four views of a competition:
+ * LEAGUE (all results), HOME (only each team's home results), AWAY (only away results) and FORM
+ * (each team's last 5 finished matches, with a W D L string, oldest first). One table per group
+ * (zone). Points, goal difference, goals for, then name decide the order. parsePositions() reads
+ * the "Relegated positions" text of a competition ("13-14", "15,16", "18") into table positions.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { standings, type StandingRow } from './standings'
+import { rugbyTables, type RugbyOpts } from './rugbyStandings'
+
+export type Row = StandingRow & { form?: string }
+export type Tables = { group: string; rows: Row[] }[]
+export type Views = { league: Tables; home: Tables; away: Tables; form: Tables }
+
+const key = (s: string) => s.trim().toLowerCase()
+const done = (m: any) => m.status === 'finished' && m.homeScore != null && m.awayScore != null
+const blank = (team: string): Row => ({
+  team: team.trim(),
+  played: 0,
+  won: 0,
+  drawn: 0,
+  lost: 0,
+  gf: 0,
+  ga: 0,
+  gd: 0,
+  points: 0,
+})
+const apply = (r: Row, f: number, a: number, win: number, draw: number) => {
+  r.played++
+  r.gf += f
+  r.ga += a
+  r.gd = r.gf - r.ga
+  if (f > a) {
+    r.won++
+    r.points += win
+  } else if (f === a) {
+    r.drawn++
+    r.points += draw
+  } else r.lost++
+}
+const order = (a: Row, b: Row) =>
+  b.points - a.points || b.gd - a.gd || b.gf - a.gf || a.team.localeCompare(b.team)
+
+/** Home or away only: a team is credited only with its results on that side. */
+function bySide(matches: any[], side: 'home' | 'away', win: number, draw: number): Tables {
+  const groups = new Map<string, Map<string, Row>>()
+  for (const m of matches.filter(done)) {
+    const g = String(m.group ?? '').trim()
+    const t = groups.get(g) ?? new Map<string, Row>()
+    groups.set(g, t)
+    const name = side === 'home' ? m.home : m.away
+    const r = t.get(key(name)) ?? blank(name)
+    t.set(key(name), r)
+    if (side === 'home') apply(r, m.homeScore, m.awayScore, win, draw)
+    else apply(r, m.awayScore, m.homeScore, win, draw)
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([group, t]) => ({ group, rows: [...t.values()].sort(order) }))
+}
+
+/** Last n finished matches of each team, home and away together. */
+function form(matches: any[], win: number, draw: number, n = 5): Tables {
+  const groups = new Map<string, Map<string, { k: string; f: number; a: number }[]>>()
+  for (const m of matches.filter(done)) {
+    const g = String(m.group ?? '').trim()
+    const t = groups.get(g) ?? new Map()
+    groups.set(g, t)
+    for (const [name, f, a] of [
+      [m.home, m.homeScore, m.awayScore],
+      [m.away, m.awayScore, m.homeScore],
+    ] as [string, number, number][]) {
+      const list = t.get(key(name)) ?? []
+      list.push({ k: String(m.kickoff ?? ''), f, a })
+      t.set(key(name), list)
+      void name
+    }
+  }
+  const names = new Map<string, string>()
+  for (const m of matches) {
+    names.set(key(m.home), String(m.home).trim())
+    names.set(key(m.away), String(m.away).trim())
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([group, t]) => ({
+      group,
+      rows: [...t.entries()]
+        .map(([k, list]) => {
+          const last = [...list].sort((x, y) => x.k.localeCompare(y.k)).slice(-n)
+          const r: Row = blank(names.get(k) ?? k)
+          for (const x of last) apply(r, x.f, x.a, win, draw)
+          r.form = last.map((x) => (x.f > x.a ? 'W' : x.f === x.a ? 'D' : 'L')).join('')
+          return r
+        })
+        .sort(order),
+    }))
+}
+
+export function buildTables(matches: any[], win = 3, draw = 1, rugby?: RugbyOpts): Views {
+  if (rugby) return rugbyTables(matches, win, draw, rugby)
+  return {
+    league: standings(matches, win, draw),
+    home: bySide(matches, 'home', win, draw),
+    away: bySide(matches, 'away', win, draw),
+    form: form(matches, win, draw),
+  }
+}
+
+/** "13-14, 18" or "15,16" to [13, 14, 18] / [15, 16]. Anything else is ignored. */
+export function parsePositions(text: unknown): number[] {
+  const out = new Set<number>()
+  for (const part of String(text ?? '').split(/[,;\s]+/)) {
+    const m = /^(\d{1,2})(?:-(\d{1,2}))?$/.exec(part.trim())
+    if (!m) continue
+    const a = Number(m[1])
+    const b = m[2] ? Number(m[2]) : a
+    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) out.add(i)
+  }
+  return [...out].sort((x, y) => x - y)
+}
+
+/** "3" means the first or last three places of a table of `total` teams; "13-14" or "1,2" are exact positions. */
+export function zonePositions(text: unknown, total: number, from: 'top' | 'bottom'): number[] {
+  const s = String(text ?? '').trim()
+  if (/^\d{1,2}$/.test(s)) {
+    const n = Math.min(Number(s), total)
+    return from === 'top' ? Array.from({ length: n }, (_, i) => i + 1) : Array.from({ length: n }, (_, i) => total - n + 1 + i)
+  }
+  return parsePositions(s)
+}
+
+/** "3" means the first or last three places of a table of `total` teams; "13-14" or "1,2" are exact positions. */

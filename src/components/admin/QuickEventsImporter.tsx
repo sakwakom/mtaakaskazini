@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import React, { useState } from 'react'
 import { ImporterSourceBar } from './ImporterSourceBar'
@@ -40,12 +40,12 @@ function isNoiseLine(line: string): boolean {
   ) {
     return true
   }
-  if (/^\d+\s*[-–]\s*\d+$/.test(s)) return true
+  if (/^\d+\s*[-â€“]\s*\d+$/.test(s)) return true
   if (
     /\b(?:mara\s+sugar|kenya\s+police|ulinzi\s+stars|afc\s+leopards|details\s+stats\s+line\s*ups?)\b/i.test(
       s,
     ) &&
-    !/\b\d{1,3}\s*['’]?\b/.test(s)
+    !/\b\d{1,3}\s*['â€™]?\b/.test(s)
   ) {
     return true
   }
@@ -53,7 +53,7 @@ function isNoiseLine(line: string): boolean {
 }
 
 function extractMinute(raw: string): number | null {
-  const marked = raw.match(/\b(\d{1,3})\s*['’]\b/)
+  const marked = raw.match(/\b(\d{1,3})\s*['â€™]\b/)
   if (marked) {
     const val = Number(marked[1])
     return val >= 1 && val <= 150 ? val : null
@@ -70,9 +70,9 @@ function cleanPlayerName(raw: string): string {
       /\b(goal|own-goal|og|penalty|pen|assist|ast|yellow|second-yellow|red|sub|for|on|in|home|away)\b/gi,
       ' ',
     )
-    .replace(/\b\d{1,3}\s*(?:['’]|min|m)?\b/gi, ' ')
+    .replace(/\b\d{1,3}\s*(?:['â€™]|min|m)?\b/gi, ' ')
     .replace(/\b(?:wm|ml|ll|wl|4a)\b/gi, ' ')
-    .replace(/[°()[\]{}•|<>→↑↓§«»~+*#"'.,:;]/g, ' ')
+    .replace(/[Â°()[\]{}â€¢|<>â†’â†‘â†“Â§Â«Â»~+*#"'.,:;]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -84,7 +84,7 @@ function detectExplicitType(raw: string): RawImportedEvent['type'] | null {
   if (/\bsecond-yellow\b/i.test(raw)) return 'second-yellow'
   if (/\bred\b/i.test(raw)) return 'red'
   if (/\byellow\b/i.test(raw)) return 'yellow'
-  if (/\bsub\b/i.test(raw) || /[↓↑→]/.test(raw)) return 'sub'
+  if (/\bsub\b/i.test(raw) || /[â†“â†‘â†’]/.test(raw)) return 'sub'
   if (/\bgoal\b/i.test(raw)) return 'goal'
   return null
 }
@@ -147,8 +147,8 @@ function parseEvents(text: string): RawImportedEvent[] {
     const minute = explicitMin ?? carryMinute
 
     const explicitType = detectExplicitType(body)
-    const isOutgoingArrow = /[↓]/.test(body)
-    const isIncomingArrow = /[↑]/.test(body) || /^(?:for|on|in)\b/i.test(body)
+    const isOutgoingArrow = /[â†“]/.test(body)
+    const isIncomingArrow = /[â†‘]/.test(body) || /^(?:for|on|in)\b/i.test(body)
 
     if (body.includes('->')) {
       const [left, right] = body.split('->')
@@ -273,15 +273,7 @@ export function QuickEventsImporter({ matchId, onApplied }: Props) {
   }
 
   function updateRow(id: string, patch: Partial<EditableEventRow>) {
-    setRows((prev) =>
-      prev
-        .map((r) => (r.id === id ? { ...r, ...patch } : r))
-        .sort((a, b) => {
-          const ma = a.minute.trim() === '' ? Number.MAX_SAFE_INTEGER : Number(a.minute)
-          const mb = b.minute.trim() === '' ? Number.MAX_SAFE_INTEGER : Number(b.minute)
-          return ma - mb
-        }),
-    )
+    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)))
   }
 
   function buildPayloadEvents(): RawImportedEvent[] {
@@ -384,7 +376,7 @@ export function QuickEventsImporter({ matchId, onApplied }: Props) {
           marginBottom: 10,
         }}
       >
-        <button type="button" onClick={() => setExpanded((e) => !e)} style={{ background: 'transparent', border: 'none', color: '#e2e8f0', fontSize: 14, fontWeight: 700, cursor: 'pointer', padding: 0, textAlign: 'left' }}>{expanded ? '▾' : '▸'} Quick Match Events Importer</button>
+        <button type="button" onClick={() => setExpanded((e) => !e)} style={{ background: 'transparent', border: 'none', color: '#e2e8f0', fontSize: 14, fontWeight: 700, cursor: 'pointer', padding: 0, textAlign: 'left' }}>{expanded ? 'â–¾' : 'â–¸'} Quick Match Events Importer</button>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button
             type="button"

@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import React, { useState } from 'react'
 import { DuplicateConflictModal } from './DuplicateConflictModal'
@@ -100,6 +100,7 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
   }
 
   async function handlePreview() {
+    setExpanded(true)
     setLoading(true)
     setStatusMessage(null)
     setIsErrorMessage(false)
@@ -188,15 +189,33 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
           marginBottom: 10,
         }}
       >
-        <button type="button" onClick={() => setExpanded((e) => !e)} style={{ background: 'transparent', border: 'none', color: '#e2e8f0', fontSize: 14, fontWeight: 700, cursor: 'pointer', padding: 0, textAlign: 'left' }}>{expanded ? '▾' : '▸'} Quick Team Sheet Importer</button>
+        <button
+          type="button"
+          onClick={() => setExpanded((e) => !e)}
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: '#e2e8f0',
+            fontSize: 14,
+            fontWeight: 700,
+            cursor: 'pointer',
+            padding: 0,
+            textAlign: 'left',
+          }}
+        >
+          {`${expanded ? '\u25be' : '\u25b8'} Quick Team Sheet Importer`}
+        </button>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <select
             value={side}
-            onChange={(e) => setSide(e.target.value as 'home' | 'away')}
+            onChange={(e) => {
+              setSide(e.target.value as 'home' | 'away')
+              setConflict(null)
+            }}
             style={{ padding: '5px 10px', fontSize: 12 }}
           >
-            <option value="home">Home {rawBySide.home.trim() ? '✓' : ''}</option>
-            <option value="away">Away {rawBySide.away.trim() ? '✓' : ''}</option>
+            <option value="home">{`Home${rawBySide.home.trim() ? ' \u2713' : ''}`}</option>
+            <option value="away">{`Away${rawBySide.away.trim() ? ' \u2713' : ''}`}</option>
           </select>
           <button
             type="button"
@@ -225,266 +244,272 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
         </div>
       </div>
 
-      {expanded && (<> <ImporterSourceBar
-        mode="lineup"
-        resetSignal={resetSignal}
-        onExtracted={(text, meta) => {
-          if (meta.chunks && meta.chunks.length >= 2) {
-            setRawBySide({ home: meta.chunks[0], away: meta.chunks[1] })
-            setSide('home')
-            setStatusMessage('Loaded 2 lineup sheets: Image 1 → Home, Image 2 → Away. Click Preview & Match.')
-            setIsErrorMessage(false)
-          } else {
-            setRawText(text)
-          }
-        }}
-      />
-
-      <textarea
-        rows={8}
-        value={rawText}
-        onChange={(e) => setRawText(e.target.value)}
-        placeholder={`Paste ${side} team sheet (or upload/paste 2 lineup images at once for Home + Away)`}
-        style={{
-          width: '100%',
-          marginTop: 10,
-          padding: 8,
-          fontFamily: 'monospace',
-          fontSize: 12,
-          borderRadius: 6,
-          border: '1px solid #2a4a3a',
-        }}
-      />
-
-      {statusMessage && (
-        <div
-          style={{
-            marginTop: 10,
-            padding: 8,
-            borderRadius: 6,
-            background: isErrorMessage ? '#2a1418' : '#1a2e22',
-            color: isErrorMessage ? '#fca5a5' : '#83c68e',
-            fontSize: 12,
-          }}
-        >
-          {statusMessage}
-        </div>
-      )}
-
-      {blockingErrors.length > 0 && (
-        <div
-          style={{
-            marginTop: 10,
-            padding: 8,
-            borderRadius: 6,
-            background: '#2a1418',
-            color: '#fca5a5',
-            fontSize: 12,
-          }}
-        >
-          {blockingErrors.map((e, i) => (
-            <div key={i}>• {e}</div>
-          ))}
-        </div>
-      )}
-
-      {warnings.length > 0 && (
-        <div
-          style={{
-            marginTop: 10,
-            padding: 8,
-            borderRadius: 6,
-            background: '#292111',
-            color: '#fcd34d',
-            fontSize: 12,
-          }}
-        >
-          {warnings.map((w, i) => (
-            <div key={i}>• {w}</div>
-          ))}
-        </div>
-      )}
-
-      {rows.length > 0 && (
-        <div style={{ marginTop: 12, overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-            <thead>
-              <tr style={{ textAlign: 'left', borderBottom: '1px solid #2a4a3a' }}>
-                <th style={{ padding: '6px 4px' }}>#</th>
-                <th style={{ padding: '6px 4px' }}>Section</th>
-                <th style={{ padding: '6px 4px' }}>Shirt</th>
-                <th style={{ padding: '6px 4px' }}>Parsed Name</th>
-                <th style={{ padding: '6px 4px' }}>Pos / Role</th>
-                <th style={{ padding: '6px 4px' }}>Status</th>
-                <th style={{ padding: '6px 4px' }}>Resolution</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const isUnresolved = !r.selectedPlayerId && !r.approvedCreate
-                return (
-                  <tr
-                    key={r.rowIndex}
-                    style={{
-                      borderBottom: '1px solid #1e362a',
-                      background: isUnresolved ? 'rgba(252, 211, 77, 0.14)' : undefined,
-                    }}
-                  >
-                    <td style={{ padding: '6px 4px' }}>{r.rowIndex}</td>
-                    <td style={{ padding: '6px 4px' }}>
-                      <select
-                        value={r.section}
-                        onChange={(e) =>
-                          updateRow(r.rowIndex, {
-                            section: e.target.value as 'starter' | 'substitute',
-                          })
-                        }
-                        style={{ fontSize: 12, padding: '2px 4px' }}
-                      >
-                        <option value="starter">starter</option>
-                        <option value="substitute">substitute</option>
-                      </select>
-                    </td>
-                    <td style={{ padding: '6px 4px' }}>
-                      <input
-                        type="number"
-                        min={1}
-                        max={99}
-                        value={r.shirtNumber ?? ''}
-                        onChange={(e) => {
-                          const val = e.target.value.trim()
-                          updateRow(r.rowIndex, {
-                            shirtNumber: val === '' ? null : Number(val),
-                          })
-                        }}
-                        style={{ width: 52, fontSize: 12, padding: '2px 4px' }}
-                      />
-                    </td>
-                    <td style={{ padding: '6px 4px' }}>
-                      <input
-                        type="text"
-                        value={r.rawName}
-                        onChange={(e) => updateRow(r.rowIndex, { rawName: e.target.value })}
-                        style={{ width: 155, fontSize: 12, padding: '2px 6px' }}
-                      />
-                    </td>
-                    <td style={{ padding: '6px 4px', whiteSpace: 'nowrap' }}>
-                      <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                        <select
-                          value={r.positionHint === 'GK' ? 'GK' : ''}
-                          onChange={(e) =>
-                            updateRow(r.rowIndex, {
-                              positionHint: e.target.value === 'GK' ? 'GK' : null,
-                            })
-                          }
-                          style={{
-                            fontSize: 11,
-                            padding: '2px 4px',
-                            fontWeight: r.positionHint === 'GK' ? 700 : 400,
-                            color: r.positionHint === 'GK' ? '#83c68e' : undefined,
-                          }}
-                        >
-                          <option value="">Outfield</option>
-                          <option value="GK">GK</option>
-                        </select>
-                        <select
-                          value={r.role}
-                          onChange={(e) =>
-                            updateRow(r.rowIndex, { role: e.target.value as PlayerRole })
-                          }
-                          style={{ fontSize: 11, padding: '2px 4px' }}
-                        >
-                          <option value="none">—</option>
-                          <option value="captain">C</option>
-                          <option value="vice-captain">VC</option>
-                        </select>
-                      </div>
-                    </td>
-                    <td style={{ padding: '6px 4px' }}>{r.status}</td>
-                    <td style={{ padding: '6px 4px' }}>
-                      <div
-                        style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}
-                      >
-                        {r.candidates.length > 0 && (
-                          <select
-                            value={r.selectedPlayerId ? String(r.selectedPlayerId) : ''}
-                            onChange={(e) =>
-                              updateRow(r.rowIndex, {
-                                selectedPlayerId: e.target.value || null,
-                                approvedCreate: false,
-                              })
-                            }
-                            style={{ fontSize: 12, padding: '3px 6px' }}
-                          >
-                            <option value="">-- Select candidate --</option>
-                            {r.candidates.map((c) => (
-                              <option key={String(c.playerId)} value={String(c.playerId)}>
-                                {c.displayLabel} ({c.teamName}, {c.matchReason})
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <input
-                            type="checkbox"
-                            checked={r.approvedCreate}
-                            onChange={(e) =>
-                              updateRow(r.rowIndex, {
-                                approvedCreate: e.target.checked,
-                                selectedPlayerId: e.target.checked ? null : r.selectedPlayerId,
-                              })
-                            }
-                          />
-                          {r.candidates.length > 0
-                            ? 'Or create new player'
-                            : 'Approve new squad player'}
-                        </label>
-                      </div>
-                    </td>
-                  </tr>
+      {expanded && (
+        <>
+          <ImporterSourceBar
+            mode="lineup"
+            resetSignal={resetSignal}
+            onExtracted={(text, meta) => {
+              setExpanded(true)
+              if (meta.chunks && meta.chunks.length >= 2) {
+                setRawBySide({ home: meta.chunks[0], away: meta.chunks[1] })
+                setSide('home')
+                setStatusMessage(
+                  'Loaded 2 lineup sheets: Image 1 \u2192 Home, Image 2 \u2192 Away. Click Preview & Match.',
                 )
-              })}
-            </tbody>
-          </table>
-
-          <div
-            style={{
-              marginTop: 12,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 12,
+                setIsErrorMessage(false)
+              } else {
+                setRawText(text)
+              }
             }}
-          >
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-              <input
-                type="checkbox"
-                checked={markComplete}
-                disabled={!canMarkComplete}
-                onChange={(e) => setMarkComplete(e.target.checked)}
-              />
-              Mark team sheet complete {!canMarkComplete ? '(resolve errors first)' : ''}
-            </label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              {unresolvedCount > 0 && (
-                <span style={{ fontSize: 12, color: '#fcd34d' }}>
-                  {unresolvedCount} unresolved row{unresolvedCount === 1 ? '' : 's'}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => handleApply()}
-                disabled={loading || unresolvedCount > 0}
-                style={{ padding: '6px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
-              >
-                {loading ? 'Applying...' : `Commit ${side.toUpperCase()} Lineup`}
-              </button>
+          />
+
+          <textarea
+            rows={8}
+            value={rawText}
+            onChange={(e) => setRawText(e.target.value)}
+            placeholder={`Paste ${side} team sheet (or upload/paste 2 lineup images at once for Home + Away)`}
+            style={{
+              width: '100%',
+              marginTop: 10,
+              padding: 8,
+              fontFamily: 'monospace',
+              fontSize: 12,
+              borderRadius: 6,
+              border: '1px solid #2a4a3a',
+            }}
+          />
+
+          {statusMessage && (
+            <div
+              style={{
+                marginTop: 10,
+                padding: 8,
+                borderRadius: 6,
+                background: isErrorMessage ? '#2a1418' : '#1a2e22',
+                color: isErrorMessage ? '#fca5a5' : '#83c68e',
+                fontSize: 12,
+              }}
+            >
+              {statusMessage}
             </div>
-          </div>
-        </div>
+          )}
+
+          {blockingErrors.length > 0 && (
+            <div
+              style={{
+                marginTop: 10,
+                padding: 8,
+                borderRadius: 6,
+                background: '#2a1418',
+                color: '#fca5a5',
+                fontSize: 12,
+              }}
+            >
+              {blockingErrors.map((e, i) => (
+                <div key={i}>{`\u2022 ${e}`}</div>
+              ))}
+            </div>
+          )}
+
+          {warnings.length > 0 && (
+            <div
+              style={{
+                marginTop: 10,
+                padding: 8,
+                borderRadius: 6,
+                background: '#292111',
+                color: '#fcd34d',
+                fontSize: 12,
+              }}
+            >
+              {warnings.map((w, i) => (
+                <div key={i}>{`\u2022 ${w}`}</div>
+              ))}
+            </div>
+          )}
+
+          {rows.length > 0 && (
+            <div style={{ marginTop: 12, overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                <thead>
+                  <tr style={{ textAlign: 'left', borderBottom: '1px solid #2a4a3a' }}>
+                    <th style={{ padding: '6px 4px' }}>#</th>
+                    <th style={{ padding: '6px 4px' }}>Section</th>
+                    <th style={{ padding: '6px 4px' }}>Shirt</th>
+                    <th style={{ padding: '6px 4px' }}>Parsed Name</th>
+                    <th style={{ padding: '6px 4px' }}>Pos / Role</th>
+                    <th style={{ padding: '6px 4px' }}>Status</th>
+                    <th style={{ padding: '6px 4px' }}>Resolution</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const isUnresolved = !r.selectedPlayerId && !r.approvedCreate
+                    return (
+                      <tr
+                        key={r.rowIndex}
+                        style={{
+                          borderBottom: '1px solid #1e362a',
+                          background: isUnresolved ? 'rgba(252, 211, 77, 0.14)' : undefined,
+                        }}
+                      >
+                        <td style={{ padding: '6px 4px' }}>{r.rowIndex}</td>
+                        <td style={{ padding: '6px 4px' }}>
+                          <select
+                            value={r.section}
+                            onChange={(e) =>
+                              updateRow(r.rowIndex, {
+                                section: e.target.value as 'starter' | 'substitute',
+                              })
+                            }
+                            style={{ fontSize: 12, padding: '2px 4px' }}
+                          >
+                            <option value="starter">starter</option>
+                            <option value="substitute">substitute</option>
+                          </select>
+                        </td>
+                        <td style={{ padding: '6px 4px' }}>
+                          <input
+                            type="number"
+                            min={1}
+                            max={99}
+                            value={r.shirtNumber ?? ''}
+                            onChange={(e) => {
+                              const val = e.target.value.trim()
+                              updateRow(r.rowIndex, {
+                                shirtNumber: val === '' ? null : Number(val),
+                              })
+                            }}
+                            style={{ width: 52, fontSize: 12, padding: '2px 4px' }}
+                          />
+                        </td>
+                        <td style={{ padding: '6px 4px' }}>
+                          <input
+                            type="text"
+                            value={r.rawName}
+                            onChange={(e) => updateRow(r.rowIndex, { rawName: e.target.value })}
+                            style={{ width: 155, fontSize: 12, padding: '2px 6px' }}
+                          />
+                        </td>
+                        <td style={{ padding: '6px 4px', whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                            <select
+                              value={r.positionHint === 'GK' ? 'GK' : ''}
+                              onChange={(e) =>
+                                updateRow(r.rowIndex, {
+                                  positionHint: e.target.value === 'GK' ? 'GK' : null,
+                                })
+                              }
+                              style={{
+                                fontSize: 11,
+                                padding: '2px 4px',
+                                fontWeight: r.positionHint === 'GK' ? 700 : 400,
+                                color: r.positionHint === 'GK' ? '#83c68e' : undefined,
+                              }}
+                            >
+                              <option value="">Outfield</option>
+                              <option value="GK">GK</option>
+                            </select>
+                            <select
+                              value={r.role}
+                              onChange={(e) =>
+                                updateRow(r.rowIndex, { role: e.target.value as PlayerRole })
+                              }
+                              style={{ fontSize: 11, padding: '2px 4px' }}
+                            >
+                              <option value="none">{'\u2014'}</option>
+                              <option value="captain">C</option>
+                              <option value="vice-captain">VC</option>
+                            </select>
+                          </div>
+                        </td>
+                        <td style={{ padding: '6px 4px' }}>{r.status}</td>
+                        <td style={{ padding: '6px 4px' }}>
+                          <div
+                            style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}
+                          >
+                            {r.candidates.length > 0 && (
+                              <select
+                                value={r.selectedPlayerId ? String(r.selectedPlayerId) : ''}
+                                onChange={(e) =>
+                                  updateRow(r.rowIndex, {
+                                    selectedPlayerId: e.target.value || null,
+                                    approvedCreate: false,
+                                  })
+                                }
+                                style={{ fontSize: 12, padding: '3px 6px' }}
+                              >
+                                <option value="">-- Select candidate --</option>
+                                {r.candidates.map((c) => (
+                                  <option key={String(c.playerId)} value={String(c.playerId)}>
+                                    {c.displayLabel} ({c.teamName}, {c.matchReason})
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <input
+                                type="checkbox"
+                                checked={r.approvedCreate}
+                                onChange={(e) =>
+                                  updateRow(r.rowIndex, {
+                                    approvedCreate: e.target.checked,
+                                    selectedPlayerId: e.target.checked ? null : r.selectedPlayerId,
+                                  })
+                                }
+                              />
+                              {r.candidates.length > 0
+                                ? 'Or create new player'
+                                : 'Approve new squad player'}
+                            </label>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+
+              <div
+                style={{
+                  marginTop: 12,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 12,
+                }}
+              >
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                  <input
+                    type="checkbox"
+                    checked={markComplete}
+                    disabled={!canMarkComplete}
+                    onChange={(e) => setMarkComplete(e.target.checked)}
+                  />
+                  Mark team sheet complete {!canMarkComplete ? '(resolve errors first)' : ''}
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  {unresolvedCount > 0 && (
+                    <span style={{ fontSize: 12, color: '#fcd34d' }}>
+                      {unresolvedCount} unresolved row{unresolvedCount === 1 ? '' : 's'}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleApply()}
+                    disabled={loading || unresolvedCount > 0}
+                    style={{ padding: '6px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    {loading ? 'Applying...' : `Commit ${side.toUpperCase()} Lineup`}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
-      </>)} 
       <DuplicateConflictModal
         conflict={conflict}
         onCancel={() => setConflict(null)}

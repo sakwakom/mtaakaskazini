@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import React, { useState } from 'react'
 import type { DuplicateCandidate, DuplicateConflictPayload } from '@/lib/importer/types'
@@ -17,6 +17,12 @@ export function DuplicateConflictModal({
   onCancel,
 }: Props) {
   const [distinctName, setDistinctName] = useState('')
+  const [prevConflict, setPrevConflict] = useState<DuplicateConflictPayload | null>(conflict)
+
+  if (conflict !== prevConflict) {
+    setPrevConflict(conflict)
+    setDistinctName('')
+  }
 
   if (!conflict) return null
 
@@ -117,7 +123,7 @@ export function DuplicateConflictModal({
                   <div style={{ fontWeight: 700, fontSize: 14 }}>
                     {cand.title}{' '}
                     <span style={{ fontWeight: 500, fontSize: 12, color: '#64748b' }}>
-                      (ID #{cand.id} • {cand.usageCount} recorded)
+                      {`(ID #${cand.id} \u2022 ${cand.usageCount} recorded)`}
                     </span>
                   </div>
                   <div style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>{cand.subtitle}</div>
@@ -125,7 +131,7 @@ export function DuplicateConflictModal({
                     {Object.entries(cand.metadata ?? {})
                       .filter(([, v]) => v !== null && v !== undefined && v !== '')
                       .map(([k, v]) => `${k}: ${String(v)}`)
-                      .join(' • ')}
+                      .join(' \u2022 ')}
                   </div>
                 </div>
                 <button

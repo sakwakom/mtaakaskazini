@@ -1,7 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+﻿/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Payload } from 'payload'
 import { normalizePlayerName } from './normalizer'
-import { importerCache, withRetry } from './resilience'
+import { importerCache, invalidateStadiumImporterCache, withRetry } from './resilience'
 import type { DuplicateCandidate, DuplicateConflictPayload } from './types'
 
 
@@ -74,7 +74,7 @@ export async function findOrInspectStadium(params: {
         id: s.id,
         title: String(s.name),
         subtitle:
-          [s.location, s.county, s.constituency].filter(Boolean).join(' • ') || 'Location unset',
+          [s.location, s.county, s.constituency].filter(Boolean).join(' â€¢ ') || 'Location unset',
         metadata: {
           location: s.location ?? null,
           county: s.county ?? null,
@@ -177,7 +177,7 @@ export async function createFixtureWithChecks(params: {
       const candidates: DuplicateCandidate[] = (dupRes.docs as any[]).map((m) => ({
         id: m.id,
         title: String(m.label ?? `${m.home} vs ${m.away}`),
-        subtitle: `Round: ${m.round ?? 'n/a'} • Kickoff: ${m.kickoff} • Status: ${m.status}`,
+        subtitle: `Round: ${m.round ?? 'n/a'} â€¢ Kickoff: ${m.kickoff} â€¢ Status: ${m.status}`,
         metadata: {
           round: m.round ?? null,
           kickoff: m.kickoff,
@@ -236,6 +236,7 @@ export async function createFixtureWithChecks(params: {
         } as any,
       })
       resolvedStadiumId = newStadium.id
+      invalidateStadiumImporterCache()
     }
   }
 
@@ -257,3 +258,5 @@ export async function createFixtureWithChecks(params: {
 
   return { status: 'created' as const, match: created }
 }
+
+

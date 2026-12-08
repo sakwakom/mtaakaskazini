@@ -29,6 +29,7 @@ import { StartupLookupField as StartupLookupField_0a35dadbdc7b1fe3fb7bc7adc976a4
 import { default as default_78f0e45d9b9a550e785f5fe6eb560355 } from 'src/components/admin/LineupQuickEdit'
 import { StartupRaisesTab as StartupRaisesTab_74b42798db71bf7da731244ca62ab6dd } from 'src/components/admin/StartupRaisesTab'
 import { default as default_7f22f993bfdc5a4634e7d6aa7d631f21 } from 'src/components/admin/dashboard/WidgetGrid'
+import { default as default_ff3aeaf75f42b7c3dcfc4881e8687914 } from 'src/components/admin/dashboard/QuickActions'
 
 export const importMap = {
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -61,5 +62,6 @@ export const importMap = {
   "./components/admin/StartupLookupField#StartupLookupField": StartupLookupField_0a35dadbdc7b1fe3fb7bc7adc976a46a,
   "/components/admin/LineupQuickEdit#default": default_78f0e45d9b9a550e785f5fe6eb560355,
   "./components/admin/StartupRaisesTab#StartupRaisesTab": StartupRaisesTab_74b42798db71bf7da731244ca62ab6dd,
-  "./components/admin/dashboard/WidgetGrid#default": default_7f22f993bfdc5a4634e7d6aa7d631f21
+  "./components/admin/dashboard/WidgetGrid#default": default_7f22f993bfdc5a4634e7d6aa7d631f21,
+  "./components/admin/dashboard/QuickActions#default": default_ff3aeaf75f42b7c3dcfc4881e8687914
 }
