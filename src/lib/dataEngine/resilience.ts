@@ -124,13 +124,33 @@ export async function withTimeout<T>(
   label = 'Data Engine operation',
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
+  let settled = false
   const timeoutPromise = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
+      if (settled) return
+
+      console.warn('[dataEngine.withTimeout] operation timed out and was abandoned', {
+        label,
+        timeoutMs,
+        at: new Date().toISOString(),
+      })
       reject(new DataEngineTimeoutError(`${label} timed out after ${timeoutMs}ms`))
     }, timeoutMs)
   })
   try {
-    return await Promise.race([fn(), timeoutPromise])
+    return await Promise.race([
+      fn().then(
+        (v) => {
+          settled = true
+          return v
+        },
+        (e) => {
+          settled = true
+          throw e
+        },
+      ),
+      timeoutPromise,
+    ])
   } finally {
     if (timer) clearTimeout(timer)
   }
