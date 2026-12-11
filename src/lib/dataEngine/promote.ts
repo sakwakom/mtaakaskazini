@@ -39,19 +39,17 @@ async function ensureFallbackCompetition(payload: Payload, sportId: number | str
 
 async function resolveGlobalCompetition(payload: Payload, am: any): Promise<number | string> {
   const directComp = idOf(am.competition)
-  if (directComp) return directComp
-
+  if (directComp) return directComp as any
   const acId = idOf(am.agentCompetition)
   if (acId) {
     const ac: any = await payload.findByID({
       collection: 'agent-competitions',
-      id: acId,
+      id: acId as any,
       depth: 0,
       overrideAccess: true,
     })
     const existing = idOf(ac?.promotedCompetition)
-    if (existing) return existing
-
+    if (existing) return existing as any
     const created = await payload.create({
       collection: 'competitions',
       data: {
@@ -67,16 +65,12 @@ async function resolveGlobalCompetition(payload: Payload, am: any): Promise<numb
     await payload.update({
       collection: 'agent-competitions',
       id: ac.id,
-      data: {
-        approvalStatus: 'approved',
-        promotedCompetition: created.id,
-      } as any,
+      data: { approvalStatus: 'approved', promotedCompetition: created.id } as any,
       overrideAccess: true,
     })
     return created.id
   }
-
-  return ensureFallbackCompetition(payload, idOf(am.sport)!)
+  return ensureFallbackCompetition(payload, idOf(am.sport) as any)
 }
 
 async function resolveSquadPlayer(
@@ -107,19 +101,7 @@ async function resolveSquadPlayer(
   return created.id
 }
 
-export async function recompileAndSyncAgentMatch(
-  payload: Payload,
-  agentMatchId: number | string,
-  opts: { forcePromote?: boolean } = {},
-): Promise<{ compiled: CompiledMatchResult; promotedMatchId: number | string | null }> {
-  const am: any = await payload.findByID({
-    collection: 'agent-matches',
-    id: agentMatchId,
-    depth: 0,
-    overrideAccess: true,
-  })
-  if (!am) throw new Error('AgentMatch not found')
-
+async function loadLedgerRows(payload: Payload, am: any): Promise<LedgerRow[]> {
   const allDocs: any[] = []
   let page = 1
   let hasNext = true
@@ -136,9 +118,7 @@ export async function recompileAndSyncAgentMatch(
     hasNext = Boolean((chunk as any).hasNextPage)
     page++
   }
-  const ledgerRes = { docs: allDocs }
-
-  const rows: LedgerRow[] = (ledgerRes.docs as any[]).map((d) => ({
+  return allDocs.map((d) => ({
     eventUuid: d.eventUuid,
     sportKind: (d.sportKind || am.sportKind || 'football') as EngineSportKind,
     teamSide: d.teamSide,
@@ -170,15 +150,37 @@ export async function recompileAndSyncAgentMatch(
     note: d.note,
     recordedAt: d.recordedAt,
   }))
+}
 
+/**
+ * Compile the shadow match and persist ONLY its own compiled stats.
+ * This never writes to the global `matches` collection.
+ */
+async function compileAndPersistShadow(
+  payload: Payload,
+  agentMatchId: number | string,
+): Promise<{ am: any; compiled: CompiledMatchResult }> {
+  const am: any = await payload.findByID({
+    collection: 'agent-matches',
+    id: agentMatchId as any,
+    depth: 0,
+    overrideAccess: true,
+  })
+  if (!am) throw new Error('AgentMatch not found')
+
+  const rows = await loadLedgerRows(payload, am)
   const acId = idOf(am.agentCompetition)
   const acDoc: any = acId
     ? await payload
-        .findByID({ collection: 'agent-competitions', id: acId, depth: 0, overrideAccess: true })
+        .findByID({
+          collection: 'agent-competitions',
+          id: acId as any,
+          depth: 0,
+          overrideAccess: true,
+        })
         .catch(() => null)
     : null
   const anonymizeMinorsPublic = Boolean(acDoc?.anonymizeMinorsPublic)
-
   const sportKind = (am.sportKind || 'football') as EngineSportKind
   const compiled = compileMatchLedger(rows, sportKind)
 
@@ -209,15 +211,36 @@ export async function recompileAndSyncAgentMatch(
     overrideAccess: true,
   })
 
-  const existingGlobalId = idOf(am.globalMatch)
-  const shouldPushGlobal = Boolean(opts.forcePromote || (am.liveSyncApproved && existingGlobalId))
-  if (!shouldPushGlobal) {
-    return { compiled, promotedMatchId: existingGlobalId }
-  }
+  return { am, compiled }
+}
 
+/**
+ * Compile the shadow match for the agent's own preview.
+ * NO global write. Safe to call from the agent event-sync route.
+ */
+export async function recompileAgentMatch(
+  payload: Payload,
+  agentMatchId: number | string,
+): Promise<{ compiled: CompiledMatchResult }> {
+  const { compiled } = await compileAndPersistShadow(payload, agentMatchId)
+  return { compiled }
+}
+
+/**
+ * Promote the shadow match to the global `matches` collection.
+ * The ONLY function allowed to write global match data. Callers must be
+ * editor/admin (enforced at the approve route).
+ */
+export async function promoteAgentMatch(
+  payload: Payload,
+  agentMatchId: number | string,
+): Promise<{ compiled: CompiledMatchResult; promotedMatchId: number | string }> {
+  const { am, compiled } = await compileAndPersistShadow(payload, agentMatchId)
+  const existingGlobalId = idOf(am.globalMatch)
   const homeTeamId = idOf(am.homeTeam)
   const awayTeamId = idOf(am.awayTeam)
   const competitionId = await resolveGlobalCompetition(payload, am)
+  const sportKind = (am.sportKind || 'football') as EngineSportKind
 
   const mappedEvents: any[] = []
   for (const ev of compiled.globalEvents) {
@@ -225,7 +248,6 @@ export async function recompileAndSyncAgentMatch(
     const playerRef = await resolveSquadPlayer(payload, teamRef, ev.squadPlayerId, ev.playerName)
     let offRef: number | string | null = null
     let assistRef: number | string | null = null
-
     if (ev.type === 'sub') {
       offRef = await resolveSquadPlayer(
         payload,
@@ -242,9 +264,7 @@ export async function recompileAndSyncAgentMatch(
         ev.secondaryPlayerName,
       )
     }
-
     if (!playerRef && !ev.playerName) continue
-
     mappedEvents.push({
       type: ev.type,
       ...(teamRef ? { teamRef } : {}),
@@ -275,7 +295,6 @@ export async function recompileAndSyncAgentMatch(
     events: mappedEvents,
     teamStats: compiled.teamStats,
   }
-
   const ctx = {
     skipStadiumCheck: true,
     skipClashCheck: true,
@@ -285,15 +304,16 @@ export async function recompileAndSyncAgentMatch(
     skipGateSync: true,
   }
 
-  let promotedId = existingGlobalId
+  let promotedId: number | string
   if (existingGlobalId) {
     await payload.update({
       collection: 'matches',
-      id: existingGlobalId,
-      data: matchData,
+      id: existingGlobalId as any,
+      data: matchData as any,
       context: ctx,
       overrideAccess: true,
     })
+    promotedId = existingGlobalId as any
   } else {
     const created = await payload.create({
       collection: 'matches',
@@ -309,6 +329,29 @@ export async function recompileAndSyncAgentMatch(
       overrideAccess: true,
     })
   }
-
   return { compiled, promotedMatchId: promotedId }
+}
+
+/**
+ * @deprecated Use `promoteAgentMatch` (approval path) or `recompileAgentMatch`
+ * (agent preview path). Kept only so any unseen caller keeps compiling.
+ * When `opts.forcePromote` is true this promotes; otherwise it compiles only.
+ */
+export async function recompileAndSyncAgentMatch(
+  payload: Payload,
+  agentMatchId: number | string,
+  opts: { forcePromote?: boolean } = {},
+): Promise<{ compiled: CompiledMatchResult; promotedMatchId: number | string | null }> {
+  if (opts.forcePromote) {
+    const res = await promoteAgentMatch(payload, agentMatchId)
+    return { compiled: res.compiled, promotedMatchId: res.promotedMatchId }
+  }
+  const { compiled } = await recompileAgentMatch(payload, agentMatchId)
+  const am: any = await payload.findByID({
+    collection: 'agent-matches',
+    id: agentMatchId as any,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return { compiled, promotedMatchId: idOf(am?.globalMatch) }
 }

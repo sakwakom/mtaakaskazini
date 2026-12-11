@@ -6,13 +6,12 @@ export { XG_MODEL_VERSION, computeShotXg } from './xg'
 
 /**
  * Five Ledger Rules:
- * 1. Balanced    - Double-entry credit/debit postings sum to 0; no negative pool balances.
- * 2. Atomic      - Multi-row writes execute inside one DB transaction (or rollback cleanly).
- * 3. Exact       - Integer minor units for credits and integer ms timestamps; deterministic xG.
+ * 1. Balanced - Double-entry credit/debit postings sum to 0; no negative pool balances.
+ * 2. Atomic - Multi-row writes execute inside one DB transaction (or rollback cleanly).
+ * 3. Exact - Integer minor units for credits and integer ms timestamps; deterministic xG.
  * 4. Append-Only - No in-place updates/deletes; edits append amendment or revoke entries.
- * 5. Monotonic   - Strictly increasing `seq` + UUIDv7/idempotencyKey deduplication.
+ * 5. Monotonic - Strictly increasing `seq` + UUIDv7/idempotencyKey deduplication.
  */
-
 export type CreditEntryType =
   | 'credit_grant'
   | 'reserve_match'
@@ -46,8 +45,6 @@ export interface CreditLedgerRow {
   recordedAt: string
 }
 
-
-
 export function normalizeVideoTiming(
   startMs?: number | null,
   endMs?: number | null,
@@ -61,6 +58,11 @@ export function normalizeVideoTiming(
 /**
  * In-memory / Payload double-entry balanced ledger engine (exact integer math,
  * append-only, monotonic sequence, idempotent replay).
+ *
+ * NOTE: this class is a PURE DOMAIN CALCULATOR. It does not persist. Production
+ * credit transfers must go through `postCreditTransfer` in `creditLedger.ts`,
+ * which writes the pair to the `credit-seat-ledger` collection inside a
+ * transaction. This class is kept for deterministic unit/property testing.
  */
 export class DoubleEntryCreditLedger {
   private seqCounter = 0
@@ -108,24 +110,25 @@ export class DoubleEntryCreditLedger {
     if (input.fromAccount === input.toAccount) {
       throw new Error('fromAccount and toAccount must differ')
     }
-
     if (this.seenKeys.has(input.idempotencyKey)) {
-      const existing = this.rows.filter((r) => r.idempotencyKey.startsWith(`${input.idempotencyKey}:`))
+      const existing = this.rows.filter((r) =>
+        r.idempotencyKey.startsWith(`${input.idempotencyKey}:`),
+      )
       return { applied: false, rows: existing }
     }
-
     const fromBal = this.getBalance(input.fromAccount)
     const nextFrom = fromBal - input.amount
     if (!opts?.allowNegativeFrom && nextFrom < 0) {
-      throw new Error(`Insufficient balance on ${input.fromAccount}: have ${fromBal}, need ${input.amount}`)
+      throw new Error(
+        `Insufficient balance on ${input.fromAccount}: have ${fromBal}, need ${input.amount}`,
+      )
     }
-
     const toBal = this.getBalance(input.toAccount)
     const nextTo = toBal + input.amount
     const now = new Date().toISOString()
-
     const seq1 = this.seqCounter + 1
     const seq2 = this.seqCounter + 2
+
     const debitRow: CreditLedgerRow = {
       seq: seq1,
       idempotencyKey: `${input.idempotencyKey}:debit`,
@@ -148,6 +151,7 @@ export class DoubleEntryCreditLedger {
       balanceAfter: nextTo,
       recordedAt: now,
     }
+
     this.seqCounter = seq2
     this.balances.set(input.fromAccount, nextFrom)
     this.balances.set(input.toAccount, nextTo)
@@ -195,8 +199,12 @@ export function buildAmendmentEvent(params: {
   }
 }
 
+/**
+ * @deprecated Use `nextCreditLedgerSeq` from `creditLedger.ts`. This legacy
+ * helper is retained for any unseen caller; it no longer derives `max + 1` in
+ * production.
+ */
 let matchSeqEnsured = false
-
 export async function nextMonotonicLedgerSeq(payload: Payload): Promise<number> {
   const db = (payload as any)?.db
   const pool = db?.pool ?? db?.sessions
@@ -209,7 +217,11 @@ export async function nextMonotonicLedgerSeq(payload: Payload): Promise<number> 
     const val = Number(res?.rows?.[0]?.seq)
     if (Number.isFinite(val) && val > 0) return val
   }
-
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'match_event_ledger_seq is unavailable (no Postgres pool). Refusing to derive sequence numbers in application memory in production.',
+    )
+  }
   const latest = await payload
     .find({
       collection: 'match-event-ledger' as any,
@@ -256,7 +268,7 @@ export async function enqueueOutboxEvent(
     eventType: string
     topic: string
     aggregateId: string | number
-    data: Record<string, unknown>
+    data: Record<string, any>
     idempotencyKey?: string
     transactionID?: string | number
   },
@@ -267,7 +279,6 @@ export async function enqueueOutboxEvent(
       .createHash('sha256')
       .update(`${input.eventType}:${String(input.aggregateId)}:${JSON.stringify(input.data)}`)
       .digest('hex')
-
   const existing = await payload
     .find({
       collection: 'outbox-events' as any,
@@ -278,9 +289,7 @@ export async function enqueueOutboxEvent(
       ...(input.transactionID ? { req: { transactionID: input.transactionID } as any } : {}),
     })
     .catch(() => null)
-
   if (existing?.docs?.length) return
-
   await payload.create({
     collection: 'outbox-events' as any,
     data: {
@@ -297,6 +306,14 @@ export async function enqueueOutboxEvent(
   })
 }
 
+/**
+ * Apply a single-sided credit adjustment to a user or competition balance and
+ * record it in the append-only `credit-seat-ledger`.
+ *
+ * Hardened: runs the balance update and the ledger row inside one transaction
+ * and no longer swallows a failed ledger write. If the ledger write fails, the
+ * balance update rolls back and the caller sees the error.
+ */
 export async function persistCreditAdjustment(
   payload: Payload,
   params: {
@@ -314,27 +331,38 @@ export async function persistCreditAdjustment(
   if (!Number.isInteger(params.delta) || params.delta === 0) {
     throw new Error('Exact non-zero integer delta required for credit ledger adjustment.')
   }
-  const reqOpts = params.transactionID ? { req: { transactionID: params.transactionID } as any } : {}
-  const doc: any = await payload
-    .findByID({ collection: params.targetCollection, id: params.targetId, depth: 0, overrideAccess: true, ...reqOpts })
-    .catch(() => null)
-  const curBal = Math.max(0, Math.floor(Number(doc?.creditBalance ?? 0)))
-  const nextBal = Math.max(0, curBal + params.delta)
 
-  if (doc) {
-    await payload.update({
-      collection: params.targetCollection,
-      id: params.targetId,
-      data: { creditBalance: nextBal } as any,
-      overrideAccess: true,
-      ...reqOpts,
-    })
-  }
+  return runInAtomicTransaction(payload, async (tx) => {
+    const transactionID = params.transactionID ?? tx.transactionID
+    const reqOpts = transactionID ? { req: { transactionID } as any } : {}
+    const doc: any = await payload
+      .findByID({
+        collection: params.targetCollection,
+        id: params.targetId,
+        depth: 0,
+        overrideAccess: true,
+        ...reqOpts,
+      })
+      .catch(() => null)
+    const curBal = Math.max(0, Math.floor(Number(doc?.creditBalance ?? 0)))
+    const nextBal = Math.max(0, curBal + params.delta)
+    if (doc) {
+      await payload.update({
+        collection: params.targetCollection,
+        id: params.targetId,
+        data: { creditBalance: nextBal } as any,
+        overrideAccess: true,
+        ...reqOpts,
+      })
+    }
 
-  const seq = await nextMonotonicLedgerSeq(payload)
-  const acct = `${params.targetCollection === 'users' ? 'user' : 'comp'}:${params.targetId}`
-  await payload
-    .create({
+    // Lazy import avoids a circular module graph (creditLedger -> ledger -> creditLedger).
+    const { nextCreditLedgerSeq } = await import('./creditLedger')
+    const seq = await nextCreditLedgerSeq(payload)
+    const acct = `${params.targetCollection === 'users' ? 'user' : 'comp'}:${params.targetId}`
+
+    // No `.catch(() => {})`: a failed ledger write must abort the transaction.
+    await payload.create({
       collection: 'credit-seat-ledger' as any,
       data: {
         seq,
@@ -345,7 +373,9 @@ export async function persistCreditAdjustment(
         entryType: params.entryType,
         delta: params.delta,
         balanceAfter: nextBal,
-        ...(params.targetCollection === 'agent-competitions' ? { agentCompetition: params.targetId } : {}),
+        ...(params.targetCollection === 'agent-competitions'
+          ? { agentCompetition: params.targetId }
+          : {}),
         ...(params.agentMatchId ? { agentMatch: params.agentMatchId } : {}),
         ...(params.actorId ? { actor: params.actorId } : {}),
         recordedAt: new Date().toISOString(),
@@ -353,7 +383,7 @@ export async function persistCreditAdjustment(
       overrideAccess: true,
       ...reqOpts,
     })
-    .catch(() => {})
 
-  return { balanceAfter: nextBal }
+    return { balanceAfter: nextBal }
+  })
 }
