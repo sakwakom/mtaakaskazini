@@ -9,6 +9,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getPayloadClient, publishedWhere } from './articles'
 import { shuffleOptions, type GenQuestion } from './quizCore'
+import { getSiteUrl } from './site'
 
 export type AiFilter = {
   categoryId?: number
@@ -36,10 +37,7 @@ export function articleSlugFromUrl(raw: string): string | null {
   try {
     const u = new URL(raw.trim())
     const host = (h: string) => h.replace(/^www\./, '')
-    if (
-      host(u.hostname) !==
-      host(new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').hostname)
-    )
+    if (host(u.hostname) !== host(new URL(getSiteUrl()).hostname))
       return null
     const m = u.pathname.match(/^\/article\/([^/]+)\/?$/)
     return m ? decodeURIComponent(m[1]) : null

@@ -6,7 +6,7 @@
  * server; editors can read them and admins can delete them.
  */
 import type { CollectionConfig } from 'payload'
-import { isEditorOrAdmin } from '../access/roles'
+import { isAdmin, isEditorOrAdmin } from '../access/roles'
 
 export const PageViews: CollectionConfig = {
   slug: 'page-views',
@@ -21,7 +21,7 @@ export const PageViews: CollectionConfig = {
     read: ({ req }) => isEditorOrAdmin(req.user),
     create: () => false,
     update: () => false,
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => isAdmin(req.user),
   },
   fields: [
     { name: 'pvid', type: 'text', required: true, unique: true, index: true },

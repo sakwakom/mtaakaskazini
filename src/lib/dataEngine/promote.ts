@@ -1,8 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Payload } from 'payload'
+import {
+  matchesInitialAndSurname,
+  normalizePlayerName,
+  reversedNameVariants,
+} from '@/lib/importer/normalizer'
+import { idOf } from './auth'
 import { compileMatchLedger, type CompiledMatchResult, type LedgerRow } from './compiler'
 import type { EngineSportKind } from './dictionary'
-import { idOf } from './auth'
+import { dataEngineCache } from './resilience'
+import { revalidateMatchCaches } from './revalidate'
 
 const STATUS_TO_GLOBAL: Record<string, string> = {
   scheduled: 'scheduled',
@@ -14,27 +21,38 @@ const STATUS_TO_GLOBAL: Record<string, string> = {
 
 async function ensureFallbackCompetition(payload: Payload, sportId: number | string) {
   const name = 'Community & Friendly Matches'
-  const found = await payload.find({
-    collection: 'competitions',
-    where: { and: [{ name: { equals: name } }, { sport: { equals: sportId } }] },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-  })
+  const findExisting = async () =>
+    payload.find({
+      collection: 'competitions',
+      where: { and: [{ name: { equals: name } }, { sport: { equals: sportId } }] },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+
+  const found = await findExisting()
   if (found.docs[0]) return found.docs[0].id
-  const created = await payload.create({
-    collection: 'competitions',
-    data: {
-      name,
-      sport: sportId as any,
-      format: 'friendly',
-      gender: 'mixed',
-      listing: 'other',
-      active: true,
-    } as any,
-    overrideAccess: true,
-  })
-  return created.id
+
+  try {
+    const created = await payload.create({
+      collection: 'competitions',
+      data: {
+        name,
+        sport: sportId as any,
+        format: 'friendly',
+        gender: 'mixed',
+        listing: 'other',
+        active: true,
+      } as any,
+      overrideAccess: true,
+    })
+    return created.id
+  } catch (err) {
+    // Handle concurrent creation race between parallel promote calls (DE-25)
+    const retryFound = await findExisting().catch(() => null)
+    if (retryFound?.docs?.[0]) return retryFound.docs[0].id
+    throw err
+  }
 }
 
 async function resolveGlobalCompetition(payload: Payload, am: any): Promise<number | string> {
@@ -80,24 +98,42 @@ async function resolveSquadPlayer(
   playerName: string | null | undefined,
 ): Promise<number | string | null> {
   if (playerId) return playerId as any
-  const name = String(playerName ?? '').trim()
-  if (!teamId || !name) return null
-  const found = await payload.find({
-    collection: 'squad-players',
-    where: { and: [{ team: { equals: teamId } }, { name: { like: name } }] },
-    limit: 5,
-    depth: 0,
-    overrideAccess: true,
+  const rawName = String(playerName ?? '').trim()
+  if (!teamId || !rawName) return null
+
+  const cacheKey = `squad-roster:${String(teamId)}`
+  let rosterDocs = dataEngineCache.get<any[]>(cacheKey)
+  if (!rosterDocs) {
+    const found = await payload.find({
+      collection: 'squad-players',
+      where: { team: { equals: teamId } },
+      limit: 200,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    })
+    rosterDocs = (found.docs ?? []) as any[]
+    if (rosterDocs.length > 0) {
+      dataEngineCache.set(cacheKey, rosterDocs, 15_000)
+    }
+  }
+
+  const norm = normalizePlayerName(rawName)
+  const variants = new Set(reversedNameVariants(norm))
+  const hit = rosterDocs.find((p) => {
+    const pNorm = normalizePlayerName(p?.name)
+    if (!pNorm) return false
+    if (variants.has(pNorm)) return true
+    return matchesInitialAndSurname(norm, pNorm) || matchesInitialAndSurname(pNorm, norm)
   })
-  const hit = (found.docs as any[]).find(
-    (p) => String(p.name).trim().toLowerCase() === name.toLowerCase(),
-  )
   if (hit) return hit.id
+
   const created = await payload.create({
     collection: 'squad-players',
-    data: { name, team: teamId as any } as any,
+    data: { name: rawName, team: teamId as any } as any,
     overrideAccess: true,
   })
+  dataEngineCache.invalidatePrefix(cacheKey)
   return created.id
 }
 
@@ -182,6 +218,15 @@ async function compileAndPersistShadow(
     : null
   const anonymizeMinorsPublic = Boolean(acDoc?.anonymizeMinorsPublic)
   const sportKind = (am.sportKind || 'football') as EngineSportKind
+
+  const lastRow = rows[rows.length - 1]
+  const digest = `${rows.length}:${lastRow?.eventUuid ?? 'empty'}:${sportKind}:${anonymizeMinorsPublic ? '1' : '0'}:${am.status ?? ''}`
+  const cacheKey = `compile-digest:${String(am.id)}`
+  const cached = dataEngineCache.get<{ digest: string; compiled: CompiledMatchResult }>(cacheKey)
+  if (am.compiledStats && cached && cached.digest === digest) {
+    return { am, compiled: cached.compiled }
+  }
+
   const compiled = compileMatchLedger(rows, sportKind)
 
   await payload.update({
@@ -210,6 +255,8 @@ async function compileAndPersistShadow(
     } as any,
     overrideAccess: true,
   })
+
+  dataEngineCache.set(cacheKey, { digest, compiled }, 30_000)
 
   return { am, compiled }
 }
@@ -329,6 +376,8 @@ export async function promoteAgentMatch(
       overrideAccess: true,
     })
   }
+
+  revalidateMatchCaches({ agentMatchId: am.id, promotedMatchId: promotedId })
   return { compiled, promotedMatchId: promotedId }
 }
 

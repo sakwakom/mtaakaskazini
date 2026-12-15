@@ -5,10 +5,12 @@
  * and on author pages: name, bio, photo and social accounts (X/Twitter, LinkedIn,
  * Facebook, Bluesky). Only admins can change roles.
  */
-import type { CollectionConfig } from 'payload'
-import { isEditorOrAdmin, isStaff } from '../access/roles'
+import { APIError, type CollectionConfig } from 'payload'
+import { isAdmin, isEditorOrAdmin, isStaff } from '../access/roles'
 import { BSKY_RE, TWITTER_RE, blueskyHandle, httpsOn, twitterHandle } from '../lib/social'
-import { SITE_NAME } from '@/lib/site'
+import { SITE_NAME, getSiteUrl } from '@/lib/site'
+import { getClientIp } from '../lib/requestIp'
+import { RateLimitError, enforceRateLimit } from '../lib/rateLimit'
 
 const clean = (s: string) => s.replace(/[<>&"']/g, '')
 
@@ -22,7 +24,7 @@ export const Users: CollectionConfig = {
     defaultColumns: ['name', 'email', 'role'],
   },
   access: {
-    admin: ({ req: { user } }) => user?.role === 'admin',
+    admin: ({ req: { user } }) => isAdmin(user),
     // staff see everyone; a reader sees only themselves
     read: ({ req }) => {
       if (isStaff(req.user)) return true
@@ -32,10 +34,12 @@ export const Users: CollectionConfig = {
   },
   auth: {
     tokenExpiration: 60 * 60 * 24 * 14, // stay signed in for 14 days
+    maxLoginAttempts: 5,
+    lockTime: 15 * 60 * 1000, // lock for 15 minutes after 5 failed attempts
     verify: {
       generateEmailSubject: () => `Verify your ${SITE_NAME} account`,
       generateEmailHTML: ({ token, user }) => {
-        const url = `${process.env.NEXT_PUBLIC_SITE_URL}/verify-email?token=${token}`
+        const url = `${getSiteUrl()}/verify-email?token=${token}`
         return `<p>Hi ${clean(String(user?.name ?? ''))},</p>
 <p>Confirm your email so you can comment on ${SITE_NAME}:</p>
 <p><a href="${url}">Verify my email</a></p>
@@ -44,6 +48,21 @@ export const Users: CollectionConfig = {
     },
   },
   hooks: {
+    beforeOperation: [
+      ({ operation, req }) => {
+        if (operation === 'login' && !req.context?.loginRateChecked) {
+          const ip = getClientIp(req.headers)
+          try {
+            enforceRateLimit(`login:${ip}`, 5, 60_000)
+          } catch (err) {
+            if (err instanceof RateLimitError) {
+              throw new APIError(err.message, 429)
+            }
+            throw err
+          }
+        }
+      },
+    ],
     beforeChange: [
       ({ data, originalDoc }) => {
         if (!data) return data
@@ -70,8 +89,8 @@ export const Users: CollectionConfig = {
         { label: 'Editorial & News', value: 'news' },
       ],
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
-        create: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isAdmin(req.user),
+        create: ({ req }) => isAdmin(req.user),
       },
       admin: {
         description: 'Limits what this user can see in the custom Admin Dashboard.',
@@ -89,8 +108,8 @@ export const Users: CollectionConfig = {
         { label: 'Admin', value: 'admin' },
       ],
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
-        create: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isAdmin(req.user),
+        create: ({ req }) => isAdmin(req.user),
       },
     },
     {
@@ -109,8 +128,8 @@ export const Users: CollectionConfig = {
         { label: 'Player Viewer', value: 'player-viewer' },
       ],
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
-        create: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isAdmin(req.user),
+        create: ({ req }) => isAdmin(req.user),
       },
       admin: {
         description: 'Additive roles (Data Engine agents can hold team-agent or super-agent alongside reader/author).',
@@ -126,8 +145,8 @@ export const Users: CollectionConfig = {
         { label: 'Enterprise (Club / League)', value: 'enterprise' },
       ],
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
-        create: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isAdmin(req.user),
+        create: ({ req }) => isAdmin(req.user),
       },
     },
     {
@@ -149,8 +168,8 @@ export const Users: CollectionConfig = {
       min: 0,
       defaultValue: 1,
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
-        create: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isAdmin(req.user),
+        create: ({ req }) => isAdmin(req.user),
       },
       admin: {
         description: 'One-off individual video analysis credits (exact integer balance).',

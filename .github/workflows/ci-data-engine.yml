@@ -20,7 +20,9 @@ jobs:
         run: node scripts/migration-guard.mjs
       - name: Schema Lock
         run: npx vitest run tests/int/schemaLock.int.spec.ts
-      - name: Data Engine Typecheck
+      - name: Typecheck
         run: npx tsc --noEmit
-      - name: Integration, Ledger (5 Rules) & Saga Tests
+      - name: Lint
+        run: npm run lint
+      - name: Integration, Audit & Saga Tests
         run: npm run test:int

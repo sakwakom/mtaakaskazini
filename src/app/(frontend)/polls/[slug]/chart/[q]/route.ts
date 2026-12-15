@@ -8,9 +8,10 @@ import { getPayloadClient } from '@/lib/articles'
 import { getVotes } from '@/lib/pollServer'
 import { pollChartSvg } from '@/lib/pollChart'
 import { pollState, tally } from '@/lib/polls'
+import { getSiteUrl } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+const SITE = getSiteUrl()
 
 export async function GET(
   req: Request,

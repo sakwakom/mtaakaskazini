@@ -2,7 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
-import { SITE_NAME, SITE_URL } from '@/lib/site'
+import { absUrl, SITE_NAME, SITE_URL } from '@/lib/site'
 import { sectionOf, SECTIONS } from '@/lib/sections'
 import type { Article, Tag, User, Visual } from '@/payload-types'
 import { pageMeta } from '@/lib/seo'
@@ -24,11 +24,7 @@ import { SectionSubNav } from '@/components/SectionSubNav'
 // Cache the article page for 1 hour. It will rebuild in the background if someone visits after an hour.
 export const revalidate = 3600
 
-// Local helper functions
-const absUrl = (path: string) => {
-  const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaskazini.co.ke'
-  return `${base.replace(/\/$/, '')}${path.startsWith('/') ? path : `/${path}`}`
-}
+// absUrl is centralized in '@/lib/site'
 
 function collectBlockVisualIds(content: any): number[] {
   const ids: number[] = []
@@ -286,7 +282,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
           <div className="my-6">
             <ShareButtons
-              url={`${process.env.NEXT_PUBLIC_SITE_URL}/article/${article.slug}`}
+              url={absUrl(`/article/${article.slug}`)}
               title={article.title}
             />
           </div>

@@ -16,7 +16,7 @@
 ## 3. Data Engine Built (Steps 1-9)
 - Step 1 (migration 20261121_142012_add_data_engine_shadow_ledger applied): Users kept role intact and added roles (hasMany: reader, author, editor, admin, team-agent, super-agent), agentTier (free|pro|enterprise), verifiedAgent (checkbox). Added src\access\roles.ts helpers (hasRole, isAdmin, isEditorOrAdmin, isStaff, isAgent, isSuperAgent, isVerifiedAgent) and collections AgentCompetitions, AgentInvites, AgentMatches, MatchEventLedger (append-only eventUuid UUIDv7 unique, ledgerStatus resolved|pending_outcome|revoked, linkedEventUuid, revokesEventUuid, pitchX/pitchY).
 - Step 2: src\lib\dataEngine\dictionary.ts & compiler.ts + tests\int\dataEngineCompiler.int.spec.ts (Football /Wyscout + Rugby Opta/RWC/Nicholls compilation).
-- Step 3 (commit a758489): tiers.ts, auth.ts (cookie + Bearer JWT), promote.ts (Global Matches & Competitions listing: other), REST endpoints under src\app\api\data-engine\* + tests\int\dataEngineTiers.int.spec.ts.
+- Step 3 (commit a758489): tiers.ts, auth.ts (Payload cookie session auth), promote.ts (Global Matches & Competitions listing: other), REST endpoints under src\app\api\data-engine\* + tests\int\dataEngineTiers.int.spec.ts.
 - Step 4 (commit 1d7f073): PWA (src\app\manifest.ts, public\sw-collect.js, public\collect-icon.svg, offlineQueue.ts IndexedDB), /collect Hub, /collect/invite/[token], /collect/[id] Pitch Collector, AuthForms.tsx safe ?next=.
 - Step 5 (commit ff90694): /collect/[id]/report (MatchReportView.tsx Print/PDF + CSV), /collect/players (cross-match profiles), Header.tsx top bar link.
 - Step 6b (commit 83ed8db): PublicMatchInsights.tsx wired onto /match/[id] when compiledStats exist.

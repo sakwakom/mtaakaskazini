@@ -5,7 +5,7 @@
  * by the website's contact action; editors and admins read and update it.
  */
 import type { CollectionConfig } from 'payload'
-import { isEditorOrAdmin } from '../access/roles'
+import { isAdmin, isEditorOrAdmin } from '../access/roles'
 import { SUBJECTS } from '../lib/contact'
 
 export const ContactMessages: CollectionConfig = {
@@ -21,7 +21,7 @@ export const ContactMessages: CollectionConfig = {
     read: ({ req }) => isEditorOrAdmin(req.user),
     create: () => false,
     update: ({ req }) => isEditorOrAdmin(req.user),
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => isAdmin(req.user),
   },
   fields: [
     {

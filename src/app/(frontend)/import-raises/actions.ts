@@ -1,7 +1,6 @@
 'use server'
 
-import { getPayload } from 'payload'
-import config from '@payload-config'
+import { getPayloadClient } from '@/lib/articles'
 import { isStaff } from '@/access/roles'
 import { inferInstrument, parseAmount, parseInvestors } from '@/lib/raises'
 
@@ -42,7 +41,7 @@ function cleanUrl(v?: string): string | undefined {
 
 export async function createRaiseAction(raw: ImportRaiseInput): Promise<ImportRaiseResult> {
   try {
-    const payload = await getPayload({ config })
+    const payload = await getPayloadClient()
     const { user } = await payload.auth({ headers: new Headers() })
     if (!user || !isStaff(user)) {
       return { ok: false, error: 'Staff sign-in is required to import raises.' }

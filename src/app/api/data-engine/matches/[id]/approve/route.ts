@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { randomUUID } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { isEditorOrAdmin } from '@/access/roles'
 import { authenticateRequest, jsonError, parseId } from '@/lib/dataEngine/auth'
+import { createRequestId, logDataEngine } from '@/lib/dataEngine/logger'
 import { promoteAgentMatch } from '@/lib/dataEngine/promote'
 
 export async function POST(req: Request, context: { params: Promise<{ id: string }> }) {
-  const requestId = randomUUID()
+  const requestId = createRequestId()
   try {
     const { payload, user } = await authenticateRequest(req)
     if (!user) return jsonError('Authentication required.', 401)
@@ -58,7 +58,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Approval failed.'
-    console.error('[data-engine/matches/approve]', { requestId, error: message })
+    logDataEngine('error', 'matches.approve_failed', { requestId, error: message })
     return NextResponse.json({ error: message, requestId }, { status: 500 })
   }
 }

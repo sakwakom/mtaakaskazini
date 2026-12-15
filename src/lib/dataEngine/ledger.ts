@@ -2,6 +2,7 @@
 import crypto from 'node:crypto'
 import type { Payload } from 'payload'
 import { newEventUuid } from './dictionary'
+import { logDataEngine } from './logger'
 export { XG_MODEL_VERSION, computeShotXg } from './xg'
 
 /**
@@ -199,23 +200,44 @@ export function buildAmendmentEvent(params: {
   }
 }
 
-/**
- * @deprecated Use `nextCreditLedgerSeq` from `creditLedger.ts`. This legacy
- * helper is retained for any unseen caller; it no longer derives `max + 1` in
- * production.
- */
 let matchSeqEnsured = false
-export async function nextMonotonicLedgerSeq(payload: Payload): Promise<number> {
+
+async function queryNextMatchLedgerSeqs(pool: any, count: number): Promise<number[]> {
+  const safeCount = Math.max(1, Math.floor(count))
+  const runSelect = async (): Promise<number[]> => {
+    const res = await pool.query(
+      "SELECT nextval('match_event_ledger_seq') AS seq FROM generate_series(1, $1);",
+      [safeCount],
+    )
+    const vals = (res?.rows ?? []).map((r: any) => Number(r.seq)).filter((n: number) => Number.isFinite(n) && n > 0)
+    if (vals.length === safeCount) return vals
+    throw new Error('match_event_ledger_seq returned unexpected sequence count.')
+  }
+
+  try {
+    return await runSelect()
+  } catch (err: any) {
+    const code = String(err?.code ?? err?.cause?.code ?? '')
+    const msg = String(err?.message ?? '')
+    if (!matchSeqEnsured && (code === '42P01' || /does not exist/i.test(msg))) {
+      await pool.query('CREATE SEQUENCE IF NOT EXISTS match_event_ledger_seq START 1 INCREMENT 1;')
+      matchSeqEnsured = true
+      return runSelect()
+    }
+    throw err
+  }
+}
+
+export async function allocateMonotonicLedgerSeqBatch(
+  payload: Payload,
+  count: number,
+): Promise<number[]> {
+  const safeCount = Math.max(0, Math.floor(count))
+  if (safeCount === 0) return []
   const db = (payload as any)?.db
   const pool = db?.pool ?? db?.sessions
   if (pool && typeof pool.query === 'function') {
-    if (!matchSeqEnsured) {
-      await pool.query('CREATE SEQUENCE IF NOT EXISTS match_event_ledger_seq START 1 INCREMENT 1;')
-      matchSeqEnsured = true
-    }
-    const res = await pool.query("SELECT nextval('match_event_ledger_seq') AS seq;")
-    const val = Number(res?.rows?.[0]?.seq)
-    if (Number.isFinite(val) && val > 0) return val
+    return queryNextMatchLedgerSeqs(pool, safeCount)
   }
   if (process.env.NODE_ENV === 'production') {
     throw new Error(
@@ -231,8 +253,16 @@ export async function nextMonotonicLedgerSeq(payload: Payload): Promise<number> 
       overrideAccess: true,
     })
     .catch(() => null)
-  const prev = Number((latest?.docs?.[0] as any)?.seq ?? 0)
-  return prev + 1
+  const base = Number((latest?.docs?.[0] as any)?.seq ?? 0)
+  return Array.from({ length: safeCount }, (_, i) => base + i + 1)
+}
+
+/**
+ * @deprecated Use `allocateMonotonicLedgerSeqBatch` for batches or `nextCreditLedgerSeq` for credit rows.
+ */
+export async function nextMonotonicLedgerSeq(payload: Payload): Promise<number> {
+  const [seq] = await allocateMonotonicLedgerSeqBatch(payload, 1)
+  return seq
 }
 
 /**
@@ -254,13 +284,22 @@ export async function runInAtomicTransaction<T>(
       return result
     } catch (err) {
       if (typeof db.rollbackTransaction === 'function') {
-        await db.rollbackTransaction(transactionID).catch(() => {})
+        await db.rollbackTransaction(transactionID).catch((rbErr: unknown) => {
+          logDataEngine('error', 'tx.rollback_failed', {
+            transactionID: String(transactionID),
+            error: rbErr instanceof Error ? rbErr.message : String(rbErr),
+          })
+        })
       }
       throw err
     }
   }
   return fn({})
 }
+
+export type OutboxEnqueueResult =
+  | { ok: true; deduplicated?: boolean; id?: string | number }
+  | { ok: false; reason: 'write_failed'; error: string }
 
 export async function enqueueOutboxEvent(
   payload: Payload,
@@ -272,15 +311,15 @@ export async function enqueueOutboxEvent(
     idempotencyKey?: string
     transactionID?: string | number
   },
-): Promise<void> {
+): Promise<OutboxEnqueueResult> {
   const key =
     input.idempotencyKey ||
     crypto
       .createHash('sha256')
       .update(`${input.eventType}:${String(input.aggregateId)}:${JSON.stringify(input.data)}`)
       .digest('hex')
-  const existing = await payload
-    .find({
+  try {
+    const existing = await payload.find({
       collection: 'outbox-events' as any,
       where: { idempotencyKey: { equals: key } },
       limit: 1,
@@ -288,31 +327,44 @@ export async function enqueueOutboxEvent(
       overrideAccess: true,
       ...(input.transactionID ? { req: { transactionID: input.transactionID } as any } : {}),
     })
-    .catch(() => null)
-  if (existing?.docs?.length) return
-  await payload.create({
-    collection: 'outbox-events' as any,
-    data: {
-      idempotencyKey: key,
+    if (existing?.docs?.length) {
+      return { ok: true, deduplicated: true, id: (existing.docs[0] as any).id }
+    }
+    const created: any = await payload.create({
+      collection: 'outbox-events' as any,
+      data: {
+        idempotencyKey: key,
+        eventType: input.eventType,
+        topic: input.topic,
+        aggregateId: String(input.aggregateId),
+        payload: input.data,
+        status: 'pending',
+        attempts: 0,
+      } as any,
+      overrideAccess: true,
+      ...(input.transactionID ? { req: { transactionID: input.transactionID } as any } : {}),
+    })
+    return { ok: true, id: created?.id }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    logDataEngine('error', 'outbox.enqueue_failed', {
       eventType: input.eventType,
       topic: input.topic,
       aggregateId: String(input.aggregateId),
-      payload: input.data,
-      status: 'pending',
-      attempts: 0,
-    } as any,
-    overrideAccess: true,
-    ...(input.transactionID ? { req: { transactionID: input.transactionID } as any } : {}),
-  })
+      error: message,
+    })
+    return { ok: false, reason: 'write_failed', error: message }
+  }
 }
 
 /**
  * Apply a single-sided credit adjustment to a user or competition balance and
  * record it in the append-only `credit-seat-ledger`.
  *
- * Hardened: runs the balance update and the ledger row inside one transaction
- * and no longer swallows a failed ledger write. If the ledger write fails, the
- * balance update rolls back and the caller sees the error.
+ * Hardened: uses atomic SQL `UPDATE ... SET credit_balance = GREATEST(0, COALESCE(credit_balance, 0) + $1) ... RETURNING`
+ * when a Postgres pool is available (falling back to Payload API only in test/mock
+ * environments without a pool), runs with the ledger insert inside one transaction,
+ * and never swallows ledger write failures.
  */
 export async function persistCreditAdjustment(
   payload: Payload,
@@ -335,25 +387,58 @@ export async function persistCreditAdjustment(
   return runInAtomicTransaction(payload, async (tx) => {
     const transactionID = params.transactionID ?? tx.transactionID
     const reqOpts = transactionID ? { req: { transactionID } as any } : {}
-    const doc: any = await payload
-      .findByID({
+
+    const db: any = (payload as any)?.db
+    const txSession = transactionID && db?.sessions ? db.sessions[transactionID] : null
+    const queryable =
+      txSession && typeof txSession.query === 'function'
+        ? txSession
+        : db?.pool && typeof db.pool.query === 'function'
+          ? db.pool
+          : null
+
+    let nextBal: number
+    if (queryable) {
+      const table = params.targetCollection === 'users' ? 'users' : 'agent_competitions'
+      const updSql =
+        params.delta < 0
+          ? `UPDATE "${table}" SET "credit_balance" = COALESCE("credit_balance", 0) + $1 WHERE "id" = $2 AND COALESCE("credit_balance", 0) + $1 >= 0 RETURNING "credit_balance";`
+          : `UPDATE "${table}" SET "credit_balance" = COALESCE("credit_balance", 0) + $1 WHERE "id" = $2 RETURNING "credit_balance";`
+      const updRes = await queryable.query(updSql, [params.delta, Number(params.targetId)])
+      const row = updRes?.rows?.[0]
+      if (!row) {
+        if (params.delta < 0) {
+          throw new Error(
+            `Insufficient credit balance on ${params.targetCollection}:${params.targetId} for delta ${params.delta}.`,
+          )
+        }
+        throw new Error(`Target record not found: ${params.targetCollection}:${params.targetId}`)
+      }
+      nextBal = Math.max(0, Math.floor(Number(row.credit_balance ?? 0)))
+    } else {
+      const doc: any = await payload.findByID({
         collection: params.targetCollection,
         id: params.targetId,
         depth: 0,
         overrideAccess: true,
         ...reqOpts,
       })
-      .catch(() => null)
-    const curBal = Math.max(0, Math.floor(Number(doc?.creditBalance ?? 0)))
-    const nextBal = Math.max(0, curBal + params.delta)
-    if (doc) {
-      await payload.update({
-        collection: params.targetCollection,
-        id: params.targetId,
-        data: { creditBalance: nextBal } as any,
-        overrideAccess: true,
-        ...reqOpts,
-      })
+      const curBal = Math.max(0, Math.floor(Number(doc?.creditBalance ?? 0)))
+      if (params.delta < 0 && curBal + params.delta < 0) {
+        throw new Error(
+          `Insufficient credit balance on ${params.targetCollection}:${params.targetId}: have ${curBal}, need ${Math.abs(params.delta)}.`,
+        )
+      }
+      nextBal = Math.max(0, curBal + params.delta)
+      if (doc) {
+        await payload.update({
+          collection: params.targetCollection,
+          id: params.targetId,
+          data: { creditBalance: nextBal } as any,
+          overrideAccess: true,
+          ...reqOpts,
+        })
+      }
     }
 
     // Lazy import avoids a circular module graph (creditLedger -> ledger -> creditLedger).

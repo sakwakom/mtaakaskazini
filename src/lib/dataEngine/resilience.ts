@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { logDataEngine } from './logger'
 
 export function debounce<T extends (...args: any[]) => void>(
   fn: T,
@@ -288,8 +289,12 @@ export function publishDataEngineEvent(ev: DataEngineDomainEvent): void {
     for (const fn of set) {
       try {
         fn(ev)
-      } catch {
-        // isolate failing subscriber from other listeners & caller
+      } catch (err) {
+        logDataEngine('error', 'pubsub.subscriber_failed', {
+          topic: ev.topic,
+          matchId: ev.matchId,
+          error: err instanceof Error ? err.message : String(err),
+        })
       }
     }
   }

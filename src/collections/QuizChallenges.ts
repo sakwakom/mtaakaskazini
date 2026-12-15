@@ -6,7 +6,7 @@
  * platform never holds or moves the money, and the creator marks it settled.
  */
 import type { CollectionConfig } from 'payload'
-import { isEditorOrAdmin } from '../access/roles'
+import { isAdmin, isEditorOrAdmin } from '../access/roles'
 
 export const QuizChallenges: CollectionConfig = {
   slug: 'quiz-challenges',
@@ -16,7 +16,7 @@ export const QuizChallenges: CollectionConfig = {
     read: ({ req }) => isEditorOrAdmin(req.user),
     create: () => false,
     update: ({ req }) => isEditorOrAdmin(req.user),
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => isAdmin(req.user),
   },
   fields: [
     { name: 'quiz', type: 'relationship', relationTo: 'quizzes', required: true },

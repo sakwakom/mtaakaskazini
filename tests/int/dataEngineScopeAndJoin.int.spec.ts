@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { signDualJoinToken, verifyDualJoinToken } from '@/lib/dataEngine/dualJoin'
 import {
   canAccessAgentMatch,
@@ -8,6 +8,15 @@ import {
 } from '@/lib/dataEngine/scope'
 
 describe('Data Engine Dual-Agent Join & Role Scoping', () => {
+  const originalSecret = process.env.PAYLOAD_SECRET
+  beforeEach(() => {
+    process.env.PAYLOAD_SECRET = 'test-dual-join-secret'
+  })
+  afterEach(() => {
+    if (originalSecret === undefined) delete process.env.PAYLOAD_SECRET
+    else process.env.PAYLOAD_SECRET = originalSecret
+  })
+
   it('signs and verifies dual-join HMAC tokens and rejects tampering, wrong match, or expiry', () => {
     const token = signDualJoinToken(42, 'away', 24)
     expect(verifyDualJoinToken(token, 42)).toEqual({ side: 'away' })

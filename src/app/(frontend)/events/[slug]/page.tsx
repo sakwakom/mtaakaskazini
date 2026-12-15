@@ -14,9 +14,10 @@ import { AddToCalendar } from '@/components/AddToCalendar'
 import { ShareButtons } from '@/components/ShareButtons'
 import { JsonLd } from '@/components/JsonLd'
 import { mapsLink } from '@/lib/events'
+import { getSiteUrl } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+const SITE = getSiteUrl()
 const MODE: Record<string, string> = {
   online: 'OnlineEventAttendanceMode',
   hybrid: 'MixedEventAttendanceMode',

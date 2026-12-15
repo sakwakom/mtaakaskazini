@@ -1,7 +1,8 @@
 import type { Article, Newsletter, Visual } from '@/payload-types'
 import { chartImageUrl } from './chartImage'
+import { getSiteUrl } from './site'
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+const SITE = getSiteUrl()
 const INK = '#111111'
 const ACCENT = '#0a7cff'
 const RULE = '#d9d9d9'
@@ -16,6 +17,7 @@ const esc = (s: unknown) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 const abs = (u: string) => (u.startsWith('http') ? u : `${SITE}${u}`)
 // only http(s) links are allowed, so nobody can slip in a javascript: link
 const link = (u?: string | null) => (u && /^https?:\/\//i.test(u) ? esc(u) : null)

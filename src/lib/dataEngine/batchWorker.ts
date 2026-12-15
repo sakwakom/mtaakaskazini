@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Payload } from 'payload'
-import { nextMonotonicLedgerSeq } from './ledger'
+import { allocateMonotonicLedgerSeqBatch } from './ledger'
 import { publishDataEngineEvent, withExponentialBackoff } from './resilience'
 
 export interface BatchLedgerInsertRow {
@@ -99,29 +99,45 @@ export class PartitionedIngestionPool {
     const shard = shardForMatch(matchId, this.workerCount)
     const run = async (): Promise<BatchFlushResult> => {
       const localMap = this.workerLocalMaps[shard]
-      const bucket = localMap.get(matchId)
-      if (!bucket || bucket.size === 0) {
+      const snapshotBucket = localMap.get(matchId)
+      if (!snapshotBucket || snapshotBucket.size === 0) {
         return { inserted: [], duplicates: [], batchesExecuted: 0 }
       }
-      const items = Array.from(bucket.values())
+      // Swap out the bucket cleanly before yielding so concurrent enqueue()
+      // calls write into a fresh bucket instead of racing our deletions (S-1).
+      localMap.set(matchId, new Map())
+      const items = Array.from(snapshotBucket.values())
       const inserted: string[] = []
       const duplicates: string[] = []
       let batchesExecuted = 0
 
-      for (let i = 0; i < items.length; i += this.batchSize) {
-        const chunk = items.slice(i, i + this.batchSize)
-        const res = await withExponentialBackoff(() => this.writer(matchId, chunk), {
-          retries: 3,
-          baseMs: 80,
-          timeoutMs: 8_000,
-          label: `batchWrite(match=${matchId})`,
-        })
-        inserted.push(...res.inserted)
-        duplicates.push(...res.duplicates)
-        batchesExecuted++
-        for (const row of chunk) bucket.delete(row.eventUuid)
+      try {
+        for (let i = 0; i < items.length; i += this.batchSize) {
+          const chunk = items.slice(i, i + this.batchSize)
+          const res = await withExponentialBackoff(() => this.writer(matchId, chunk), {
+            retries: 3,
+            baseMs: 80,
+            timeoutMs: 8_000,
+            label: `batchWrite(match=${matchId})`,
+          })
+          inserted.push(...res.inserted)
+          duplicates.push(...res.duplicates)
+          batchesExecuted++
+          for (const row of chunk) snapshotBucket.delete(row.eventUuid)
+        }
+      } catch (err) {
+        // Restore any uncommitted snapshot rows into the active bucket for lossless retry.
+        const currentBucket = localMap.get(matchId) ?? new Map<string, BatchLedgerInsertRow>()
+        for (const row of snapshotBucket.values()) {
+          if (!currentBucket.has(row.eventUuid)) currentBucket.set(row.eventUuid, row)
+        }
+        if (currentBucket.size > 0) localMap.set(matchId, currentBucket)
+        throw err
       }
-      if (bucket.size === 0) localMap.delete(matchId)
+
+      if ((localMap.get(matchId)?.size ?? 0) === 0) {
+        localMap.delete(matchId)
+      }
 
       if (inserted.length > 0) {
         publishDataEngineEvent({
@@ -152,16 +168,16 @@ export async function bulkInsertMatchEvents(
   payload: Payload,
   _matchId: string,
   rows: BatchLedgerInsertRow[],
+  opts?: { transactionID?: string | number },
 ): Promise<{ inserted: string[]; duplicates: string[] }> {
   if (!rows.length) return { inserted: [], duplicates: [] }
 
   const db = (payload as any)?.db
-  const pool = db?.pool ?? db?.sessions
+  const txSession = opts?.transactionID && db?.sessions ? db.sessions[opts.transactionID] : null
+  const pool = txSession && typeof txSession.query === 'function' ? txSession : db?.pool
+  const reqOpts = opts?.transactionID ? { req: { transactionID: opts.transactionID } as any } : {}
 
-  const seqs: number[] = []
-  for (let i = 0; i < rows.length; i++) {
-    seqs.push(await nextMonotonicLedgerSeq(payload))
-  }
+  const seqs = await allocateMonotonicLedgerSeqBatch(payload, rows.length)
 
   if (pool && typeof pool.query === 'function') {
     const cols = [
@@ -268,6 +284,7 @@ export async function bulkInsertMatchEvents(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      ...reqOpts,
     })
     if (dup.docs.length) {
       duplicates.push(r.eventUuid)
@@ -314,6 +331,7 @@ export async function bulkInsertMatchEvents(
         recordedAt: r.recordedAt,
       } as any,
       overrideAccess: true,
+      ...reqOpts,
     })
     inserted.push(r.eventUuid)
   }

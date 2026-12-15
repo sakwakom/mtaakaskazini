@@ -1,4 +1,3 @@
-
 import { getPayloadClient } from '@/lib/articles'
 
 export async function AdSlot({ slot, className = '' }: { slot: string; className?: string }) {

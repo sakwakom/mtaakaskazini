@@ -1,7 +1,6 @@
-﻿/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server'
-import { getPayload } from 'payload'
-import configPromise from '@payload-config'
+import { getPayloadClient } from '@/lib/articles'
 import { isStaff } from '@/access/roles'
 import { defaultFormat, formatByValue } from '@/lib/lineupFormats'
 import { parseRawTeamSheet } from '@/lib/importer/parser'
@@ -24,7 +23,7 @@ const clientIp = (req: NextRequest) =>
 
 export async function POST(req: NextRequest) {
   try {
-    const payload = await getPayload({ config: configPromise })
+    const payload = await getPayloadClient()
     const { user } = await payload.auth({ headers: req.headers })
     if (!user || !isStaff(user)) {
       return NextResponse.json({ error: 'Staff access required.' }, { status: 403 })

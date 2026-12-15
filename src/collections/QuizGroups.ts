@@ -5,7 +5,7 @@
  * can see groups in the admin.
  */
 import type { CollectionConfig } from 'payload'
-import { isEditorOrAdmin } from '../access/roles'
+import { isAdmin, isEditorOrAdmin } from '../access/roles'
 
 export const QuizGroups: CollectionConfig = {
   slug: 'quiz-groups',
@@ -15,7 +15,7 @@ export const QuizGroups: CollectionConfig = {
     read: ({ req }) => isEditorOrAdmin(req.user),
     create: () => false,
     update: ({ req }) => isEditorOrAdmin(req.user),
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => isAdmin(req.user),
   },
   fields: [
     { name: 'name', type: 'text', required: true },

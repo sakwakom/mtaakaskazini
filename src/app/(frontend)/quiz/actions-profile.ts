@@ -1,4 +1,4 @@
-﻿/**
+/**
  * actions-profile.ts
  * Quiz profile actions. createProfile() registers two names, a public username and a private
  * phone number (spam-checked; username and phone must be unique). There is no age check.
@@ -8,17 +8,30 @@
 'use server'
 
 import { createHash, timingSafeEqual } from 'crypto'
+import { z } from 'zod'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
 import { verifyTurnstile } from '@/lib/turnstile'
 import { getPlayerFor } from '@/lib/quizAccess'
 import { NAME_RE, USERNAME_RE, normalizePhone } from '@/lib/quizCore'
 import { go } from '@/lib/quizNav'
-import { sendSms, smsEnabled } from '@/lib/sms'
+import { sendSmsDetailed, smsEnabled } from '@/lib/sms'
 
 const P = '/quiz/profile'
 const hash = (code: string) =>
   createHash('sha256').update(`${code}:${process.env.PAYLOAD_SECRET}`).digest('hex')
+
+const ProfileSchema = z
+  .object({
+    firstName: z.string().trim().regex(NAME_RE, 'Enter your first name and your last name.'),
+    lastName: z.string().trim().regex(NAME_RE, 'Enter your first name and your last name.'),
+    username: z
+      .string()
+      .trim()
+      .regex(USERNAME_RE, 'Username: 3 to 20 letters, numbers or underscores.'),
+    phoneRaw: z.string().trim().min(7, 'Enter a valid phone number, for example 0712 345 678.'),
+  })
+  .strict()
 
 export async function createProfile(form: FormData) {
   const user: any = await getCurrentUser()
@@ -26,13 +39,17 @@ export async function createProfile(form: FormData) {
   if (!user._verified) go(P, 'Please verify your email first.')
   if (await getPlayerFor(user.id)) go(P, 'You already have a quiz profile.')
 
-  const firstName = String(form.get('firstName') ?? '').trim()
-  const lastName = String(form.get('lastName') ?? '').trim()
-  const username = String(form.get('username') ?? '').trim()
-  const phone = normalizePhone(String(form.get('phone') ?? ''))
-  if (!NAME_RE.test(firstName) || !NAME_RE.test(lastName))
-    go(P, 'Enter your first name and your last name.')
-  if (!USERNAME_RE.test(username)) go(P, 'Username: 3 to 20 letters, numbers or underscores.')
+  const parsed = ProfileSchema.safeParse({
+    firstName: form.get('firstName') ?? '',
+    lastName: form.get('lastName') ?? '',
+    username: form.get('username') ?? '',
+    phoneRaw: form.get('phone') ?? '',
+  })
+  if (!parsed.success) {
+    go(P, parsed.error.issues[0]?.message || 'Check your profile details.')
+  }
+  const { firstName, lastName, username, phoneRaw } = parsed.data
+  const phone = normalizePhone(phoneRaw)
   if (!phone) go(P, 'Enter a valid phone number, for example 0712 345 678.')
   if (!(await verifyTurnstile(String(form.get('cf-turnstile-response') ?? ''))))
     go(P, 'Spam check failed. Please try again.')
@@ -79,11 +96,16 @@ export async function requestPhoneCode() {
     } as any,
     overrideAccess: true,
   })
-  const ok = await sendSms(
+  const smsResult = await sendSmsDetailed(
     player.phone,
     `Your Kaskazini Intel code is ${code}. It expires in 10 minutes.`,
   )
-  go(P, ok ? 'Code sent. Enter it below.' : 'Could not send the SMS. Try again later.')
+  go(
+    P,
+    smsResult.ok
+      ? 'Code sent. Enter it below.'
+      : `Could not send the SMS (ref: ${smsResult.requestId}). Please check your number or tap Send code again.`,
+  )
 }
 
 export async function verifyPhoneCode(form: FormData) {

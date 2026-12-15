@@ -31,11 +31,20 @@ export interface QueuedEventPayload {
   recordedAt: string
 }
 
+export interface DeadLetterQueuedEvent extends QueuedEventPayload {
+  agentMatchId: string
+  deadLetteredAt: string
+  reason: string
+  status?: number
+}
+
 const DB_NAME = 'kaskazini_collect_v1'
-const DB_VERSION = 1
+const DB_VERSION = 2
 const STORE_QUEUE = 'pending_events'
 const STORE_SNAPSHOTS = 'match_snapshots'
+const STORE_DEAD_LETTER = 'dead_letter_events'
 const CHUNK_SIZE = 50
+const PERMANENT_CLIENT_STATUSES = new Set([400, 404, 422])
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -48,6 +57,10 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(STORE_SNAPSHOTS)) {
         db.createObjectStore(STORE_SNAPSHOTS, { keyPath: 'agentMatchId' })
+      }
+      if (!db.objectStoreNames.contains(STORE_DEAD_LETTER)) {
+        const dl = db.createObjectStore(STORE_DEAD_LETTER, { keyPath: 'eventUuid' })
+        dl.createIndex('byMatch', 'agentMatchId', { unique: false })
       }
     }
     req.onsuccess = () => resolve(req.result)
@@ -93,6 +106,61 @@ export async function removeQueuedEvents(uuids: string[]): Promise<void> {
     const tx = db.transaction(STORE_QUEUE, 'readwrite')
     const store = tx.objectStore(STORE_QUEUE)
     for (const id of uuids) store.delete(id)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+  })
+  db.close()
+}
+
+async function moveChunkToDeadLetter(
+  agentMatchId: string,
+  events: QueuedEventPayload[],
+  reason: string,
+  status?: number,
+): Promise<void> {
+  if (!events.length) return
+  const db = await openDb()
+  const now = new Date().toISOString()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction([STORE_DEAD_LETTER, STORE_QUEUE], 'readwrite')
+    const dlStore = tx.objectStore(STORE_DEAD_LETTER)
+    const qStore = tx.objectStore(STORE_QUEUE)
+    for (const ev of events) {
+      dlStore.put({
+        ...ev,
+        agentMatchId,
+        deadLetteredAt: now,
+        reason,
+        status,
+      } satisfies DeadLetterQueuedEvent)
+      qStore.delete(ev.eventUuid)
+    }
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+  })
+  db.close()
+}
+
+export async function getDeadLetterEvents(agentMatchId: string): Promise<DeadLetterQueuedEvent[]> {
+  const db = await openDb()
+  const rows = await new Promise<DeadLetterQueuedEvent[]>((resolve, reject) => {
+    const tx = db.transaction(STORE_DEAD_LETTER, 'readonly')
+    const req = tx.objectStore(STORE_DEAD_LETTER).index('byMatch').getAll(agentMatchId)
+    req.onsuccess = () => resolve((req.result as DeadLetterQueuedEvent[]) || [])
+    req.onerror = () => reject(req.error)
+  })
+  db.close()
+  return rows
+}
+
+export async function clearDeadLetterEvents(agentMatchId: string): Promise<void> {
+  const existing = await getDeadLetterEvents(agentMatchId)
+  if (!existing.length) return
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_DEAD_LETTER, 'readwrite')
+    const store = tx.objectStore(STORE_DEAD_LETTER)
+    for (const ev of existing) store.delete(ev.eventUuid)
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error)
   })
@@ -154,17 +222,25 @@ async function postChunkWithBackoff(
 
 export async function flushOfflineQueue(
   agentMatchId: string,
-): Promise<{ synced: number; remaining: number; response?: any }> {
+): Promise<{ synced: number; remaining: number; deadLettered: number; response?: any }> {
   const queued = await getQueuedEvents(agentMatchId)
-  if (!queued.length) return { synced: 0, remaining: 0 }
+  if (!queued.length) return { synced: 0, remaining: 0, deadLettered: 0 }
 
   let totalSynced = 0
+  let totalDeadLettered = 0
   let lastData: any
 
   for (let i = 0; i < queued.length; i += CHUNK_SIZE) {
     const chunk = queued.slice(i, i + CHUNK_SIZE)
-    const { ok, data } = await postChunkWithBackoff(agentMatchId, chunk)
-    if (!ok || !data) break
+    const { ok, status, error, data } = await postChunkWithBackoff(agentMatchId, chunk)
+    if (!ok || !data) {
+      if (status !== undefined && PERMANENT_CLIENT_STATUSES.has(status)) {
+        await moveChunkToDeadLetter(agentMatchId, chunk, error || `HTTP ${status}`, status)
+        totalDeadLettered += chunk.length
+        continue
+      }
+      break
+    }
     const chunkUuids = new Set(chunk.map((c) => c.eventUuid))
     lastData = data
     const done = [
@@ -177,5 +253,10 @@ export async function flushOfflineQueue(
   }
 
   const left = await getQueuedEvents(agentMatchId)
-  return { synced: totalSynced, remaining: left.length, response: lastData }
+  return {
+    synced: totalSynced,
+    remaining: left.length,
+    deadLettered: totalDeadLettered,
+    response: lastData,
+  }
 }

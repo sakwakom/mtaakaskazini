@@ -35,13 +35,24 @@ export async function nextCreditLedgerSeq(payload: Payload): Promise<number> {
   const db: any = (payload as any)?.db
   const pool = db?.pool ?? db?.sessions
   if (pool && typeof pool.query === 'function') {
-    if (!creditSeqEnsured) {
-      await pool.query('CREATE SEQUENCE IF NOT EXISTS credit_seat_ledger_seq START 1 INCREMENT 1;')
-      creditSeqEnsured = true
+    const querySeq = async (): Promise<number> => {
+      const res = await pool.query("SELECT nextval('credit_seat_ledger_seq') AS seq;")
+      const val = Number(res?.rows?.[0]?.seq)
+      if (Number.isFinite(val) && val > 0) return val
+      throw new Error('credit_seat_ledger_seq returned an invalid value.')
     }
-    const res = await pool.query("SELECT nextval('credit_seat_ledger_seq') AS seq;")
-    const val = Number(res?.rows?.[0]?.seq)
-    if (Number.isFinite(val) && val > 0) return val
+    try {
+      return await querySeq()
+    } catch (err: any) {
+      const code = String(err?.code ?? err?.cause?.code ?? '')
+      const msg = String(err?.message ?? '')
+      if (!creditSeqEnsured && (code === '42P01' || /does not exist/i.test(msg))) {
+        await pool.query('CREATE SEQUENCE IF NOT EXISTS credit_seat_ledger_seq START 1 INCREMENT 1;')
+        creditSeqEnsured = true
+        return querySeq()
+      }
+      throw err
+    }
   }
   if (process.env.NODE_ENV === 'production') {
     throw new Error(

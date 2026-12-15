@@ -1,7 +1,8 @@
 import type { Payload, Where } from 'payload'
 import { buildEmail } from './newsletterTemplate'
+import { getSiteUrl } from './site'
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+const SITE = getSiteUrl()
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export async function sendTest(payload: Payload, id: number, to: string) {

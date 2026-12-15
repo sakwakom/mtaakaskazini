@@ -2,6 +2,7 @@
 import { useActionState, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { signUp } from '@/app/(frontend)/actions'
+import { sanitizeRedirectPath } from '@/lib/safeRedirect'
 import { Turnstile } from './Turnstile'
 
 // Shared field class.
@@ -78,21 +79,27 @@ export function LoginForm() {
   const router = useRouter()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [turnstileReset, setTurnstileReset] = useState(0)
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setBusy(true)
     setError('')
     const f = new FormData(e.currentTarget)
-    const res = await fetch('/api/users/login', {
+    const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: f.get('email'), password: f.get('password') }),
+      body: JSON.stringify({
+        email: f.get('email'),
+        password: f.get('password'),
+        turnstileToken: String(f.get('cf-turnstile-response') || ''),
+      }),
     })
     const data = await res.json().catch(() => ({}))
     setBusy(false)
     if (!res.ok) {
       setError(data?.errors?.[0]?.message || 'Login failed.')
+      setTurnstileReset((k) => k + 1)
       return
     }
     const rawNext =
@@ -116,8 +123,7 @@ export function LoginForm() {
     } else if (['editor', 'author', 'reader'].includes(data?.user?.role)) {
       defaultRedirect = '/admin-dashboard'
     }
-    const safeNext =
-      rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : defaultRedirect
+    const safeNext = sanitizeRedirectPath(rawNext, defaultRedirect)
     router.push(safeNext)
     router.refresh()
   }
@@ -126,6 +132,7 @@ export function LoginForm() {
     <form onSubmit={onSubmit} className="neu-card space-y-1">
       <input name="email" type="email" required placeholder="Email" className={inputCls} />
       <input name="password" type="password" required placeholder="Password" className={inputCls} />
+      <Turnstile resetKey={turnstileReset} />
 
       <button
         type="submit"

@@ -12,6 +12,8 @@ import type { Payload } from 'payload'
 import { getPayloadClient } from '@/lib/articles'
 import { NAIROBI } from '@/lib/livescore'
 import { PlanError, budget, callApi, planBlocked } from '@/lib/apiFootball'
+import { isCronAuthorized } from '@/lib/cronAuth'
+import { createRequestId, logRouteEvent } from '@/lib/logger'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -149,9 +151,10 @@ async function syncGoals(
 }
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET
-  if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`)
+  const requestId = createRequestId()
+  if (!isCronAuthorized(req)) {
     return new Response('Unauthorized', { status: 401 })
+  }
   const force = new URL(req.url).searchParams.get('force') === '1'
   const payload = await getPayloadClient()
 
@@ -256,6 +259,10 @@ export async function GET(req: Request) {
       if (saved !== null) parts.push(`events saved for ${saved} match(es)`)
     }
   } catch (err) {
+    logRouteEvent('error', 'cron.livescore.failed', {
+      requestId,
+      error: err instanceof Error ? err.message : String(err),
+    })
     parts.push(
       err instanceof PlanError
         ? `Plan refused: ${err.message}`
@@ -269,5 +276,5 @@ export async function GET(req: Request) {
     data: { lastResult: `${time} ${result}` },
     overrideAccess: true,
   })
-  return Response.json({ result, used: b.used, limit: b.limit, interval })
+  return Response.json({ requestId, result, used: b.used, limit: b.limit, interval })
 }

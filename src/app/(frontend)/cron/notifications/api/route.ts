@@ -10,6 +10,8 @@
 import type { Where } from 'payload'
 import { getPayloadClient } from '@/lib/articles'
 import { buildDigest, digestSections, type Pool } from '@/lib/notify'
+import { isCronAuthorized } from '@/lib/cronAuth'
+import { createRequestId, logRouteEvent } from '@/lib/logger'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -17,9 +19,10 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const HOUR = 3_600_000
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET
-  if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`)
+  const requestId = createRequestId()
+  if (!isCronAuthorized(req)) {
     return new Response('Unauthorized', { status: 401 })
+  }
 
   const payload = await getPayloadClient()
   const now = Date.now()
@@ -105,9 +108,13 @@ export async function GET(req: Request) {
       })
       sent++
     } catch (e) {
-      payload.logger.error(`Notification to user ${user.id} failed: ${String(e)}`)
+      logRouteEvent('error', 'cron.notifications.send_failed', {
+        requestId,
+        userId: user.id,
+        error: e instanceof Error ? e.message : String(e),
+      })
     }
     await sleep(600) // stay under the email rate limit
   }
-  return Response.json({ checked: prefs.length, sent })
+  return Response.json({ requestId, checked: prefs.length, sent })
 }

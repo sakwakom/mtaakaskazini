@@ -6,7 +6,7 @@
  * requests arrive together. Written only by the server; editors can read, admins can delete.
  */
 import type { CollectionConfig } from 'payload'
-import { isEditorOrAdmin } from '../access/roles'
+import { isAdmin, isEditorOrAdmin } from '../access/roles'
 
 export const PollVotes: CollectionConfig = {
   slug: 'poll-votes',
@@ -19,7 +19,7 @@ export const PollVotes: CollectionConfig = {
     read: ({ req }) => isEditorOrAdmin(req.user),
     create: () => false,
     update: () => false,
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => isAdmin(req.user),
   },
   fields: [
     { name: 'poll', type: 'relationship', relationTo: 'polls', required: true, index: true },

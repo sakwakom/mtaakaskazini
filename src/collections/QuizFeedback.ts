@@ -5,7 +5,7 @@
  * it as it is, then set the status and write a short response.
  */
 import type { CollectionConfig } from 'payload'
-import { isEditorOrAdmin } from '../access/roles'
+import { isAdmin, isEditorOrAdmin } from '../access/roles'
 
 export const QuizFeedback: CollectionConfig = {
   slug: 'quiz-feedback',
@@ -20,7 +20,7 @@ export const QuizFeedback: CollectionConfig = {
     read: ({ req }) => isEditorOrAdmin(req.user),
     create: () => false,
     update: ({ req }) => isEditorOrAdmin(req.user),
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => isAdmin(req.user),
   },
   fields: [
     { name: 'quiz', type: 'relationship', relationTo: 'quizzes', required: true, index: true },

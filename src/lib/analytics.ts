@@ -5,7 +5,8 @@
  *  - traffic source (utm_source or referrer host)
  *  - strict patterns for the Google Analytics, Plausible, Clarity and Meta Pixel IDs
  *    (the IDs are placed into page scripts, so they must match these patterns exactly)
- *  - a simple in-memory rate limiter for the /hit endpoint
+ *  - TTL-pruned bounded in-memory rate limiter (single-instance best effort; swap to
+ *    Redis-backed store when running multi-pod horizontally without sticky sessions)
  */
 
 export const BOT =
@@ -47,15 +48,32 @@ export function cleanId(v: unknown, re: RegExp): string | null {
   return re.test(s) ? s : null
 }
 
-const hits = new Map<string, { n: number; t: number }>()
+type RateBucket = { n: number; t: number; windowMs: number }
+
+const hits = new Map<string, RateBucket>()
+const MAX_RATE_KEYS = 10_000
+let lastSweepAt = 0
+
+function sweepExpired(now: number): void {
+  if (now - lastSweepAt < 30_000 && hits.size < MAX_RATE_KEYS) return
+  lastSweepAt = now
+  for (const [k, v] of hits) {
+    if (now - v.t > v.windowMs) hits.delete(k)
+  }
+  while (hits.size >= MAX_RATE_KEYS) {
+    const oldest = hits.keys().next().value
+    if (!oldest) break
+    hits.delete(oldest)
+  }
+}
 
 /** True when this key has made too many requests in the window (best effort, per server). */
 export function rateLimited(key: string, max = 120, windowMs = 60_000): boolean {
   const now = Date.now()
-  if (hits.size > 5000) for (const [k, v] of hits) if (now - v.t > windowMs) hits.delete(k)
+  sweepExpired(now)
   const h = hits.get(key)
   if (!h || now - h.t > windowMs) {
-    hits.set(key, { n: 1, t: now })
+    hits.set(key, { n: 1, t: now, windowMs })
     return false
   }
   h.n++

@@ -5,8 +5,9 @@
  * in Outlook desktop and any other calendar app.
  */
 import { calendarLinks, type EventRow } from '@/lib/events'
+import { getSiteUrl } from '@/lib/site'
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+const SITE = getSiteUrl()
 
 export function AddToCalendar({ event }: { event: EventRow }) {
   const l = calendarLinks(event, SITE)

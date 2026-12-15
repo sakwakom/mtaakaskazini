@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
@@ -6,6 +7,7 @@ import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
 import { Users } from './collections/Users'
+import { getSiteUrl } from './lib/site'
 import { Media } from './collections/Media'
 import { Categories } from './collections/Categories'
 import { Articles } from './collections/Articles'
@@ -196,7 +198,7 @@ export default buildConfig({
     // 2. Add Live Preview
     livePreview: {
       url: ({ data, collectionConfig }) => {
-        const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+        const baseUrl = getSiteUrl()
 
         if (collectionConfig?.slug === 'articles') {
           return `${baseUrl}/article/${data?.slug || ''}`
@@ -280,14 +282,34 @@ export default buildConfig({
     AgentInvites,
     AgentMatches,
     MatchEventLedger,
-    ...(process.env.ENABLE_CREDITS === 'true' ? [CreditSeatLedger, OutboxEvents] : []),
+    CreditSeatLedger,
+    OutboxEvents,
     ImportAudits,
   ]),
 
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
 
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET || '',
+  secret: (() => {
+    const envSecret = (process.env.PAYLOAD_SECRET || '').trim()
+    const isBuild = process.env.NEXT_PHASE === 'phase-production-build'
+    if (process.env.NODE_ENV === 'production' && !isBuild) {
+      if (envSecret.length < 32) {
+        throw new Error('PAYLOAD_SECRET must be set and at least 32 characters in production.')
+      }
+      return envSecret
+    }
+    if (envSecret.length >= 32) return envSecret
+    if (envSecret.length > 0) {
+      console.warn('[payload.config] PAYLOAD_SECRET is shorter than 32 chars in non-production.')
+      return envSecret
+    }
+    const g = globalThis as { __kaskaziniDevSecret?: string }
+    if (!g.__kaskaziniDevSecret) {
+      g.__kaskaziniDevSecret = crypto.randomBytes(32).toString('hex')
+    }
+    return g.__kaskaziniDevSecret
+  })(),
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },

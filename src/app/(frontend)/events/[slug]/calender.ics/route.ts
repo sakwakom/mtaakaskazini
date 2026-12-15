@@ -5,9 +5,10 @@
  */
 import { getPayloadClient } from '@/lib/articles'
 import { buildIcs, toEvent } from '@/lib/events'
+import { getSiteUrl } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+const SITE = getSiteUrl()
 
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params

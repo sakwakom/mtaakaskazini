@@ -8,7 +8,7 @@
  * their own.
  */
 import type { CollectionConfig } from 'payload'
-import { isEditorOrAdmin } from '../access/roles'
+import { isAdmin, isEditorOrAdmin } from '../access/roles'
 
 export const QuizPlayers: CollectionConfig = {
   slug: 'quiz-players',
@@ -23,7 +23,7 @@ export const QuizPlayers: CollectionConfig = {
       isEditorOrAdmin(user) ? true : user ? { user: { equals: user.id } } : false,
     create: () => false,
     update: ({ req }) => isEditorOrAdmin(req.user),
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => isAdmin(req.user),
   },
   hooks: {
     beforeValidate: [

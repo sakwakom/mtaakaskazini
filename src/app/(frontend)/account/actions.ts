@@ -10,9 +10,9 @@ export async function updateNewsletter(formData: FormData) {
 
   const frequency = String(formData.get('frequency') || '')
   const action = String(formData.get('action') || 'update')
-  
+
   const payload = await getPayloadClient()
-  
+
   const res = await payload.find({
     collection: 'subscribers',
     where: { email: { equals: user.email } },
@@ -21,7 +21,11 @@ export async function updateNewsletter(formData: FormData) {
   })
 
   const sub = res.docs[0]
-  if (!sub) throw new Error('Subscriber record not found')
+  if (!sub) {
+    // Avoid disclosing whether an email exists in subscribers; return cleanly.
+    revalidatePath('/account')
+    return
+  }
 
   if (action === 'unsubscribe') {
     await payload.update({
@@ -30,17 +34,18 @@ export async function updateNewsletter(formData: FormData) {
       data: { status: 'unsubscribed', unsubscribedAt: new Date().toISOString() },
       overrideAccess: true,
     })
-  } else if (action === 'update' && frequency) {
+  } else if (action === 'update' && (frequency === 'daily' || frequency === 'weekly')) {
     await payload.update({
       collection: 'subscribers',
       id: sub.id,
-      data: { frequency: frequency as any, status: 'active', unsubscribedAt: null },
+      data: { frequency, status: 'active', unsubscribedAt: null },
       overrideAccess: true,
     })
   }
 
   revalidatePath('/account')
 }
+
 export async function updatePreferences(formData: FormData) {
   const user = await getCurrentUser()
   if (!user || !user.email) throw new Error('Unauthorized')
@@ -55,7 +60,7 @@ export async function updatePreferences(formData: FormData) {
     limit: 1,
     overrideAccess: true,
   })
-  
+
   if (wantsNewsletter) {
     if (subRes.docs.length > 0) {
       const sub = subRes.docs[0]

@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { randomUUID } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { isAgent } from '@/access/roles'
 import { authenticateRequest, jsonError } from '@/lib/dataEngine/auth'
@@ -13,10 +12,16 @@ import {
   triggersPendingOutcome,
   type EngineSportKind,
 } from '@/lib/dataEngine/dictionary'
-import { computeShotXg, enqueueOutboxEvent, normalizeVideoTiming } from '@/lib/dataEngine/ledger'
+import {
+  computeShotXg,
+  enqueueOutboxEvent,
+  normalizeVideoTiming,
+  runInAtomicTransaction,
+} from '@/lib/dataEngine/ledger'
+import { createRequestId, logDataEngine } from '@/lib/dataEngine/logger'
 import { recompileAgentMatch } from '@/lib/dataEngine/promote'
-import { RateLimitError, enforceRateLimit } from '@/lib/rateLimit'
 import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
+import { RateLimitError, enforceRateLimit } from '@/lib/rateLimit'
 
 interface IncomingEvent {
   eventUuid: string
@@ -50,7 +55,7 @@ interface IncomingEvent {
 }
 
 export async function POST(req: Request) {
-  const requestId = randomUUID()
+  const requestId = createRequestId()
   try {
     const { payload, user } = await authenticateRequest(req)
     if (!user) return jsonError('Authentication required.', 401)
@@ -67,7 +72,7 @@ export async function POST(req: Request) {
     } catch (err) {
       if (err instanceof RateLimitError) {
         return NextResponse.json(
-          { error: err.message },
+          { error: err.message, requestId },
           { status: 429, headers: { 'Retry-After': String(err.retryAfterSeconds) } },
         )
       }
@@ -85,26 +90,41 @@ export async function POST(req: Request) {
     const sportKind = (am.sportKind || 'football') as EngineSportKind
     const rejected: { eventUuid?: string; reason: string }[] = []
     const batchRows: BatchLedgerInsertRow[] = []
-    const revokeTargets: string[] = []
-    const resolveParentTargets: string[] = []
 
     for (const ev of events) {
       if (!ev?.eventUuid || typeof ev.eventUuid !== 'string') {
         rejected.push({ reason: 'Missing eventUuid' })
         continue
       }
+      if (ev.teamSide !== 'home' && ev.teamSide !== 'away') {
+        rejected.push({
+          eventUuid: ev.eventUuid,
+          reason: 'teamSide must be "home" or "away".',
+        })
+        continue
+      }
+      const minute = Number(ev.minute ?? 0)
+      if (!Number.isFinite(minute) || minute < 0 || minute > 150) {
+        rejected.push({ eventUuid: ev.eventUuid, reason: 'Minute must be between 0 and 150.' })
+        continue
+      }
+      const second = Number(ev.second ?? 0)
+      if (!Number.isFinite(second) || second < 0 || second > 59) {
+        rejected.push({ eventUuid: ev.eventUuid, reason: 'Second must be between 0 and 59.' })
+        continue
+      }
+
       const timing = normalizeVideoTiming(ev.videoStartMs, ev.videoEndMs)
       if (ev.revokesEventUuid) {
-        revokeTargets.push(ev.revokesEventUuid)
         batchRows.push({
           eventUuid: ev.eventUuid,
           agentMatchId: am.id,
           sportKind,
-          teamSide: ev.teamSide || 'home',
+          teamSide: ev.teamSide,
           category: 'revoke',
           eventType: 'revoke',
-          minute: Number(ev.minute ?? 0),
-          second: Number(ev.second ?? 0),
+          minute,
+          second,
           period: ev.period || '1H',
           videoStartMs: timing.videoStartMs,
           videoEndMs: timing.videoEndMs,
@@ -118,6 +138,7 @@ export async function POST(req: Request) {
         })
         continue
       }
+
       const def = getEventDef(sportKind, ev.eventType)
       if (!def) {
         rejected.push({
@@ -126,19 +147,27 @@ export async function POST(req: Request) {
         })
         continue
       }
-      const minute = Number(ev.minute)
-      if (!Number.isFinite(minute) || minute < 0 || minute > 150) {
-        rejected.push({ eventUuid: ev.eventUuid, reason: 'Minute must be between 0 and 150.' })
+      if (ev.outcome != null && ev.outcome !== '' && def.outcomes && !def.outcomes.includes(ev.outcome)) {
+        rejected.push({
+          eventUuid: ev.eventUuid,
+          reason: `Invalid outcome "${ev.outcome}" for eventType "${ev.eventType}"`,
+        })
         continue
       }
+      if (ev.subType != null && ev.subType !== '' && def.subTypes && !def.subTypes.includes(ev.subType)) {
+        rejected.push({
+          eventUuid: ev.eventUuid,
+          reason: `Invalid subType "${ev.subType}" for eventType "${ev.eventType}"`,
+        })
+        continue
+      }
+
       const isPending = triggersPendingOutcome(sportKind, ev.eventType, ev.outcome)
       const isFootballShot = sportKind === 'football' && def.category === 'shot'
       const xg = isFootballShot
         ? computeShotXg({ x: ev.pitchX, y: ev.pitchY, subType: ev.subType })
         : { xgValue: null, xgModelVersion: null }
-      if (ev.linkedEventUuid && def.resolvesOpponent) {
-        resolveParentTargets.push(ev.linkedEventUuid)
-      }
+
       batchRows.push({
         eventUuid: ev.eventUuid,
         agentMatchId: am.id,
@@ -154,7 +183,7 @@ export async function POST(req: Request) {
         secondaryPlayerSlot: ev.secondaryPlayerSlot ?? null,
         secondaryPlayerName: ev.secondaryPlayerName ?? null,
         minute,
-        second: Number(ev.second ?? 0),
+        second,
         period: ev.period || '1H',
         pitchX: ev.pitchX ?? null,
         pitchY: ev.pitchY ?? null,
@@ -177,76 +206,50 @@ export async function POST(req: Request) {
       })
     }
 
+    if (batchRows.length === 0 && rejected.length > 0) {
+      return NextResponse.json(
+        {
+          error: rejected[0].reason,
+          accepted: [],
+          duplicates: [],
+          rejected,
+          requestId,
+        },
+        { status: 422 },
+      )
+    }
+
     let accepted: string[] = []
     let duplicates: string[] = []
+    let outboxOk = true
+
     if (batchRows.length > 0) {
-      const pool = new PartitionedIngestionPool(4, 50, (mId, rows) =>
-        bulkInsertMatchEvents(payload, mId, rows),
-      )
-      pool.enqueue(String(am.id), batchRows)
-      const flushRes = await pool.flushMatch(String(am.id))
-      accepted = flushRes.inserted
-      duplicates = flushRes.duplicates
-    }
+      await runInAtomicTransaction(payload, async ({ transactionID }) => {
+        const pool = new PartitionedIngestionPool(4, 50, (mId, rows) =>
+          bulkInsertMatchEvents(payload, mId, rows, { transactionID }),
+        )
+        pool.enqueue(String(am.id), batchRows)
+        const flushRes = await pool.flushMatch(String(am.id))
+        accepted = flushRes.inserted
+        duplicates = flushRes.duplicates
 
-    for (const targetUuid of revokeTargets) {
-      const targetRes = await payload.find({
-        collection: 'match-event-ledger',
-        where: { and: [{ eventUuid: { equals: targetUuid } }, { agentMatch: { equals: am.id } }] },
-        limit: 1,
-        depth: 0,
-        overrideAccess: true,
+        if (accepted.length > 0) {
+          const outboxRes = await enqueueOutboxEvent(payload, {
+            eventType: 'EventsBatchCommitted',
+            topic: 'match.events.committed',
+            aggregateId: am.id,
+            data: { acceptedCount: accepted.length, userId: user.id },
+            transactionID,
+          })
+          outboxOk = outboxRes.ok
+        }
       })
-      const target: any = targetRes.docs[0]
-      if (target && target.ledgerStatus !== 'revoked') {
-        await payload.update({
-          collection: 'match-event-ledger',
-          id: target.id,
-          data: { ledgerStatus: 'revoked' } as any,
-          context: { allowLedgerStatusTransition: true },
-          overrideAccess: true,
-        })
-      }
-    }
-
-    for (const parentUuid of resolveParentTargets) {
-      const parentRes = await payload.find({
-        collection: 'match-event-ledger',
-        where: {
-          and: [
-            { eventUuid: { equals: parentUuid } },
-            { agentMatch: { equals: am.id } },
-            { ledgerStatus: { equals: 'pending_outcome' } },
-          ],
-        },
-        limit: 1,
-        depth: 0,
-        overrideAccess: true,
-      })
-      const parent: any = parentRes.docs[0]
-      if (parent) {
-        await payload.update({
-          collection: 'match-event-ledger',
-          id: parent.id,
-          data: { ledgerStatus: 'resolved' } as any,
-          context: { allowLedgerStatusTransition: true },
-          overrideAccess: true,
-        })
-      }
-    }
-
-    if (accepted.length > 0) {
-      await enqueueOutboxEvent(payload, {
-        eventType: 'EventsBatchCommitted',
-        topic: 'match.events.committed',
-        aggregateId: am.id,
-        data: { acceptedCount: accepted.length, userId: user.id },
-      }).catch(() => {})
     }
 
     // Compile the shadow match for the agent's own preview. NEVER writes the
     // global `matches` collection — promotion is an editor/admin action.
     const { compiled } = await recompileAgentMatch(payload, am.id)
+    const includeCompiled = new URL(req.url).searchParams.get('includeCompiled') === 'true'
 
     return NextResponse.json({
       accepted,
@@ -255,12 +258,15 @@ export async function POST(req: Request) {
       pendingOutcomes: compiled.pendingOutcomes,
       homeScore: compiled.homeScore,
       awayScore: compiled.awayScore,
+      homeTries: compiled.homeTries,
+      awayTries: compiled.awayTries,
       promotedMatchId: null,
-      compiled,
+      persisted: { outbox: outboxOk },
+      ...(includeCompiled ? { compiled } : {}),
     })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Event sync failed.'
-    console.error('[data-engine/events/sync]', { requestId, error: message })
+    logDataEngine('error', 'events.sync_failed', { requestId, error: message })
     return NextResponse.json({ error: message, requestId }, { status: 500 })
   }
 }

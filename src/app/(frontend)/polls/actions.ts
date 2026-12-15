@@ -2,12 +2,8 @@
  * polls/actions.ts
  * Server actions for polls:
  *  - createPoll(): the /polls/create form. Needs a verified account and a spam check, limits
- *    non-staff to 5 polls a day, validates every question, and saves the poll. Staff and
- *    organisation managers go live at once; everyone else waits for an editor.
- *  - vote(): casts a ballot. Checks the poll is open, who may vote (login or anonymous cookie),
- *    that every question is answered correctly (valid options, the pick limit, open answers of
- *    2 to 60 characters with no links) and that the voter has not voted. Duplicate votes are
- *    also blocked by the database.
+ *    non-staff to 5 polls a day, validates every question with Zod, and saves the poll.
+ *  - vote(): casts a ballot. Reconciles ballots strictly from persisted vote rows.
  *  - setPollStatus(): close or reopen a poll (owner, organisation manager or editor).
  */
 'use server'
@@ -15,16 +11,41 @@
 
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { z } from 'zod'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
 import { verifyTurnstile } from '@/lib/turnstile'
 import { rateLimited } from '@/lib/analytics'
+import { getClientIp } from '@/lib/requestIp'
+import { createRequestId, logRouteEvent } from '@/lib/logger'
 import { isEditorOrAdmin } from '@/access/roles'
 import { canManageDoc, managedOrgs } from '@/lib/quizAccess'
 import { newKey, norm, pollState } from '@/lib/polls'
 import { readImage, storeImage } from '@/lib/upload'
 
 export type PollCreateState = { message?: string }
+
+const CreatePollMetaSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(5, 'Give the poll a title (at least 5 characters).')
+      .max(140, 'Title must be at most 140 characters.'),
+    description: z.string().trim().max(600),
+    topic: z.string().trim().max(40),
+    closeDays: z.coerce.number().refine((v) => [0, 1, 3, 7, 14, 30].includes(v), {
+      message: 'Invalid closing window.',
+    }).catch(7),
+    visibility: z.enum(['after-vote', 'always', 'after-close']).catch('after-vote'),
+  })
+  .strict()
+
+const VoteSlugSchema = z
+  .object({
+    slug: z.string().trim().min(1).max(160),
+  })
+  .strict()
 
 function back(path: string, msg: string): never {
   redirect(`${path}${path.includes('?') ? '&' : '?'}msg=${encodeURIComponent(msg.slice(0, 250))}`)
@@ -81,6 +102,17 @@ export async function createPoll(_p: PollCreateState, form: FormData): Promise<P
   if (!(await verifyTurnstile(String(form.get('cf-turnstile-response') ?? ''))))
     return { message: 'Spam check failed. Please try again.' }
 
+  const meta = CreatePollMetaSchema.safeParse({
+    title: String(form.get('title') ?? ''),
+    description: String(form.get('description') ?? '').slice(0, 600),
+    topic: String(form.get('topic') ?? '').slice(0, 40),
+    closeDays: form.get('closeDays') ?? 7,
+    visibility: String(form.get('visibility') ?? 'after-vote'),
+  })
+  if (!meta.success) {
+    return { message: meta.error.issues[0]?.message || 'Check the poll details and try again.' }
+  }
+
   const staff = isEditorOrAdmin(user)
   const payload = await getPayloadClient()
   if (!staff) {
@@ -98,10 +130,6 @@ export async function createPoll(_p: PollCreateState, form: FormData): Promise<P
       return { message: 'Daily limit reached: 5 polls. Please try again tomorrow.' }
   }
 
-  const title = String(form.get('title') ?? '')
-    .trim()
-    .slice(0, 140)
-  if (title.length < 5) return { message: 'Give the poll a title (at least 5 characters).' }
   const q = parseQuestions(String(form.get('questions') ?? ''))
   if (!q.ok) return { message: q.error }
   const hero = await readImage(form.get('heroImage'))
@@ -111,26 +139,16 @@ export async function createPoll(_p: PollCreateState, form: FormData): Promise<P
   if (orgId && !(await managedOrgs(user)).some((o) => o.id === orgId))
     return { message: 'You are not a manager of that organisation.' }
 
-  const days = [0, 1, 3, 7, 14, 30].includes(Number(form.get('closeDays')))
-    ? Number(form.get('closeDays'))
-    : 7
-  const vis = ['after-vote', 'always', 'after-close'].includes(String(form.get('visibility')))
-    ? String(form.get('visibility'))
-    : 'after-vote'
-
+  const { title, description, topic, closeDays: days, visibility: vis } = meta.data
   let doc: any
   try {
     doc = await payload.create({
       collection: 'polls',
       data: {
         title,
-        description: String(form.get('description') ?? '')
-          .trim()
-          .slice(0, 600),
+        description,
         heroImage: hero.image ? await storeImage(hero.image, title) : undefined,
-        topic: String(form.get('topic') ?? '')
-          .trim()
-          .slice(0, 40),
+        topic,
         questions: q.list,
         loginRequired: form.get('loginRequired') === 'on',
         resultsVisibility: vis,
@@ -153,9 +171,12 @@ export async function createPoll(_p: PollCreateState, form: FormData): Promise<P
 }
 
 export async function vote(form: FormData) {
-  const slug = String(form.get('slug') ?? '')
-  const here = `/polls/${slug}`
+  const requestId = createRequestId()
+  const parsedSlug = VoteSlugSchema.safeParse({ slug: form.get('slug') ?? '' })
+  const slug = parsedSlug.success ? parsedSlug.data.slug : ''
+  const here = slug ? `/polls/${slug}` : '/polls'
   if (form.get('website')) back(here, 'Thanks.') // honeypot
+  if (!slug) back('/polls', 'Poll not found.')
 
   const payload = await getPayloadClient()
   const poll: any = (
@@ -179,7 +200,7 @@ export async function vote(form: FormData) {
   } else if (user) {
     voter = `u:${user.id}`
   } else {
-    const ip = ((await headers()).get('x-forwarded-for') ?? 'local').split(',')[0].trim()
+    const ip = getClientIp(await headers())
     if (rateLimited(`vote:${ip}`, 30))
       back(here, 'Too many votes from this connection. Try again later.')
     if (!(await verifyTurnstile(String(form.get('cf-turnstile-response') ?? ''))))
@@ -247,34 +268,60 @@ export async function vote(form: FormData) {
           optionKey: k,
           voter,
           voteKey: `${base}|${k}`,
-          ...(voter.startsWith('u:') ? {} : {}),
         })
     }
   }
 
+  let written = 0
+  let partialError = false
   for (let i = 0; i < rows.length; i++) {
     try {
       await payload.create({ collection: 'poll-votes', data: rows[i] as any, overrideAccess: true })
-    } catch {
+      written++
+    } catch (err) {
+      logRouteEvent('warn', 'polls.vote_write_failed', {
+        requestId,
+        pollId: poll.id,
+        rowIndex: i,
+        error: err instanceof Error ? err.message : String(err),
+      })
       if (i === 0) back(here, 'You have already voted in this poll.')
+      partialError = true
       break
     }
   }
+
+  if (written === 0) {
+    back(here, 'Could not record your vote. Please try again.')
+  }
+
+  // Reconcile ballots only when at least one vote row was written
   try {
-    const fresh: any = await payload.findByID({
-      collection: 'polls',
-      id: poll.id,
+    const allVotes = await payload.find({
+      collection: 'poll-votes',
+      where: { poll: { equals: poll.id } },
+      limit: 5000,
       depth: 0,
+      select: { voter: true },
       overrideAccess: true,
     })
+    const distinctVoters = new Set(allVotes.docs.map((v: any) => v.voter)).size
     await payload.update({
       collection: 'polls',
       id: poll.id,
-      data: { ballots: (fresh.ballots ?? 0) + 1 } as any,
+      data: { ballots: distinctVoters } as any,
       overrideAccess: true,
     })
-  } catch {
-    /* the count is only a display figure */
+  } catch (err) {
+    logRouteEvent('error', 'polls.ballot_reconcile_failed', {
+      requestId,
+      pollId: poll.id,
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
+  if (partialError) {
+    back(here, 'Only part of your ballot could be saved. Please refresh and verify your answers.')
   }
 
   back(here, 'Thank you, your vote is in.')
@@ -282,7 +329,7 @@ export async function vote(form: FormData) {
 
 export async function setPollStatus(form: FormData) {
   const to = String(form.get('back') ?? '/polls/manage')
-  const path = to.startsWith('/polls') && !to.startsWith('//') ? to : '/polls/manage'
+  const path = to.startsWith('/polls') && !to.startsWith('//') && !to.includes('\\') ? to : '/polls/manage'
   const user = await getCurrentUser()
   const payload = await getPayloadClient()
   const poll: any = await payload

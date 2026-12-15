@@ -1,4 +1,4 @@
-import type { EngineSportKind } from './dictionary'
+import { getEventDef, type EngineSportKind } from './dictionary'
 import { classifyRuckSpeed } from './flow'
 import { computeShotXg } from './xg'
 
@@ -385,6 +385,44 @@ function rugbyUnitOf(position?: string | null, shirt?: number | null): 'forwards
   return 'backs'
 }
 
+export function computePendingPromptUuids(
+  rows: LedgerRow[],
+  defaultSport: EngineSportKind,
+): Set<string> {
+  const revokedUuids = new Set<string>()
+  for (const r of rows) {
+    if (r.revokesEventUuid) revokedUuids.add(r.revokesEventUuid)
+    if (r.ledgerStatus === 'revoked') revokedUuids.add(r.eventUuid)
+  }
+
+  const active = rows.filter(
+    (r) =>
+      !r.revokesEventUuid &&
+      !r.supersedesEventUuid &&
+      r.eventType !== 'revoke' &&
+      r.verificationStatus !== 'rejected' &&
+      !revokedUuids.has(r.eventUuid),
+  )
+
+  const resolvedParentUuids = new Set<string>()
+  for (const r of active) {
+    if (!r.linkedEventUuid) continue
+    const sport = r.sportKind ?? defaultSport
+    const def = getEventDef(sport, r.eventType)
+    if (r.eventType === 'resolve' || def?.resolvesOpponent) {
+      resolvedParentUuids.add(r.linkedEventUuid)
+    }
+  }
+
+  const pending = new Set<string>()
+  for (const r of active) {
+    if (r.ledgerStatus === 'pending_outcome' && !resolvedParentUuids.has(r.eventUuid)) {
+      pending.add(r.eventUuid)
+    }
+  }
+  return pending
+}
+
 export function compileMatchLedger(
   rows: LedgerRow[],
   sportKind: EngineSportKind,
@@ -437,8 +475,17 @@ export function compileMatchLedger(
       return a.eventUuid.localeCompare(b.eventUuid)
     })
 
+  const resolvedParentUuids = new Set<string>()
+  for (const r of active) {
+    if (!r.linkedEventUuid) continue
+    const def = getEventDef(r.sportKind ?? sportKind, r.eventType)
+    if (r.eventType === 'resolve' || def?.resolvesOpponent) {
+      resolvedParentUuids.add(r.linkedEventUuid)
+    }
+  }
+
   const pendingOutcomes = active
-    .filter((r) => r.ledgerStatus === 'pending_outcome')
+    .filter((r) => r.ledgerStatus === 'pending_outcome' && !resolvedParentUuids.has(r.eventUuid))
     .map((r) => r.eventUuid)
 
   const defaultDur = sportKind === 'rugby' ? 80 : 90

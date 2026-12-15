@@ -74,12 +74,36 @@ export interface PitchPlayerToken {
   teamSide: 'home' | 'away'
   x: number
   y: number
+  isBench?: boolean
+}
+
+export interface FormationTokensOptions {
+  homeCoords?: [number, number][]
+  awayCoords?: [number, number][]
+  includeBenchOverflow?: boolean
+}
+
+export function starterCapacityForSport(sportKind: EngineSportKind): number {
+  return sportKind === 'rugby' ? 15 : 11
+}
+
+export function countFormationOverflow(
+  sportKind: EngineSportKind,
+  homeCount: number,
+  awayCount: number,
+): { homeOverflow: number; awayOverflow: number } {
+  const cap = starterCapacityForSport(sportKind)
+  return {
+    homeOverflow: Math.max(0, homeCount - cap),
+    awayOverflow: Math.max(0, awayCount - cap),
+  }
 }
 
 export function buildFormationTokens(
   sportKind: EngineSportKind,
   homeRoster: { slotId: string; name: string; shirtNumber?: number | string | null }[],
   awayRoster: { slotId: string; name: string; shirtNumber?: number | string | null }[],
+  opts?: FormationTokensOptions,
 ): PitchPlayerToken[] {
   const fbHome: [number, number][] = [
     [8, 50], [23, 16], [21, 38], [21, 62], [23, 84],
@@ -95,8 +119,8 @@ export function buildFormationTokens(
   ]
   const rbAway: [number, number][] = rbHome.map(([x, y]) => [100 - x, 100 - y])
 
-  const hCoords = sportKind === 'rugby' ? rbHome : fbHome
-  const aCoords = sportKind === 'rugby' ? rbAway : fbAway
+  const hCoords = opts?.homeCoords ?? (sportKind === 'rugby' ? rbHome : fbHome)
+  const aCoords = opts?.awayCoords ?? (sportKind === 'rugby' ? rbAway : fbAway)
 
   const tokens: PitchPlayerToken[] = []
   homeRoster.slice(0, hCoords.length).forEach((p, i) => {
@@ -119,5 +143,31 @@ export function buildFormationTokens(
       y: aCoords[i][1],
     })
   })
+
+  if (opts?.includeBenchOverflow) {
+    homeRoster.slice(hCoords.length).forEach((p, idx) => {
+      tokens.push({
+        slotId: p.slotId,
+        name: p.name,
+        shirtNumber: p.shirtNumber ?? hCoords.length + idx + 1,
+        teamSide: 'home',
+        x: Math.min(46, 6 + idx * 5),
+        y: 95,
+        isBench: true,
+      })
+    })
+    awayRoster.slice(aCoords.length).forEach((p, idx) => {
+      tokens.push({
+        slotId: p.slotId,
+        name: p.name,
+        shirtNumber: p.shirtNumber ?? aCoords.length + idx + 1,
+        teamSide: 'away',
+        x: Math.max(54, 94 - idx * 5),
+        y: 95,
+        isBench: true,
+      })
+    })
+  }
+
   return tokens
 }

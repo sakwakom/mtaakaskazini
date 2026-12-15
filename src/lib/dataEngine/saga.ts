@@ -24,6 +24,9 @@ import {
   publishDataEngineEvent,
   withExponentialBackoff,
 } from './resilience'
+import { logDataEngine } from './logger'
+import { validateFilmUrl } from './urlSafety'
+import { signCvJobToken } from './webhookAuth'
 
 export interface CvDetectionInput {
   clientEventId?: string
@@ -47,6 +50,7 @@ export interface VideoAiSagaResult {
   autoPromoted: boolean
   promotedMatchId: string | number | null
   compensatedRefund: boolean
+  outboxQueued: boolean
 }
 
 export const cvSidecarBreaker = new CircuitBreaker('python-cv-sidecar', {
@@ -66,7 +70,8 @@ export async function triggerPythonCvSidecar(params: {
   matchId: string | number
   sportKind: EngineSportKind
   filmUrl: string
-}): Promise<{ queued: boolean; fallbackManual: boolean; reason?: string }> {
+  actorId?: string | number
+}): Promise<{ queued: boolean; fallbackManual: boolean; reason?: string; jobNonce?: string }> {
   const sidecarUrl = process.env.CV_SIDECAR_URL
   if (!sidecarUrl) {
     return {
@@ -76,6 +81,20 @@ export async function triggerPythonCvSidecar(params: {
     }
   }
 
+  const urlCheck = validateFilmUrl(params.filmUrl)
+  if (!urlCheck.ok) {
+    return {
+      queued: false,
+      fallbackManual: true,
+      reason: urlCheck.error,
+    }
+  }
+
+  const signed = signCvJobToken({
+    agentMatchId: params.matchId,
+    actorId: params.actorId,
+  })
+
   try {
     await cvSidecarBreaker.exec(() =>
       withExponentialBackoff(
@@ -84,14 +103,15 @@ export async function triggerPythonCvSidecar(params: {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              ...(process.env.AI_CV_WEBHOOK_SECRET
-                ? { 'X-CV-Secret': process.env.AI_CV_WEBHOOK_SECRET }
-                : {}),
+              'X-CV-Job-Token': signed.token,
             },
             body: JSON.stringify({
               agentMatchId: params.matchId,
               sportKind: params.sportKind,
-              filmUrl: params.filmUrl,
+              filmUrl: urlCheck.url,
+              jobNonce: signed.nonce,
+              callbackToken: signed.token,
+              expiresAt: signed.expiresAt,
             }),
           })
           if (!res.ok) {
@@ -104,8 +124,12 @@ export async function triggerPythonCvSidecar(params: {
         { retries: 2, baseMs: 150, timeoutMs: 5_000, label: 'triggerPythonCvSidecar' },
       ),
     )
-    return { queued: true, fallbackManual: false }
+    return { queued: true, fallbackManual: false, jobNonce: signed.nonce }
   } catch (err: any) {
+    logDataEngine('warn', 'cv.dispatch_fallback', {
+      agentMatchId: String(params.matchId),
+      error: err?.message || 'error',
+    })
     return {
       queued: false,
       fallbackManual: true,
@@ -119,7 +143,7 @@ export async function triggerPythonCvSidecar(params: {
 
 /**
  * Orchestrated Video AI Saga:
- * 1. ReserveCredit (compensate: RefundCredit)
+ * 1. ReserveCredit in both DoubleEntryCreditLedger AND Postgres (compensate: RefundCredit)
  * 2. Ingest AI CV detections via Worker-Local Pool + Bulk Write
  * 3. Recompile & check competition.autoPublishOnComplete -> PromoteToLive OR MoveToReview
  * 4. Emit Outbox + Pub/Sub notifications
@@ -154,7 +178,9 @@ export async function runVideoAiSaga(
   }
 
   const rawBalance = Number(holderDoc?.creditBalance ?? (isBillingEnforced() ? 0 : 1))
-  const effectiveBalance = !isBillingEnforced() ? Math.max(1, Math.floor(rawBalance)) : Math.max(0, Math.floor(rawBalance))
+  const effectiveBalance = !isBillingEnforced()
+    ? Math.max(1, Math.floor(rawBalance))
+    : Math.max(0, Math.floor(rawBalance))
 
   const book = new DoubleEntryCreditLedger({
     [accountKey]: effectiveBalance,
@@ -162,6 +188,7 @@ export async function runVideoAiSaga(
   })
 
   let creditReserved = false
+  let dbCreditReserved = false
   let compensatedRefund = false
 
   if (params.chargeCredit) {
@@ -177,6 +204,20 @@ export async function runVideoAiSaga(
       agentMatchId: match.id,
     })
     creditReserved = true
+
+    if (holderDoc && rawBalance > 0) {
+      await persistCreditAdjustment(payload, {
+        targetCollection,
+        targetId,
+        delta: -1,
+        entryType: 'reserve_ai',
+        correlationId,
+        idempotencyKey: `ai-reserve-db:${match.id}:${correlationId}`,
+        actorId,
+        agentMatchId: match.id,
+      })
+      dbCreditReserved = true
+    }
   }
 
   try {
@@ -238,6 +279,7 @@ export async function runVideoAiSaga(
       if (shouldAutoPublishCompetition(ac)) autoPromoted = true
     }
 
+    let outboxQueued = false
     await runInAtomicTransaction(payload, async ({ transactionID }) => {
       await payload.update({
         collection: 'agent-matches',
@@ -251,13 +293,17 @@ export async function runVideoAiSaga(
         ...(transactionID ? { req: { transactionID } as any } : {}),
       })
 
-      await enqueueOutboxEvent(payload, {
+      const outboxRes = await enqueueOutboxEvent(payload, {
         eventType: 'AICVCompleted',
         topic: 'cv.job.updated',
         aggregateId: match.id,
         data: { correlationId, insertedCount: inserted.length, autoPromoted },
         transactionID,
       })
+      if (!outboxRes.ok) {
+        throw new Error(`Outbox enqueue failed: ${outboxRes.error}`)
+      }
+      outboxQueued = true
 
       if (creditReserved) {
         book.postPair({
@@ -271,19 +317,6 @@ export async function runVideoAiSaga(
           agentCompetitionId: acId,
           agentMatchId: match.id,
         })
-        if (rawBalance > 0) {
-          await persistCreditAdjustment(payload, {
-            targetCollection,
-            targetId,
-            delta: -1,
-            entryType: 'commit_ai',
-            correlationId,
-            idempotencyKey: `ai-commit-db:${match.id}:${correlationId}`,
-            actorId,
-            agentMatchId: match.id,
-            transactionID,
-          })
-        }
       }
     })
 
@@ -305,31 +338,62 @@ export async function runVideoAiSaga(
       autoPromoted,
       promotedMatchId,
       compensatedRefund,
+      outboxQueued,
     }
   } catch (err) {
-    // Saga Compensation: Refund reserved AI credit & mark aiJobStatus failed
+    // Saga Compensation: Refund reserved AI credit in DB and book, & mark aiJobStatus failed
     if (creditReserved) {
-      book.postPair({
-        idempotencyKey: `ai-refund:${match.id}:${correlationId}`,
-        correlationId,
-        fromAccount: 'escrow:ai_cv',
-        toAccount: accountKey,
-        entryType: 'refund_ai',
-        amount: 1,
-        actorId,
-        agentCompetitionId: acId,
-        agentMatchId: match.id,
-      })
-      compensatedRefund = true
+      let dbRefundOk = !dbCreditReserved
+      if (dbCreditReserved) {
+        try {
+          await persistCreditAdjustment(payload, {
+            targetCollection,
+            targetId,
+            delta: 1,
+            entryType: 'refund_ai',
+            correlationId,
+            idempotencyKey: `ai-refund-db:${match.id}:${correlationId}`,
+            actorId,
+            agentMatchId: match.id,
+          })
+          dbRefundOk = true
+        } catch (refundErr) {
+          logDataEngine('error', 'saga.db_refund_failed', {
+            correlationId,
+            agentMatchId: String(match.id),
+            error: refundErr instanceof Error ? refundErr.message : String(refundErr),
+          })
+        }
+      }
+      if (dbRefundOk) {
+        book.postPair({
+          idempotencyKey: `ai-refund:${match.id}:${correlationId}`,
+          correlationId,
+          fromAccount: 'escrow:ai_cv',
+          toAccount: accountKey,
+          entryType: 'refund_ai',
+          amount: 1,
+          actorId,
+          agentCompetitionId: acId,
+          agentMatchId: match.id,
+        })
+        compensatedRefund = true
+      }
     }
-    await payload
-      .update({
+    try {
+      await payload.update({
         collection: 'agent-matches',
         id: match.id,
         data: { aiJobStatus: 'failed' } as any,
         overrideAccess: true,
       })
-      .catch(() => {})
+    } catch (statusErr) {
+      logDataEngine('error', 'saga.mark_failed_error', {
+        correlationId,
+        agentMatchId: String(match.id),
+        error: statusErr instanceof Error ? statusErr.message : String(statusErr),
+      })
+    }
     publishDataEngineEvent({
       topic: 'cv.job.updated',
       matchId: String(match.id),

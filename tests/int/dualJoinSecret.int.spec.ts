@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   assertDualJoinSecretConfigured,
@@ -27,7 +28,6 @@ describe('Dual-join token secret is fail-closed', () => {
       JSON.stringify({ m: 'match-1', s: 'away', exp: Date.now() + 3600_000 }),
     ).toString('base64url')
     // The old fallback literal must no longer verify.
-    const crypto = require('node:crypto') as typeof import('node:crypto')
     const oldSig = crypto
       .createHmac('sha256', 'dev-kaskazini-data-engine-secret')
       .update(forgedPayload)

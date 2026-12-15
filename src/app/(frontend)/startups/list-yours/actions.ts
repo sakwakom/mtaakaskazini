@@ -6,42 +6,84 @@
  * per visitor. The contact email is stored for staff only. Returns a message for the form.
  */
 import { headers } from 'next/headers'
+import { z } from 'zod'
 import { getPayloadClient } from '@/lib/articles'
+import { rateLimited } from '@/lib/analytics'
 import { matchCountry } from '@/lib/countries'
+import { getClientIp } from '@/lib/requestIp'
 import { TEAM_SIZES } from '@/collections/Startups'
 
 export type FormState = { ok: boolean; message: string }
-const seen = new Map<string, number[]>()
-const url = (v: string) => !v || /^https?:\/\//i.test(v)
+
+const StartupSubmitSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Enter the startup name (2 to 80 characters).')
+      .max(80, 'Enter the startup name (2 to 80 characters).'),
+    tagline: z
+      .string()
+      .trim()
+      .min(10, 'The one-line description needs 10 to 160 characters.')
+      .max(160, 'The one-line description needs 10 to 160 characters.'),
+    niche: z.coerce.number().int().positive('Choose a sector.'),
+    email: z.string().trim().email('Enter a valid contact email.').max(120),
+    website: z
+      .string()
+      .trim()
+      .refine((v) => !v || /^https?:\/\//i.test(v), 'Links must start with https://'),
+    linkedin: z
+      .string()
+      .trim()
+      .refine((v) => !v || /^https?:\/\//i.test(v), 'Links must start with https://'),
+    foundedRaw: z.string().trim(),
+    description: z.string().trim().max(1200),
+    country: z.string().trim().max(80),
+    city: z.string().trim().max(80),
+    size: z.string().trim(),
+    founderName: z.string().trim().max(80),
+    founderRole: z.string().trim().max(80),
+    founderBio: z.string().trim().max(600),
+    seekingNote: z.string().trim().max(400),
+  })
+  .strict()
 
 export async function submitStartup(_: FormState, f: FormData): Promise<FormState> {
   if (String(f.get('company_site') ?? '')) return { ok: true, message: 'Thank you.' }
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local'
-  const now = Date.now(),
-    hits = (seen.get(ip) ?? []).filter((t) => now - t < 3600_000)
-  if (hits.length >= 3)
+  const ip = getClientIp(await headers())
+  if (rateLimited(`startup:${ip}`, 3, 3_600_000))
     return {
       ok: false,
       message: 'Too many submissions from this connection. Try again in an hour.',
     }
+
   const g = (k: string) => String(f.get(k) ?? '').trim()
-  const name = g('name'),
-    tagline = g('tagline'),
-    email = g('email'),
-    website = g('website'),
-    niche = Number(g('niche')),
-    year = Number(g('founded'))
-  if (name.length < 2 || name.length > 80)
-    return { ok: false, message: 'Enter the startup name (2 to 80 characters).' }
-  if (tagline.length < 10 || tagline.length > 160)
-    return { ok: false, message: 'The one-line description needs 10 to 160 characters.' }
-  if (!niche) return { ok: false, message: 'Choose a sector.' }
-  if (!/^\S+@\S+\.\S+$/.test(email)) return { ok: false, message: 'Enter a valid contact email.' }
-  if (!url(website) || !url(g('linkedin')))
-    return { ok: false, message: 'Links must start with https://' }
+  const parsed = StartupSubmitSchema.safeParse({
+    name: g('name'),
+    tagline: g('tagline'),
+    niche: g('niche'),
+    email: g('email'),
+    website: g('website'),
+    linkedin: g('linkedin'),
+    foundedRaw: g('founded'),
+    description: g('description').slice(0, 1200),
+    country: g('country'),
+    city: g('city'),
+    size: g('size'),
+    founderName: g('founderName'),
+    founderRole: g('founderRole'),
+    founderBio: g('founderBio').slice(0, 600),
+    seekingNote: g('seekingNote').slice(0, 400),
+  })
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message || 'Check your form details.' }
+  }
+
+  const { name, tagline, email, website, linkedin, niche, foundedRaw, founderName } = parsed.data
+  const year = foundedRaw ? Number(foundedRaw) : 0
   if (year && (year < 1990 || year > new Date().getFullYear()))
     return { ok: false, message: 'Check the founded year.' }
-  const founderName = g('founderName')
   const payload = await getPayloadClient()
   const dup = await payload.find({
     collection: 'startups',
@@ -55,7 +97,7 @@ export async function submitStartup(_: FormState, f: FormData): Promise<FormStat
       ok: false,
       message: 'A startup with this name is already listed or waiting for review.',
     }
-  const size = TEAM_SIZES.includes(g('size')) ? g('size') : undefined
+  const size = TEAM_SIZES.includes(parsed.data.size) ? parsed.data.size : undefined
   await payload.create({
     collection: 'startups',
     overrideAccess: true,
@@ -66,27 +108,26 @@ export async function submitStartup(_: FormState, f: FormData): Promise<FormStat
       niche,
       contactEmail: email,
       website: website || undefined,
-      linkedin: g('linkedin') || undefined,
-      description: g('description').slice(0, 1200) || undefined,
-      country: matchCountry(g('country')) ?? undefined,
-      city: g('city') || undefined,
+      linkedin: linkedin || undefined,
+      description: parsed.data.description || undefined,
+      country: matchCountry(parsed.data.country) ?? undefined,
+      city: parsed.data.city || undefined,
       foundedYear: year || undefined,
       teamSize: size,
       bootstrapped: f.get('bootstrapped') === 'on',
       seeking: f.get('seeking') === 'on',
-      seekingNote: g('seekingNote').slice(0, 400) || undefined,
+      seekingNote: parsed.data.seekingNote || undefined,
       founders: founderName
         ? [
             {
               name: founderName,
-              role: g('founderRole') || undefined,
-              bio: g('founderBio').slice(0, 600) || undefined,
+              role: parsed.data.founderRole || undefined,
+              bio: parsed.data.founderBio || undefined,
             },
           ]
         : [],
     } as any,
   })
-  seen.set(ip, [...hits, now])
   return {
     ok: true,
     message:

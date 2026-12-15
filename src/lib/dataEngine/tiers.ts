@@ -40,6 +40,9 @@ const LIMITS: Record<AgentTier, TierLimits> = {
 }
 
 export function isBillingEnforced(): boolean {
+  if (process.env.NODE_ENV === 'production') {
+    return process.env.ENFORCE_BILLING_QUOTAS !== 'false'
+  }
   return process.env.ENFORCE_BILLING_QUOTAS === 'true'
 }
 

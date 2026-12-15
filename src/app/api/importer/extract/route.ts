@@ -1,7 +1,6 @@
-﻿/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server'
-import { getPayload } from 'payload'
-import configPromise from '@payload-config'
+import { getPayloadClient } from '@/lib/articles'
 import { isAdmin, isStaff } from '@/access/roles'
 import { enforceRateLimit, RateLimitError } from '@/lib/importer/resilience'
 
@@ -167,7 +166,7 @@ async function extractSingleFile(
 
 export async function POST(req: NextRequest) {
   try {
-    const payload = await getPayload({ config: configPromise })
+    const payload = await getPayloadClient()
     const { user } = await payload.auth({ headers: req.headers })
     if (!user || !isStaff(user)) {
       return NextResponse.json({ error: 'Staff access required.' }, { status: 403 })

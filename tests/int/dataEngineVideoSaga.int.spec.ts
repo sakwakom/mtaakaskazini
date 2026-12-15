@@ -79,8 +79,15 @@ describe('Video AI CV Saga, Auto-Publish & Circuit Breaker Fallback', () => {
     expect(payload.createdOutbox[0].eventType).toBe('AICVCompleted')
   })
 
-  it('runs compensating Saga credit refund and marks aiJobStatus failed on error', async () => {
+  it('runs compensating Saga DB + book credit refund and marks aiJobStatus failed on error', async () => {
     const payload = makePayloadMock({ failUpdate: true })
+    const createdCreditRows: any[] = []
+    const origCreate = payload.create
+    payload.create = vi.fn().mockImplementation(async (args: any) => {
+      if (args.collection === 'credit-seat-ledger') createdCreditRows.push(args.data)
+      return origCreate(args)
+    })
+
     let caught: any = null
     try {
       await runVideoAiSaga(payload, {
@@ -106,7 +113,45 @@ describe('Video AI CV Saga, Auto-Publish & Circuit Breaker Fallback', () => {
     expect(caught).not.toBeNull()
     expect(caught.compensatedRefund).toBe(true)
     expect(caught.creditBookBalanced).toBe(true)
+    expect(createdCreditRows.map((r) => r.entryType)).toEqual(['reserve_ai', 'refund_ai'])
     expect(payload.updates.some((u: any) => u.data?.aiJobStatus === 'failed')).toBe(true)
+  })
+
+  it('keeps compensatedRefund false if the Postgres refund itself fails', async () => {
+    const payload = makePayloadMock({ failUpdate: true })
+    let createCalls = 0
+    payload.create = vi.fn().mockImplementation(async ({ collection, data }: any) => {
+      if (collection === 'credit-seat-ledger') {
+        createCalls++
+        if (createCalls === 2) throw new Error('DB refund unavailable')
+      }
+      return { id: 1, ...data }
+    })
+
+    let caught: any = null
+    try {
+      await runVideoAiSaga(payload, {
+        match: {
+          id: 72,
+          sportKind: 'rugby',
+          homeName: 'Quins',
+          awayName: 'Impala',
+          agentCompetition: 12,
+        },
+        actorId: 5,
+        chargeCredit: true,
+        detections: [{ eventType: 'ruck', videoStartMs: 50_000 }],
+        batchWriter: async (_mId, rows) => ({
+          inserted: rows.map((r) => r.eventUuid),
+          duplicates: [],
+        }),
+      })
+    } catch (e) {
+      caught = e
+    }
+
+    expect(caught).not.toBeNull()
+    expect(caught.compensatedRefund).toBe(false)
   })
 
   it('degrades gracefully to manual tagging when CV sidecar is unconfigured or circuit opens', async () => {

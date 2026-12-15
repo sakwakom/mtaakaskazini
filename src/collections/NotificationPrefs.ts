@@ -5,7 +5,7 @@
  * last digest was sent. Written only by the website's notification page; editors can read it.
  */
 import type { CollectionConfig } from 'payload'
-import { isEditorOrAdmin } from '../access/roles'
+import { isAdmin, isEditorOrAdmin } from '../access/roles'
 
 export const NotificationPrefs: CollectionConfig = {
   slug: 'notification-prefs',
@@ -19,7 +19,7 @@ export const NotificationPrefs: CollectionConfig = {
     read: ({ req }) => isEditorOrAdmin(req.user),
     create: () => false,
     update: ({ req }) => isEditorOrAdmin(req.user),
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => isAdmin(req.user),
   },
   fields: [
     { name: 'user', type: 'relationship', relationTo: 'users', required: true, unique: true },

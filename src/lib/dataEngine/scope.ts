@@ -88,7 +88,7 @@ export async function getScopedMatchesWhere(
   payload: Payload,
   user: any,
 ): Promise<Record<string, any> | undefined> {
-  if (!user) return { id: { equals: -1 } }
+  if (!user || user.id == null) return { id: { equals: -1 } }
   if (isEditorOrAdmin(user)) return undefined
 
   if (isIndividualAgent(user) && !isSuperAgent(user)) {
@@ -143,7 +143,7 @@ export async function canAccessAgentMatch(
   user: any,
   match: any,
 ): Promise<boolean> {
-  if (!user || !match) return false
+  if (!user || user.id == null || !match) return false
   if (isEditorOrAdmin(user)) return true
 
   if (isSuperAgent(user)) {

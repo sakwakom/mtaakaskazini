@@ -5,15 +5,16 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
-    "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
-    "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
+    "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=3072\" next build",
+    "dev": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=3072\" next dev -p 3000 -H 0.0.0.0",
+    "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=3072\" next dev -p 3000 -H 0.0.0.0",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",
+    "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
-    "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
-    "test": "pnpm run test:int && pnpm run test:e2e",
+    "start": "cross-env NODE_OPTIONS=--no-deprecation next start -p 3000 -H 0.0.0.0",
+    "test": "npm run test:int && npm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts"
   },
@@ -24,6 +25,7 @@
     "@payloadcms/richtext-lexical": "3.23.0",
     "@payloadcms/ui": "3.23.0",
     "@tailwindcss/postcss": " 4.3.3",
+    "@types/sanitize-html": "^2.16.2",
     "chart.js": " 4.5.1",
     "cross-env": " 7.0.3",
     "dotenv": "16.4.7",
@@ -38,9 +40,11 @@
     "react": "19.0.0",
     "react-chartjs-2": " 5.3.1",
     "react-dom": "19.0.0",
+    "sanitize-html": "^2.18.2",
     "sharp": " 0.35.5",
     "tailwindcss": " 4.3.3",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",
@@ -60,14 +64,6 @@
     "vitest": " 4.1.11"
   },
   "engines": {
-    "node": " 18.20.2 || >=20.9.0",
-    "pnpm": " 9 ||  10 ||  11"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "sharp",
-      "esbuild",
-      "unrs-resolver"
-    ]
+    "node": " 18.20.2 || >=20.9.0"
   }
 }

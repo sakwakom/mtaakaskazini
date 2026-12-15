@@ -19,6 +19,7 @@ import { ShareButtons } from '@/components/ShareButtons'
 import { FlashNotice } from '@/components/FlashNotice'
 import type { Metadata } from 'next'
 import { pageMeta } from '@/lib/seo'
+import { getSiteUrl } from '@/lib/site'
 
 export async function generateMetadata({
   params,
@@ -46,7 +47,7 @@ export async function generateMetadata({
     : {}
 }
 export const dynamic = 'force-dynamic'
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+const SITE = getSiteUrl()
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', {
     dateStyle: 'medium',

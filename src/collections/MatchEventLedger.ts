@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { APIError, type CollectionConfig, type Where } from 'payload'
-import { isAgent, isEditorOrAdmin } from '../access/roles'
+import { isAdmin, isAgent, isEditorOrAdmin } from '../access/roles'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 
@@ -21,7 +21,7 @@ export const MatchEventLedger: CollectionConfig = {
     },
     create: ({ req }) => isAgent(req.user),
     update: ({ req }) => isEditorOrAdmin(req.user),
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => isAdmin(req.user),
   },
   hooks: {
     beforeValidate: [
@@ -37,9 +37,9 @@ export const MatchEventLedger: CollectionConfig = {
       },
     ],
     beforeChange: [
-      ({ data, operation, req }) => {
-        if (operation === 'update' && !req.context?.allowLedgerStatusTransition) {
-          throw new APIError('MatchEventLedger is append-only; append an amendment or revoke row instead.', 400)
+      ({ data, operation }) => {
+        if (operation === 'update') {
+          throw new APIError('MatchEventLedger is strictly append-only; append a revoke or amendment row instead.', 400)
         }
         return data
       },
@@ -111,7 +111,7 @@ export const MatchEventLedger: CollectionConfig = {
     },
     { name: 'linkedEventUuid', type: 'text', index: true },
     { name: 'revokesEventUuid', type: 'text', index: true },
-    { name: 'seq', type: 'number', index: true },
+    { name: 'seq', type: 'number', unique: true, index: true },
     { name: 'endX', type: 'number', min: 0, max: 100 },
     { name: 'endY', type: 'number', min: 0, max: 100 },
     { name: 'videoStartMs', type: 'number', min: 0 },
