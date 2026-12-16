@@ -8,19 +8,46 @@ const dirname = path.dirname(__filename)
 
 const isProd = process.env.NODE_ENV === 'production'
 
+// Hosts allowed inside iframes. Generated from src/lib/embeds.ts; tests/int/cspHosts.int.spec.ts fails if they drift apart.
+const EMBED_FRAME_HOSTS = [
+  'https://datawrapper.dwcdn.net',
+  'https://www.datawrapper.de',
+  'https://flo.uri.sh',
+  'https://public.flourish.studio',
+  'https://public.tableau.com',
+  'https://e.infogram.com',
+  'https://lookerstudio.google.com',
+  'https://docs.google.com',
+  'https://www.google.com',
+  'https://www.openstreetmap.org',
+  'https://www.youtube-nocookie.com',
+  'https://www.youtube.com',
+  'https://player.vimeo.com',
+  'https://open.spotify.com',
+  'https://w.soundcloud.com',
+  'https://platform.twitter.com',
+  'https://www.instagram.com',
+  'https://www.tiktok.com',
+]
+
 const nextConfig: NextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
   async headers() {
     const cspDirectives = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://www.googletagmanager.com https://plausible.io https://www.clarity.ms https://connect.facebook.net",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://www.googletagmanager.com https://plausible.io https://*.clarity.ms https://connect.facebook.net",
       "img-src 'self' data: blob: https:",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' data: https://fonts.gstatic.com",
-      "frame-src 'self' https://challenges.cloudflare.com https://www.youtube.com https://www.youtube-nocookie.com",
-      "connect-src 'self' https://challenges.cloudflare.com https://www.google-analytics.com https://plausible.io",
+      `frame-src 'self' https://challenges.cloudflare.com ${EMBED_FRAME_HOSTS.join(' ')}`,
+      "connect-src 'self' https://challenges.cloudflare.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://plausible.io https://*.clarity.ms https://c.bing.com https://www.facebook.com https://connect.facebook.net",
+      "worker-src 'self' blob:",
+      "media-src 'self' blob: https:",
+      "manifest-src 'self'",
       "object-src 'none'",
       "base-uri 'self'",
+      "form-action 'self'",
       ...(isProd ? ["frame-ancestors 'none'"] : []),
     ]
 
@@ -36,11 +63,18 @@ const nextConfig: NextConfig = {
                 { key: 'X-Frame-Options', value: 'DENY' },
                 {
                   key: 'Strict-Transport-Security',
-                  value: 'max-age=63072000; includeSubDomains; preload',
+                  value: 'max-age=31536000; includeSubDomains',
                 },
               ]
             : []),
-          { key: 'Content-Security-Policy', value: cspDirectives.join('; ') },
+          {
+            // report-only until CSP_ENFORCE=true is set at BUILD time (headers() is evaluated during the build)
+            key:
+              process.env.CSP_ENFORCE === 'true'
+                ? 'Content-Security-Policy'
+                : 'Content-Security-Policy-Report-Only',
+            value: cspDirectives.join('; '),
+          },
         ],
       },
     ]

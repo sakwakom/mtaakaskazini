@@ -7,6 +7,7 @@
  */
 import { APIError, type CollectionConfig } from 'payload'
 import { isAdmin, isEditorOrAdmin, isStaff } from '../access/roles'
+import { usersCreate, usersDelete, usersUnlock, usersUpdate } from '../access/userAccess'
 import { BSKY_RE, TWITTER_RE, blueskyHandle, httpsOn, twitterHandle } from '../lib/social'
 import { SITE_NAME, getSiteUrl } from '@/lib/site'
 import { getClientIp } from '../lib/requestIp'
@@ -25,6 +26,11 @@ export const Users: CollectionConfig = {
   },
   access: {
     admin: ({ req: { user } }) => isAdmin(user),
+    // Payload's default lets ANY signed-in user update or delete ANY account; sign-up uses the Local API and is not limited by these
+    create: usersCreate,
+    update: usersUpdate,
+    delete: usersDelete,
+    unlock: usersUnlock,
     // staff see everyone; a reader sees only themselves
     read: ({ req }) => {
       if (isStaff(req.user)) return true
