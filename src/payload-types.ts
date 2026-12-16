@@ -124,6 +124,8 @@ export interface Config {
     'agent-invites': AgentInvite;
     'agent-matches': AgentMatch;
     'match-event-ledger': MatchEventLedger;
+    'credit-seat-ledger': CreditSeatLedger;
+    'outbox-events': OutboxEvent;
     'import-audits': ImportAudit;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -210,6 +212,8 @@ export interface Config {
     'agent-invites': AgentInvitesSelect<false> | AgentInvitesSelect<true>;
     'agent-matches': AgentMatchesSelect<false> | AgentMatchesSelect<true>;
     'match-event-ledger': MatchEventLedgerSelect<false> | MatchEventLedgerSelect<true>;
+    'credit-seat-ledger': CreditSeatLedgerSelect<false> | CreditSeatLedgerSelect<true>;
+    'outbox-events': OutboxEventsSelect<false> | OutboxEventsSelect<true>;
     'import-audits': ImportAuditsSelect<false> | ImportAuditsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -4894,6 +4898,61 @@ export interface MatchEventLedger {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "credit-seat-ledger".
+ */
+export interface CreditSeatLedger {
+  id: number;
+  seq: number;
+  idempotencyKey: string;
+  correlationId: string;
+  accountKey: string;
+  counterpartyKey: string;
+  entryType:
+    | 'credit_grant'
+    | 'reserve_match'
+    | 'commit_match'
+    | 'refund_match'
+    | 'reserve_ai'
+    | 'commit_ai'
+    | 'refund_ai';
+  delta: number;
+  balanceAfter: number;
+  agentCompetition?: (number | null) | AgentCompetition;
+  agentMatch?: (number | null) | AgentMatch;
+  actor?: (number | null) | User;
+  recordedAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "outbox-events".
+ */
+export interface OutboxEvent {
+  id: number;
+  idempotencyKey: string;
+  eventType: string;
+  topic: string;
+  aggregateId: string;
+  payload:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  status: 'pending' | 'dispatched' | 'failed';
+  attempts?: number | null;
+  nextAttemptAt?: string | null;
+  dispatchedAt?: string | null;
+  lastError?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Append-only, immutable ledger of lineup and fixture imports.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -5173,6 +5232,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'match-event-ledger';
         value: number | MatchEventLedger;
+      } | null)
+    | ({
+        relationTo: 'credit-seat-ledger';
+        value: number | CreditSeatLedger;
+      } | null)
+    | ({
+        relationTo: 'outbox-events';
+        value: number | OutboxEvent;
       } | null)
     | ({
         relationTo: 'import-audits';
@@ -6822,6 +6889,44 @@ export interface MatchEventLedgerSelect<T extends boolean = true> {
   note?: T;
   recordedBy?: T;
   recordedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "credit-seat-ledger_select".
+ */
+export interface CreditSeatLedgerSelect<T extends boolean = true> {
+  seq?: T;
+  idempotencyKey?: T;
+  correlationId?: T;
+  accountKey?: T;
+  counterpartyKey?: T;
+  entryType?: T;
+  delta?: T;
+  balanceAfter?: T;
+  agentCompetition?: T;
+  agentMatch?: T;
+  actor?: T;
+  recordedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "outbox-events_select".
+ */
+export interface OutboxEventsSelect<T extends boolean = true> {
+  idempotencyKey?: T;
+  eventType?: T;
+  topic?: T;
+  aggregateId?: T;
+  payload?: T;
+  status?: T;
+  attempts?: T;
+  nextAttemptAt?: T;
+  dispatchedAt?: T;
+  lastError?: T;
   updatedAt?: T;
   createdAt?: T;
 }

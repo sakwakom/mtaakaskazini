@@ -96,8 +96,10 @@ describe('Rest-of-Site Audit Remediation Regression Suite', () => {
     expect(map.get('Permissions-Policy')).toContain('camera=()')
     expect(map.get('X-Frame-Options')).toBe('DENY')
     expect(map.get('Strict-Transport-Security')).toContain('max-age=')
-    expect(map.get('Content-Security-Policy')).toContain("frame-ancestors 'none'")
-    expect(map.get('Content-Security-Policy')).toContain("object-src 'none'")
+    // the CSP is report-only until CSP_ENFORCE=true is set at build time, so accept either header name
+    const csp = map.get('Content-Security-Policy') ?? map.get('Content-Security-Policy-Report-Only')
+    expect(csp).toContain("frame-ancestors 'none'")
+    expect(csp).toContain("object-src 'none'")
 
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
     expect(pkg.scripts?.migrate).toContain('payload migrate')

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { unsubscribe, unsubscribeByToken } from '@/app/(frontend)/actions'
+import { unsubscribe } from '@/app/(frontend)/actions'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,13 +17,9 @@ export default async function UnsubscribePage({
       status:
         status === 'already' ? 'already' : status === 'unsubscribed' ? 'unsubscribed' : 'invalid',
     }
-  } else if (token) {
-    try {
-      result = await unsubscribeByToken(token)
-    } catch {
-      result = { ok: false, status: 'invalid' }
-    }
   }
+  // A link opened with ?token= only shows the confirm button below. Mail scanners and link previews fetch
+  // links automatically, so a GET must never unsubscribe anyone; the button posts to the unsubscribe action.
 
   const ok = result?.ok ?? false
   const headline = !result
@@ -32,7 +28,9 @@ export default async function UnsubscribePage({
       ? 'Unsubscribed'
       : 'Link not valid'
   const copy = !result
-    ? 'Use the unsubscribe link from any newsletter email, or manage your subscription in your account settings.'
+    ? token
+      ? 'Press the button to stop receiving our newsletters.'
+      : 'Use the unsubscribe link from any newsletter email, or manage your subscription in your account settings.'
     : ok
       ? result.status === 'already'
         ? 'This email address is already unsubscribed from our newsletters.'
