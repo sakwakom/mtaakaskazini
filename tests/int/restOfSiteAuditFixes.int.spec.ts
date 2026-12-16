@@ -189,7 +189,10 @@ describe('Rest-of-Site Audit Remediation Regression Suite', () => {
       'utf8',
     )
     expect(unsubSrc).not.toContain('verifyEmail')
-    expect(unsubSrc).toContain('unsubscribeByToken')
+    // a GET with ?token= must not unsubscribe anyone (mail scanners fetch links): the page only shows the
+    // confirm button, which posts to the unsubscribe server action
+    expect(unsubSrc).not.toContain('unsubscribeByToken')
+    expect(unsubSrc).toContain('action={unsubscribe}')
   })
 
   it('RS-05, RS-06, RS-16 & RS-23: admin-dashboard lookups, team-stats & matrix reject unprivileged callers, unallowlisted collections/filters/sorts, and avoid Math.random()', async () => {
