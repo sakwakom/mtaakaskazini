@@ -138,7 +138,7 @@ export function FundingTimeline({ rounds, founded }: { rounds: Round[]; founded?
           .map((r) => (
             <li
               key={r.id}
-              className="grid grid-cols-[7.5rem_1fr_auto] items-start gap-3 border-t border-rule py-3 text-sm"
+              className="grid grid-cols-1 gap-1.5 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:items-start sm:gap-3 border-t border-rule py-3 text-sm"
             >
               <span className="flex flex-wrap items-center gap-1">
                 <span

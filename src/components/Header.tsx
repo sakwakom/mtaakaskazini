@@ -394,6 +394,8 @@ export async function Header() {
   const mobile = [
     ...SECTION_KEYS.map((k) => ({ href: SECTIONS[k].base, label: SECTIONS[k].title })),
     ...navItems.map((n) => ({ href: n.href, label: n.label })),
+    { href: '/subscribe', label: 'Subscribe' },
+    { href: '/#newsletter', label: 'Newsletter' },
   ]
 
   // pages that light up each menu: its own page, plus its dropdown pages that no other menu owns
@@ -410,9 +412,9 @@ export async function Header() {
     <header className="sticky top-0 w-full z-50 bg-[#101a14]">
       {/* Top Utility Bar */}
       <div className="bg-[#0a0a0a] py-2 border-b border-dotted border-white/15">
-        <ul className="font-mono text-[10px] flex justify-center gap-4 text-white/60 uppercase tracking-widest">
+        <ul className="font-mono text-[10px] flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 px-3 text-white/60 uppercase tracking-widest sm:gap-x-3">
           {SECTION_KEYS.map((k, i) => (
-            <li key={k} className="flex gap-4">
+            <li key={k} className="flex items-center gap-1.5 sm:gap-3 shrink-0">
               {i > 0 && (
                 <span aria-hidden="true" className="opacity-30">
                   |
@@ -421,7 +423,7 @@ export async function Header() {
               <Link
                 href={SECTIONS[k].base}
                 prefetch={false}
-                className={`transition-colors px-2 py-0.5 ${
+                className={`whitespace-nowrap transition-colors px-1.5 sm:px-2 py-0.5 ${
                   (k as string) === 'agent' && user
                     ? 'bg-[#83c68e] text-[#101a14] font-bold'
                     : 'hover:text-[#83c68e]'
@@ -432,14 +434,14 @@ export async function Header() {
             </li>
           ))}
           {user && (
-            <li className="flex gap-4">
+            <li className="flex items-center gap-1.5 sm:gap-3 shrink-0">
               <span aria-hidden="true" className="opacity-30">
                 |
               </span>
               <Link
                 href="/agent"
                 prefetch={false}
-                className="bg-[#83c68e] text-[#101a14] font-bold px-2 py-0.5 transition-colors"
+                className="whitespace-nowrap bg-[#83c68e] text-[#101a14] font-bold px-1.5 sm:px-2 py-0.5 transition-colors"
               >
                 Agent
               </Link>
@@ -450,9 +452,9 @@ export async function Header() {
 
       {/* Fixed Full-Width Main Nav */}
       <div className="border-b border-dotted border-white/15">
-        <div className="mx-auto flex max-w-[1400px] items-center gap-6 px-4 py-4 md:px-8">
-          <Link href="/" aria-label="Kaskazini Intel home" className="hover:opacity-80 shrink-0">
-            <Wordmark className="text-lg text-white" />
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4 md:px-8 lg:gap-6">
+          <Link href="/" aria-label="Kaskazini Intel home" className="hover:opacity-80 min-w-0 shrink-0">
+            <Wordmark className="text-base sm:text-lg text-white" />
           </Link>
 
           <nav className="hidden items-center gap-1 xl:flex ml-2">
@@ -536,7 +538,7 @@ export async function Header() {
             })}
           </nav>
 
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             <Link
               href="/#newsletter"
               prefetch={false}
@@ -582,7 +584,7 @@ export async function Header() {
                   <circle cx="12" cy="7" r="4" />
                 </svg>
               </summary>
-              <div className="absolute right-0 z-30 mt-2 w-60 border border-dotted border-white/30 bg-[#101a14] p-2 shadow-2xl">
+              <div className="absolute right-0 z-30 mt-2 w-60 max-w-[calc(100vw-1.5rem)] border border-dotted border-white/30 bg-[#101a14] p-2 shadow-2xl">
                 {user ? (
                   <>
                     <p className="font-mono text-[11px] uppercase tracking-widest truncate border-b border-dotted border-white/15 px-3 py-2 text-white/60">
@@ -649,10 +651,10 @@ export async function Header() {
             </details>
 
             <details className="relative xl:hidden">
-              <summary className="font-mono text-[11px] uppercase tracking-widest cursor-pointer list-none border border-dotted border-white/30 px-3 py-1.5 text-white/60 hover:text-white [&::-webkit-details-marker]:hidden">
+              <summary className="font-mono text-[11px] uppercase tracking-widest cursor-pointer list-none border border-dotted border-white/30 px-2.5 sm:px-3 py-1.5 text-white/60 hover:text-white [&::-webkit-details-marker]:hidden">
                 Menu
               </summary>
-              <ul className="absolute right-0 z-20 mt-2 max-h-[70vh] w-56 overflow-y-auto border border-dotted border-white/30 bg-[#101a14] p-2 shadow-2xl">
+              <ul className="absolute right-0 z-20 mt-2 max-h-[75vh] w-56 max-w-[calc(100vw-1.5rem)] overflow-y-auto border border-dotted border-white/30 bg-[#101a14] p-2 shadow-2xl">
                 {mobile.map((l) => (
                   <li key={l.href}>
                     <Link href={l.href} prefetch={false} className={menuLink}>

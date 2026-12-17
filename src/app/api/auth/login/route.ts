@@ -5,7 +5,7 @@ import { getPayloadClient } from '@/lib/articles'
 import { createRequestId, logRouteEvent } from '@/lib/logger'
 import { getClientIp } from '@/lib/requestIp'
 import { RateLimitError, enforceRateLimit } from '@/lib/rateLimit'
-import { verifyTurnstile } from '@/lib/turnstile'
+import { isTurnstileConfigured, verifyTurnstile } from '@/lib/turnstile'
 
 const LoginSchema = z
   .object({
@@ -48,8 +48,7 @@ export async function POST(req: Request) {
   }
 
   const { email, password, turnstileToken } = parsed.data
-  const enforceTurnstile =
-    process.env.NODE_ENV === 'production' || Boolean(process.env.TURNSTILE_SECRET_KEY?.trim())
+  const enforceTurnstile = process.env.NODE_ENV === 'production' || isTurnstileConfigured()
   if (enforceTurnstile) {
     const ok = await verifyTurnstile(turnstileToken)
     if (!ok) {

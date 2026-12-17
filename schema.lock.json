@@ -1224,6 +1224,36 @@
     "xgModelVersion",
     "xgValue"
   ],
+  "collection:credit-seat-ledger": [
+    "accountKey",
+    "actor",
+    "agentCompetition",
+    "agentMatch",
+    "balanceAfter",
+    "correlationId",
+    "counterpartyKey",
+    "createdAt",
+    "delta",
+    "entryType",
+    "idempotencyKey",
+    "recordedAt",
+    "seq",
+    "updatedAt"
+  ],
+  "collection:outbox-events": [
+    "aggregateId",
+    "attempts",
+    "createdAt",
+    "dispatchedAt",
+    "eventType",
+    "idempotencyKey",
+    "lastError",
+    "nextAttemptAt",
+    "payload",
+    "status",
+    "topic",
+    "updatedAt"
+  ],
   "collection:import-audits": [
     "actor",
     "createdAt",

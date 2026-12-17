@@ -23,7 +23,7 @@ export default function TeamDashboardClient({ competitions, teams }: { competiti
         <select
           value={compId}
           onChange={(e) => setCompId(e.target.value)}
-          className="bg-[#1a2e22] border border-[#2a4a3a] text-white px-4 py-2 rounded focus:outline-none focus:border-[#83c68e] font-mono text-sm min-w-[200px]"
+          className="w-full sm:w-auto sm:min-w-[200px] bg-[#1a2e22] border border-[#2a4a3a] text-white px-4 py-2 rounded focus:outline-none focus:border-[#83c68e] font-mono text-sm"
         >
           <option value="">Select Competition</option>
           {competitions.map(c => <option key={c.id} value={c.id}>{c.name} {c.season ? `(${c.season})` : ''}</option>)}
@@ -31,7 +31,7 @@ export default function TeamDashboardClient({ competitions, teams }: { competiti
         <select
           value={teamId}
           onChange={(e) => setTeamId(e.target.value)}
-          className="bg-[#1a2e22] border border-[#2a4a3a] text-white px-4 py-2 rounded focus:outline-none focus:border-[#83c68e] font-mono text-sm min-w-[200px]"
+          className="w-full sm:w-auto sm:min-w-[200px] bg-[#1a2e22] border border-[#2a4a3a] text-white px-4 py-2 rounded focus:outline-none focus:border-[#83c68e] font-mono text-sm"
         >
           <option value="">Select Team</option>
           {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -47,9 +47,9 @@ export default function TeamDashboardClient({ competitions, teams }: { competiti
       {loading && <div className="text-[#83c68e] font-mono text-sm animate-pulse">Loading data matrix...</div>}
 
       {data && !loading && (
-        <div className="flex gap-4 items-start">
+        <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-start">
           {/* Main Matrix Area */}
-          <div className="flex-1 space-y-4 min-w-0">
+          <div className="flex-1 space-y-4 min-w-0 w-full">
             <div className="bg-[#0d1411] border border-[#2a4a3a] rounded-lg overflow-hidden">
               <div className="p-4 border-b border-[#2a4a3a] bg-[#1a2e22]">
                 <h2 className="text-white font-bold text-sm">Team events</h2>
@@ -115,7 +115,7 @@ export default function TeamDashboardClient({ competitions, teams }: { competiti
           </div>
 
           {/* Right Sidebar - Player Totals */}
-          <div className="w-80 bg-[#0d1411] border border-[#2a4a3a] rounded-lg shrink-0">
+          <div className="w-full lg:w-80 bg-[#0d1411] border border-[#2a4a3a] rounded-lg shrink-0">
             <div className="p-4 border-b border-[#2a4a3a] bg-[#1a2e22]">
               <h2 className="text-white font-bold text-sm">Totals by player</h2>
               <p className="text-gray-400 text-xs">Stacked event totals for the season, sorted by volume.</p>

@@ -22,7 +22,7 @@ export function DataStoryBlock({
 
   return (
     <section className="border-t border-dotted border-white/15 py-8">
-      <div className="mb-6 flex items-baseline justify-between">
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
         <Label>{label}</Label>
         <Link
           href="/data"
@@ -32,9 +32,9 @@ export function DataStoryBlock({
         </Link>
       </div>
       <div className="grid gap-8 md:grid-cols-[2fr_3fr]">
-        <div>
+        <div className="min-w-0">
           <Link href={`/article/${a.slug}`}>
-            <h2 className="font-display text-[38px] uppercase leading-tight text-white hover:underline">
+            <h2 className="font-display text-[28px] sm:text-[38px] uppercase leading-tight text-white hover:underline">
               {a.title}
             </h2>
           </Link>
@@ -46,7 +46,7 @@ export function DataStoryBlock({
             Read the full story
           </Link>
         </div>
-        <div>
+        <div className="min-w-0">
           {visual ? (
             <VisualBlock visual={visual} compact />
           ) : (

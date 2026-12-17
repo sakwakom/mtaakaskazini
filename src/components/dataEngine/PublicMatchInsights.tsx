@@ -63,7 +63,7 @@ export function PublicMatchInsights({
       {stats.sportKind !== 'rugby' && buckets.length > 0 && buckets.some((b) => b.homeShots + b.awayShots > 0) && (
         <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
           <p className="mb-3 font-mono text-xs uppercase tracking-widest text-[#83c68e]">15-Min Shot Momentum ({homeName} vs {awayName})</p>
-          <div className="grid grid-cols-6 gap-2">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
             {buckets.map((b) => (
               <div key={b.bucket} className="flex flex-col items-center gap-1">
                 <div className="flex h-24 w-full items-end justify-center gap-1 border-b border-rule pb-1">

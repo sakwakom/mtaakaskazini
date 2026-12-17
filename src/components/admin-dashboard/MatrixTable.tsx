@@ -148,8 +148,8 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
 
       {/* Controls */}
       <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-[#0d1411] p-4 border border-[#2a4a3a] rounded-lg">
-        <div className="flex flex-wrap gap-4 w-full sm:w-auto flex-1 items-center">
-          <form onSubmit={handleSearchSubmit} className="flex-1 min-w-[200px]">
+        <div className="flex flex-wrap gap-3 sm:gap-4 w-full sm:w-auto flex-1 items-center">
+          <form onSubmit={handleSearchSubmit} className="w-full sm:w-auto sm:flex-1 sm:min-w-[200px]">
             <input
               type="text"
               placeholder={`Search ${entity.name.toLowerCase()}...`}
@@ -222,7 +222,7 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
                   key={f.field}
                   value={filters[f.field] || ''}
                   onChange={e => { setPage(1); setFilters(prev => ({ ...prev, [f.field]: e.target.value })) }}
-                  className="bg-[#1a2e22] border border-[#2a4a3a] text-white px-4 py-2 rounded focus:outline-none focus:border-[#83c68e] font-mono text-sm max-w-[200px]"
+                  className="w-full sm:w-auto sm:max-w-[200px] bg-[#1a2e22] border border-[#2a4a3a] text-white px-4 py-2 rounded focus:outline-none focus:border-[#83c68e] font-mono text-sm"
                 >
                   <option value="">All {f.label}</option>
                   {opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -233,7 +233,7 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
           })}
         </div>
         
-        <div className="flex gap-2 items-center">
+        <div className="flex flex-wrap gap-2 items-center w-full sm:w-auto">
           <div className="flex bg-[#1a2e22] rounded-lg border border-[#2a4a3a] overflow-hidden">
             <button
               onClick={() => setViewMode('table')}
@@ -296,8 +296,8 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
           </div>
           
           {chartType === 'pie' ? (
-            <div className="flex items-center justify-center gap-12 py-4">
-              <svg viewBox="0 0 36 36" className="w-56 h-56 -rotate-90">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-12 py-4">
+              <svg viewBox="0 0 36 36" className="w-44 h-44 sm:w-56 sm:h-56 -rotate-90 shrink-0">
                 <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#1a2e22" strokeWidth="4" />
                 {(() => {
                   const total = sortedChartData.reduce((acc, [, c]) => acc + c, 0) || 1
@@ -411,7 +411,7 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
 
       {/* Pagination */}
       {data && data.totalPages > 1 && (
-        <div className="flex justify-between items-center bg-[#0d1411] p-4 border border-[#2a4a3a] rounded-lg">
+        <div className="flex flex-wrap justify-between items-center gap-3 bg-[#0d1411] p-4 border border-[#2a4a3a] rounded-lg">
           <span className="text-gray-500 text-sm font-mono">
             Page {data.page} of {data.totalPages} ({data.totalDocs} records)
           </span>

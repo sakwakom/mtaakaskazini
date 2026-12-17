@@ -82,28 +82,30 @@ export async function LeagueTop5({ pattern, label }: { pattern: RegExp; label: s
       {!t || t.rows.length === 0 ? (
         <p className="kicker text-neutral-500">The table appears when matches have finished.</p>
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-ink text-left">
-              <th className="py-1 pr-2">#</th>
-              <th className="py-1 pr-2">Team</th>
-              <th className="py-1 pr-2 text-right">P</th>
-              <th className="py-1 pr-2 text-right">GD</th>
-              <th className="py-1 text-right">Pts</th>
-            </tr>
-          </thead>
-          <tbody>
-            {t.rows.map((r, i) => (
-              <tr key={r.team} className="border-b border-rule">
-                <td className="py-1 pr-2">{i + 1}</td>
-                <td className="max-w-[9rem] truncate py-1 pr-2 font-bold">{r.team}</td>
-                <td className="py-1 pr-2 text-right">{r.played}</td>
-                <td className="py-1 pr-2 text-right">{r.gd > 0 ? `+${r.gd}` : r.gd}</td>
-                <td className="py-1 text-right font-bold">{r.points}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-ink text-left">
+                <th className="py-1 pr-2">#</th>
+                <th className="py-1 pr-2">Team</th>
+                <th className="py-1 pr-2 text-right">P</th>
+                <th className="py-1 pr-2 text-right">GD</th>
+                <th className="py-1 text-right">Pts</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {t.rows.map((r, i) => (
+                <tr key={r.team} className="border-b border-rule">
+                  <td className="py-1 pr-2">{i + 1}</td>
+                  <td className="max-w-[9rem] truncate py-1 pr-2 font-bold">{r.team}</td>
+                  <td className="py-1 pr-2 text-right">{r.played}</td>
+                  <td className="py-1 pr-2 text-right">{r.gd > 0 ? `+${r.gd}` : r.gd}</td>
+                  <td className="py-1 text-right font-bold">{r.points}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </Box>
   )

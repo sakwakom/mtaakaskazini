@@ -4,50 +4,50 @@ import { SmileChart } from '@/components/SmileChart'
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex bg-[var(--color-background)]">
-      {/* Left panel */}
-      <div className="hidden md:flex items-center w-1/2 relative overflow-hidden">
-        {/* Heading — absolute top-left, out of flow so it doesn't shift the smile */}
-        <div className="absolute top-16 left-16 z-10 max-w-md">
-          <p className="text-[var(--color-primary)] font-mono tracking-widest uppercase text-xs mb-4">
+    <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 items-center gap-10 py-6 md:grid-cols-12 md:gap-12 md:py-12">
+      {/* Left editorial panel */}
+      <div className="hidden md:col-span-6 md:flex md:flex-col md:justify-between lg:col-span-7">
+        <div className="max-w-lg">
+          <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.2em] text-[#83c68e]">
             Karibu Kaskazini
           </p>
-          <h1 className="text-[var(--color-text)] font-display text-6xl mb-6 leading-tight">
-            Find your
-            <br />
-            frequency.
+          <h1 className="font-display text-[48px] uppercase leading-[0.98] text-white lg:text-[58px] text-balance">
+            Find your frequency.
           </h1>
-          <p className="text-[var(--color-muted)] font-mono text-sm">
-            The Numbers Are Smiling Because You Are Here.
+          <p className="mt-4 font-mono text-xs uppercase tracking-widest text-white/55">
+            The numbers are smiling because you are here.
           </p>
         </div>
 
-        {/* Smile — vertically centered, inline with the login form on the right */}
-        <div className="relative z-10 w-full px-16">
+        <div className="mt-10 border-t border-dotted border-white/15 pt-8">
           <SmileChart />
         </div>
-
-        {/* background glow */}
-        <div className="absolute top-1/2 left-0 w-[600px] h-[600px] bg-[var(--color-primary)] opacity-[0.03] blur-3xl -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none" />
       </div>
 
-      {/* Right panel — unchanged */}
-      <div className="w-full md:w-1/2 flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md neu-card">
-          <h2 className="text-[var(--color-text)] font-display text-2xl mb-1">
+      {/* Right clean single-elevation form panel */}
+      <div className="mx-auto w-full max-w-md md:col-span-6 lg:col-span-5">
+        <div className="border border-dotted border-white/25 bg-[#0d1611] p-6 sm:p-8">
+          <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#83c68e] md:hidden">
+            Karibu Kaskazini
+          </p>
+          <h2 className="font-display text-[32px] uppercase leading-none text-white">
             Start your session.
           </h2>
-          <p className="text-[var(--color-muted)] font-mono text-xs mb-8">
+          <p className="mt-2 border-b border-dotted border-white/15 pb-6 font-mono text-xs text-white/55">
             Welcome back to Kaskazini Intel.
           </p>
 
-          <LoginForm />
+          <div className="mt-6">
+            <LoginForm />
+          </div>
 
-          <div className="mt-8 pt-6 border-t border-[var(--neu-light)] text-center">
-            <p className="text-[var(--color-muted)] font-mono text-xs mb-4">New to Kaskazini?</p>
+          <div className="mt-7 border-t border-dotted border-white/15 pt-6">
+            <p className="mb-3 text-center font-mono text-[11px] uppercase tracking-widest text-white/50">
+              New to Kaskazini?
+            </p>
             <Link
               href="/signup"
-              className="block w-full min-h-[44px] px-4 py-3 border border-[var(--color-primary)]/40 text-[var(--color-primary)] font-mono text-sm uppercase tracking-wider hover:bg-[var(--color-primary)]/10 focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2 transition-colors text-center"
+              className="btn-ghost flex min-h-[44px] w-full items-center justify-center px-4 py-3 text-center transition-colors"
             >
               Create an account
             </Link>

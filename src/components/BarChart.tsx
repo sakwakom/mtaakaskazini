@@ -99,7 +99,7 @@ export function BarChart({
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
                 onClick={() => setActive(i)}
-                className={`grid w-full grid-cols-[minmax(5.5rem,11rem)_1fr_auto] items-center gap-4 px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#83c68e] ${
+                className={`grid w-full grid-cols-[minmax(4.5rem,7.5rem)_minmax(0,1fr)_auto] sm:grid-cols-[minmax(5.5rem,11rem)_1fr_auto] items-center gap-2 sm:gap-4 px-2 sm:px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#83c68e] ${
                   on ? 'bg-white/10' : 'hover:bg-white/5'
                 }`}
               >
@@ -127,7 +127,7 @@ export function BarChart({
 
               {/* Metadata Hover Tooltip */}
               {on && (
-                <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden -translate-x-1/2 whitespace-nowrap border border-dotted border-white/30 bg-[#101a14] px-3 py-1.5 font-mono text-[11px] text-white shadow-float group-hover:block">
+                <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden max-w-[calc(100vw-2rem)] -translate-x-1/2 border border-dotted border-white/30 bg-[#101a14] px-3 py-1.5 font-mono text-[11px] text-white shadow-float group-hover:block sm:whitespace-nowrap">
                   <strong className="text-white font-sans text-[13px]">{r.label}</strong>:{' '}
                   <span className="font-bold text-[#83c68e]">
                     {fmt(r.value)}

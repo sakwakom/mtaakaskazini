@@ -956,7 +956,7 @@ export function PitchCollector({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setActiveSide('home')}
@@ -976,7 +976,7 @@ export function PitchCollector({
             {match.awayName}
           </button>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setShowPossBar((v) => !v)}
@@ -997,7 +997,7 @@ export function PitchCollector({
       </div>
 
       {showPossBar && (
-        <div className="grid grid-cols-5 gap-1.5 rounded-sm border border-white/15 bg-[#0a0f0c] p-2">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 rounded-sm border border-white/15 bg-[#0a0f0c] p-2">
           {[
             { k: 'h-own', label: `${match.homeName} Own`, side: 'home' as const, out: 'in-play' as const, sub: 'own-half' as const },
             { k: 'h-opp', label: `${match.homeName} Opp`, side: 'home' as const, out: 'in-play' as const, sub: 'opp-half' as const },
@@ -1063,7 +1063,7 @@ export function PitchCollector({
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-      <div className="space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
+      <div className="min-w-0 space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4 text-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
@@ -1221,8 +1221,8 @@ export function PitchCollector({
         ) : (
           <ul className="divide-y divide-white/10">
             {activeFeed.slice(0, 25).map((ev) => (
-              <li key={ev.eventUuid} className="flex items-center justify-between gap-3 py-2.5 text-sm text-white">
-                <div className="flex items-center gap-3">
+              <li key={ev.eventUuid} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm text-white">
+                <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
                   <span className="font-mono font-bold tabular-nums text-[#83c68e]">{ev.minute}&apos;</span>
                   <span className="font-mono text-xs uppercase tracking-widest text-white/60">{ev.teamSide}</span>
                   <span>
@@ -1235,7 +1235,7 @@ export function PitchCollector({
                 <button
                   type="button"
                   onClick={() => undoEvent(ev)}
-                  className="rounded-sm border border-red-400/40 px-2.5 py-1 font-mono text-xs uppercase tracking-widest text-red-300 transition-colors hover:border-red-400 hover:bg-red-500/15"
+                  className="shrink-0 rounded-sm border border-red-400/40 px-2.5 py-1 font-mono text-xs uppercase tracking-widest text-red-300 transition-colors hover:border-red-400 hover:bg-red-500/15"
                 >
                   Undo
                 </button>

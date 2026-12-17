@@ -151,8 +151,8 @@ export async function Livescore({
   }, {})
 
   return (
-    <aside className="text-white">
-      <div className="mb-4 flex items-center justify-between border-b border-dotted border-white/15 pb-2">
+    <aside className="min-w-0 text-white">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-dotted border-white/15 pb-2">
         <h3 className="font-mono text-[11px] uppercase tracking-widest bg-[#83c68e] text-[#101a14] px-2 py-1 font-bold">
           {title}
         </h3>

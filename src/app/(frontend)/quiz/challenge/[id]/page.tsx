@@ -102,20 +102,22 @@ export default async function ChallengePage({
                   played
                 </p>
               </div>
-              <table className="mt-2 w-full text-sm">
-                <tbody>
-                  {g.members.map((m: any, n: number) => (
-                    <tr key={m.id} className="border-b border-rule">
-                      <td className="py-1 pr-3">{n + 1}</td>
-                      <td className="py-1 pr-3">{m.username}</td>
-                      <td className="py-1 pr-3 text-right">
-                        {m.done ? `${m.score} pts` : m.started ? 'playing' : 'not played'}
-                      </td>
-                      <td className="py-1 text-right">{m.done ? fmtMs(m.ms) : ''}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="mt-2 overflow-x-auto">
+                <table className="w-full text-sm">
+                  <tbody>
+                    {g.members.map((m: any, n: number) => (
+                      <tr key={m.id} className="border-b border-rule">
+                        <td className="py-1 pr-3">{n + 1}</td>
+                        <td className="py-1 pr-3">{m.username}</td>
+                        <td className="py-1 pr-3 text-right">
+                          {m.done ? `${m.score} pts` : m.started ? 'playing' : 'not played'}
+                        </td>
+                        <td className="py-1 text-right">{m.done ? fmtMs(m.ms) : ''}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
           ))}
 
@@ -130,15 +132,15 @@ export default async function ChallengePage({
                 </form>
               )}
               {ch.status === 'closed' && ch.stakeKes && !ch.settled && (
-                <form action={settleChallenge} className="flex gap-2">
+                <form action={settleChallenge} className="flex flex-wrap gap-2">
                   <input type="hidden" name="challengeId" value={ch.id} />
                   <input
                     name="note"
                     maxLength={120}
                     placeholder="Note (optional)"
-                    className="border border-ink p-2"
+                    className="min-w-0 flex-1 border border-ink p-2"
                   />
-                  <button className="kicker bg-ink px-4 text-white">Mark stake settled</button>
+                  <button className="kicker bg-ink px-4 py-2 text-white">Mark stake settled</button>
                 </form>
               )}
             </div>

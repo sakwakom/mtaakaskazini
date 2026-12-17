@@ -267,7 +267,7 @@ export function MatchReportView({
   return (
     <div className="collect-page mx-auto max-w-5xl space-y-8 px-4 py-8 print:max-w-none print:p-0 print:text-black">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4 print:hidden">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <Link
             href={`/agent/${matchId}`}
             className="font-mono text-xs uppercase tracking-widest text-[#83c68e] underline"
@@ -478,7 +478,7 @@ export function MatchReportView({
                 <p className="mb-3 font-mono text-xs uppercase tracking-widest text-white/60">
                   {homeName} (green) vs {awayName} (mint)
                 </p>
-                <div className="grid grid-cols-6 gap-2 pt-2">
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2">
                   {compiled.timeBuckets.map((b) => (
                     <div key={b.bucket} className="flex flex-col items-center gap-1">
                       <div className="flex h-28 w-full items-end justify-center gap-1 border-b border-rule pb-1">
@@ -566,7 +566,7 @@ export function MatchReportView({
                   ].map(([lbl, hv, av]) => (
                     <div
                       key={lbl}
-                      className="grid grid-cols-[1fr_70px_70px] py-1.5 font-mono tabular-nums"
+                      className="grid grid-cols-[minmax(0,1fr)_52px_52px] sm:grid-cols-[1fr_70px_70px] gap-2 py-1.5 font-mono tabular-nums"
                     >
                       <span className="font-sans">{lbl}</span>
                       <span className="text-right font-bold">{hv}</span>
@@ -607,7 +607,7 @@ export function MatchReportView({
                 <p className="mb-2 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
                   {series.title}
                 </p>
-                <div className="grid grid-cols-6 gap-1.5">
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                   {compiled.timeBuckets.map((b) => (
                     <div key={b.bucket} className="flex flex-col items-center gap-1">
                       <div className="flex h-20 w-full items-end justify-center gap-0.5 border-b border-white/15 pb-1">
@@ -668,7 +668,7 @@ export function MatchReportView({
                 <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
                   Event Map ({compiled.eventMap?.length ?? 0} Located Actions) · Mint = {homeName} · Amber = {awayName}
                 </p>
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   {(['shots', 'passes', 'zones', 'events'] as const).map((fig) => (
                     <button
                       key={fig}
@@ -1042,7 +1042,7 @@ export function MatchReportView({
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <MapBreakdown
                   title={`${homeName} · Try Sources`}
                   map={compiled.rugby.home.trySources}
@@ -1291,9 +1291,9 @@ export function MatchReportView({
             onClick={(e) => e.stopPropagation()}
             className="max-h-[90vh] w-full max-w-4xl space-y-4 overflow-y-auto rounded-sm border border-white/20 bg-[#0a0f0c] p-5 text-white"
           >
-            <div className="flex items-center justify-between border-b border-white/15 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
               <h3 className="headline text-2xl text-white">Expanded Figure: {expandedFigure.toUpperCase()}</h3>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Link href={`/agent/visuals?matchId=${matchId}`} className="rounded-sm bg-[#83c68e] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-[#101a14]">
                   Export 1080×1350 PNG
                 </Link>

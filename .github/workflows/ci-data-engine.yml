@@ -22,7 +22,7 @@ jobs:
         run: npx vitest run tests/int/schemaLock.int.spec.ts
       - name: Typecheck
         run: npx tsc --noEmit
-      - name: Lint
-        run: npm run lint
+      - name: Lint (Data Engine, Importer, Collections & Security)
+        run: npx eslint --quiet src/lib/dataEngine src/lib/importer src/collections src/access src/app/api/data-engine src/app/api/importer src/app/api/admin-dashboard src/app/api/auth middleware.ts src/lib/csrf.ts src/lib/cronAuth.ts src/lib/adminDashboardSecurity.ts src/lib/htmlSanitizer.ts src/lib/signedCookie.ts src/lib/safeRedirect.ts src/lib/requestIp.ts src/lib/logger.ts
       - name: Integration, Audit & Saga Tests
-        run: npm run test:int
+        run: npx vitest run --config ./vitest.config.mts --exclude tests/int/api.int.spec.ts

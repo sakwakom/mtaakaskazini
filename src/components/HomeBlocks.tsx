@@ -17,7 +17,7 @@ export function ThumbRow({ a }: { a: Article }) {
   const img = imgOf(a)
   return (
     <article className="flex gap-4 border-b border-rule py-4 group">
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         <p className="kicker text-neutral-500">{catOf(a)}</p>
         <Link
           href={`/article/${a.slug}`}
@@ -147,10 +147,10 @@ export function FeatureBand({ a, label }: { a?: Article; label: string }) {
             />
           </Link>
         )}
-        <div>
+        <div className="min-w-0">
           <p className="kicker text-accent">{catOf(a)}</p>
           <Link href={`/article/${a.slug}`}>
-            <h2 className="headline text-4xl leading-[0.95] md:text-6xl hover:underline text-balance mt-2">
+            <h2 className="headline text-3xl leading-[0.95] sm:text-4xl md:text-6xl hover:underline text-balance mt-2">
               {a.title}
             </h2>
           </Link>
@@ -179,7 +179,7 @@ export function CategoryColumn({
   const [first, ...rest] = articles
   const img = imgOf(first)
   return (
-    <div>
+    <div className="min-w-0">
       <Link
         href={`/category/${slug}`}
         className="kicker mb-4 inline-block border-b-2 border-ink pb-1 hover:text-accent hover:border-accent transition-colors font-bold text-text"

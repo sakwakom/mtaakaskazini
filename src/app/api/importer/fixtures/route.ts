@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPayloadClient } from '@/lib/articles'
 import { isStaff } from '@/access/roles'
 import { createFixtureWithChecks } from '@/lib/importer/fixtureService'
+import { getClientIp } from '@/lib/requestIp'
 import {
   enforceRateLimit,
   importerCache,
@@ -12,10 +13,6 @@ import {
 } from '@/lib/importer/resilience'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? (v.id ?? v.value) : v)
-const clientIp = (req: NextRequest) =>
-  req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-  req.headers.get('x-real-ip') ||
-  'local'
 
 const STADIUM_ALIASES: Record<string, string> = {
   'kpa sports club': 'mbaraki',
@@ -88,7 +85,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Staff access required.' }, { status: 403 })
     }
 
-    enforceRateLimit(`fixtures:${user.id}:${clientIp(req)}`, 20, 60_000)
+    enforceRateLimit(`fixtures:${user.id}:${getClientIp(req.headers)}`, 20, 60_000)
 
     const body = await req.json()
     const competitionId = idOf(body?.competitionId)

@@ -23,6 +23,7 @@ node scripts/migration-guard.mjs
 npm run migrate
 
 # 3. Build standalone Next.js output
+# Note: set CSP_ENFORCE=true BEFORE running build once report-only console checks pass
 npm run build
 ```
 

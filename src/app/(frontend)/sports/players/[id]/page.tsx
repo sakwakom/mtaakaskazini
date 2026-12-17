@@ -153,8 +153,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
       {nextMatch && (
         <section className="mb-6">
           <h2 className="kicker mb-2">Next match</h2>
-          <Link href={`/match/${nextMatch.id}`} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-sm border border-rule p-3 text-sm transition-colors hover:bg-accent/10 motion-reduce:transition-none">
-            <span className="text-right font-bold">{nextMatch.home}</span>
+          <Link href={`/match/${nextMatch.id}`} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:gap-3 rounded-sm border border-rule p-3 text-sm text-center sm:text-left transition-colors hover:bg-accent/10 motion-reduce:transition-none">
+            <span className="sm:text-right font-bold">{nextMatch.home}</span>
             <span className="kicker font-mono tabular-nums">{new Date(nextMatch.kickoff).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Nairobi' })}</span>
             <span className="font-bold">{nextMatch.away}</span>
           </Link>

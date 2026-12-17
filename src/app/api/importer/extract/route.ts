@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPayloadClient } from '@/lib/articles'
 import { isAdmin, isStaff } from '@/access/roles'
 import { enforceRateLimit, RateLimitError } from '@/lib/importer/resilience'
+import { getClientIp } from '@/lib/requestIp'
 
 export type ExtractMode = 'lineup' | 'fixtures' | 'events'
 
@@ -10,11 +11,6 @@ const MAX_FILE_BYTES = 8 * 1024 * 1024
 const MAX_BATCH_FILES = 5
 const IMAGE_MIME_RE = /^image\/(png|jpeg|jpg|webp|gif)$/i
 const ALLOWED_TEXT_EXT_RE = /\.(txt|csv|tsv|pdf)$/i
-
-const clientIp = (req: NextRequest) =>
-  req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-  req.headers.get('x-real-ip') ||
-  'local'
 
 function buildModePrompt(mode: ExtractMode): string {
   if (mode === 'fixtures') {
@@ -172,7 +168,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Staff access required.' }, { status: 403 })
     }
 
-    enforceRateLimit(`extract:${user.id}:${clientIp(req)}`, 20, 60_000)
+    enforceRateLimit(`extract:${user.id}:${getClientIp(req.headers)}`, 20, 60_000)
 
     const userIsAdmin = isAdmin(user)
     const ct = req.headers.get('content-type') || ''

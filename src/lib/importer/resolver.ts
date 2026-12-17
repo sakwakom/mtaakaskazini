@@ -1,4 +1,4 @@
-﻿/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Payload } from 'payload'
 import {
   matchesInitialAndSurname,
@@ -125,7 +125,7 @@ export async function resolveTeamSheet(params: {
     if (result.selectedPlayerId && usedPlayerIds.has(String(result.selectedPlayerId))) {
       result.status = 'ambiguous'
       result.warnings.push(
-        `Player is already selected earlier in this sheet â€” confirm if duplicate entry or choose another player.`,
+        `Player is already selected earlier in this sheet — confirm if duplicate entry or choose another player.`,
       )
       result.selectedPlayerId = null
     } else if (result.selectedPlayerId) {
@@ -184,7 +184,7 @@ export async function resolveTeamSheet(params: {
           r.status = 'transfer-candidate'
           r.candidates = transferHits
           r.warnings.push(
-            `Found ${transferHits.length} matching player(s) at other clubs â€” confirm if this is a transfer to reuse their permanent ID.`,
+            `Found ${transferHits.length} matching player(s) at other clubs — confirm if this is a transfer to reuse their permanent ID.`,
           )
         }
       }
@@ -383,7 +383,7 @@ function resolveAgainstTeamPool(
         approvedCreate: false,
         candidates: [cand],
         warnings: [
-          `Matched via historical lineups (${hist?.appearances ?? 1} prior appearances) â€” not in active squad list.`,
+          `Matched via historical lineups (${hist?.appearances ?? 1} prior appearances) — not in active squad list.`,
         ],
         errors: [],
       }

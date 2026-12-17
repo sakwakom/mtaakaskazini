@@ -19,7 +19,7 @@ export function DotRows({ rows }: { rows: DotRow[] }) {
         {rows.map((r) => (
           <li
             key={r.team}
-            className="grid grid-cols-[minmax(6rem,11rem)_1fr_auto] items-center gap-3"
+            className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(6rem,11rem)_1fr_auto] sm:items-center sm:gap-3"
           >
             <span className="truncate text-sm font-bold" title={r.team}>
               {r.team}

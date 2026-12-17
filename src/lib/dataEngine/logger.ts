@@ -1,9 +1,10 @@
-import { randomUUID } from 'node:crypto'
-
 export type LogLevel = 'info' | 'warn' | 'error'
 
 export function createRequestId(): string {
-  return randomUUID()
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID()
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
 export function logDataEngine(

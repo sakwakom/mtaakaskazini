@@ -116,7 +116,7 @@ export default async function Home() {
       {/* Band 1: three columns */}
       <div className="grid gap-8 py-10 lg:grid-cols-[240px_1fr_280px] lg:gap-10">
         {/* Left Sidebar: Most Read */}
-        <aside className="order-2 lg:order-1">
+        <aside className="order-2 min-w-0 lg:order-1">
           <Label>Most read this week</Label>
           <div className="flex flex-col gap-2">
             {mostRead.docs.map((a) => (
@@ -126,7 +126,7 @@ export default async function Home() {
         </aside>
 
         {/* Center: Hero & Main Feed */}
-        <section className="order-1 lg:order-2 lg:border-x lg:border-rule lg:px-10">
+        <section className="order-1 min-w-0 lg:order-2 lg:border-x lg:border-rule lg:px-10">
           {lead ? (
             <>
               <ArticleCard article={lead} variant="lead" />
@@ -144,7 +144,7 @@ export default async function Home() {
         </section>
 
         {/* Right Sidebar: Picks & Livescores */}
-        <aside className="order-3 flex flex-col gap-8">
+        <aside className="order-3 min-w-0 flex flex-col gap-8">
           <div>
             <Label>Top picks</Label>
             {picks.docs.map((a) => (
@@ -184,9 +184,9 @@ export default async function Home() {
 
       {/* Sponsored */}
       {sponsored.docs.length > 0 && (
-        <section className="border-t border-rule py-8 md:py-12 bg-neutral-50 dark:bg-neutral-900/30 -mx-4 px-4 md:-mx-8 md:px-8">
+        <section className="border-t border-rule py-8 md:py-12 bg-neutral-50 dark:bg-neutral-900/30 rounded-sm px-4 md:px-8">
           <div className="mx-auto max-w-[1400px]">
-            <div className="mb-6 flex items-baseline justify-between">
+            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="kicker font-bold text-neutral-500 uppercase tracking-widest">
                 Sponsored stories
               </h3>

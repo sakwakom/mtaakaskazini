@@ -39,7 +39,7 @@ export function TierRanges({ rows }: { rows: TierRow[] }) {
               {TIERS.map(([k, l, c]) => {
                 const v = r[k]
                 return v ? (
-                  <div key={k} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-2">
+                  <div key={k} className="grid grid-cols-[3.5rem_minmax(0,1fr)] sm:grid-cols-[3.5rem_1fr_auto] items-center gap-x-2 gap-y-1">
                     <span className="text-[11px]" style={{ color: T.text2, fontFamily: T.mono }}>
                       {l}
                     </span>
@@ -63,7 +63,7 @@ export function TierRanges({ rows }: { rows: TierRow[] }) {
                       />
                     </div>
                     <span
-                      className="whitespace-nowrap text-[11px] tabular-nums"
+                      className="col-span-2 sm:col-span-1 text-[11px] tabular-nums sm:whitespace-nowrap"
                       style={{ fontFamily: T.mono }}
                     >
                       {v.min.toLocaleString('en-US')} to {v.max.toLocaleString('en-US')} ·{' '}

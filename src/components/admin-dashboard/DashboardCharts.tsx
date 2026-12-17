@@ -11,9 +11,9 @@ export default function DashboardCharts({ matchesByMonth, startupsByStage }: { m
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
       {/* Line/Bar Chart: Matches */}
-      <div className="bg-[#0d1411] border border-[#2a4a3a] rounded-lg p-6 flex flex-col h-80">
+      <div className="bg-[#0d1411] border border-[#2a4a3a] rounded-lg p-6 flex flex-col min-h-[20rem] sm:h-80">
         <h3 className="text-sm font-bold uppercase tracking-widest text-white mb-6">Matches per Month</h3>
-        <div className="flex-1 flex items-end gap-2 h-full pb-4">
+        <div className="flex-1 flex items-end gap-2 h-full pb-4 overflow-x-auto">
           {matchesByMonth.length === 0 && <div className="w-full h-full flex items-center justify-center text-xs text-gray-500 font-mono">No match data available</div>}
           {matchesByMonth.map((m, i) => {
             const heightPct = (m.count / maxMatch) * 100
@@ -36,8 +36,8 @@ export default function DashboardCharts({ matchesByMonth, startupsByStage }: { m
       </div>
 
       {/* Donut Chart: Startups */}
-      <div className="bg-[#0d1411] border border-[#2a4a3a] rounded-lg p-6 flex items-center h-80">
-        <div className="w-1/2 flex justify-center relative">
+      <div className="bg-[#0d1411] border border-[#2a4a3a] rounded-lg p-6 flex flex-col sm:flex-row items-center gap-6 sm:gap-0 min-h-[20rem] sm:h-80">
+        <div className="w-full sm:w-1/2 flex justify-center relative">
           {totalStartups === 0 && <div className="absolute inset-0 flex items-center justify-center text-xs text-gray-500 font-mono z-10 text-center px-4">No startup data</div>}
           <svg viewBox="0 0 36 36" className="w-40 h-40 -rotate-90">
             <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#1a2e22" strokeWidth="4" />
@@ -60,7 +60,7 @@ export default function DashboardCharts({ matchesByMonth, startupsByStage }: { m
             })}
           </svg>
         </div>
-        <div className="w-1/2 space-y-2">
+        <div className="w-full sm:w-1/2 space-y-2">
           <h3 className="text-sm font-bold uppercase tracking-widest text-white mb-4">Startups by Stage</h3>
           {startupsByStage.map((s, i) => (
             <div key={i} className="flex items-center justify-between text-xs font-mono">

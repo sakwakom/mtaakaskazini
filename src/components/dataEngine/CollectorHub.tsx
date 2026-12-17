@@ -835,7 +835,7 @@ export function CollectorHub({
       </aside>
 
       {/* MAIN WORKSPACE CANVAS */}
-      <main className="space-y-6">
+      <main className="min-w-0 space-y-6">
         {msg && (
           <p role="status" className="rounded-sm border border-[#83c68e]/40 bg-[#83c68e]/15 p-3 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
             {msg}
@@ -850,7 +850,7 @@ export function CollectorHub({
         {/* TAB: OVERVIEW */}
         {tab === 'overview' && (
           <div className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
+            <div className="grid gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
               <div className="rounded-sm border border-white/15 bg-[#0a0f0c] p-5 text-white">
                 <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
                   Workspace Summary
@@ -1077,7 +1077,7 @@ export function CollectorHub({
           <form onSubmit={createMatch} className={`${cardCls} p-6`}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="headline text-3xl text-white">Create Collector Fixture</h2>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setIsSandboxMatch(false)}
@@ -1289,7 +1289,7 @@ export function CollectorHub({
               type="submit"
               aria-busy={busy}
               disabled={busy || (!homeTeamId && !homeName.trim()) || (!awayTeamId && !awayName.trim())}
-              className={`${btnPrimary} mt-5 min-w-[230px]`}
+              className={`${btnPrimary} mt-5 w-full sm:w-auto sm:min-w-[230px]`}
             >
               <span>{busy ? 'Creating...' : 'Create & Open Pitch Tagger'}</span>
             </button>
@@ -1548,12 +1548,12 @@ export function CollectorHub({
                   <p className="mb-1 font-mono text-xs uppercase tracking-widest text-[#83c68e]">
                     Share this link
                   </p>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <input
                       readOnly
                       value={createdInviteUrl}
                       onFocus={(e) => e.currentTarget.select()}
-                      className={inputCls}
+                      className={`${inputCls} min-w-0 flex-1`}
                     />
                     <button
                       type="button"
@@ -1644,7 +1644,7 @@ export function CollectorHub({
                             setReviewNotes((p) => ({ ...p, [`m:${m.id}`]: e.target.value }))
                           }
                           placeholder="Optional review note"
-                          className={`${inputCls} flex-1 min-w-[200px]`}
+                          className={`${inputCls} min-w-0 flex-1 sm:min-w-[200px]`}
                         />
                         <button
                           type="button"
@@ -1684,7 +1684,7 @@ export function CollectorHub({
                     value={adminUserFilter}
                     onChange={(e) => setAdminUserFilter(e.target.value)}
                     placeholder="Filter by name or email..."
-                    className={`${inputCls} w-56`}
+                    className={`${inputCls} w-full sm:w-56`}
                   />
                   <button
                     type="button"
@@ -1727,7 +1727,7 @@ export function CollectorHub({
                           key={k}
                           className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-white/15 bg-[#101a14] p-3"
                         >
-                          <div className="min-w-[200px]">
+                          <div className="min-w-0 flex-1 sm:min-w-[200px]">
                             <p className="font-semibold text-white">{u.name}</p>
                             <p className="font-mono text-xs text-white/60">
                               {u.email} · Balance: <strong className="text-[#83c68e]">{u.creditBalance}</strong>
@@ -1826,7 +1826,7 @@ export function CollectorHub({
                             setReviewNotes((p) => ({ ...p, [`c:${c.id}`]: e.target.value }))
                           }
                           placeholder="Optional review note"
-                          className={`${inputCls} flex-1 min-w-[200px]`}
+                          className={`${inputCls} min-w-0 flex-1 sm:min-w-[200px]`}
                         />
                         <button
                           type="button"

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * CompetitionView.tsx
  * Pacer Dark Theme.
  */
@@ -87,7 +87,7 @@ function Counts({
 }) {
   if (!rows.length) return <p className="font-mono text-[12px] text-white/40 uppercase">{empty}</p>
   return (
-    <div className="border border-dotted border-white/15">
+    <div className="overflow-x-auto border border-dotted border-white/15">
       <table className="w-full text-[13px]">
         <thead>
           <tr className="bg-white/5">
@@ -155,34 +155,34 @@ function Games({ list, logos = {} }: { list: any[]; logos?: Record<string, strin
               </div>
               <Link
                 href={`/match/${m.id}`}
-                className="ki-card-main flex items-center justify-center gap-4 font-semibold text-white"
+                className="ki-card-main flex items-center justify-center gap-2 sm:gap-4 font-semibold text-white"
               >
-                <span className="flex min-w-0 flex-1 items-center justify-end gap-2">
+                <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:gap-2">
                   <span className="truncate">{m.home}</span>
                   <GameLogo src={logos[String(m.home).trim().toLowerCase()]} />
                 </span>
-                <strong className="w-8 text-center font-mono text-[15px]">
+                <strong className="w-6 sm:w-8 shrink-0 text-center font-mono text-[14px] sm:text-[15px]">
                   {m.homeScore ?? ''}
                 </strong>
-                <span aria-hidden="true" className="text-white/20">
-                  â€“
+                <span aria-hidden="true" className="text-white/20 shrink-0">
+                  –
                 </span>
-                <strong className="w-8 text-center font-mono text-[15px]">
+                <strong className="w-6 sm:w-8 shrink-0 text-center font-mono text-[14px] sm:text-[15px]">
                   {m.awayScore ?? ''}
                 </strong>
-                <span className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
                   <GameLogo src={logos[String(m.away).trim().toLowerCase()]} />
                   <span className="truncate">{m.away}</span>
                 </span>
               </Link>
               {(sc.home.length > 0 || sc.away.length > 0) && (
-                <div className="mt-2 flex justify-center gap-3 font-mono text-[11px] text-white/50">
+                <div className="mt-2 flex justify-center gap-2 sm:gap-3 font-mono text-[11px] text-white/50">
                   <ul className="min-w-0 flex-1 text-right">
                     {sc.home.map((t, i) => (
                       <li key={i}>{t}</li>
                     ))}
                   </ul>
-                  <span className="w-24 shrink-0" aria-hidden="true" />
+                  <span className="w-10 sm:w-24 shrink-0" aria-hidden="true" />
                   <ul className="min-w-0 flex-1 text-left">
                     {sc.away.map((t, i) => (
                       <li key={i}>{t}</li>
@@ -193,13 +193,13 @@ function Games({ list, logos = {} }: { list: any[]; logos?: Record<string, strin
               {(() => {
                 const cd = cardsBySide(m)
                 return cd.home.length > 0 || cd.away.length > 0 ? (
-                  <div className="mt-1 flex justify-center gap-3 font-mono text-[11px] text-white/50">
+                  <div className="mt-1 flex justify-center gap-2 sm:gap-3 font-mono text-[11px] text-white/50">
                     <ul className="min-w-0 flex-1 text-right">
                       {cd.home.map((x, i) => (
                         <li key={i}>{x}</li>
                       ))}
                     </ul>
-                    <span className="w-24 shrink-0" aria-hidden="true" />
+                    <span className="w-10 sm:w-24 shrink-0" aria-hidden="true" />
                     <ul className="min-w-0 flex-1 text-left">
                       {cd.away.map((x, i) => (
                         <li key={i}>{x}</li>

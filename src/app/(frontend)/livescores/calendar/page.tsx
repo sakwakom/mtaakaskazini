@@ -137,13 +137,13 @@ export default async function Page({
   return (
     <div className="py-12 max-w-[1400px] mx-auto px-4 md:px-8">
       <div className="mb-8 border-b border-dotted border-white/15 pb-6">
-        <h1 className="font-display text-[42px] uppercase text-white leading-none">
+        <h1 className="font-display text-[30px] sm:text-[42px] uppercase text-white leading-none">
           Fixtures Calendar
         </h1>
       </div>
 
       <nav
-        className="mb-8 flex gap-6 border-b border-dotted border-white/15 pb-px"
+        className="mb-8 flex flex-wrap gap-4 sm:gap-6 border-b border-dotted border-white/15 pb-px"
         aria-label="Livescore views"
       >
         <Link
@@ -182,7 +182,7 @@ export default async function Page({
           </Link>
         </div>
 
-        <form className="flex flex-wrap gap-3 ml-auto">
+        <form className="flex flex-wrap gap-2 sm:gap-3 w-full sm:w-auto sm:ml-auto">
           <input type="hidden" name="month" value={month} />
           <select name="sport" defaultValue={sport ?? ''} className={sel}>
             <option value="">All sports</option>
@@ -207,9 +207,10 @@ export default async function Page({
       </div>
 
       {/* Calendar Grid */}
-      <div className="border border-dotted border-white/15 bg-[#101a14]">
-        {/* Days of Week */}
-        <div className="grid grid-cols-7 border-b border-dotted border-white/15 bg-white/5">
+      <div className="overflow-x-auto border border-dotted border-white/15 bg-[#101a14]">
+        <div className="min-w-[640px]">
+          {/* Days of Week */}
+          <div className="grid grid-cols-7 border-b border-dotted border-white/15 bg-white/5">
           {DOW.map((d) => (
             <div
               key={d}
@@ -265,6 +266,7 @@ export default async function Page({
               </div>
             )
           })}
+          </div>
         </div>
       </div>
 

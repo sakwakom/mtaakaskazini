@@ -38,7 +38,7 @@ export function StackedBars({ rows }: { rows: Stack[] }) {
         {rows.map((r) => (
           <li
             key={r.team}
-            className="grid grid-cols-[minmax(6rem,10rem)_1fr_auto] items-center gap-2"
+            className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(6rem,10rem)_minmax(0,1fr)_auto] sm:items-center sm:gap-2"
           >
             <span className="truncate text-sm font-bold" title={r.team}>
               {r.team}

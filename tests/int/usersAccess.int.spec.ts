@@ -20,4 +20,24 @@ describe('Users collection access', () => {
     expect(run(usersUpdate, reader)).toEqual({ id: { equals: 2 } })
     expect(run(usersUpdate, null)).toBe(false)
   })
+
+  it('accessLock: every collection and global defines explicit access operations (no Payload default)', async () => {
+    const { default: configPromise } = await import('../../src/payload.config')
+    const cfg = await configPromise
+    const missing: string[] = []
+
+    for (const c of cfg.collections ?? []) {
+      const a = c.access as Record<string, unknown> | undefined
+      for (const op of ['read', 'create', 'update', 'delete']) {
+        if (typeof a?.[op] !== 'function') missing.push(`collection:${c.slug}.${op}`)
+      }
+    }
+    for (const g of cfg.globals ?? []) {
+      const a = g.access as Record<string, unknown> | undefined
+      for (const op of ['read', 'update']) {
+        if (typeof a?.[op] !== 'function') missing.push(`global:${g.slug}.${op}`)
+      }
+    }
+    expect(missing).toEqual([])
+  })
 })

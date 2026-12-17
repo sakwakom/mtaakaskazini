@@ -5,6 +5,7 @@ import { isStaff } from '@/access/roles'
 import { defaultFormat, formatByValue } from '@/lib/lineupFormats'
 import { applyLineupImport } from '@/lib/importer/persistence'
 import { validateResolvedSheet } from '@/lib/importer/validator'
+import { getClientIp } from '@/lib/requestIp'
 import {
   enforceRateLimit,
   ImporterTimeoutError,
@@ -15,10 +16,6 @@ import {
 const idOf = (v: any) => (v && typeof v === 'object' ? (v.id ?? v.value) : v)
 const asList = (v: any): any[] =>
   Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : []
-const clientIp = (req: NextRequest) =>
-  req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-  req.headers.get('x-real-ip') ||
-  'local'
 
 export async function POST(req: NextRequest) {
   try {
@@ -28,7 +25,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Staff access required.' }, { status: 403 })
     }
 
-    enforceRateLimit(`apply:${user.id}:${clientIp(req)}`, 12, 60_000)
+    enforceRateLimit(`apply:${user.id}:${getClientIp(req.headers)}`, 12, 60_000)
 
     const body = await req.json()
     const matchId = idOf(body?.matchId)

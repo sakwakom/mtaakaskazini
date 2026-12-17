@@ -310,8 +310,8 @@ export default async function MatchPage({ params, searchParams }: Props) {
       const chip = (<span className={`${mk.c} inline-flex items-center`} title={mk.label} aria-label={mk.label}><EvIcon type={e.type} kind={iconKind} fallback={mk.t} /></span>)
       const home = e.team === 'home'
       return (
-        <li className="grid grid-cols-[1fr_3.5rem_1fr] items-center gap-2 border-b border-dotted border-white/10 py-3 last:border-0">
-          <span className="flex items-center justify-end gap-2 text-right">
+        <li className="grid grid-cols-[minmax(0,1fr)_2.75rem_minmax(0,1fr)] sm:grid-cols-[1fr_3.5rem_1fr] items-center gap-1.5 sm:gap-2 border-b border-dotted border-white/10 py-3 last:border-0">
+          <span className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2 text-right">
             {home && (
               <>
                 {cell}
@@ -322,7 +322,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
           <span className="font-mono text-[11px] font-bold tabular-nums text-white/40 text-center">
             {typeof e.minute === 'number' ? `${e.minute}'` : ''}
           </span>
-          <span className="flex items-center gap-2">
+          <span className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             {!home && (
               <>
                 {chip}
@@ -533,15 +533,15 @@ export default async function MatchPage({ params, searchParams }: Props) {
     )
     body = (
       <>
-        <div className="mb-5 grid grid-cols-3 gap-3">{tile(hw, `${homeName} wins`)}{tile(dr, 'Draws')}{tile(aw, `${awayName} wins`)}</div>
+        <div className="mb-5 grid grid-cols-1 sm:grid-cols-3 gap-3">{tile(hw, `${homeName} wins`)}{tile(dr, 'Draws')}{tile(aw, `${awayName} wins`)}</div>
         <ul>
           {h2h.map((x) => (
             <li key={x.id}>
-              <Link href={`/match/${x.id}`} title={nameOf(x.competition)} className="grid grid-cols-[5.5rem_1fr_auto_1fr] items-center gap-3 border-b border-dotted border-white/10 px-2 py-3 text-sm transition-colors hover:bg-accent/10 motion-reduce:transition-none">
-                <span className="font-mono text-[11px] tabular-nums text-white/40">{x.kickoff ? new Date(x.kickoff).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Nairobi' }) : ''}</span>
-                <span className="text-right">{x.home}</span>
-                <strong className="font-mono tabular-nums">{x.homeScore ?? 0} - {x.awayScore ?? 0}</strong>
-                <span>{x.away}</span>
+              <Link href={`/match/${x.id}`} title={nameOf(x.competition)} className="grid grid-cols-[4rem_minmax(0,1fr)_auto_minmax(0,1fr)] sm:grid-cols-[5.5rem_1fr_auto_1fr] items-center gap-2 sm:gap-3 border-b border-dotted border-white/10 px-2 py-3 text-xs sm:text-sm transition-colors hover:bg-accent/10 motion-reduce:transition-none">
+                <span className="font-mono text-[10px] sm:text-[11px] tabular-nums text-white/40">{x.kickoff ? new Date(x.kickoff).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Nairobi' }) : ''}</span>
+                <span className="truncate text-right">{x.home}</span>
+                <strong className="font-mono tabular-nums whitespace-nowrap">{x.homeScore ?? 0} - {x.awayScore ?? 0}</strong>
+                <span className="truncate">{x.away}</span>
               </Link>
             </li>
           ))}
@@ -725,7 +725,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
   return (
     <div className="mx-auto max-w-4xl py-8">
       {/* Back link + meta */}
-      <div className="mb-8 flex items-center justify-between gap-3">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <Link
           href={`/livescores?c=${idOf(m.competition)}&tab=results`}
           className="type-mono text-white/50 hover:text-[#83c68e] transition-colors"
@@ -739,39 +739,39 @@ export default async function MatchPage({ params, searchParams }: Props) {
       </div>
 
       {/* Hero header */}
-      <div className="mb-10 grid grid-cols-[1fr_auto_1fr] items-center gap-6 border-b border-dotted border-white/15 pb-10">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <Crest t={m.homeTeam} size={80} />
-          <p className="type-title text-white leading-tight">
+      <div className="mb-10 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-6 border-b border-dotted border-white/15 pb-8 sm:pb-10">
+        <div className="flex min-w-0 flex-col items-center gap-3 sm:gap-4 text-center">
+          <Crest t={m.homeTeam} size={64} />
+          <p className="type-title text-white leading-tight text-sm sm:text-base break-words w-full">
             <TeamLink t={m.homeTeam}>{homeName}</TeamLink>
           </p>
         </div>
-        <div className="text-center px-4">
+        <div className="text-center px-2 sm:px-4 shrink-0">
           {started ? (
             <p
               className="font-display tabular-nums text-white"
-              style={{ fontSize: 'clamp(40px, 6vw, 56px)', lineHeight: 1 }}
+              style={{ fontSize: 'clamp(32px, 6vw, 56px)', lineHeight: 1 }}
             >
               {m.homeScore ?? 0}
-              <span className="text-white/20 mx-2">–</span>
+              <span className="text-white/20 mx-1 sm:mx-2">–</span>
               {m.awayScore ?? 0}
             </p>
           ) : (
             <p
               className="font-display text-white/30"
-              style={{ fontSize: 'clamp(28px, 4vw, 36px)', lineHeight: 1 }}
+              style={{ fontSize: 'clamp(24px, 4vw, 36px)', lineHeight: 1 }}
             >
               VS
             </p>
           )}
-          <p className="type-mono text-white/50 mt-3">
+          <p className="type-mono text-white/50 mt-2 sm:mt-3">
             {m.status === 'finished' ? 'Full time' : m.status}
           </p>
           {odd && <p className="type-mono text-yellow-400 mt-1">{odd}</p>}
         </div>
-        <div className="flex flex-col items-center gap-4 text-center">
-          <Crest t={m.awayTeam} size={80} />
-          <p className="type-title text-white leading-tight">
+        <div className="flex min-w-0 flex-col items-center gap-3 sm:gap-4 text-center">
+          <Crest t={m.awayTeam} size={64} />
+          <p className="type-title text-white leading-tight text-sm sm:text-base break-words w-full">
             <TeamLink t={m.awayTeam}>{awayName}</TeamLink>
           </p>
         </div>

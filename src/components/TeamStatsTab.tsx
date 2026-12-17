@@ -18,29 +18,31 @@ const th =
 
 function Table({ rows, by }: { rows: ReturnType<typeof ranked>; by: StatKey }) {
   return (
-    <table className="w-full text-[13px]">
-      <thead>
-        <tr className="text-left">
-          <th className={th + ' text-left'}>#</th>
-          <th className={th + ' text-left'}>Team</th>
-          <th className={th}>Played</th>
-          <th className={th}>Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r, i) => (
-          <tr
-            key={r.team}
-            className="border-b border-dotted border-white/10 last:border-0 hover:bg-white/5"
-          >
-            <td className="py-3 pr-3 font-mono text-white/40">{i + 1}</td>
-            <td className="py-3 pr-3 font-semibold text-white">{r.team}</td>
-            <td className={`${th} py-3 font-mono text-white/60`}>{r.played}</td>
-            <td className={`${th} py-3 font-mono text-[14px] font-bold text-[#83c68e]`}>{r[by]}</td>
+    <div className="overflow-x-auto">
+      <table className="w-full text-[13px]">
+        <thead>
+          <tr className="text-left">
+            <th className={th + ' text-left'}>#</th>
+            <th className={th + ' text-left'}>Team</th>
+            <th className={th}>Played</th>
+            <th className={th}>Total</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr
+              key={r.team}
+              className="border-b border-dotted border-white/10 last:border-0 hover:bg-white/5"
+            >
+              <td className="py-3 pr-3 font-mono text-white/40">{i + 1}</td>
+              <td className="py-3 pr-3 font-semibold text-white">{r.team}</td>
+              <td className={`${th} py-3 font-mono text-white/60`}>{r.played}</td>
+              <td className={`${th} py-3 font-mono text-[14px] font-bold text-[#83c68e]`}>{r[by]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -58,7 +60,7 @@ export function TeamStatsTab({ matches }: { matches: any[] }) {
         const all = ranked(rows, by)
         const top = all.filter((r) => r[by] > 0).slice(0, 5)
         return (
-          <section key={by} className="border border-dotted border-white/15 bg-white/5 p-5">
+          <section key={by} className="min-w-0 border border-dotted border-white/15 bg-white/5 p-5">
             <h2 className="font-display text-[20px] uppercase text-white mb-1">{title}</h2>
             <p className="mb-4 font-sans text-[12px] text-white/50">{note}</p>
             {top.length ? (

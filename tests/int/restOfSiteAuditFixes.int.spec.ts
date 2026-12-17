@@ -517,6 +517,28 @@ describe('Rest-of-Site Audit Remediation Regression Suite', () => {
     expect(fs.existsSync(path.join(ROOT, '.env.production.example'))).toBe(true)
     expect(fs.existsSync(path.join(ROOT, 'DEPLOY.md'))).toBe(true)
 
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
+    expect(pkg.dependencies?.tsx).toBeTruthy()
+    const dockerfile = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8')
+    expect(dockerfile).toContain('payload migrate')
+    expect(dockerfile).toContain('/app/src ./src')
+    expect(dockerfile).toContain('/app/node_modules ./node_modules')
+
+    const envProdEx = fs.readFileSync(path.join(ROOT, '.env.production.example'), 'utf8')
+    expect(envProdEx).toContain('CSP_ENFORCE=false')
+
+    for (const rel of [
+      'src/app/api/importer/fixtures/route.ts',
+      'src/app/api/importer/extract/route.ts',
+      'src/app/api/importer/preview/route.ts',
+      'src/app/api/importer/apply/route.ts',
+      'src/app/api/importer/events/route.ts',
+    ]) {
+      const src = fs.readFileSync(path.join(ROOT, rel), 'utf8')
+      expect(src).toContain('getClientIp')
+      expect(src).not.toContain("headers.get('x-forwarded-for')")
+    }
+
     const ci = fs.readFileSync(path.join(ROOT, '.github/workflows/ci-data-engine.yml'), 'utf8')
     expect(ci).toContain('node scripts/migration-guard.mjs')
   })

@@ -127,7 +127,7 @@ export function MatchRow({ m, club, crests }: { m: any; club: { id: any; name: s
     <li className={`ki-card rounded-[4px] border-l-4 ${bar} bg-white/[0.03] ${ROW_HOVER}`}>
       <Link
         href={`/match/${m.id}`}
-        className="ki-card-main grid grid-cols-[52px_minmax(0,1fr)_24px_56px_24px_minmax(0,1fr)] items-center gap-[8px] px-[8px] py-[12px]"
+        className="ki-card-main grid grid-cols-[42px_minmax(0,1fr)_20px_44px_20px_minmax(0,1fr)] items-center gap-[4px] px-[6px] py-[12px] sm:grid-cols-[52px_minmax(0,1fr)_24px_56px_24px_minmax(0,1fr)] sm:gap-[8px] sm:px-[8px]"
       >
         <span className="type-mono text-white/60">
           {day(m.kickoff)}

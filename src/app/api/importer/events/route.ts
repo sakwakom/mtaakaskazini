@@ -4,6 +4,7 @@ import { getPayloadClient } from '@/lib/articles'
 import { isStaff } from '@/access/roles'
 import { normalizePlayerName } from '@/lib/importer/normalizer'
 import { enforceRateLimit, RateLimitError } from '@/lib/importer/resilience'
+import { getClientIp } from '@/lib/requestIp'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? (v.id ?? v.value) : v)
 
@@ -146,7 +147,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Staff access required.' }, { status: 403 })
     }
 
-    enforceRateLimit(`events:${user.id}`, 25, 60_000)
+    enforceRateLimit(`events:${user.id}:${getClientIp(req.headers)}`, 25, 60_000)
 
     const body = await req.json()
     const action: 'preview' | 'apply' = body?.action === 'apply' ? 'apply' : 'preview'

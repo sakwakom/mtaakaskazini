@@ -21,10 +21,7 @@ export function Turnstile({ resetKey }: { resetKey?: unknown }) {
   )
 
   useEffect(() => {
-    if (!siteKey) {
-      setStatus('missing_key')
-      return
-    }
+    if (!siteKey) return
     let tries = 0
     const timer = setInterval(() => {
       if (window.turnstile && ref.current && !widget.current) {
@@ -55,6 +52,9 @@ export function Turnstile({ resetKey }: { resetKey?: unknown }) {
   }, [resetKey])
 
   if (status === 'missing_key') {
+    if (process.env.NODE_ENV !== 'production') {
+      return null
+    }
     return (
       <p role="alert" className="my-2 text-xs font-mono text-amber-700 dark:text-amber-400">
         Security check is unavailable (Turnstile site key is not configured).

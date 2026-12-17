@@ -45,11 +45,22 @@ export const Users: CollectionConfig = {
     verify: {
       generateEmailSubject: () => `Verify your ${SITE_NAME} account`,
       generateEmailHTML: ({ token, user }) => {
-        const url = `${getSiteUrl()}/verify-email?token=${token}`
+        const url = `${getSiteUrl()}/verify-email?token=${encodeURIComponent(String(token ?? ''))}`
         return `<p>Hi ${clean(String(user?.name ?? ''))},</p>
 <p>Confirm your email so you can comment on ${SITE_NAME}:</p>
 <p><a href="${url}">Verify my email</a></p>
 <p>If you didn't sign up, ignore this message.</p>`
+      },
+    },
+    forgotPassword: {
+      expiration: 60 * 60 * 1000, // 1 hour
+      generateEmailSubject: () => `Reset your ${SITE_NAME} password`,
+      generateEmailHTML: (args) => {
+        const url = `${getSiteUrl()}/reset-password?token=${encodeURIComponent(String(args?.token ?? ''))}`
+        return `<p>Hi ${clean(String(args?.user?.name ?? ''))},</p>
+<p>We received a request to reset your ${SITE_NAME} password. Click the link below to choose a new password (valid for 1 hour):</p>
+<p><a href="${url}">Reset my password</a></p>
+<p>If you did not request this, you can safely ignore this email.</p>`
       },
     },
   },

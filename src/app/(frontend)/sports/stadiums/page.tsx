@@ -1,4 +1,4 @@
-﻿/**
+/**
  * sports/stadiums/page.tsx
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -142,25 +142,27 @@ function RoleTable({ title, list }: { title: string; list: Appearance[] }) {
           </tbody>
         </table>
       </div>
-      <table className="w-full max-w-xl text-[13px] border-t border-rule whitespace-nowrap">
-        <tbody>
-          {[
-            ['Home minus away (points per game)', gaps.homeVsAway],
-            ['Home minus neutral (points per game)', gaps.homeVsNeutral],
-            ['Neutral minus away (points per game)', gaps.neutralVsAway],
-          ].map(([k, g]) => (
-            <tr
-              key={String(k)}
-              className="border-b border-rule last:border-0 hover:bg-neutral-50 dark:hover:bg-neutral-900"
-            >
-              <td className="py-2 px-2 text-neutral-700 dark:text-neutral-300">{String(k)}</td>
-              <td className="py-2 px-2 text-right font-mono font-bold text-text tabular-nums">
-                {gapText(g as Gap)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="overflow-x-auto border-t border-rule">
+        <table className="w-full max-w-xl text-[13px] whitespace-nowrap">
+          <tbody>
+            {[
+              ['Home minus away (points per game)', gaps.homeVsAway],
+              ['Home minus neutral (points per game)', gaps.homeVsNeutral],
+              ['Neutral minus away (points per game)', gaps.neutralVsAway],
+            ].map(([k, g]) => (
+              <tr
+                key={String(k)}
+                className="border-b border-rule last:border-0 hover:bg-neutral-50 dark:hover:bg-neutral-900"
+              >
+                <td className="py-2 px-2 text-neutral-700 dark:text-neutral-300">{String(k)}</td>
+                <td className="py-2 px-2 text-right font-mono font-bold text-text tabular-nums">
+                  {gapText(g as Gap)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

@@ -22,7 +22,7 @@ import {
   enqueueOfflineEvent,
   type QueuedEventPayload,
 } from '@/lib/dataEngine/offlineQueue'
-import { debounce } from '@/lib/dataEngine/resilience'
+import { debounce } from '@/lib/dataEngine/debounce'
 import { FilmTimelineBar } from './FilmTimelineBar'
 import type { RosterSlot } from './PitchCollector'
 import { PitchMetricPad } from './PitchMetricPad'
@@ -721,7 +721,7 @@ export function FilmRoom({
       {/* PANE 1 (LEFT 60%) & PANE 2 (RIGHT 40%) */}
       <div className="grid gap-5 lg:grid-cols-[1.45fr_1fr]">
         {/* PANE 1: VIDEO PLAYER + AI BOXES + TIMELINE SCRUBBER */}
-        <section className="space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+        <section className="min-w-0 space-y-3 rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex gap-1.5">
               <button
@@ -776,7 +776,7 @@ export function FilmRoom({
               </span>
             </div>
           ) : (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 value={streamUrlInput}
                 onChange={(e) => setStreamUrlInput(e.target.value)}
@@ -886,7 +886,7 @@ export function FilmRoom({
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <select
                 value={activeSegIdx}
                 onChange={(e) => setActiveSegIdx(Number(e.target.value))}
@@ -948,7 +948,7 @@ export function FilmRoom({
         </section>
 
         {/* PANE 2: TAGGING PAD + INTERACTIVE PITCH SVG + AI INBOX */}
-        <section className="space-y-4 rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
+        <section className="min-w-0 space-y-4 rounded-sm border border-white/15 bg-[#0a0f0c] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex gap-1.5">
               <button
@@ -1003,7 +1003,7 @@ export function FilmRoom({
           </div>
 
           {/* Player & Outcome selector */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <select
               value={selectedPlayerSlot}
               onChange={(e) => setSelectedPlayerSlot(e.target.value)}

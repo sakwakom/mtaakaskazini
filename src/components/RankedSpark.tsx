@@ -28,12 +28,12 @@ export function RankedSpark({ rows, periods }: { rows: RankedRow[]; periods: str
         return (
           <li
             key={r.label}
-            className="grid grid-cols-[1.5rem_minmax(7rem,12rem)_1fr_auto] items-center gap-3 border-b border-rule pb-2"
+            className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_minmax(7rem,12rem)_1fr_auto] items-center gap-x-3 gap-y-1.5 border-b border-rule pb-2"
           >
             <span className="text-sm tabular-nums" style={{ color: T.text3, fontFamily: T.mono }}>
               {i + 1}
             </span>
-            <span>
+            <span className="min-w-0">
               <strong className="block truncate text-sm" title={r.label}>
                 {r.label}
               </strong>
@@ -41,11 +41,12 @@ export function RankedSpark({ rows, periods }: { rows: RankedRow[]; periods: str
                 {r.detail}
               </span>
             </span>
-            <span className="flex items-center gap-3">
+            <span className="flex items-center gap-3 col-span-3 sm:col-span-1 order-last sm:order-none">
               <svg
                 viewBox="0 0 100 28"
-                width="110"
-                height="30"
+                width="100"
+                height="28"
+                className="shrink-0"
                 role="img"
                 aria-label={`${r.label} deals by quarter, ${periods[0]} to ${periods[periods.length - 1]}`}
               >
@@ -65,7 +66,7 @@ export function RankedSpark({ rows, periods }: { rows: RankedRow[]; periods: str
                 />
               </span>
             </span>
-            <span className="text-sm font-bold tabular-nums" style={{ fontFamily: T.mono }}>
+            <span className="text-sm font-bold tabular-nums whitespace-nowrap" style={{ fontFamily: T.mono }}>
               {r.totalText}
             </span>
           </li>

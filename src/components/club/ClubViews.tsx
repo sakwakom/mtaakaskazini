@@ -150,48 +150,50 @@ function MiniTable({ c }: { c: ClubData }) {
   return (
     <section className={PANEL}>
       <PanelHead title="League standings" sub={`${c.league?.name} \u00b7 ${c.season}`} href={hrefFor(c, { tab: 'standings' })} label="Full standings" />
-      <table className="w-full">
-        <thead>
-          <tr>
-            <th className={`${TH} text-left`}>#</th>
-            <th className={`${TH} text-left`}>Team</th>
-            <th className={TH}>P</th>
-            <th className={TH}>GD</th>
-            <th className={TH}>Pts</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ row, pos: p }, i) => {
-            const me = p === pos.pos
-            const l = link(row.team)
-            return (
-              <Fragment key={p}>
-                {i > 0 && p - rows[i - 1].pos > 1 && (
-                  <tr key={`gap${p}`} aria-hidden="true">
-                    <td colSpan={5} className="type-mono px-[8px] text-center text-white/60">...</td>
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr>
+              <th className={`${TH} text-left`}>#</th>
+              <th className={`${TH} text-left`}>Team</th>
+              <th className={TH}>P</th>
+              <th className={TH}>GD</th>
+              <th className={TH}>Pts</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ row, pos: p }, i) => {
+              const me = p === pos.pos
+              const l = link(row.team)
+              return (
+                <Fragment key={p}>
+                  {i > 0 && p - rows[i - 1].pos > 1 && (
+                    <tr key={`gap${p}`} aria-hidden="true">
+                      <td colSpan={5} className="type-mono px-[8px] text-center text-white/60">...</td>
+                    </tr>
+                  )}
+                  <tr className={`border-t border-white/[0.13] ${me ? 'border-l-4 border-l-accent bg-accent/15' : ROW_HOVER}`}>
+                    <td className={`${TD} text-left ${me ? 'font-bold' : ''}`}>{p}</td>
+                    <td className="type-body px-[8px] py-[8px]">
+                      <span className="flex items-center gap-[8px]">
+                        <Crest src={l?.logo} name={row.team} />
+                        {l?.id && !me ? (
+                          <Link href={`/sports/teams/${l.id}`} className="truncate hover:text-accent hover:underline">{row.team}</Link>
+                        ) : (
+                          <span className={`truncate ${me ? 'font-bold' : ''}`}>{row.team}</span>
+                        )}
+                      </span>
+                    </td>
+                    <td className={TD}>{row.played}</td>
+                    <td className={TD}>{row.gd > 0 ? `+${row.gd}` : row.gd}</td>
+                    <td className={`${TD} font-bold`}>{row.points}</td>
                   </tr>
-                )}
-                <tr className={`border-t border-white/[0.13] ${me ? 'border-l-4 border-l-accent bg-accent/15' : ROW_HOVER}`}>
-                  <td className={`${TD} text-left ${me ? 'font-bold' : ''}`}>{p}</td>
-                  <td className="type-body px-[8px] py-[8px]">
-                    <span className="flex items-center gap-[8px]">
-                      <Crest src={l?.logo} name={row.team} />
-                      {l?.id && !me ? (
-                        <Link href={`/sports/teams/${l.id}`} className="truncate hover:text-accent hover:underline">{row.team}</Link>
-                      ) : (
-                        <span className={`truncate ${me ? 'font-bold' : ''}`}>{row.team}</span>
-                      )}
-                    </span>
-                  </td>
-                  <td className={TD}>{row.played}</td>
-                  <td className={TD}>{row.gd > 0 ? `+${row.gd}` : row.gd}</td>
-                  <td className={`${TD} font-bold`}>{row.points}</td>
-                </tr>
-              </Fragment>
-            )
-          })}
-        </tbody>
-      </table>
+                </Fragment>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }
@@ -256,7 +258,7 @@ export function Overview({ c }: { c: ClubData }) {
         <PanelHead title="Upcoming fixture" href={hrefFor(c, { tab: 'fixtures' })} label="All fixtures" />
         {next ? (
           <div className={`${TILE} ki-card ${ROW_HOVER}`}>
-            <Link href={`/match/${next.id}`} className="ki-card-main grid grid-cols-[1fr_auto_1fr] items-center gap-[16px] p-[8px]">
+            <Link href={`/match/${next.id}`} className="ki-card-main grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-[16px] p-[8px]">
               <span className="flex flex-col items-center gap-[8px] text-center">
                 <Crest src={c.crests[String(next.homeTeam)]} name={String(next.home)} size={48} />
                 <span className="type-body font-semibold text-white">{next.home}</span>
@@ -555,31 +557,33 @@ export function Stats({ c, stat }: { c: ClubData; stat?: string }) {
             const rows = S.top(c.stats, d.key, 3)
             if (!rows.length) return null
             return (
-              <section key={d.key} className={PANEL}>
+              <section key={d.key} className={`${PANEL} min-w-0`}>
                 <PanelHead title={d.label} href={hrefFor(c, { tab: 'stats', stat: d.key })} label={`All ${d.label.toLowerCase()}`} />
-                <table className="w-full">
-                  <thead>
-                    <tr>
-                      <th className={`${TH} text-left`}>#</th>
-                      <th className={`${TH} text-left`}>Player</th>
-                      <th className={TH}>Apps</th>
-                      <th className={TH}>{d.short}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((r) => (
-                      <tr key={r.stat.key} className={`group ki-card border-t border-white/[0.13] ${ROW_HOVER}`}>
-                        <td className={`${TD} text-left`}>{r.rank}</td>
-                        <td className="type-body px-[8px] py-[8px]">
-                          {nameCell(r.stat)}
-                          {posOf(r.stat.id) && <span className="type-mono block text-white/60">{posOf(r.stat.id)}</span>}
-                        </td>
-                        <td className={TD}>{r.stat.apps || '-'}</td>
-                        <td className={`${TD} font-bold`}>{r.value}</td>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr>
+                        <th className={`${TH} text-left`}>#</th>
+                        <th className={`${TH} text-left`}>Player</th>
+                        <th className={TH}>Apps</th>
+                        <th className={TH}>{d.short}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {rows.map((r) => (
+                        <tr key={r.stat.key} className={`group ki-card border-t border-white/[0.13] ${ROW_HOVER}`}>
+                          <td className={`${TD} text-left`}>{r.rank}</td>
+                          <td className="type-body px-[8px] py-[8px]">
+                            {nameCell(r.stat)}
+                            {posOf(r.stat.id) && <span className="type-mono block text-white/60">{posOf(r.stat.id)}</span>}
+                          </td>
+                          <td className={TD}>{r.stat.apps || '-'}</td>
+                          <td className={`${TD} font-bold`}>{r.value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </section>
             )
           })}

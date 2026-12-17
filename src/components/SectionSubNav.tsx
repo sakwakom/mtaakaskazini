@@ -56,10 +56,10 @@ function Bar({ forceSection, activeSlug }: Props) {
   return (
     <div>
       <div className="border-b border-dotted border-white/15">
-        <div className="mx-auto max-w-[1400px] px-8 py-8">
+        <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 md:px-8 md:py-8">
           <Link
             href={s.base}
-            className="font-display text-[42px] uppercase text-white leading-none"
+            className="font-display text-[28px] sm:text-[36px] md:text-[42px] uppercase text-white leading-none"
           >
             {s.title}
           </Link>
@@ -67,7 +67,7 @@ function Bar({ forceSection, activeSlug }: Props) {
       </div>
 
       <nav aria-label={`${s.title} sections`} className="border-b border-dotted border-white/15">
-        <ul className="mx-auto flex max-w-[1400px] flex-wrap gap-1 px-6 md:px-8 py-2">
+        <ul className="mx-auto flex max-w-[1400px] flex-wrap gap-1 px-4 md:px-8 py-2">
           {s.items.map((it) => {
             const on = analyst
               ? it.slug === 'the-analyst'
@@ -79,7 +79,7 @@ function Bar({ forceSection, activeSlug }: Props) {
                   {it.label}
                 </Link>
                 {drop && (
-                  <ul className="invisible absolute left-0 top-full z-40 min-w-[16rem] border border-dotted border-white/30 bg-[#101a14] py-2 opacity-0 shadow-2xl transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ki-nav-float">
+                  <ul className="hidden md:block invisible absolute left-0 top-full z-40 min-w-[16rem] border border-dotted border-white/30 bg-[#101a14] py-2 opacity-0 shadow-2xl transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ki-nav-float">
                     {drop.map((d) => (
                       <li key={d.href + d.label}>
                         <Link
@@ -100,7 +100,7 @@ function Bar({ forceSection, activeSlug }: Props) {
 
       {analyst && (
         <nav aria-label="The Analyst" className="border-b border-dotted border-white/15 bg-white/5">
-          <ul className="mx-auto flex max-w-[1400px] flex-wrap gap-1 px-6 md:px-8 py-2">
+          <ul className="mx-auto flex max-w-[1400px] flex-wrap gap-1 px-4 md:px-8 py-2">
             <li>
               <Link
                 href={ANALYST_BASE}
@@ -127,7 +127,7 @@ function Bar({ forceSection, activeSlug }: Props) {
 
       {analyst && group && (
         <nav aria-label={`${group.label} pages`} className="border-b border-dotted border-white/15">
-          <ul className="mx-auto flex max-w-[1400px] flex-wrap gap-1 px-6 md:px-8 py-2">
+          <ul className="mx-auto flex max-w-[1400px] flex-wrap gap-1 px-4 md:px-8 py-2">
             {group.children.map((c) => {
               const on = childActive(c, path, view)
               return (

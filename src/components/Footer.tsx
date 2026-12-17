@@ -89,7 +89,7 @@ export function Footer() {
         className="mt-12 border-t border-dotted border-white/15 bg-[#101a14]"
       >
         <div className="mx-auto max-w-[1400px] px-4 py-10 md:px-8">
-          <h3 className="font-display text-[32px] text-white">Get the {SITE_NAME} digest</h3>
+          <h3 className="font-display text-[26px] sm:text-[32px] text-white">Get the {SITE_NAME} digest</h3>
           <p className="mb-4 font-sans text-[14px] text-white/60">
             Sports, tech and people stories, straight to your inbox.
           </p>
@@ -105,7 +105,7 @@ export function Footer() {
               aria-label={`${SITE_NAME} home`}
               className="inline-block hover:opacity-80"
             >
-              <Wordmark className="text-[32px] text-white" tone="light" tagline={false} />
+              <Wordmark className="text-[26px] sm:text-[32px] text-white" tone="light" tagline={false} />
             </Link>
           </p>
           <p className="font-mono text-[11px] uppercase tracking-widest mb-6 mt-4 text-center text-white/40">
@@ -146,7 +146,7 @@ export function Footer() {
               <CookieSettingsButton />
             </p>
             {socials.length > 0 && (
-              <ul className="flex gap-2">
+              <ul className="flex flex-wrap justify-center gap-2">
                 {socials.map((s) => (
                   <li key={s.label}>
                     <a

@@ -327,7 +327,7 @@ export function MatchImporterWorkbench() {
           <select
             value={selectedMatchId}
             onChange={(e) => setSelectedMatchId(e.target.value)}
-            className="min-w-[260px] flex-1 rounded border border-[#2a4a3a] bg-[#121d18] px-3 py-1.5 text-xs text-white"
+            className="w-full sm:w-auto sm:min-w-[260px] flex-1 rounded border border-[#2a4a3a] bg-[#121d18] px-3 py-1.5 text-xs text-white"
           >
             <option value="">-- Choose a match --</option>
             {matches.map((m) => (

@@ -92,12 +92,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-8 outline-none md:px-8 md:py-12"
+          className="mx-auto w-full min-w-0 max-w-[1400px] flex-1 px-4 py-6 outline-none sm:py-8 md:px-8 md:py-12"
         >
           {children}
         </main>
 
-        <div className="mx-auto max-w-[1400px] px-4 md:px-8 mt-auto">
+        <div className="mx-auto w-full min-w-0 max-w-[1400px] px-4 md:px-8 mt-auto">
           <EventBanner />
           <AdSlot slot="above-footer" />
         </div>

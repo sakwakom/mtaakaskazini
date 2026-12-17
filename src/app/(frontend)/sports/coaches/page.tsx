@@ -263,7 +263,7 @@ export default async function CoachesPage({
         </p>
       ) : (
         <div className="space-y-8">
-          <section className="bg-paper border border-rule rounded-md overflow-hidden">
+          <section className="bg-paper border border-rule rounded-md overflow-x-auto">
             <table className="w-full max-w-xl text-sm">
               <tbody>
                 {[

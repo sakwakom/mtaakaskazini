@@ -26,9 +26,9 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0a0f0d] text-white">
+    <div className="flex min-h-screen flex-col md:flex-row bg-[#0a0f0d] text-white">
       <AdminSidebar user={safeUser} entities={entities} />
-      <main className="flex-1 p-8 overflow-y-auto">
+      <main className="min-w-0 flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto">
         <div className="mx-auto max-w-7xl">
           {children}
         </div>
