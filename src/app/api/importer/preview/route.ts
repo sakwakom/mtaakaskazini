@@ -5,7 +5,7 @@ import { isStaff } from '@/access/roles'
 import { defaultFormat, formatByValue } from '@/lib/lineupFormats'
 import { parseRawTeamSheet } from '@/lib/importer/parser'
 import { resolveTeamSheet } from '@/lib/importer/resolver'
-import { validateResolvedSheet } from '@/lib/importer/validator'
+import { extractCompetitionRules, validateResolvedSheet } from '@/lib/importer/validator'
 import { getClientIp } from '@/lib/requestIp'
 import {
   enforceRateLimit,
@@ -147,9 +147,10 @@ export async function POST(req: NextRequest) {
     )
     const existingLineup: any = existingRes.docs[0] ?? null
 
+    const { rules } = extractCompetitionRules(comp, sportSlug)
     const validation = validateResolvedSheet({
       rows: resolvedRows,
-      comp,
+      comp: { ...comp, lineupFormat: chosenFormat.value },
       sportSlug,
       opposingPlayerIds,
     })
@@ -160,7 +161,9 @@ export async function POST(req: NextRequest) {
       teamId,
       teamName: String(team?.name ?? side),
       teamGender,
+      sportSlug,
       format: chosenFormat,
+      rules,
       existingLineup: existingLineup
         ? {
             id: existingLineup.id,

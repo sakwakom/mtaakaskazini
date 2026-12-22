@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import React, { useEffect, useMemo, useState } from 'react'
 import { DuplicateConflictModal } from './DuplicateConflictModal'
@@ -24,6 +24,7 @@ type CompetitionOption = {
 type OptionItem = { id: string | number; label: string }
 
 type Props = {
+  isAdmin?: boolean
   onCreated?: (match: { id?: string | number; label?: string }) => void
 }
 
@@ -84,7 +85,7 @@ function parseCompetition(d: Record<string, unknown>): CompetitionOption {
   }
 }
 
-export function QuickFixtureImporter({ onCreated }: Props) {
+export function QuickFixtureImporter({ isAdmin = false, onCreated }: Props) {
   const [resetSignal, setResetSignal] = useState(0)
 
   function handleClear() {
@@ -202,6 +203,7 @@ export function QuickFixtureImporter({ onCreated }: Props) {
 
   function handleCompetitionChange(nextCompId: string) {
     setCompetitionId(nextCompId)
+    setIgnoreDuplicateFixture(false)
     const nextComp = competitions.find((c) => String(c.id) === String(nextCompId))
     if (!nextComp) return
 
@@ -222,10 +224,8 @@ export function QuickFixtureImporter({ onCreated }: Props) {
         .map((t) => String(t.id)),
     )
 
-    if (validIds.size > 0) {
-      if (homeTeamId && !validIds.has(homeTeamId)) setHomeTeamId('')
-      if (awayTeamId && !validIds.has(awayTeamId)) setAwayTeamId('')
-    }
+    if (homeTeamId && !validIds.has(homeTeamId)) setHomeTeamId('')
+    if (awayTeamId && !validIds.has(awayTeamId)) setAwayTeamId('')
   }
 
   async function submitFixture(overrides?: {
@@ -347,7 +347,9 @@ export function QuickFixtureImporter({ onCreated }: Props) {
         <h3 style={{ fontSize: 15, fontWeight: 700, color: '#ffffff', margin: 0 }}>
           Quick Fixture Importer
         </h3>
-        <ImporterSourceBar resetSignal={resetSignal}
+        <ImporterSourceBar
+          resetSignal={resetSignal}
+          isAdmin={isAdmin}
           mode="fixtures"
           onExtracted={(text) => setStatusMessage('Extracted: ' + text.slice(0, 140))}
         />
@@ -381,7 +383,10 @@ export function QuickFixtureImporter({ onCreated }: Props) {
           <input
             type="text"
             value={round}
-            onChange={(e) => setRound(e.target.value)}
+            onChange={(e) => {
+              setRound(e.target.value)
+              setIgnoreDuplicateFixture(false)
+            }}
             placeholder="e.g. Round 8 or Matchweek 1"
             style={CONTROL_STYLE}
           />
@@ -391,7 +396,10 @@ export function QuickFixtureImporter({ onCreated }: Props) {
           <span>Home Team *</span>
           <select
             value={homeTeamId}
-            onChange={(e) => setHomeTeamId(e.target.value)}
+            onChange={(e) => {
+              setHomeTeamId(e.target.value)
+              setIgnoreDuplicateFixture(false)
+            }}
             style={CONTROL_STYLE}
           >
             <option value="">
@@ -413,7 +421,10 @@ export function QuickFixtureImporter({ onCreated }: Props) {
           <span>Away Team *</span>
           <select
             value={awayTeamId}
-            onChange={(e) => setAwayTeamId(e.target.value)}
+            onChange={(e) => {
+              setAwayTeamId(e.target.value)
+              setIgnoreDuplicateFixture(false)
+            }}
             style={CONTROL_STYLE}
           >
             <option value="">
@@ -436,7 +447,10 @@ export function QuickFixtureImporter({ onCreated }: Props) {
           <input
             type="datetime-local"
             value={kickoffLocal}
-            onChange={(e) => setKickoffLocal(e.target.value)}
+            onChange={(e) => {
+              setKickoffLocal(e.target.value)
+              setIgnoreDuplicateFixture(false)
+            }}
             style={CONTROL_STYLE}
           />
         </label>
@@ -490,21 +504,30 @@ export function QuickFixtureImporter({ onCreated }: Props) {
             <input
               type="text"
               value={stadiumName}
-              onChange={(e) => setStadiumName(e.target.value)}
+              onChange={(e) => {
+                setStadiumName(e.target.value)
+                setForceDistinctStadiumName(undefined)
+              }}
               placeholder="Stadium name *"
               style={CONTROL_STYLE}
             />
             <input
               type="text"
               value={stadiumLocation}
-              onChange={(e) => setStadiumLocation(e.target.value)}
+              onChange={(e) => {
+                setStadiumLocation(e.target.value)
+                setForceDistinctStadiumName(undefined)
+              }}
               placeholder="Location / Ward *"
               style={CONTROL_STYLE}
             />
             <input
               type="text"
               value={stadiumCounty}
-              onChange={(e) => setStadiumCounty(e.target.value)}
+              onChange={(e) => {
+                setStadiumCounty(e.target.value)
+                setForceDistinctStadiumName(undefined)
+              }}
               placeholder="County *"
               style={CONTROL_STYLE}
             />
@@ -582,7 +605,7 @@ export function QuickFixtureImporter({ onCreated }: Props) {
         )}
       </div>
 
-      {createdMatchId ? <QuickEventsImporter matchId={createdMatchId} /> : null}
+      {createdMatchId ? <QuickEventsImporter matchId={createdMatchId} isAdmin={isAdmin} /> : null}
 
       <DuplicateConflictModal
         conflict={conflict}

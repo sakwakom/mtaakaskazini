@@ -1,4 +1,4 @@
-﻿/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Payload } from 'payload'
 import { normalizePlayerName } from './normalizer'
 import { importerCache, invalidateStadiumImporterCache, withRetry } from './resilience'
@@ -74,7 +74,7 @@ export async function findOrInspectStadium(params: {
         id: s.id,
         title: String(s.name),
         subtitle:
-          [s.location, s.county, s.constituency].filter(Boolean).join(' â€¢ ') || 'Location unset',
+          [s.location, s.county, s.constituency].filter(Boolean).join(' \u2022 ') || 'Location unset',
         metadata: {
           location: s.location ?? null,
           county: s.county ?? null,
@@ -177,7 +177,7 @@ export async function createFixtureWithChecks(params: {
       const candidates: DuplicateCandidate[] = (dupRes.docs as any[]).map((m) => ({
         id: m.id,
         title: String(m.label ?? `${m.home} vs ${m.away}`),
-        subtitle: `Round: ${m.round ?? 'n/a'} â€¢ Kickoff: ${m.kickoff} â€¢ Status: ${m.status}`,
+        subtitle: `Round: ${m.round ?? 'n/a'} \u2022 Kickoff: ${m.kickoff} \u2022 Status: ${m.status}`,
         metadata: {
           round: m.round ?? null,
           kickoff: m.kickoff,

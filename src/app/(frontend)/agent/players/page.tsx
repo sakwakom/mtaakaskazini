@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { isAgent } from '@/access/roles'
 import { getPayloadClient } from '@/lib/articles'
-import { getCurrentUser } from '@/lib/auth'
+import { getDataEngineUser } from '@/lib/auth'
 import { compileMatchLedger, type LedgerRow, type PlayerStatRow } from '@/lib/dataEngine/compiler'
 import { getScopedMatchesWhere } from '@/lib/dataEngine/scope'
 
@@ -17,11 +17,10 @@ export default async function CollectorPlayersPage({
   searchParams: Promise<{ name?: string }>
 }) {
   const sp = await searchParams
-  const user: any = await getCurrentUser()
+  const payload = await getPayloadClient()
+  const user: any = await getDataEngineUser(payload)
   if (!user) redirect('/login?next=/agent/players')
   if (!isAgent(user)) redirect('/agent')
-
-  const payload = await getPayloadClient()
   const scopedWhere = await getScopedMatchesWhere(payload, user)
 
   const matchesRes = await payload.find({

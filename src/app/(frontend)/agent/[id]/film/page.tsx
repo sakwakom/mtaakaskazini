@@ -4,7 +4,7 @@ import { isAgent } from '@/access/roles'
 import { FilmRoom, type ExtendedLedgerRow, type VideoSegment } from '@/components/dataEngine/FilmRoom'
 import type { RosterSlot } from '@/components/dataEngine/PitchCollector'
 import { getPayloadClient } from '@/lib/articles'
-import { getCurrentUser } from '@/lib/auth'
+import { getDataEngineUser } from '@/lib/auth'
 import { hasFeatureAccess } from '@/lib/dataEngine/rbacFbac'
 import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
 
@@ -57,13 +57,12 @@ export default async function AgentMatchFilmPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const user: any = await getCurrentUser()
+  const payload = await getPayloadClient()
+  const user: any = await getDataEngineUser(payload)
   if (!user) redirect(`/login?next=${encodeURIComponent(`/agent/${id}/film`)}`)
   if (!isAgent(user) || !hasFeatureAccess(user, 'video.local_film_room')) {
     redirect('/agent')
   }
-
-  const payload = await getPayloadClient()
   const am: any = await payload
     .findByID({
       collection: 'agent-matches',

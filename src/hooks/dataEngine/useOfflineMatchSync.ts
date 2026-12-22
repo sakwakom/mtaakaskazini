@@ -12,6 +12,8 @@ import {
   type QueuedEventPayload,
 } from '@/lib/dataEngine/offlineQueue'
 
+const TRANSIENT_STATUS_RE = /\b(429|502|503|504|500)\b|failed to fetch|network|timed?\s*out/i
+
 export function useOfflineMatchSync<T extends LedgerRow = LedgerRow>(
   matchId: string,
   initialLedger: T[],
@@ -21,12 +23,16 @@ export function useOfflineMatchSync<T extends LedgerRow = LedgerRow>(
   const [queued, setQueued] = useState<QueuedEventPayload[]>([])
   const [online, setOnline] = useState(true)
   const [syncing, setSyncing] = useState(false)
+  const [retrying, setRetrying] = useState(false)
   const [syncError, setSyncError] = useState('')
 
   const mountedRef = useRef(true)
   const reqSeqRef = useRef(0)
   const pollAbortRef = useRef<AbortController | null>(null)
   const lastDigestRef = useRef('')
+  const retryAttemptsRef = useRef(0)
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const syncNowRef = useRef<(() => Promise<void>) | null>(null)
 
   useEffect(() => {
     setServerLedger(initialLedger)
@@ -59,9 +65,22 @@ export function useOfflineMatchSync<T extends LedgerRow = LedgerRow>(
     })
     if (!mountedRef.current || res.aborted || mySeq !== reqSeqRef.current) return
     if (!res.ok) {
-      setSyncError(res.error || 'Could not refresh match state.')
+      const msg = res.error || 'Could not refresh match state.'
+      const isTransient =
+        (res.status !== undefined && [429, 500, 502, 503, 504].includes(res.status)) ||
+        TRANSIENT_STATUS_RE.test(msg)
+      if (isTransient) {
+        retryAttemptsRef.current = Math.min(retryAttemptsRef.current + 1, 6)
+        setRetrying(true)
+        setSyncError('')
+        return
+      }
+      setRetrying(false)
+      setSyncError(msg)
       return
     }
+    retryAttemptsRef.current = 0
+    setRetrying(false)
     setSyncError('')
     const docs = Array.isArray(res.data?.ledger) ? res.data!.ledger! : []
     applyServerLedger(docs)
@@ -70,19 +89,51 @@ export function useOfflineMatchSync<T extends LedgerRow = LedgerRow>(
 
   const syncNow = useCallback(async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) return
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current)
+      retryTimerRef.current = null
+    }
     setSyncing(true)
     try {
       const res = await flushOfflineQueue(matchId)
       await refreshQueue()
       if (res.response || res.synced > 0) {
+        retryAttemptsRef.current = 0
+        setRetrying(false)
         await fetchStateSafe()
+      } else if (res.remaining > 0) {
+        // Transient failure left events safely buffered in IndexedDB — back off quietly.
+        const attempt = Math.min(retryAttemptsRef.current + 1, 6)
+        retryAttemptsRef.current = attempt
+        if (mountedRef.current) {
+          setRetrying(true)
+          setSyncError('')
+          const delayMs = Math.min(30_000, 2_000 * Math.pow(2, attempt - 1))
+          retryTimerRef.current = setTimeout(() => {
+            if (mountedRef.current && navigator.onLine) {
+              void syncNowRef.current?.()
+            }
+          }, delayMs)
+        }
       }
     } catch (err: any) {
-      if (mountedRef.current) setSyncError(err?.message || 'Sync failed; queued safely offline.')
+      const msg = err?.message || 'Sync failed; queued safely offline.'
+      if (mountedRef.current) {
+        if (TRANSIENT_STATUS_RE.test(msg)) {
+          setRetrying(true)
+          setSyncError('')
+        } else {
+          setSyncError(msg)
+        }
+      }
     } finally {
       if (mountedRef.current) setSyncing(false)
     }
   }, [matchId, refreshQueue, fetchStateSafe])
+
+  useEffect(() => {
+    syncNowRef.current = syncNow
+  }, [syncNow])
 
   useEffect(() => {
     mountedRef.current = true
@@ -100,9 +151,13 @@ export function useOfflineMatchSync<T extends LedgerRow = LedgerRow>(
 
     const onOnline = () => {
       setOnline(true)
+      retryAttemptsRef.current = 0
       syncNow()
     }
-    const onOffline = () => setOnline(false)
+    const onOffline = () => {
+      setOnline(false)
+      setRetrying(false)
+    }
     const onVis = () => {
       if (document.visibilityState === 'visible' && navigator.onLine) syncNow()
     }
@@ -116,6 +171,7 @@ export function useOfflineMatchSync<T extends LedgerRow = LedgerRow>(
     return () => {
       mountedRef.current = false
       pollAbortRef.current?.abort()
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)
       document.removeEventListener('visibilitychange', onVis)
@@ -140,6 +196,7 @@ export function useOfflineMatchSync<T extends LedgerRow = LedgerRow>(
     queued,
     online,
     syncing,
+    retrying,
     syncError,
     setSyncError,
     refreshQueue,

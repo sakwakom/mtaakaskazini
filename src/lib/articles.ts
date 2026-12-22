@@ -1,67 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import fs from 'node:fs'
-import net from 'node:net'
 import { getPayload } from 'payload'
 import type { Payload, Where } from 'payload'
 import config from '@payload-config'
+import { isDatabaseReachable } from './dbAvailability'
+import { seedMockDataEngine } from './dataEngine/previewSeed'
 
 const globalForMock = globalThis as unknown as {
   __aiStudioMockPayload?: Promise<Payload>
   __aiStudioMockWarned?: boolean
   __aiStudioRealPayload?: Promise<Payload>
-}
-
-async function isDatabaseReachable(dbUrl: string): Promise<boolean> {
-  const trimmed = dbUrl.trim()
-  if (!trimmed) return false
-  try {
-    const parsed = new URL(trimmed)
-    const socketDir = parsed.searchParams.get('host')
-    if (socketDir && socketDir.startsWith('/')) {
-      const port = parsed.port || '5432'
-      const socketPath = `${socketDir.replace(/\/$/, '')}/.s.PGSQL.${port}`
-      if (!fs.existsSync(socketPath) && !fs.existsSync(socketDir)) return false
-      return await new Promise<boolean>((resolve) => {
-        const sock = net.createConnection({ path: fs.existsSync(socketPath) ? socketPath : socketDir })
-        const timer = setTimeout(() => {
-          sock.destroy()
-          resolve(false)
-        }, 1500)
-        sock.once('connect', () => {
-          clearTimeout(timer)
-          sock.destroy()
-          resolve(true)
-        })
-        sock.once('error', () => {
-          clearTimeout(timer)
-          sock.destroy()
-          resolve(false)
-        })
-      })
-    }
-
-    const host = parsed.hostname || '127.0.0.1'
-    const port = Number(parsed.port) || 5432
-    return await new Promise<boolean>((resolve) => {
-      const sock = net.createConnection({ host, port })
-      const timer = setTimeout(() => {
-        sock.destroy()
-        resolve(false)
-      }, 1500)
-      sock.once('connect', () => {
-        clearTimeout(timer)
-        sock.destroy()
-        resolve(true)
-      })
-      sock.once('error', () => {
-        clearTimeout(timer)
-        sock.destroy()
-        resolve(false)
-      })
-    })
-  } catch {
-    return false
-  }
 }
 
 function getNestedValue(obj: any, path: string): any {
@@ -149,7 +96,12 @@ async function createMockPayload(): Promise<Payload> {
     return list
   }
 
+  if (process.env.NODE_ENV !== 'production') {
+    seedMockDataEngine(getStore, () => seqId++)
+  }
+
   const mock: any = {
+    __isAiStudioMock: process.env.NODE_ENV !== 'production',
     config: resolvedConfig,
     collections: {},
     db: {

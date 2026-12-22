@@ -4,7 +4,7 @@ import { isAgent } from '@/access/roles'
 import { DualJoinClient } from '@/components/dataEngine/DualJoinClient'
 import { PitchCollector, type RosterSlot } from '@/components/dataEngine/PitchCollector'
 import { getPayloadClient } from '@/lib/articles'
-import { getCurrentUser } from '@/lib/auth'
+import { getDataEngineUser } from '@/lib/auth'
 import { signDualJoinToken, verifyDualJoinToken } from '@/lib/dataEngine/dualJoin'
 import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
 import { getTierLimits } from '@/lib/dataEngine/tiers'
@@ -43,13 +43,12 @@ export default async function CollectMatchPage({
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams])
   const joinToken = typeof sp.join === 'string' ? sp.join.trim() : ''
-  const user: any = await getCurrentUser()
+  const payload = await getPayloadClient()
+  const user: any = await getDataEngineUser(payload)
   if (!user) {
     const nextPath = joinToken ? `/agent/${id}?join=${encodeURIComponent(joinToken)}` : `/agent/${id}`
     redirect(`/login?next=${encodeURIComponent(nextPath)}`)
   }
-
-  const payload = await getPayloadClient()
   const am: any = await payload
     .findByID({
       collection: 'agent-matches',
@@ -119,7 +118,7 @@ export default async function CollectMatchPage({
   }))
 
   return (
-    <div className="mx-auto max-w-5xl px-3 py-6">
+    <div className="mx-auto w-full max-w-[1600px] px-3 py-4 xl:px-5">
       <PitchCollector
         initialMatch={{
           id: String(am.id),

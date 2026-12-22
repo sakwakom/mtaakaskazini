@@ -74,7 +74,7 @@ function mapMatchDoc(d: Record<string, unknown>): MatchOption {
   }
 }
 
-export function MatchImporterWorkbench() {
+export function MatchImporterWorkbench({ isAdmin = false }: { isAdmin?: boolean }) {
   const [sports, setSports] = useState<SportOption[]>([])
   const [matches, setMatches] = useState<MatchOption[]>([])
   const [selectedMatchId, setSelectedMatchId] = useState<string>('')
@@ -238,7 +238,10 @@ export function MatchImporterWorkbench() {
   }, [onlyMissingData, pastDate, pastQuery, pastSport])
 
   useEffect(() => {
-    void loadMatches()
+    const id = window.setTimeout(() => {
+      void loadMatches()
+    }, 0)
+    return () => window.clearTimeout(id)
   }, [loadMatches])
 
   function selectMatchFromPast(m: MatchOption) {
@@ -263,6 +266,7 @@ export function MatchImporterWorkbench() {
         </summary>
         <div className="mt-3">
           <QuickFixtureImporter
+            isAdmin={isAdmin}
             onCreated={() => {
               setRefreshTick((t) => t + 1)
               void loadMatches()
@@ -414,6 +418,7 @@ export function MatchImporterWorkbench() {
           <div key={`${selectedMatchId}-${refreshTick}`} className="space-y-4">
             <QuickLineupImporter
               matchId={selectedMatchId}
+              isAdmin={isAdmin}
               onApplied={() => {
                 setRefreshTick((t) => t + 1)
                 void loadMatches()
@@ -421,6 +426,12 @@ export function MatchImporterWorkbench() {
             />
             <QuickEventsImporter
               matchId={selectedMatchId}
+              sportSlug={
+                matches.find((m) => String(m.id) === String(selectedMatchId))?.sportSlug ??
+                pastResults.find((m) => String(m.id) === String(selectedMatchId))?.sportSlug ??
+                ''
+              }
+              isAdmin={isAdmin}
               onApplied={() => {
                 setRefreshTick((t) => t + 1)
                 void loadMatches()

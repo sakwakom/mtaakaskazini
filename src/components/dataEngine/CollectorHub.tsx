@@ -84,7 +84,7 @@ function defaultFormationForSport(sport: 'football' | 'rugby'): string {
 }
 
 function isPendingReviewMatch(m: HubMatch): boolean {
-  return !m.liveSyncApproved && m.approvalStatus !== 'rejected'
+  return !m.isSandbox && !m.liveSyncApproved && m.approvalStatus !== 'rejected'
 }
 
 export function CollectorHub({
@@ -118,7 +118,7 @@ export function CollectorHub({
 }) {
   const router = useRouter()
   const [tab, setTab] = useState<NavTab>('overview')
-  const [matchFilter, setMatchFilter] = useState<'all' | 'live' | 'pending' | 'approved'>('all')
+  const [matchFilter, setMatchFilter] = useState<'all' | 'live' | 'pending' | 'approved' | 'training'>('all')
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const busy = busyKey !== null
   const [msg, setMsg] = useState('')
@@ -272,10 +272,11 @@ export function CollectorHub({
   }, [homeTeamId, pickedHomeTeam, sportTeams])
 
   const stats = useMemo(() => {
-    const finished = matches.filter((m) => m.status === 'finished')
-    const live = matches.filter((m) => m.status === 'live' || m.status === 'halftime')
-    const pendingReview = matches.filter(isPendingReviewMatch)
-    const approved = matches.filter((m) => m.liveSyncApproved || m.approvalStatus === 'approved')
+    const official = matches.filter((m) => !m.isSandbox)
+    const finished = official.filter((m) => m.status === 'finished')
+    const live = official.filter((m) => m.status === 'live' || m.status === 'halftime')
+    const pendingReview = official.filter(isPendingReviewMatch)
+    const approved = official.filter((m) => m.liveSyncApproved || m.approvalStatus === 'approved')
     const totalGoalsFor = finished.reduce((s, m) => s + m.homeScore, 0)
     const totalGoalsAgainst = finished.reduce((s, m) => s + m.awayScore, 0)
     return {
@@ -291,9 +292,10 @@ export function CollectorHub({
 
   const shownMatches = useMemo(() => {
     if (matchFilter === 'live')
-      return matches.filter((m) => m.status === 'live' || m.status === 'halftime')
+      return matches.filter((m) => !m.isSandbox && (m.status === 'live' || m.status === 'halftime'))
     if (matchFilter === 'pending') return matches.filter(isPendingReviewMatch)
-    if (matchFilter === 'approved') return matches.filter((m) => m.liveSyncApproved)
+    if (matchFilter === 'approved') return matches.filter((m) => !m.isSandbox && m.liveSyncApproved)
+    if (matchFilter === 'training') return matches.filter((m) => Boolean(m.isSandbox))
     return matches
   }, [matchFilter, matches])
 
@@ -878,7 +880,7 @@ export function CollectorHub({
                     + New Match
                   </button>
                   <button type="button" onClick={() => setTab('film')} className={btnForest}>
-                    Upload Film / Sandbox
+                    Upload Film / Training
                   </button>
                 </div>
               </div>
@@ -960,10 +962,17 @@ export function CollectorHub({
                       className="flex flex-wrap items-center justify-between gap-3 py-3"
                     >
                       <div>
-                        <p className="font-semibold text-white">{m.label}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-white">{m.label}</p>
+                          {m.isSandbox && (
+                            <span className="rounded-sm border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-200">
+                              Training
+                            </span>
+                          )}
+                        </div>
                         <p className="font-mono text-xs text-white/60">
                           {m.sportKind.toUpperCase()} · {m.homeScore}-{m.awayScore} ({m.status}) ·{' '}
-                          {m.liveSyncApproved ? 'LIVE PUBLIC' : m.approvalStatus}
+                          {m.liveSyncApproved ? 'LIVE PUBLIC' : m.isSandbox ? 'TRAINING ONLY' : m.approvalStatus}
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -989,7 +998,7 @@ export function CollectorHub({
         {tab === 'matches' && (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
-              {(['all', 'live', 'pending', 'approved'] as const).map((f) => (
+              {(['all', 'live', 'pending', 'approved', 'training'] as const).map((f) => (
                 <button
                   key={f}
                   type="button"
@@ -1008,19 +1017,26 @@ export function CollectorHub({
             <div className="grid gap-4 md:grid-cols-2">
               {shownMatches.map((m) => (
                 <div key={String(m.id)} className={`${cardCls} p-5`}>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-[11px] uppercase tracking-widest text-white/60">
                       {m.sportKind} · {m.collectionMode}
                     </span>
-                    <span
-                      className={`rounded-sm px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest ${
-                        m.liveSyncApproved
-                          ? 'border border-[#83c68e]/40 bg-[#83c68e]/15 text-[#83c68e]'
-                          : 'bg-white/10 text-white/75'
-                      }`}
-                    >
-                      {m.liveSyncApproved ? 'Live Approved' : m.approvalStatus}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {m.isSandbox && (
+                        <span className="rounded-sm border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-200">
+                          Training
+                        </span>
+                      )}
+                      <span
+                        className={`rounded-sm px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest ${
+                          m.liveSyncApproved
+                            ? 'border border-[#83c68e]/40 bg-[#83c68e]/15 text-[#83c68e]'
+                            : 'bg-white/10 text-white/75'
+                        }`}
+                      >
+                        {m.liveSyncApproved ? 'Live Approved' : m.isSandbox ? 'Training Only' : m.approvalStatus}
+                      </span>
+                    </div>
                   </div>
                   <h3 className="headline mt-2 text-2xl">{m.label}</h3>
                   <p className="mt-1 font-mono text-2xl font-bold tabular-nums">
@@ -1045,7 +1061,7 @@ export function CollectorHub({
                     <Link href={`/agent/${m.id}/report`} className={btnForest}>
                       Report / PDF
                     </Link>
-                    {m.approvalStatus === 'draft' && !m.liveSyncApproved && (
+                    {!m.isSandbox && m.approvalStatus === 'draft' && !m.liveSyncApproved && (
                       <button
                         type="button"
                         disabled={busy}
@@ -1055,7 +1071,7 @@ export function CollectorHub({
                         Submit for Review
                       </button>
                     )}
-                    {user.isAdmin && !m.liveSyncApproved && (
+                    {user.isAdmin && !m.isSandbox && !m.liveSyncApproved && (
                       <button
                         type="button"
                         disabled={busy}
@@ -1090,7 +1106,7 @@ export function CollectorHub({
                   onClick={() => setIsSandboxMatch(true)}
                   className={isSandboxMatch ? btnPrimary : btnForest}
                 >
-                  One-Off Sandbox Video
+                  + New Training Match
                 </button>
               </div>
             </div>
@@ -1184,7 +1200,7 @@ export function CollectorHub({
               </div>
               ) : (
                 <p className="md:col-span-2 rounded-sm border border-[#83c68e]/30 bg-[#101a14] px-3 py-2 font-mono text-xs text-[#83c68e]">
-                  One-Off Sandbox Video opens directly in single-agent Film Room mode without league binding.
+                  Training Match opens directly in single-agent Film Room mode without league binding and is excluded from the official review queue.
                 </p>
               )}
 
@@ -1305,7 +1321,7 @@ export function CollectorHub({
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
               <div>
                 <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
-                  Film Room &amp; Sandbox Ready
+                  Film Room &amp; Training Ready
                 </p>
                 <h2 className="headline text-3xl text-white">Drop Off a Match (Video Analysis)</h2>
               </div>
@@ -1339,7 +1355,7 @@ export function CollectorHub({
                   }}
                   className={inputCls}
                 >
-                  <option value="new-sandbox">+ New One-Off Sandbox Match</option>
+                  <option value="new-sandbox">+ New Training Match</option>
                   {matches.map((m) => (
                     <option key={String(m.id)} value={String(m.id)}>
                       {m.label} ({m.sportKind})

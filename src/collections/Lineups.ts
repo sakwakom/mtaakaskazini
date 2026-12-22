@@ -18,6 +18,7 @@ import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { FORMATS, defaultFormat, formatByValue } from '../lib/lineupFormats'
 import { lastLineup, draftLineups } from '../lib/lineupCopy'
 import { invalidateTeamImporterCache } from '../lib/importer/resilience'
+import { MAX_SHIRT_NUMBER, MIN_SHIRT_NUMBER } from '../lib/importer/constants'
 
 const idOf = (v: any): any => (v && typeof v === 'object' ? (v.id ?? v.value) : v)
 const GK_MESSAGE = 'First player must be set as GoalKeeper'
@@ -183,8 +184,8 @@ const rowFields = (kind: Kind): any[] => [
       {
         name: 'shirtNumber',
         type: 'number',
-        min: 1,
-        max: 200,
+        min: MIN_SHIRT_NUMBER,
+        max: MAX_SHIRT_NUMBER,
         label: 'Appearance shirt # (optional)',
         admin: {
           description:
@@ -384,6 +385,7 @@ export const Lineups: CollectionConfig = {
             where: { and } as any,
             limit: 1,
             depth: 0,
+            req,
             overrideAccess: true,
           })
           if (dup.docs.length)
@@ -443,6 +445,7 @@ export const Lineups: CollectionConfig = {
           where: { id: { in: all } },
           limit: all.length,
           depth: 0,
+          req,
           overrideAccess: true,
         })
         const byId = new Map<string, any>((found.docs as any[]).map((p) => [String(p.id), p]))
@@ -468,8 +471,12 @@ export const Lineups: CollectionConfig = {
         const team = await sideTeam(payload, m, doc.side)
         if (team) invalidateTeamImporterCache(team)
 
-        // If a lineup is marked complete, generate a draft for the team's NEXT scheduled match
-        if (doc.complete === true && (!previousDoc || previousDoc.complete !== true)) {
+        // If a lineup is marked complete outside an active import transaction, draft the team's next scheduled match
+        if (
+          !req.context?.skipLineupCopy &&
+          doc.complete === true &&
+          (!previousDoc || previousDoc.complete !== true)
+        ) {
           if (!team) return
           const nextMatches = await payload.find({
             collection: 'matches',
@@ -567,8 +574,8 @@ export const Lineups: CollectionConfig = {
         {
           name: 'goalkeeperShirtNumber',
           type: 'number',
-          min: 1,
-          max: 200,
+          min: MIN_SHIRT_NUMBER,
+          max: MAX_SHIRT_NUMBER,
           label: 'Goalkeeper shirt # (optional)',
         },
         {

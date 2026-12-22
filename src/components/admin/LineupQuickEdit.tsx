@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
 - LineupQuickEdit.tsx (admin)
@@ -11,7 +11,7 @@
  */
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useAllFormFields, useDocumentInfo, useForm } from '@payloadcms/ui'
+import { useAllFormFields, useAuth, useDocumentInfo, useForm } from '@payloadcms/ui'
 import { QuickLineupImporter } from './QuickLineupImporter'
 
 type Who = { id: string; name: string; position?: string }
@@ -95,6 +95,11 @@ export default function LineupQuickEdit() {
   const [fields] = useAllFormFields()
   const router = useRouter()
   const { id: docId } = useDocumentInfo()
+  const { user } = useAuth()
+  const userIsAdmin =
+    Boolean(user) &&
+    ((user as any)?.role === 'admin' ||
+      (Array.isArray((user as any)?.roles) && (user as any).roles.includes('admin')))
   const { dispatchFields, addFieldRow, removeFieldRow, setModified } = useForm() as any
   const [people, setPeople] = useState<Record<string, Who>>({})
   const [open, setOpen] = useState<string | null>(null)
@@ -227,6 +232,7 @@ export default function LineupQuickEdit() {
             <QuickLineupImporter
               matchId={matchId}
               defaultSide={sideVal}
+              isAdmin={userIsAdmin}
               onApplied={(result) => {
                 if (result?.lineupId && String(docId) !== String(result.lineupId)) {
                   router.push(`/Kaskazini/collections/lineups/${result.lineupId}`)

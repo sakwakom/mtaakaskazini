@@ -15,6 +15,7 @@ import { APIError, type CollectionConfig, type Payload } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { NATIONALITY_OPTIONS, matchNationality } from '../lib/countries'
 import { invalidateTeamImporterCache } from '../lib/importer/resilience'
+import { MAX_SHIRT_NUMBER, MIN_SHIRT_NUMBER } from '../lib/importer/constants'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 const playerGenderOf = (teamGender: unknown) =>
@@ -169,14 +170,15 @@ export const SquadPlayers: CollectionConfig = {
       name: 'shirtNumber',
       hooks: { beforeDuplicate: [() => undefined] },
       type: 'number',
-      min: 1,
-      max: 99,
+      min: MIN_SHIRT_NUMBER,
+      max: MAX_SHIRT_NUMBER,
       label: 'Shirt number',
       admin: { description: 'Each shirt number can be used by only one player in a team.' },
       validate: async (v: unknown, { siblingData, id, req }: any) => {
         if (v == null || v === '') return true
         const n = Number(v)
-        if (!Number.isInteger(n) || n < 1 || n > 200) return 'Use a whole number from 1 to 200.'
+        if (!Number.isInteger(n) || n < MIN_SHIRT_NUMBER || n > MAX_SHIRT_NUMBER)
+          return `Use a whole number from ${MIN_SHIRT_NUMBER} to ${MAX_SHIRT_NUMBER}.`
         let team = siblingData?.team
         if (!idOf(team) && id) {
           const cur: any = await req.payload

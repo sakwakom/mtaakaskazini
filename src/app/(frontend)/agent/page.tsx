@@ -2,7 +2,7 @@
 import { isAgent, isEditorOrAdmin, isIndividualAgent, isSuperAgent } from '@/access/roles'
 import { CollectorHub } from '@/components/dataEngine/CollectorHub'
 import { getPayloadClient } from '@/lib/articles'
-import { getCurrentUser } from '@/lib/auth'
+import { getDataEngineUser } from '@/lib/auth'
 import { getScopedMatchesWhere, getSuperAgentOversight } from '@/lib/dataEngine/scope'
 
 export const dynamic = 'force-dynamic'
@@ -10,8 +10,8 @@ export const dynamic = 'force-dynamic'
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 
 export default async function CollectPage() {
-  const [payload, rawUser] = await Promise.all([getPayloadClient(), getCurrentUser()])
-  const user: any = rawUser
+  const payload = await getPayloadClient()
+  const user: any = await getDataEngineUser(payload)
 
   if (!user) {
     return (

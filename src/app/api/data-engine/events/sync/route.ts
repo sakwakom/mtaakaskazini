@@ -21,6 +21,11 @@ import {
 import { createRequestId, logDataEngine } from '@/lib/dataEngine/logger'
 import { recompileAgentMatch } from '@/lib/dataEngine/promote'
 import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
+import {
+  sortEventsChronologically,
+  validateEventIngestion,
+  type ValidatableEvent,
+} from '@/lib/dataEngine/validation'
 import { RateLimitError, enforceRateLimit } from '@/lib/rateLimit'
 
 interface IncomingEvent {
@@ -88,35 +93,80 @@ export async function POST(req: Request) {
     }
 
     const sportKind = (am.sportKind || 'football') as EngineSportKind
-    const rejected: { eventUuid?: string; reason: string }[] = []
+    const rejected: { eventUuid?: string; code?: string; reason: string }[] = []
     const batchRows: BatchLedgerInsertRow[] = []
 
-    for (const ev of events) {
+    // Load existing ledger rows once per sync batch for synchronous sequence & state validation
+    const existingRes = await payload.find({
+      collection: 'match-event-ledger',
+      where: { agentMatch: { equals: am.id } },
+      limit: 5000,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const runningLedger: ValidatableEvent[] = ((existingRes.docs ?? []) as any[]).map((d) => ({
+      eventUuid: d.eventUuid,
+      teamSide: d.teamSide,
+      playerSlot: d.playerSlot,
+      playerName: d.playerName,
+      secondaryPlayerSlot: d.secondaryPlayerSlot,
+      secondaryPlayerName: d.secondaryPlayerName,
+      eventType: d.eventType,
+      outcome: d.outcome,
+      subType: d.subType,
+      minute: Number(d.minute ?? 0),
+      second: Number(d.second ?? 0),
+      period: d.period || '1H',
+      pitchX: d.pitchX,
+      pitchY: d.pitchY,
+      linkedEventUuid: d.linkedEventUuid,
+      revokesEventUuid: d.revokesEventUuid,
+      supersedesEventUuid: d.supersedesEventUuid,
+      ledgerStatus: d.ledgerStatus,
+      verificationStatus: d.verificationStatus,
+      recordedAt: d.recordedAt,
+    }))
+
+    // Sort incoming non-revoke events chronologically so paired shot->goal->assist or yellow->red
+    // events in the same batch validate cleanly regardless of array order.
+    const validOrderEvents = [...events].sort((a, b) => {
+      const aRev = a?.revokesEventUuid ? 1 : 0
+      const bRev = b?.revokesEventUuid ? 1 : 0
+      if (aRev !== bRev) return aRev - bRev
+      const aMin = Number(a?.minute ?? 0)
+      const bMin = Number(b?.minute ?? 0)
+      const aSec = Number(a?.second ?? 0)
+      const bSec = Number(b?.second ?? 0)
+      const orderMap: Record<string, number> = { '1H': 1, '2H': 2, ET1: 3, ET2: 4 }
+      const pd = (orderMap[a?.period || '1H'] ?? 1) - (orderMap[b?.period || '1H'] ?? 1)
+      if (pd !== 0) return pd
+      return aMin * 60 + aSec - (bMin * 60 + bSec)
+    })
+
+    for (const ev of validOrderEvents) {
       if (!ev?.eventUuid || typeof ev.eventUuid !== 'string') {
-        rejected.push({ reason: 'Missing eventUuid' })
+        rejected.push({ code: 'INVALID_PAYLOAD', reason: 'Missing eventUuid' })
         continue
       }
       if (ev.teamSide !== 'home' && ev.teamSide !== 'away') {
         rejected.push({
           eventUuid: ev.eventUuid,
+          code: 'INVALID_PAYLOAD',
           reason: 'teamSide must be "home" or "away".',
         })
         continue
       }
       const minute = Number(ev.minute ?? 0)
-      if (!Number.isFinite(minute) || minute < 0 || minute > 150) {
-        rejected.push({ eventUuid: ev.eventUuid, reason: 'Minute must be between 0 and 150.' })
-        continue
-      }
       const second = Number(ev.second ?? 0)
-      if (!Number.isFinite(second) || second < 0 || second > 59) {
-        rejected.push({ eventUuid: ev.eventUuid, reason: 'Second must be between 0 and 59.' })
-        continue
-      }
 
       const timing = normalizeVideoTiming(ev.videoStartMs, ev.videoEndMs)
       if (ev.revokesEventUuid) {
-        batchRows.push({
+        if (!Number.isFinite(minute) || minute < 0 || minute > 150 || !Number.isFinite(second) || second < 0 || second > 59) {
+          rejected.push({ eventUuid: ev.eventUuid, code: 'CLOCK_BOUNDS', reason: 'Invalid timestamp bounds.' })
+          continue
+        }
+        const revokeRow: BatchLedgerInsertRow = {
           eventUuid: ev.eventUuid,
           agentMatchId: am.id,
           sportKind,
@@ -135,6 +185,39 @@ export async function POST(req: Request) {
           note: ev.note ?? null,
           recordedBy: user.id,
           recordedAt: ev.recordedAt || new Date().toISOString(),
+        }
+        batchRows.push(revokeRow)
+        runningLedger.push(revokeRow)
+        continue
+      }
+
+      const cand: ValidatableEvent = {
+        eventUuid: ev.eventUuid,
+        teamSide: ev.teamSide,
+        playerSlot: ev.playerSlot ?? null,
+        playerName: ev.playerName ?? null,
+        secondaryPlayerSlot: ev.secondaryPlayerSlot ?? null,
+        secondaryPlayerName: ev.secondaryPlayerName ?? null,
+        eventType: ev.eventType,
+        outcome: ev.outcome ?? null,
+        subType: ev.subType ?? null,
+        minute,
+        second,
+        period: ev.period || '1H',
+        pitchX: ev.pitchX ?? null,
+        pitchY: ev.pitchY ?? null,
+        linkedEventUuid: ev.linkedEventUuid ?? null,
+        supersedesEventUuid: ev.supersedesEventUuid ?? null,
+        verificationStatus: ev.verificationStatus || 'verified',
+        recordedAt: ev.recordedAt || new Date().toISOString(),
+      }
+      const validation = validateEventIngestion(sportKind, cand, sortEventsChronologically(runningLedger))
+      if (!validation.ok) {
+        const firstErr = validation.errors[0]
+        rejected.push({
+          eventUuid: ev.eventUuid,
+          code: firstErr.code,
+          reason: firstErr.message,
         })
         continue
       }
@@ -143,21 +226,8 @@ export async function POST(req: Request) {
       if (!def) {
         rejected.push({
           eventUuid: ev.eventUuid,
+          code: 'OUT_OF_SCOPE_OUTCOME',
           reason: `Unknown ${sportKind} eventType "${ev.eventType}"`,
-        })
-        continue
-      }
-      if (ev.outcome != null && ev.outcome !== '' && def.outcomes && !def.outcomes.includes(ev.outcome)) {
-        rejected.push({
-          eventUuid: ev.eventUuid,
-          reason: `Invalid outcome "${ev.outcome}" for eventType "${ev.eventType}"`,
-        })
-        continue
-      }
-      if (ev.subType != null && ev.subType !== '' && def.subTypes && !def.subTypes.includes(ev.subType)) {
-        rejected.push({
-          eventUuid: ev.eventUuid,
-          reason: `Invalid subType "${ev.subType}" for eventType "${ev.eventType}"`,
         })
         continue
       }
@@ -168,7 +238,7 @@ export async function POST(req: Request) {
         ? computeShotXg({ x: ev.pitchX, y: ev.pitchY, subType: ev.subType })
         : { xgValue: null, xgModelVersion: null }
 
-      batchRows.push({
+      const insertRow: BatchLedgerInsertRow = {
         eventUuid: ev.eventUuid,
         agentMatchId: am.id,
         sportKind,
@@ -202,8 +272,10 @@ export async function POST(req: Request) {
         supersedesEventUuid: ev.supersedesEventUuid ?? null,
         note: ev.note ?? null,
         recordedBy: user.id,
-        recordedAt: ev.recordedAt || new Date().toISOString(),
-      })
+        recordedAt: cand.recordedAt || new Date().toISOString(),
+      }
+      batchRows.push(insertRow)
+      runningLedger.push(cand)
     }
 
     if (batchRows.length === 0 && rejected.length > 0) {

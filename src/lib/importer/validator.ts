@@ -1,5 +1,12 @@
-﻿/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { formatByValue, defaultFormat } from '../lineupFormats'
+import {
+  MAX_SHIRT_NUMBER,
+  MIN_SHIRT_NUMBER,
+  isPlaceholderPlayerName,
+  isValidShirtNumber,
+} from './constants'
+import { normalizePlayerName } from './normalizer'
 import type { ResolvedRow } from './types'
 
 export type CompetitionLineupRules = {
@@ -50,11 +57,12 @@ export function validateResolvedSheet(params: {
   const blockingErrors: string[] = []
   const warnings: string[] = []
 
+  // Start with clean per-row errors so re-validation on edits clears resolved issues
   const clonedRows: ResolvedRow[] = rows.map((r) => ({
     ...r,
     candidates: [...(r.candidates ?? [])],
     warnings: [...(r.warnings ?? [])],
-    errors: [...(r.errors ?? [])],
+    errors: [],
   }))
 
   const starters = clonedRows.filter((r) => r.section === 'starter')
@@ -78,12 +86,31 @@ export function validateResolvedSheet(params: {
 
   const seenPlayerIds = new Set<string>()
   const seenShirtNumbers = new Map<number, string>()
+  const seenApprovedCreateNames = new Map<string, number>()
 
   for (const r of clonedRows) {
     if (!r.selectedPlayerId && !r.approvedCreate) {
       const msg = `Row ${r.rowIndex} ("${r.rawName}") has an unresolved identity. Select a candidate or approve new player creation.`
       r.errors.push(msg)
       blockingErrors.push(msg)
+    }
+
+    if (r.approvedCreate) {
+      if (isPlaceholderPlayerName(r.rawName)) {
+        const msg = `Row ${r.rowIndex} ("${r.rawName}") cannot create a placeholder or blank squad player.`
+        r.errors.push(msg)
+        blockingErrors.push(msg)
+      } else {
+        const norm = normalizePlayerName(r.rawName)
+        const prevRow = seenApprovedCreateNames.get(norm)
+        if (prevRow != null) {
+          const msg = `Duplicate new player name "${r.rawName}" approved for creation (already on row ${prevRow}).`
+          r.errors.push(msg)
+          blockingErrors.push(msg)
+        } else {
+          seenApprovedCreateNames.set(norm, r.rowIndex)
+        }
+      }
     }
 
     if (r.selectedPlayerId) {
@@ -106,13 +133,21 @@ export function validateResolvedSheet(params: {
       rules.shirtNumbersRequired === 'all' ||
       (rules.shirtNumbersRequired === 'starters-only' && r.section === 'starter')
 
-    if (needsShirt && (r.shirtNumber == null || !Number.isInteger(r.shirtNumber))) {
+    if (r.shirtNumber != null && !isValidShirtNumber(r.shirtNumber)) {
+      const msg = `Row ${r.rowIndex} ("${r.rawName}") has invalid shirt number "${r.shirtNumber}". Use a whole number from ${MIN_SHIRT_NUMBER} to ${MAX_SHIRT_NUMBER}.`
+      r.errors.push(msg)
+      blockingErrors.push(msg)
+    } else if (needsShirt && r.shirtNumber == null) {
       const msg = `Row ${r.rowIndex} ("${r.rawName}") is missing a mandatory shirt number.`
       r.errors.push(msg)
       blockingErrors.push(msg)
     }
 
-    if (r.shirtNumber != null && !rules.allowDuplicateShirtNumbers) {
+    if (
+      r.shirtNumber != null &&
+      isValidShirtNumber(r.shirtNumber) &&
+      !rules.allowDuplicateShirtNumbers
+    ) {
       const prevOwner = seenShirtNumbers.get(r.shirtNumber)
       if (prevOwner) {
         const msg = `Duplicate shirt #${r.shirtNumber} on "${r.rawName}" (already assigned to "${prevOwner}" in this lineup).`
@@ -124,6 +159,27 @@ export function validateResolvedSheet(params: {
     }
 
     warnings.push(...r.warnings)
+  }
+
+  // Goalkeeper row alignment check for formats with a dedicated GK slot
+  const requiresGkSlot =
+    format.gk || format.value.startsWith('football') || format.value === 'hockey'
+  if (requiresGkSlot && starters.length > 0) {
+    const gkStarters = starters
+      .map((s, idx) => ({ row: s, idx }))
+      .filter((x) => x.row.positionHint === 'GK')
+    if (gkStarters.length > 1) {
+      const msg = `Multiple starters are tagged as GK (${gkStarters.map((x) => x.row.rawName).join(', ')}). Only one starter can occupy the goalkeeper slot.`
+      blockingErrors.push(msg)
+    } else if (gkStarters.length === 1 && gkStarters[0].idx !== 0) {
+      warnings.push(
+        `Goalkeeper "${gkStarters[0].row.rawName}" is listed at starter #${gkStarters[0].idx + 1} instead of #1; it will be assigned to the goalkeeper slot on commit.`,
+      )
+    } else if (gkStarters.length === 0) {
+      warnings.push(
+        `No starter is explicitly tagged as GK; starter #1 ("${starters[0].rawName}") will be assigned to the goalkeeper slot.`,
+      )
+    }
   }
 
   if (rules.requireCaptain && !clonedRows.some((r) => r.role === 'captain')) {

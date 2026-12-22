@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { isAgent } from '@/access/roles'
 import { MatchReportView } from '@/components/dataEngine/MatchReportView'
 import { getPayloadClient } from '@/lib/articles'
-import { getCurrentUser } from '@/lib/auth'
+import { getDataEngineUser } from '@/lib/auth'
 import { compileMatchLedger, type LedgerRow } from '@/lib/dataEngine/compiler'
 import { canAccessAgentMatch } from '@/lib/dataEngine/scope'
 import { getTierLimits, isBillingEnforced } from '@/lib/dataEngine/tiers'
@@ -17,11 +17,10 @@ export default async function CollectReportPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const user: any = await getCurrentUser()
+  const payload = await getPayloadClient()
+  const user: any = await getDataEngineUser(payload)
   if (!user) redirect(`/login?next=${encodeURIComponent(`/agent/${id}/report`)}`)
   if (!isAgent(user)) redirect('/agent')
-
-  const payload = await getPayloadClient()
   const am: any = await payload
     .findByID({
       collection: 'agent-matches',

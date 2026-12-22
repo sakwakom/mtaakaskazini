@@ -51,7 +51,9 @@ function resolveTeamWithAliases(
       if (expectedGender === 'female' && (t.gender === 'men' || t.gender === 'male')) return false
       if (expectedGender === 'male' && (t.gender === 'women' || t.gender === 'female')) return false
       const tn = normStr(t.name)
-      return tn === target || tn.includes(target) || target.includes(tn)
+      if (!target || !tn) return false
+      if (tn === target) return true
+      return target.length >= 4 && tn.length >= 4 && (tn.includes(target) || target.includes(tn))
     }) ?? null
   )
 }
@@ -69,7 +71,9 @@ function resolveStadiumWithAliases(rawStadiumIdOrName: any, stadiums: any[]) {
   return (
     stadiums.find((s) => {
       const sn = normStr(s.name)
-      if (sn === target || sn.includes(target) || target.includes(sn)) return true
+      if (!sn) return false
+      if (sn === target) return true
+      if (target.length >= 4 && sn.length >= 4 && (sn.includes(target) || target.includes(sn))) return true
       const pw = target.split(' ').filter((w) => w.length >= 3)
       const dw = sn.split(' ').filter((w) => w.length >= 3)
       return pw.length > 0 && pw.every((w) => dw.some((d) => d === w || d.startsWith(w) || w.startsWith(d)))
@@ -112,9 +116,13 @@ export async function POST(req: NextRequest) {
 
     const compName = String(compDoc?.name ?? '').toLowerCase()
     const expectedGender: 'male' | 'female' | null =
-      compName.includes('women') || compName.includes('starlets') || compName.includes('queens')
+      compDoc?.gender === 'women' || compDoc?.gender === 'female'
         ? 'female'
-        : null
+        : compDoc?.gender === 'men' || compDoc?.gender === 'male'
+          ? 'male'
+          : compName.includes('women') || compName.includes('starlets') || compName.includes('queens')
+            ? 'female'
+            : null
 
     let teams = importerCache.get<any[]>('teams:all')
     if (!teams) {

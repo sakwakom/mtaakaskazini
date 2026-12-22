@@ -1,36 +1,69 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { getPayloadClient } from '@/lib/articles'
 import { isStaff } from '@/access/roles'
 import { normalizePlayerName } from '@/lib/importer/normalizer'
+import {
+  MAX_EVENTS_IMPORT_ROWS,
+  MAX_EVENT_MINUTE,
+  MIN_EVENT_MINUTE,
+} from '@/lib/importer/constants'
+import {
+  pairAssistsWithGoals,
+  selectableEventTypesForSport,
+  validateEventBatch,
+  type ImportedEventType,
+  type PreviewEventRow,
+  type RawImportedEvent,
+} from '@/lib/importer/events'
 import { enforceRateLimit, RateLimitError } from '@/lib/importer/resilience'
 import { getClientIp } from '@/lib/requestIp'
 
+export type { PreviewEventRow, RawImportedEvent }
+
 const idOf = (v: any) => (v && typeof v === 'object' ? (v.id ?? v.value) : v)
 
-export interface RawImportedEvent {
-  side: 'home' | 'away'
-  minute?: number | null
-  type: 'goal' | 'own-goal' | 'penalty' | 'assist' | 'yellow' | 'second-yellow' | 'red' | 'sub'
-  player: string
-  playerOff?: string
-  assist?: string
-}
+const EVENT_TYPE_ENUM = z.enum([
+  'goal',
+  'own-goal',
+  'penalty',
+  'penalty-missed',
+  'try',
+  'conversion',
+  'conversion-missed',
+  'drop-goal',
+  'drop-goal-missed',
+  'field-goal',
+  'three-pointer',
+  'free-throw',
+  'assist',
+  'yellow',
+  'second-yellow',
+  'red',
+  'sub',
+])
 
-export interface PreviewEventRow {
-  type: string
-  teamSide: 'home' | 'away'
-  teamRef: string | number
-  minute: number | null
-  player: string
-  playerRef: string | number | null
-  assist: string
-  assistRef: string | number | null
-  playerOff: string
-  offRef: string | number | null
-}
+const RawEventSchema = z.object({
+  side: z.enum(['home', 'away']),
+  minute: z
+    .number()
+    .int()
+    .min(MIN_EVENT_MINUTE)
+    .max(MAX_EVENT_MINUTE)
+    .nullable()
+    .optional(),
+  type: EVENT_TYPE_ENUM,
+  player: z.string().trim().min(1),
+  playerOff: z.string().trim().optional(),
+  assist: z.string().trim().optional(),
+})
 
-const ASSIST_ELIGIBLE_TYPES = new Set(['goal', 'penalty', 'try', 'field-goal', 'three-pointer'])
+const EventsBodySchema = z.object({
+  action: z.enum(['preview', 'apply']).optional().default('preview'),
+  matchId: z.union([z.string().min(1), z.number().int().positive()]),
+  events: z.array(RawEventSchema).max(MAX_EVENTS_IMPORT_ROWS),
+})
 
 function levenshtein(a: string, b: string): number {
   let s = a
@@ -60,46 +93,10 @@ function levenshtein(a: string, b: string): number {
   return prev[m]
 }
 
-function pairAssistsWithGoals(rawEvents: RawImportedEvent[]): RawImportedEvent[] {
-  const nonAssists: RawImportedEvent[] = []
-  const assists: RawImportedEvent[] = []
-
-  for (const ev of rawEvents) {
-    if (ev.type === 'assist') assists.push({ ...ev })
-    else nonAssists.push({ ...ev })
-  }
-
-  for (const a of assists) {
-    const aMin = typeof a.minute === 'number' ? a.minute : null
-    let bestIdx = -1
-    let bestDiff = Number.POSITIVE_INFINITY
-
-    nonAssists.forEach((g, idx) => {
-      if (g.side !== a.side) return
-      if (!ASSIST_ELIGIBLE_TYPES.has(g.type)) return
-      if (g.assist?.trim()) return
-
-      const gMin = typeof g.minute === 'number' ? g.minute : null
-      if (aMin !== null && gMin !== null) {
-        const diff = Math.abs(aMin - gMin)
-        if (diff <= 5 && diff < bestDiff) {
-          bestDiff = diff
-          bestIdx = idx
-        }
-      } else if (bestIdx === -1) {
-        bestIdx = idx
-      }
-    })
-
-    if (bestIdx !== -1) {
-      nonAssists[bestIdx].assist = a.player.trim()
-    }
-  }
-
-  return nonAssists
-}
-
-function findPlayerInSquad(rawName: string, squad: any[]): { id: string | number; name: string } | null {
+function findPlayerInSquad(
+  rawName: string,
+  squad: any[],
+): { id: string | number; name: string } | null {
   const norm = normalizePlayerName(rawName)
   if (!norm) return null
 
@@ -115,12 +112,14 @@ function findPlayerInSquad(rawName: string, squad: any[]): { id: string | number
     }
   }
 
-  const containsHits = squad.filter((p) => {
-    const pn = normalizePlayerName(String(p.name ?? ''))
-    return pn.includes(norm) || (norm.length >= 4 && norm.includes(pn))
-  })
-  if (containsHits.length === 1) {
-    return { id: containsHits[0].id, name: String(containsHits[0].name) }
+  if (norm.length >= 4) {
+    const containsHits = squad.filter((p) => {
+      const pn = normalizePlayerName(String(p.name ?? ''))
+      return pn.length >= 4 && (pn.includes(norm) || norm.includes(pn))
+    })
+    if (containsHits.length === 1) {
+      return { id: containsHits[0].id, name: String(containsHits[0].name) }
+    }
   }
 
   const tokens = norm.split(' ').filter((t) => t.length >= 3)
@@ -129,7 +128,7 @@ function findPlayerInSquad(rawName: string, squad: any[]): { id: string | number
     const hits = squad.filter((p) =>
       normalizePlayerName(String(p.name ?? ''))
         .split(' ')
-        .some((w) => w === surname || levenshtein(w, surname) <= 2),
+        .some((w) => w === surname || (w.length >= 4 && levenshtein(w, surname) <= 2)),
     )
     if (hits.length === 1) {
       return { id: hits[0].id, name: String(hits[0].name) }
@@ -149,17 +148,28 @@ export async function POST(req: NextRequest) {
 
     enforceRateLimit(`events:${user.id}:${getClientIp(req.headers)}`, 25, 60_000)
 
-    const body = await req.json()
-    const action: 'preview' | 'apply' = body?.action === 'apply' ? 'apply' : 'preview'
-    const matchId = idOf(body?.matchId)
-    if (!matchId) {
-      return NextResponse.json({ error: 'matchId is required.' }, { status: 400 })
+    const rawBody = await req.json().catch(() => null)
+    const parsed = EventsBodySchema.safeParse({
+      ...rawBody,
+      matchId: idOf(rawBody?.matchId),
+    })
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0]
+      const msg = firstIssue
+        ? `${firstIssue.path.join('.') || 'payload'}: ${firstIssue.message}`
+        : 'Invalid match events payload.'
+      return NextResponse.json(
+        { error: msg, issues: parsed.error.issues },
+        { status: 400 },
+      )
     }
+
+    const { action, matchId, events: rawEvents } = parsed.data
 
     const match: any = await payload.findByID({
       collection: 'matches',
       id: matchId,
-      depth: 0,
+      depth: 1,
       overrideAccess: true,
     })
     if (!match) {
@@ -170,6 +180,31 @@ export async function POST(req: NextRequest) {
     const awayTeamId = idOf(match.awayTeam)
     if (!homeTeamId || !awayTeamId) {
       return NextResponse.json({ error: 'Match needs both home and away teams.' }, { status: 400 })
+    }
+
+    const compId = idOf(match.competition)
+    const comp: any =
+      match.competition && typeof match.competition === 'object' && match.competition.id
+        ? match.competition
+        : compId
+          ? await payload
+              .findByID({ collection: 'competitions', id: compId, depth: 1, overrideAccess: true })
+              .catch(() => null)
+          : null
+
+    let sportSlug = ''
+    if (comp?.sport && typeof comp.sport === 'object') {
+      sportSlug = String(comp.sport.slug ?? '')
+    } else if (match.sport && typeof match.sport === 'object') {
+      sportSlug = String(match.sport.slug ?? '')
+    } else {
+      const sportId = idOf(comp?.sport ?? match.sport)
+      if (sportId) {
+        const sportDoc: any = await payload
+          .findByID({ collection: 'sports', id: sportId, depth: 0, overrideAccess: true })
+          .catch(() => null)
+        sportSlug = String(sportDoc?.slug ?? '')
+      }
     }
 
     const [homeSquadRes, awaySquadRes] = await Promise.all([
@@ -189,9 +224,10 @@ export async function POST(req: NextRequest) {
       }),
     ])
 
-    const paired = pairAssistsWithGoals(Array.isArray(body?.events) ? body.events : [])
+    // Pair assists identically for BOTH preview and apply so saved data matches preview
+    const paired = pairAssistsWithGoals(rawEvents as RawImportedEvent[])
 
-    const rows: PreviewEventRow[] = paired.map((ev) => {
+    const mappedRows = paired.map((ev) => {
       const isAway = ev.side === 'away'
       const teamRef = isAway ? awayTeamId : homeTeamId
       const squad = isAway ? awaySquadRes.docs : homeSquadRes.docs
@@ -201,8 +237,8 @@ export async function POST(req: NextRequest) {
       const oHit = ev.playerOff ? findPlayerInSquad(ev.playerOff, squad) : null
 
       return {
-        type: ev.type,
-        teamSide: isAway ? 'away' : 'home',
+        type: ev.type as ImportedEventType,
+        teamSide: isAway ? ('away' as const) : ('home' as const),
         teamRef,
         minute: typeof ev.minute === 'number' && !Number.isNaN(ev.minute) ? ev.minute : null,
         player: pHit ? pHit.name : ev.player.trim(),
@@ -214,52 +250,82 @@ export async function POST(req: NextRequest) {
       }
     })
 
+    const existingEvents = Array.isArray(match.events) ? match.events : []
+    const validation = validateEventBatch({
+      rows: mappedRows,
+      sportSlug,
+      existingEvents,
+    })
+
     if (action === 'preview') {
-      return NextResponse.json({ ok: true, rows })
+      return NextResponse.json({
+        ok: true,
+        sportSlug,
+        allowedEventTypes: selectableEventTypesForSport(sportSlug),
+        rows: validation.rows,
+        blockingErrors: validation.blockingErrors,
+        warnings: validation.warnings,
+      })
     }
 
-    const incomingEvents = Array.isArray(body?.events) ? body.events : []
-    const existingEvents = Array.isArray(match.events) ? match.events : []
-    const dedupedToAdd = incomingEvents
-      .map((ev: RawImportedEvent) => {
-        const isAway = ev.side === 'away'
-        const teamRef = isAway ? awayTeamId : homeTeamId
-        const squad = isAway ? awaySquadRes.docs : homeSquadRes.docs
-        const pHit = findPlayerInSquad(ev.player, squad)
-        const aHit = ev.assist ? findPlayerInSquad(ev.assist, squad) : null
-        const oHit = ev.playerOff ? findPlayerInSquad(ev.playerOff, squad) : null
-        const rawPlayerName = String(ev.player ?? '').trim()
-        return {
-          type: ev.type,
-          teamRef,
-          minute: typeof ev.minute === 'number' && !Number.isNaN(ev.minute) ? ev.minute : null,
-          player: pHit ? pHit.name : rawPlayerName,
-          playerRef: pHit?.id ?? null,
-          assistRef: aHit?.id ?? null,
-          offRef: oHit?.id ?? null,
-        }
-      })
-      .filter((ne: any) => {
-        if (!ne.playerRef && !ne.player) return false
-        const neActor = ne.playerRef ? `ref:${String(ne.playerRef)}` : `txt:${String(ne.player).toLowerCase()}`
-        return !existingEvents.some((ce: any) => {
-          const ceActor = ce.playerRef
-            ? `ref:${String(idOf(ce.playerRef))}`
-            : `txt:${String(ce.player ?? '').toLowerCase()}`
-          return ce.type === ne.type && ce.minute === ne.minute && ceActor === neActor
-        })
-      })
+    if (validation.blockingErrors.length > 0) {
+      return NextResponse.json(
+        {
+          error: 'Events contain validation errors and could not be saved.',
+          blockingErrors: validation.blockingErrors,
+          rows: validation.rows,
+        },
+        { status: 400 },
+      )
+    }
+
+    const nonDupSubsMissingOff = validation.rows.filter(
+      (ne) => !ne.isDuplicate && ne.type === 'sub' && !ne.offRef,
+    )
+    if (nonDupSubsMissingOff.length > 0) {
+      const subErrors = nonDupSubsMissingOff.map(
+        (ne) =>
+          `Substitution (${ne.minute ?? '?'}' ${ne.player}): player coming OFF "${ne.playerOff || 'unknown'}" must match a squad player before saving.`,
+      )
+      return NextResponse.json(
+        {
+          error: subErrors[0],
+          blockingErrors: subErrors,
+          rows: validation.rows,
+        },
+        { status: 400 },
+      )
+    }
+
+    const dedupedToAdd = validation.rows
+      .filter((ne) => !ne.isDuplicate && (ne.playerRef || ne.player))
+      .map((ne) => ({
+        type: ne.type,
+        teamRef: ne.teamRef,
+        team: ne.teamSide,
+        minute: ne.minute,
+        player: ne.player,
+        playerRef: ne.playerRef,
+        assistRef: ne.assistRef,
+        offRef: ne.offRef,
+      }))
 
     if (dedupedToAdd.length > 0) {
       await payload.update({
         collection: 'matches',
         id: matchId,
-        data: { events: [...existingEvents, ...dedupedToAdd] },
-        overrideAccess: true,
+        user,
+        overrideAccess: false,
+        data: { events: [...existingEvents, ...dedupedToAdd] } as any,
       })
     }
 
-    return NextResponse.json({ ok: true, added: dedupedToAdd.length })
+    return NextResponse.json({
+      ok: true,
+      added: dedupedToAdd.length,
+      skippedDuplicates: validation.rows.length - dedupedToAdd.length,
+      warnings: validation.warnings,
+    })
   } catch (err: any) {
     if (err instanceof RateLimitError) {
       return NextResponse.json(
@@ -267,7 +333,7 @@ export async function POST(req: NextRequest) {
         { status: 429, headers: { 'Retry-After': String(err.retryAfterSeconds) } },
       )
     }
-    return NextResponse.json({ error: String(err?.message ?? err) }, { status: 400 })
+    const status = typeof err?.status === 'number' ? err.status : 400
+    return NextResponse.json({ error: String(err?.message ?? err) }, { status })
   }
 }
-

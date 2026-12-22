@@ -22,6 +22,7 @@ export interface EventDef {
   singleTapOutcome?: string
   doubleTapOutcome?: string
   oppositeEventType?: string
+  deprecated?: boolean
   nextActions?: NextLogicalAction[]
 }
 
@@ -38,13 +39,13 @@ export const FOOTBALL_EVENTS: EventDef[] = [
   },
   { eventType: 'own-goal', label: 'Own Goal', category: 'goal', sport: 'football', outcomes: ['scored'] },
   { eventType: 'penalty', label: 'Penalty', category: 'goal', sport: 'football', subTypes: ['won', 'conceded'] },
-  { eventType: 'penalty-missed', label: 'Penalty Missed', category: 'goal', sport: 'football', outcomes: ['missed', 'saved'] },
+  { eventType: 'penalty-missed', label: 'Penalty Missed', category: 'goal', sport: 'football', outcomes: ['missed', 'saved'], deprecated: true },
   {
     eventType: 'shot-in-box',
     label: 'Shot (In Box)',
     category: 'shot',
     sport: 'football',
-    subTypes: ['open-play', 'counter', 'set-piece', 'header'],
+    subTypes: ['open-play', 'counter', 'set-piece', 'header', 'penalty'],
     outcomes: ['on-target', 'off-target', 'blocked'],
     pendingOnOutcome: 'on-target',
     singleTapOutcome: 'on-target',
@@ -183,9 +184,8 @@ export const FOOTBALL_EVENTS: EventDef[] = [
     label: 'Progressive Pass',
     category: 'distribution',
     sport: 'football',
-    outcomes: ['complete', 'incomplete'],
+    outcomes: ['complete'],
     singleTapOutcome: 'complete',
-    doubleTapOutcome: 'incomplete',
     supportsSecondaryPlayer: true,
     nextActions: [
       { label: 'Key Pass', eventType: 'key-pass', outcome: 'complete', teamSide: 'same' },
@@ -211,9 +211,8 @@ export const FOOTBALL_EVENTS: EventDef[] = [
     label: 'Key Pass',
     category: 'distribution',
     sport: 'football',
-    outcomes: ['complete', 'incomplete'],
+    outcomes: ['complete'],
     singleTapOutcome: 'complete',
-    doubleTapOutcome: 'incomplete',
     supportsSecondaryPlayer: true,
     nextActions: [
       { label: 'Shot (In Box)', eventType: 'shot-in-box', outcome: 'on-target', teamSide: 'same' },
@@ -249,7 +248,7 @@ export const FOOTBALL_EVENTS: EventDef[] = [
     category: 'distribution',
     sport: 'football',
     outcomes: ['won'],
-    oppositeEventType: 'ball-lost',
+    deprecated: true,
   },
   {
     eventType: 'ball-lost',
@@ -257,7 +256,6 @@ export const FOOTBALL_EVENTS: EventDef[] = [
     category: 'distribution',
     sport: 'football',
     outcomes: ['lost'],
-    oppositeEventType: 'ball-won',
     nextActions: [
       { label: 'Opp Recovery', eventType: 'ball-recovery', outcome: 'won', teamSide: 'opponent' },
       { label: 'Opp Interception', eventType: 'interception', outcome: 'won', teamSide: 'opponent' },
@@ -272,8 +270,9 @@ export const FOOTBALL_EVENTS: EventDef[] = [
     outcomes: ['won', 'lost'],
     singleTapOutcome: 'won',
     doubleTapOutcome: 'lost',
+    deprecated: true,
   },
-  { eventType: 'cross-against', label: 'Cross Against', category: 'defense', sport: 'football', outcomes: ['conceded'] },
+  { eventType: 'cross-against', label: 'Cross Against', category: 'defense', sport: 'football', outcomes: ['conceded'], deprecated: true },
   { eventType: 'injury', label: 'Injury', category: 'other', sport: 'football', subTypes: ['treatment', 'sub-needed'] },
   { eventType: 'ball-recovery', label: 'Ball Recovery', category: 'defense', sport: 'football', subTypes: ['positioning', 'counterpressing'], outcomes: ['won'] },
   {
@@ -362,7 +361,7 @@ export const RUGBY_EVENTS: EventDef[] = [
   { eventType: 'penalty-goal', label: 'Penalty Goal', category: 'rugby-score', sport: 'rugby', outcomes: ['made', 'missed'], singleTapOutcome: 'made', doubleTapOutcome: 'missed' },
   { eventType: 'drop-goal', label: 'Drop Goal', category: 'rugby-score', sport: 'rugby', outcomes: ['made', 'missed'], singleTapOutcome: 'made', doubleTapOutcome: 'missed' },
   { eventType: 'held-up', label: 'Held Up', category: 'rugby-score', sport: 'rugby', subTypes: ['attacking', 'defending'], outcomes: ['goal-line-dropout', '5m-scrum'] },
-  { eventType: 'score-against', label: 'Score Against', category: 'rugby-score', sport: 'rugby', subTypes: ['try', 'conversion', 'penalty-goal', 'drop-goal'], outcomes: ['conceded'] },
+  { eventType: 'score-against', label: 'Score Against', category: 'rugby-score', sport: 'rugby', subTypes: ['try', 'conversion', 'penalty-goal', 'drop-goal'], outcomes: ['conceded'], deprecated: true },
   { eventType: 'ball-carry', label: 'Ball Carry', category: 'rugby-attack', sport: 'rugby', subTypes: ['normal', 'contact', 'kick-return'], outcomes: ['gain', 'no-gain'], singleTapOutcome: 'gain', doubleTapOutcome: 'no-gain' },
   { eventType: 'tackle-break', label: 'Tackle Break', category: 'rugby-attack', sport: 'rugby', outcomes: ['won'] },
   {
@@ -490,6 +489,12 @@ export const RUGBY_EVENTS: EventDef[] = [
       'general',
     ],
     outcomes: ['kick-to-touch', 'kick-at-goal', 'tap', 'scrum', 'penalty-try', 'reversed', 'kickable-not-taken'],
+    nextActions: [
+      { label: 'Kick to Touch', eventType: 'penalty-gain', outcome: 'gained', subType: 'kick-to-touch', teamSide: 'opponent' },
+      { label: 'Tap & Go', eventType: 'penalty-gain', outcome: 'gained', subType: 'tap-and-go', teamSide: 'opponent' },
+      { label: 'Scrum Option', eventType: 'penalty-gain', outcome: 'gained', subType: 'scrum', teamSide: 'opponent' },
+      { label: 'Kick for Points', eventType: 'penalty-gain', outcome: 'gained', subType: 'points', teamSide: 'opponent' },
+    ],
   },
   { eventType: 'free-kick-conceded', label: 'Free Kick Conceded', category: 'discipline', sport: 'rugby', subTypes: ['scrum', 'lineout', 'ruck-maul', 'general'], outcomes: ['tap', 'scrum', 'kick'] },
   { eventType: 'yellow-card', label: 'Yellow Card', category: 'discipline', sport: 'rugby', subTypes: ['dangerous-tackle', 'ruck-maul', 'repeated', 'foul-play', 'offside', 'deliberate-knock-on'] },

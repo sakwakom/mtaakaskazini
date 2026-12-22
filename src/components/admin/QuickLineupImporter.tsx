@@ -1,8 +1,10 @@
-﻿'use client'
+'use client'
 
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { DuplicateConflictModal } from './DuplicateConflictModal'
 import { ImporterSourceBar } from './ImporterSourceBar'
+import { MAX_SHIRT_NUMBER, MIN_SHIRT_NUMBER } from '@/lib/importer/constants'
+import { validateResolvedSheet, type CompetitionLineupRules } from '@/lib/importer/validator'
 import type { DuplicateConflictPayload, PlayerRole, ResolvedRow } from '@/lib/importer/types'
 
 export type LineupApplyResult = {
@@ -10,8 +12,10 @@ export type LineupApplyResult = {
   revision?: number
   sequenceNumber?: number
   idempotentReplay?: boolean
+  savedAsDraft?: boolean
   ledger?: {
-    parsed: number
+    totalParsed?: number
+    parsed?: number
     created: number
     updated: number
     unchanged: number
@@ -19,13 +23,60 @@ export type LineupApplyResult = {
   }
 }
 
+type SideMeta = {
+  sportSlug: string
+  formatValue: string
+  rules: CompetitionLineupRules | null
+  revision: number | null
+  complete: boolean
+  blockingErrors: string[]
+  warnings: string[]
+  canMarkComplete: boolean
+  markComplete: boolean
+  hasPreviewed: boolean
+}
+
+const EMPTY_SIDE_META: SideMeta = {
+  sportSlug: '',
+  formatValue: '',
+  rules: null,
+  revision: null,
+  complete: false,
+  blockingErrors: [],
+  warnings: [],
+  canMarkComplete: false,
+  markComplete: false,
+  hasPreviewed: false,
+}
+
 type Props = {
   matchId: string | number
   defaultSide?: 'home' | 'away'
+  isAdmin?: boolean
   onApplied?: (result: LineupApplyResult) => void
 }
 
-export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }: Props) {
+function revalidateSideRows(rows: ResolvedRow[], meta: SideMeta) {
+  if (rows.length === 0) {
+    return { rows, blockingErrors: [] as string[], warnings: [] as string[], canMarkComplete: false }
+  }
+  const compStub = {
+    ...(meta.formatValue ? { lineupFormat: meta.formatValue } : {}),
+    ...(meta.rules ? { lineupRules: meta.rules } : {}),
+  }
+  return validateResolvedSheet({
+    rows,
+    comp: compStub,
+    sportSlug: meta.sportSlug || 'football',
+  })
+}
+
+export function QuickLineupImporter({
+  matchId,
+  defaultSide = 'home',
+  isAdmin = false,
+  onApplied,
+}: Props) {
   const [side, setSide] = useState<'home' | 'away'>(defaultSide)
   const [prevDefaultSide, setPrevDefaultSide] = useState<'home' | 'away'>(defaultSide)
   const [rawBySide, setRawBySide] = useState<{ home: string; away: string }>({ home: '', away: '' })
@@ -33,11 +84,10 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
     home: [],
     away: [],
   })
-  const [blockingErrors, setBlockingErrors] = useState<string[]>([])
-  const [warnings, setWarnings] = useState<string[]>([])
-  const [canMarkComplete, setCanMarkComplete] = useState(false)
-  const [markComplete, setMarkComplete] = useState(false)
-  const [revision, setRevision] = useState<number | null>(null)
+  const [metaBySide, setMetaBySide] = useState<{ home: SideMeta; away: SideMeta }>({
+    home: { ...EMPTY_SIDE_META },
+    away: { ...EMPTY_SIDE_META },
+  })
   const [conflict, setConflict] = useState<DuplicateConflictPayload | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [isErrorMessage, setIsErrorMessage] = useState(false)
@@ -52,25 +102,17 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
 
   const rawText = rawBySide[side]
   const rows = rowsBySide[side]
+  const meta = metaBySide[side]
+  const { blockingErrors, warnings, canMarkComplete, markComplete, revision } = meta
 
   function setRawText(next: string) {
     setRawBySide((prev) => ({ ...prev, [side]: next }))
   }
 
-  function setRows(updater: ResolvedRow[] | ((prev: ResolvedRow[]) => ResolvedRow[])) {
-    setRowsBySide((prev) => ({
-      ...prev,
-      [side]: typeof updater === 'function' ? updater(prev[side]) : updater,
-    }))
-  }
-
   function handleClear() {
     setRawBySide({ home: '', away: '' })
     setRowsBySide({ home: [], away: [] })
-    setBlockingErrors([])
-    setWarnings([])
-    setCanMarkComplete(false)
-    setMarkComplete(false)
+    setMetaBySide({ home: { ...EMPTY_SIDE_META }, away: { ...EMPTY_SIDE_META } })
     setConflict(null)
     setStatusMessage(null)
     setIsErrorMessage(false)
@@ -88,15 +130,26 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
     if (!res.ok) {
       throw new Error(data.error || `Preview failed for ${targetSide}.`)
     }
-    setRowsBySide((prev) => ({ ...prev, [targetSide]: data.rows ?? [] }))
-    if (targetSide === side) {
-      const nextCanComplete = Boolean(data.canMarkComplete)
-      setBlockingErrors(data.blockingErrors ?? [])
-      setWarnings(data.warnings ?? [])
-      setCanMarkComplete(nextCanComplete)
-      setRevision(data.existingLineup?.revision ?? null)
-      setMarkComplete(nextCanComplete && Boolean(data.existingLineup?.complete))
-    }
+    const nextRows: ResolvedRow[] = data.rows ?? []
+    const nextCanComplete = Boolean(data.canMarkComplete)
+    const nextExistingComplete = Boolean(data.existingLineup?.complete)
+
+    setRowsBySide((prev) => ({ ...prev, [targetSide]: nextRows }))
+    setMetaBySide((prev) => ({
+      ...prev,
+      [targetSide]: {
+        sportSlug: String(data.sportSlug ?? ''),
+        formatValue: String(data.format?.value ?? ''),
+        rules: (data.rules as CompetitionLineupRules) ?? null,
+        revision: data.existingLineup?.revision ?? null,
+        complete: nextExistingComplete,
+        blockingErrors: data.blockingErrors ?? [],
+        warnings: data.warnings ?? [],
+        canMarkComplete: nextCanComplete,
+        markComplete: nextCanComplete && nextExistingComplete,
+        hasPreviewed: true,
+      },
+    }))
   }
 
   async function handlePreview() {
@@ -119,13 +172,40 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
   }
 
   function updateRow(rowIndex: number, patch: Partial<ResolvedRow>) {
-    setRows((prev) => prev.map((r) => (r.rowIndex === rowIndex ? { ...r, ...patch } : r)))
+    const currentMeta = metaBySide[side]
+    const updatedRows = rowsBySide[side].map((r) =>
+      r.rowIndex === rowIndex ? { ...r, ...patch } : r,
+    )
+    const check = revalidateSideRows(updatedRows, currentMeta)
+
+    setRowsBySide((prev) => ({ ...prev, [side]: check.rows }))
+    setMetaBySide((prev) => ({
+      ...prev,
+      [side]: {
+        ...prev[side],
+        blockingErrors: check.blockingErrors,
+        warnings: check.warnings,
+        canMarkComplete: check.canMarkComplete,
+        // Keep markComplete synchronized explicitly; surface draft notice below instead of silent coercion
+        markComplete: check.canMarkComplete ? prev[side].markComplete : false,
+      },
+    }))
+  }
+
+  function setMarkComplete(checked: boolean) {
+    setMetaBySide((prev) => ({
+      ...prev,
+      [side]: { ...prev[side], markComplete: checked },
+    }))
   }
 
   async function handleApply(extra: { confirmReplaceExisting?: boolean } = {}) {
     setLoading(true)
     setStatusMessage(null)
     setIsErrorMessage(false)
+
+    const commitAsComplete = Boolean(canMarkComplete && markComplete)
+
     try {
       const res = await fetch('/api/importer/apply', {
         method: 'POST',
@@ -135,8 +215,9 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
           matchId,
           side,
           rawInput: rawText,
+          ...(meta.formatValue ? { format: meta.formatValue } : {}),
           rows,
-          markComplete: canMarkComplete && markComplete,
+          markComplete: commitAsComplete,
           expectedRevision: revision,
           confirmReplaceExisting: extra.confirmReplaceExisting ?? false,
         }),
@@ -148,17 +229,29 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
       }
       if (!res.ok) {
         setIsErrorMessage(true)
-        setStatusMessage(data.error || 'Import failed.')
+        const details = Array.isArray(data.blockingErrors) && data.blockingErrors.length > 0
+          ? ` (${data.blockingErrors[0]})`
+          : ''
+        setStatusMessage((data.error || 'Import failed.') + details)
         return
       }
       setConflict(null)
+      const savedAsDraft = data.savedAsDraft ?? !commitAsComplete
       if (typeof data.revision === 'number') {
-        setRevision(data.revision)
+        setMetaBySide((prev) => ({
+          ...prev,
+          [side]: {
+            ...prev[side],
+            revision: data.revision,
+            complete: !savedAsDraft,
+          },
+        }))
       }
+      const modeLabel = savedAsDraft ? 'DRAFT' : 'COMPLETE'
       setStatusMessage(
         data.idempotentReplay
           ? `Idempotent replay: Audit #${data.sequenceNumber} already committed.`
-          : `Committed ${side.toUpperCase()} Audit #${data.sequenceNumber} (Created: ${data.ledger?.created ?? 0}, Updated: ${data.ledger?.updated ?? 0}, Unchanged: ${data.ledger?.unchanged ?? 0}, Rejected: ${data.ledger?.rejected ?? 0}).`,
+          : `Committed ${side.toUpperCase()} (${modeLabel}) Audit #${data.sequenceNumber} (Created: ${data.ledger?.created ?? 0}, Updated: ${data.ledger?.updated ?? 0}, Unchanged: ${data.ledger?.unchanged ?? 0}, Rejected: ${data.ledger?.rejected ?? 0}).`,
       )
       onApplied?.(data)
     } catch (err) {
@@ -169,7 +262,22 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
     }
   }
 
+  const duplicatePlayerIds = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const r of rows) {
+      if (!r.selectedPlayerId) continue
+      const k = String(r.selectedPlayerId)
+      counts.set(k, (counts.get(k) ?? 0) + 1)
+    }
+    const dups = new Set<string>()
+    for (const [k, c] of counts.entries()) {
+      if (c > 1) dups.add(k)
+    }
+    return dups
+  }, [rows])
+
   const unresolvedCount = rows.filter((r) => !r.selectedPlayerId && !r.approvedCreate).length
+  const commitAsComplete = Boolean(canMarkComplete && markComplete)
 
   return (
     <div
@@ -207,10 +315,13 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
         </button>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <select
+            aria-label="Team side"
             value={side}
             onChange={(e) => {
               setSide(e.target.value as 'home' | 'away')
               setConflict(null)
+              setStatusMessage(null)
+              setIsErrorMessage(false)
             }}
             style={{ padding: '5px 10px', fontSize: 12 }}
           >
@@ -248,11 +359,14 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
         <>
           <ImporterSourceBar
             mode="lineup"
+            isAdmin={isAdmin}
             resetSignal={resetSignal}
-            onExtracted={(text, meta) => {
+            onExtracted={(text, metaInfo) => {
               setExpanded(true)
-              if (meta.chunks && meta.chunks.length >= 2) {
-                setRawBySide({ home: meta.chunks[0], away: meta.chunks[1] })
+              if (metaInfo.chunks && metaInfo.chunks.length >= 2) {
+                setRawBySide({ home: metaInfo.chunks[0], away: metaInfo.chunks[1] })
+                setRowsBySide({ home: [], away: [] })
+                setMetaBySide({ home: { ...EMPTY_SIDE_META }, away: { ...EMPTY_SIDE_META } })
                 setSide('home')
                 setStatusMessage(
                   'Loaded 2 lineup sheets: Image 1 \u2192 Home, Image 2 \u2192 Away. Click Preview & Match.',
@@ -346,17 +460,26 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
                 <tbody>
                   {rows.map((r) => {
                     const isUnresolved = !r.selectedPlayerId && !r.approvedCreate
+                    const isDupPlayer =
+                      r.selectedPlayerId != null &&
+                      duplicatePlayerIds.has(String(r.selectedPlayerId))
+                    const hasRowError = r.errors.length > 0 || isDupPlayer
                     return (
                       <tr
                         key={r.rowIndex}
                         style={{
                           borderBottom: '1px solid #1e362a',
-                          background: isUnresolved ? 'rgba(252, 211, 77, 0.14)' : undefined,
+                          background: hasRowError
+                            ? 'rgba(239, 68, 68, 0.14)'
+                            : isUnresolved
+                              ? 'rgba(252, 211, 77, 0.14)'
+                              : undefined,
                         }}
                       >
                         <td style={{ padding: '6px 4px' }}>{r.rowIndex}</td>
                         <td style={{ padding: '6px 4px' }}>
                           <select
+                            aria-label={`Row ${r.rowIndex} section`}
                             value={r.section}
                             onChange={(e) =>
                               updateRow(r.rowIndex, {
@@ -371,9 +494,10 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
                         </td>
                         <td style={{ padding: '6px 4px' }}>
                           <input
+                            aria-label={`Row ${r.rowIndex} shirt number`}
                             type="number"
-                            min={1}
-                            max={99}
+                            min={MIN_SHIRT_NUMBER}
+                            max={MAX_SHIRT_NUMBER}
                             value={r.shirtNumber ?? ''}
                             onChange={(e) => {
                               const val = e.target.value.trim()
@@ -381,11 +505,12 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
                                 shirtNumber: val === '' ? null : Number(val),
                               })
                             }}
-                            style={{ width: 52, fontSize: 12, padding: '2px 4px' }}
+                            style={{ width: 56, fontSize: 12, padding: '2px 4px' }}
                           />
                         </td>
                         <td style={{ padding: '6px 4px' }}>
                           <input
+                            aria-label={`Row ${r.rowIndex} player name`}
                             type="text"
                             value={r.rawName}
                             onChange={(e) => updateRow(r.rowIndex, { rawName: e.target.value })}
@@ -395,6 +520,7 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
                         <td style={{ padding: '6px 4px', whiteSpace: 'nowrap' }}>
                           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                             <select
+                              aria-label={`Row ${r.rowIndex} position`}
                               value={r.positionHint === 'GK' ? 'GK' : ''}
                               onChange={(e) =>
                                 updateRow(r.rowIndex, {
@@ -412,6 +538,7 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
                               <option value="GK">GK</option>
                             </select>
                             <select
+                              aria-label={`Row ${r.rowIndex} role`}
                               value={r.role}
                               onChange={(e) =>
                                 updateRow(r.rowIndex, { role: e.target.value as PlayerRole })
@@ -424,13 +551,20 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
                             </select>
                           </div>
                         </td>
-                        <td style={{ padding: '6px 4px' }}>{r.status}</td>
+                        <td style={{ padding: '6px 4px' }}>
+                          {isDupPlayer ? (
+                            <span style={{ color: '#fca5a5', fontWeight: 600 }}>duplicate</span>
+                          ) : (
+                            r.status
+                          )}
+                        </td>
                         <td style={{ padding: '6px 4px' }}>
                           <div
                             style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}
                           >
                             {r.candidates.length > 0 && (
                               <select
+                                aria-label={`Row ${r.rowIndex} candidate`}
                                 value={r.selectedPlayerId ? String(r.selectedPlayerId) : ''}
                                 onChange={(e) =>
                                   updateRow(r.rowIndex, {
@@ -477,17 +611,23 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
+                  flexWrap: 'wrap',
                   gap: 12,
                 }}
               >
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
                   <input
                     type="checkbox"
-                    checked={markComplete}
+                    checked={commitAsComplete}
                     disabled={!canMarkComplete}
                     onChange={(e) => setMarkComplete(e.target.checked)}
                   />
-                  Mark team sheet complete {!canMarkComplete ? '(resolve errors first)' : ''}
+                  Mark team sheet complete{' '}
+                  {!canMarkComplete
+                    ? '(will save as DRAFT until errors are resolved)'
+                    : !markComplete
+                      ? '(saving as DRAFT)'
+                      : ''}
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   {unresolvedCount > 0 && (
@@ -498,10 +638,12 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
                   <button
                     type="button"
                     onClick={() => handleApply()}
-                    disabled={loading || unresolvedCount > 0}
+                    disabled={loading || unresolvedCount > 0 || duplicatePlayerIds.size > 0}
                     style={{ padding: '6px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
                   >
-                    {loading ? 'Applying...' : `Commit ${side.toUpperCase()} Lineup`}
+                    {loading
+                      ? 'Applying...'
+                      : `Commit ${side.toUpperCase()} as ${commitAsComplete ? 'Complete' : 'Draft'}`}
                   </button>
                 </div>
               </div>
@@ -523,11 +665,8 @@ export function QuickLineupImporter({ matchId, defaultSide = 'home', onApplied }
           }
         }}
         onKeepBoth={() => {
-          const code = conflict?.code
+          if (!conflict?.allowKeepBoth) return
           setConflict(null)
-          if (code === 'EXISTING_LINEUP_CONFIRM') {
-            void handleApply({ confirmReplaceExisting: true })
-          }
         }}
       />
     </div>

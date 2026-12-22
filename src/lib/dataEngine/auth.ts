@@ -7,9 +7,14 @@ export const idOf = (v: unknown): number | string | null =>
 export const parseId = (raw: string): number | string =>
   /^\d+$/.test(raw) ? Number(raw) : raw
 
+import { PREVIEW_AGENT_USER, isMockPreviewActive } from './previewSeed'
+
 export async function authenticateRequest(req: Request) {
   const payload = await getPayloadClient()
   const { user } = await payload.auth({ headers: req.headers })
+  if (!user && isMockPreviewActive(payload)) {
+    return { payload, user: PREVIEW_AGENT_USER as any }
+  }
   return { payload, user: user as any }
 }
 

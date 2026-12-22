@@ -426,34 +426,57 @@ details[open] > ul.absolute {
 /* =========================================
    DATA ENGINE BUTTON CONTRACT
    ========================================= */
-.collect-page button.btn-pip {
+.collect-page button.btn-pip,
+.collect-page button.btn-pip:hover,
+.collect-page button.btn-pip:focus-visible,
+.collect-page button.btn-pip:active {
   min-height: 16px !important;
   background: transparent !important;
+  background-color: transparent !important;
   border: 0 !important;
   padding: 0 !important;
 }
 .collect-page button:not(.btn-pip),
 .collect-page a[class*="px-"] {
-  color: #ffffff !important;
-  background-color: #1a2e22 !important;
-  border: 1px solid #2a4a3a !important;
-  min-height: 44px;
+  color: #ffffff;
+  background-color: #16261d;
+  border: 1px solid #2a4a3a;
+  min-height: 42px;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+}
+
+.collect-page a[class*="px-"],
+.collect-page span[aria-current="page"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
 }
 
 .collect-page button.btn-cta,
 .collect-page a.btn-cta,
 .collect-page button.bg-\[\#83c68e\],
-.collect-page a.bg-\[\#83c68e\] {
-  background-color: #1a2e22 !important;
-  border-color: #83c68e !important;
-  color: #ffffff !important;
-}
+.collect-page a.bg-\[\#83c68e\],
 .collect-page button[aria-current="page"],
-.collect-page aside nav button.bg-\[\#83c68e\] {
+.collect-page a[aria-current="page"],
+.collect-page span[aria-current="page"],
+.collect-page button[aria-selected="true"],
+.collect-page button[aria-pressed="true"] {
   background-color: #83c68e !important;
   border-color: #83c68e !important;
   color: #101a14 !important;
+  font-weight: 700;
+}
+
+.collect-page button.border-red-400\/40 {
+  background-color: rgba(127, 29, 29, 0.28) !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+  color: #fecaca !important;
+}
+.collect-page button.border-red-400\/40:not(:disabled):hover {
+  background-color: rgba(220, 38, 38, 0.45) !important;
+  border-color: #f87171 !important;
+  color: #ffffff !important;
 }
 
 .collect-page button:not(:disabled):hover,
@@ -465,8 +488,7 @@ details[open] > ul.absolute {
 
 .collect-page button:not(:disabled):active,
 .collect-page a[class*="px-"]:active,
-.collect-page button[data-registered="true"],
-.collect-page button[aria-pressed="true"] {
+.collect-page button[data-registered="true"] {
   background-color: #2563eb !important;
   border-color: #3b82f6 !important;
   color: #ffffff !important;
@@ -475,6 +497,89 @@ details[open] > ul.absolute {
 .collect-page .bg-\[\#0d1411\] p,
 .collect-page .bg-\[\#0d1411\] span {
   color: #e5e7eb !important;
+}
+
+/* =========================================
+   OUTDOOR / DAYLIGHT HIGH-CONTRAST MODE
+   ========================================= */
+.collect-page[data-theme="daylight"] {
+  background-color: #f3f6f1;
+  color: #0b1610;
+  padding: 12px;
+  border-radius: 2px;
+}
+.collect-page[data-theme="daylight"] .bg-\[\#0a0f0c\],
+.collect-page[data-theme="daylight"] .bg-\[\#0a0f0c\]\/95,
+.collect-page[data-theme="daylight"] .bg-\[\#101a14\],
+.collect-page[data-theme="daylight"] .pitch-modal-card,
+.collect-page[data-theme="daylight"] .pitch-drawer-sheet,
+.collect-page[data-theme="daylight"] .pitch-mobile-dock {
+  background-color: #ffffff !important;
+  color: #0b1610 !important;
+  border-color: #0b1610 !important;
+}
+.collect-page[data-theme="daylight"] [class*="border-white/"],
+.collect-page[data-theme="daylight"] [class*="divide-white/"] > * + * {
+  border-color: rgba(11, 22, 16, 0.28) !important;
+}
+.collect-page[data-theme="daylight"] .headline,
+.collect-page[data-theme="daylight"] h1,
+.collect-page[data-theme="daylight"] h2,
+.collect-page[data-theme="daylight"] h3,
+.collect-page[data-theme="daylight"] p,
+.collect-page[data-theme="daylight"] li,
+.collect-page[data-theme="daylight"] strong,
+.collect-page[data-theme="daylight"] span:not(.bg-\[\#83c68e\]),
+.collect-page[data-theme="daylight"] [class*="text-white"] {
+  color: #0b1610 !important;
+}
+.collect-page[data-theme="daylight"] .text-\[\#83c68e\],
+.collect-page[data-theme="daylight"] .text-accent {
+  color: #0b5d2f !important;
+}
+.collect-page[data-theme="daylight"] button:not(.btn-pip):not([aria-pressed="true"]):not([aria-current="page"]):not(.bg-\[\#83c68e\]),
+.collect-page[data-theme="daylight"] a[class*="px-"]:not([aria-current="page"]) {
+  background-color: #e9efe6 !important;
+  border-color: #163022 !important;
+  color: #0b1610 !important;
+}
+.collect-page[data-theme="daylight"] button[aria-pressed="true"],
+.collect-page[data-theme="daylight"] button.bg-\[\#83c68e\],
+.collect-page[data-theme="daylight"] span[aria-current="page"] {
+  background-color: #0f6e3a !important;
+  border-color: #0f6e3a !important;
+  color: #ffffff !important;
+}
+.collect-page[data-theme="daylight"] button[aria-pressed="true"] *,
+.collect-page[data-theme="daylight"] button.bg-\[\#83c68e\] *,
+.collect-page[data-theme="daylight"] span[aria-current="page"] * {
+  color: #ffffff !important;
+}
+.collect-page[data-theme="daylight"] kbd {
+  background-color: #0b1610 !important;
+  border-color: #0b1610 !important;
+  color: #a7f3d0 !important;
+}
+.collect-page[data-theme="daylight"] select {
+  background-color: #ffffff !important;
+  color: #0b1610 !important;
+  border-color: #0b1610 !important;
+}
+.collect-page[data-theme="daylight"] button.border-red-400\/40 {
+  background-color: #fee2e2 !important;
+  border-color: #991b1b !important;
+  color: #7f1d1d !important;
+}
+.collect-page[data-theme="daylight"] [data-testid="tap-toast"] {
+  background-color: #0b1610 !important;
+  color: #ffffff !important;
+  border-color: #0f6e3a !important;
+}
+.collect-page[data-theme="daylight"] [data-testid="tap-toast"] span {
+  color: #ffffff !important;
+}
+.collect-page[data-theme="daylight"] svg text {
+  fill: #ffffff !important;
 }
 
 /* =========================================
@@ -527,23 +632,33 @@ details[open] > ul.absolute {
    direct text nodes, so <Link className="btn-cta">Subscribe</Link>
    would show "Subscribe" behind the spinner. color:transparent
    hides the text while preserving layout. */
-.btn-cta { position: relative; }
+.btn-cta,
+.collect-page button[aria-busy="true"] { position: relative; }
 .btn-cta[aria-busy="true"],
 .collect-page button[aria-busy="true"] {
   pointer-events: none !important;
   cursor: progress;
   color: transparent !important;   /* hides text nodes */
 }
-.btn-cta[aria-busy="true"] > * { visibility: hidden; }
-.btn-cta[aria-busy="true"]::after {
+.btn-cta[aria-busy="true"] > *,
+.collect-page button[aria-busy="true"] > * { visibility: hidden; }
+.btn-cta[aria-busy="true"]::after,
+.collect-page button[aria-busy="true"]::after {
   content: ""; position: absolute; inset: 0; margin: auto;
   width: 14px; height: 14px; border-radius: 50%;
-  border: 2px solid var(--btn-ink); border-top-color: transparent;
+  border: 2px solid currentColor; border-top-color: transparent;
   animation: btn-spin .7s linear infinite;
+}
+.btn-cta[aria-busy="true"]::after {
+  border-color: var(--btn-ink); border-top-color: transparent;
+}
+.collect-page button[aria-busy="true"]::after {
+  border-color: #83c68e; border-top-color: transparent;
 }
 @keyframes btn-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .btn-cta[aria-busy="true"]::after { animation-duration: 2s; }
+  .btn-cta[aria-busy="true"]::after,
+  .collect-page button[aria-busy="true"]::after { animation-duration: 2s; }
 }
 
 /* RULE 5 — 2px visible focus ring */

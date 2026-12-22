@@ -147,7 +147,7 @@ export default async function AdminOverviewPage() {
           </Link>
         </div>
       <div className="mt-6">
-        <MatchImporterWorkbench />
+        <MatchImporterWorkbench isAdmin={admin} />
       </div>
       </div>
     </div>

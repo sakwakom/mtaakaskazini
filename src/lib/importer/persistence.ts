@@ -1,4 +1,4 @@
-﻿/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Payload } from 'payload'
 import { LedgerBuilder, nextMonotonicAuditSeq } from './ledger'
 import {
@@ -47,6 +47,7 @@ export async function applyLineupImport(params: {
       auditId: string | number
       sequenceNumber: number
       lineupId: string | number
+      revision?: number
       ledger: ReturnType<LedgerBuilder['build']>
     }
 > {
@@ -298,11 +299,12 @@ export async function applyLineupImport(params: {
     let outfieldStarters = starters
 
     if (isFootballGk && starters.length > 0) {
-      const first = starters[0]
-      goalkeeperId = resolvedPlayerIds.get(first.rowIndex)
-      gkShirtNumber = first.shirtNumber
-      gkRole = first.role
-      outfieldStarters = starters.slice(1)
+      const explicitGk = starters.find((s) => s.positionHint === 'GK')
+      const gkStarter = explicitGk ?? starters[0]
+      goalkeeperId = resolvedPlayerIds.get(gkStarter.rowIndex)
+      gkShirtNumber = gkStarter.shirtNumber
+      gkRole = gkStarter.role
+      outfieldStarters = starters.filter((s) => s.rowIndex !== gkStarter.rowIndex)
     }
 
     const mapRow = (r: ResolvedRow) => ({
@@ -400,6 +402,7 @@ export async function applyLineupImport(params: {
       auditId: auditDoc.id,
       sequenceNumber,
       lineupId: savedLineup.id,
+      revision: Number(savedLineup?.revision ?? nextRev),
       ledger: balancedLedger,
     }
   } catch (err) {

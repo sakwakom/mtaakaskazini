@@ -369,9 +369,23 @@ describe('Data Engine Formal Invariants (Property-Based)', () => {
         expect(scaledY).toBeLessThanOrEqual(PITCH_HEIGHT)
       }
 
+      for (const t of homeTokens) {
+        expect(t.x).toBeLessThanOrEqual(46)
+      }
+      for (const t of awayTokens) {
+        expect(t.x).toBeGreaterThanOrEqual(54)
+      }
+
       const avgHomeX = homeTokens.reduce((s, t) => s + t.x, 0) / homeTokens.length
       const avgAwayX = awayTokens.reduce((s, t) => s + t.x, 0) / awayTokens.length
       expect(avgHomeX).toBeLessThan(avgAwayX)
+
+      const flipped = buildFormationTokens(sport, homeRoster, awayRoster, { flipSides: true })
+      expect(flipped.length).toBe(tokens.length)
+      flipped.forEach((ft, idx) => {
+        expect(ft.x).toBe(100 - tokens[idx].x)
+        expect(ft.y).toBe(tokens[idx].y)
+      })
     }
   })
 

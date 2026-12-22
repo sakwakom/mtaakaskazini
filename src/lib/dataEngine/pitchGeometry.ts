@@ -17,12 +17,11 @@ export const TIMING = {
 
 export const FOOTBALL_FREQ_ORDER = [
   'pass', 'progressive-pass', 'ball-recovery', 'tackle', 'interception', 'dribble', 'ball-lost',
-  'ball', 'second-ball', 'ball-won', 'cross-left', 'cross-right', 'clearance', 'aerial-duel',
+  'second-ball', 'cross-left', 'cross-right', 'clearance', 'aerial-duel',
   'shot-in-box', 'shot-out-box', 'key-pass', 'through-pass', 'foul', 'throw-in', 'corner',
   'block', 'box-touch', 'box-carry', 'gk-save', 'gk-goal-kick', 'gk-throw-out', 'gk-kick-out',
   'gk-claim', 'gk-run-out', 'set-piece-chance', 'freekick', 'goal', 'assist', 'offside',
-  'yellow-card', 'second-yellow', 'red-card', 'sub', 'own-goal', 'penalty', 'penalty-missed',
-  'cross-against', 'injury',
+  'yellow-card', 'second-yellow', 'red-card', 'sub', 'own-goal', 'penalty', 'injury',
 ]
 
 export const RUGBY_FREQ_ORDER = [
@@ -55,7 +54,7 @@ export function sortEventsByFrequency(events: EventDef[], sportKind: EngineSport
   const order = sportKind === 'rugby' ? RUGBY_FREQ_ORDER : FOOTBALL_FREQ_ORDER
   const rank = new Map(order.map((k, idx) => [k, idx]))
   return events
-    .filter((d) => d.category !== 'meta')
+    .filter((d) => d.category !== 'meta' && !d.deprecated)
     .slice()
     .sort((a, b) => (rank.get(a.eventType) ?? 999) - (rank.get(b.eventType) ?? 999))
 }
@@ -81,6 +80,7 @@ export interface FormationTokensOptions {
   homeCoords?: [number, number][]
   awayCoords?: [number, number][]
   includeBenchOverflow?: boolean
+  flipSides?: boolean
 }
 
 export function starterCapacityForSport(sportKind: EngineSportKind): number {
@@ -106,16 +106,16 @@ export function buildFormationTokens(
   opts?: FormationTokensOptions,
 ): PitchPlayerToken[] {
   const fbHome: [number, number][] = [
-    [8, 50], [23, 16], [21, 38], [21, 62], [23, 84],
-    [40, 26], [42, 50], [40, 74], [62, 20], [68, 50], [62, 80],
+    [7, 50], [18, 16], [17, 38], [17, 62], [18, 84],
+    [30, 24], [31, 50], [30, 76], [42, 20], [45, 50], [42, 80],
   ]
   const fbAway: [number, number][] = [
-    [92, 50], [77, 84], [79, 62], [79, 38], [77, 16],
-    [60, 74], [58, 50], [60, 26], [38, 80], [32, 50], [38, 20],
+    [93, 50], [82, 84], [83, 62], [83, 38], [82, 16],
+    [70, 76], [69, 50], [70, 24], [58, 80], [55, 50], [58, 20],
   ]
   const rbHome: [number, number][] = [
-    [18, 24], [18, 50], [18, 76], [28, 36], [28, 64], [38, 20], [38, 50], [38, 80],
-    [47, 42], [47, 62], [58, 16], [58, 40], [58, 60], [58, 84], [12, 50],
+    [16, 24], [16, 50], [16, 76], [24, 36], [24, 64], [31, 20], [31, 50], [31, 80],
+    [38, 40], [38, 60], [46, 14], [46, 38], [46, 62], [46, 86], [8, 50],
   ]
   const rbAway: [number, number][] = rbHome.map(([x, y]) => [100 - x, 100 - y])
 
@@ -169,5 +169,7 @@ export function buildFormationTokens(
     })
   }
 
-  return tokens
+  const flipX = (x: number) => (opts?.flipSides ? 100 - x : x)
+
+  return tokens.map((tok) => ({ ...tok, x: flipX(tok.x) }))
 }

@@ -1,4 +1,5 @@
-﻿import { extractRoleTags, normalizePlayerName } from './normalizer'
+import { MAX_SHIRT_NUMBER, MIN_SHIRT_NUMBER } from './constants'
+import { extractRoleTags, normalizePlayerName } from './normalizer'
 import type { ParsedSheetRow } from './types'
 
 const SUB_HEADER_RE =
@@ -98,13 +99,13 @@ function parseSingleEntry(
 
   if (leadingNum) {
     const n = Number(leadingNum[1])
-    if (Number.isInteger(n) && n >= 1 && n <= 200) {
+    if (Number.isInteger(n) && n >= MIN_SHIRT_NUMBER && n <= MAX_SHIRT_NUMBER) {
       shirtNumber = n
       namePart = leadingNum[2].trim()
     }
   } else if (trailingNum) {
     const n = Number(trailingNum[2])
-    if (Number.isInteger(n) && n >= 1 && n <= 200) {
+    if (Number.isInteger(n) && n >= MIN_SHIRT_NUMBER && n <= MAX_SHIRT_NUMBER) {
       shirtNumber = n
       namePart = trailingNum[1].trim()
     }

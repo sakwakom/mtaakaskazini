@@ -27,6 +27,8 @@ export function TacticalPitchSvg({
   vectorStart,
   vectorEnd,
   ballPos,
+  attackDirectionLabel,
+  armedSlotId,
   children,
 }: {
   sportKind: EngineSportKind
@@ -40,6 +42,8 @@ export function TacticalPitchSvg({
   vectorStart?: { x: number; y: number } | null
   vectorEnd?: { x: number; y: number } | null
   ballPos?: { x: number; y: number } | null
+  attackDirectionLabel?: string | null
+  armedSlotId?: string | null
   children?: ReactNode
 }) {
   const stripeW = 94 / STRIPE_COUNT
@@ -120,6 +124,20 @@ export function TacticalPitchSvg({
         </>
       )}
 
+      {attackDirectionLabel && (
+        <text
+          x="50"
+          y="2.3"
+          textAnchor="middle"
+          fill="#83c68e"
+          fontSize="2.1"
+          fontWeight="700"
+          fontFamily="Space Mono, monospace"
+        >
+          {attackDirectionLabel}
+        </text>
+      )}
+
       {ballPos && (
         <g filter="url(#ki-glow)">
           <circle cx={ballPos.x} cy={scalePitchY(ballPos.y)} r="2.1" fill="rgba(16, 185, 129, 0.28)" />
@@ -150,69 +168,111 @@ export function TacticalPitchSvg({
         />
       )}
 
-      {players.map((p) => {
-        const isHome = p.teamSide === 'home'
-        const cx = p.x
-        const cy = scalePitchY(p.y)
-        return (
-          <g
-            key={p.slotId}
-            tabIndex={onSelectPlayer ? 0 : undefined}
-            role={onSelectPlayer ? 'button' : undefined}
-            aria-label={onSelectPlayer ? `#${p.shirtNumber ?? '-'} ${p.name}` : undefined}
-            onClick={(e) => {
-              if (!onSelectPlayer) return
-              e.stopPropagation()
-              onSelectPlayer(p)
-            }}
-            onKeyDown={(e) => {
-              if (!onSelectPlayer) return
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
+      {[...players]
+        .sort((a, b) => {
+          const aArmed = armedSlotId && a.slotId === armedSlotId ? 1 : 0
+          const bArmed = armedSlotId && b.slotId === armedSlotId ? 1 : 0
+          return aArmed - bArmed
+        })
+        .map((p) => {
+          const isHome = p.teamSide === 'home'
+          const isArmed = Boolean(armedSlotId && p.slotId === armedSlotId)
+          const cx = p.x
+          const cy = scalePitchY(p.y)
+          return (
+            <g
+              key={p.slotId}
+              data-armed={isArmed ? 'true' : undefined}
+              tabIndex={onSelectPlayer ? 0 : undefined}
+              role={onSelectPlayer ? 'button' : undefined}
+              aria-label={onSelectPlayer ? `#${p.shirtNumber ?? '-'} ${p.name}` : undefined}
+              onClick={(e) => {
+                if (!onSelectPlayer) return
                 e.stopPropagation()
                 onSelectPlayer(p)
-              }
-            }}
-            className={onSelectPlayer ? 'cursor-pointer focus:outline-none' : undefined}
-          >
-            <circle
-              cx={cx}
-              cy={cy}
-              r="2.35"
-              fill={isHome ? '#10b981' : '#1e293b'}
-              stroke={isHome ? '#a7f3d0' : '#94a3b8'}
-              strokeWidth="0.55"
-              filter={isHome ? 'url(#ki-glow)' : undefined}
-            />
-            <text
-              x={cx}
-              y={cy + 0.8}
-              textAnchor="middle"
-              fill="#ffffff"
-              fontSize="2.2"
-              fontWeight="700"
-              fontFamily="Space Mono, monospace"
+              }}
+              onKeyDown={(e) => {
+                if (!onSelectPlayer) return
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  onSelectPlayer(p)
+                }
+              }}
+              className={onSelectPlayer ? 'cursor-pointer focus:outline-none' : undefined}
             >
-              {p.shirtNumber ?? '·'}
-            </text>
-            {showPlayerNames && (
+              {isArmed && (
+                <>
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r="3.2"
+                    fill="none"
+                    stroke="#7AC78F"
+                    strokeWidth="0.6"
+                    strokeOpacity="0.85"
+                  >
+                    <animate
+                      attributeName="r"
+                      values="2.8;4.3;2.8"
+                      dur="1.8s"
+                      repeatCount="indefinite"
+                    />
+                    <animate
+                      attributeName="stroke-opacity"
+                      values="0.9;0.2;0.9"
+                      dur="1.8s"
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r="3.1"
+                    fill="rgba(122, 199, 143, 0.2)"
+                    stroke="#7AC78F"
+                    strokeWidth="0.45"
+                  />
+                </>
+              )}
+              <circle
+                cx={cx}
+                cy={cy}
+                r={isArmed ? '2.65' : '2.35'}
+                fill={isHome ? '#10b981' : '#1e293b'}
+                stroke={isArmed ? '#7AC78F' : isHome ? '#a7f3d0' : '#94a3b8'}
+                strokeWidth={isArmed ? '0.8' : '0.55'}
+                filter={isArmed || isHome ? 'url(#ki-glow)' : undefined}
+              />
               <text
                 x={cx}
-                y={Math.min(62, cy + 4.4)}
+                y={cy + 0.8}
                 textAnchor="middle"
                 fill="#ffffff"
-                fillOpacity="0.9"
-                fontSize="1.85"
-                fontWeight="600"
+                fontSize="2.2"
+                fontWeight="700"
                 fontFamily="Space Mono, monospace"
               >
-                {shortPlayerName(p.name)}
+                {p.shirtNumber ?? '·'}
               </text>
-            )}
-            <title>{`#${p.shirtNumber ?? '-'} ${p.name}`}</title>
-          </g>
-        )
-      })}
+              {showPlayerNames && (
+                <text
+                  x={cx}
+                  y={Math.min(62, cy + 4.4)}
+                  textAnchor="middle"
+                  fill={isArmed ? '#7AC78F' : '#ffffff'}
+                  fillOpacity={isArmed ? '1' : '0.9'}
+                  fontSize="1.85"
+                  fontWeight={isArmed ? '700' : '600'}
+                  fontFamily="Space Mono, monospace"
+                >
+                  {shortPlayerName(p.name)}
+                </text>
+              )}
+              <title>{`#${p.shirtNumber ?? '-'} ${p.name}`}</title>
+            </g>
+          )
+        })}
 
       {children}
     </svg>

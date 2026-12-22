@@ -5,9 +5,9 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=3072\" next build",
-    "dev": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=3072\" next dev -p 3000 -H 0.0.0.0",
-    "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=3072\" next dev -p 3000 -H 0.0.0.0",
+    "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=1536\" next build",
+    "dev": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=2048\" next dev -p 3000 -H 0.0.0.0",
+    "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=2048\" next dev -p 3000 -H 0.0.0.0",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",
