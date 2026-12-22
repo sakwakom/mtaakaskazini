@@ -130,10 +130,18 @@ describe('Data Engine Ledger Compiler', () => {
   })
 
   it('handles single/double-tap opposite outcomes, auto-assist Pass->Goal chaining, GK splits & Rugby <3s rucks', () => {
-    const passDef = getEventDef('football', 'progressive-pass')!
-    expect(resolveTapAction(passDef, 1)).toEqual({ eventType: 'progressive-pass', outcome: 'complete' })
-    expect(resolveTapAction(passDef, 2)).toEqual({ eventType: 'progressive-pass', outcome: 'incomplete' })
-    expect(resolveTapAction(getEventDef('football', 'ball-won')!, 2)).toEqual({ eventType: 'ball-lost', outcome: 'lost' })
+    const progPassDef = getEventDef('football', 'progressive-pass')!
+    expect(resolveTapAction(progPassDef, 1)).toEqual({ eventType: 'progressive-pass', outcome: 'complete' })
+    expect(resolveTapAction(progPassDef, 2)).toEqual({ eventType: 'progressive-pass', outcome: 'complete' })
+    const passDef = getEventDef('football', 'pass')!
+    expect(resolveTapAction(passDef, 1)).toEqual({ eventType: 'pass', outcome: 'complete' })
+    expect(resolveTapAction(passDef, 2)).toEqual({ eventType: 'pass', outcome: 'incomplete' })
+    const secondBallDef = getEventDef('football', 'second-ball')!
+    expect(resolveTapAction(secondBallDef, 1)).toEqual({ eventType: 'second-ball', outcome: 'won' })
+    expect(resolveTapAction(secondBallDef, 2)).toEqual({ eventType: 'second-ball', outcome: 'lost' })
+    expect(
+      resolveTapAction({ ...getEventDef('football', 'ball-won')!, oppositeEventType: 'ball-lost' }, 2),
+    ).toEqual({ eventType: 'ball-lost', outcome: 'lost' })
 
     const chained = deriveAutoChainedEvents(
       'football',
