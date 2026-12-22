@@ -18,6 +18,7 @@ import { OG_IMAGES } from '@/lib/ogImages'
 import { BackToTop } from '@/components/BackToTop'
 import { getCurrentUser } from '@/lib/auth'
 import PreferenceCenter from '@/components/PreferenceCenter'
+import { isDemoOnlyMode } from '@/lib/demoOnly'
 
 const anton = Anton({ weight: '400', subsets: ['latin'], variable: '--font-anton' })
 const serif = Source_Serif_4({ subsets: ['latin'], variable: '--font-serif' })
@@ -47,6 +48,26 @@ export const metadata: Metadata = {
 const THEME_SCRIPT = `try{if(localStorage.getItem('mk_theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}`
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  if (isDemoOnlyMode()) {
+    return (
+      <html
+        lang="en"
+        className={`dark ${anton.variable} ${serif.variable} ${mono.variable}`}
+        suppressHydrationWarning
+      >
+        <body suppressHydrationWarning className="flex min-h-screen flex-col bg-[#060a08] text-white">
+          <main
+            id="main"
+            tabIndex={-1}
+            className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-2 py-2 outline-none sm:px-4"
+          >
+            {children}
+          </main>
+        </body>
+      </html>
+    )
+  }
+
   const payload = await getPayloadClient()
   
   const s = await payload

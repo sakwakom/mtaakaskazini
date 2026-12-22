@@ -1,17 +1,38 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { isCrossSiteWrite } from '@/lib/csrf'
+import { getDemoOnlyAction, isDemoOnlyMode } from '@/lib/demoOnly'
 
 /**
- * Rejects cross-site writes to /api/* (CSRF). Security headers and the CSP live in next.config.ts;
- * the login rate limit lives in the Users collection hook and /api/auth/login.
+ * When DEMO_ONLY_MODE=true (e.g. a standalone demo preview on Vercel/Netlify), exposes ONLY /demo
+ * routes (redirecting / -> /demo and returning 404 for every other path, including /admin and /api/*).
+ * In normal mode, rejects cross-site writes to /api/* (CSRF). Security headers and CSP live in next.config.ts.
  */
 export function middleware(req: NextRequest): NextResponse {
-  if (isCrossSiteWrite(req.method, req.nextUrl.pathname, req.headers)) {
+  const { pathname } = req.nextUrl
+
+  if (isDemoOnlyMode()) {
+    const action = getDemoOnlyAction(pathname)
+    if (action === 'redirect-demo') {
+      const res = NextResponse.redirect(new URL('/demo', req.url))
+      res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+      return res
+    }
+    if (action === 'not-found') {
+      const res = new NextResponse('Not Found', { status: 404 })
+      res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+      return res
+    }
+    const res = NextResponse.next()
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    return res
+  }
+
+  if (pathname.startsWith('/api/') && isCrossSiteWrite(req.method, pathname, req.headers)) {
     return NextResponse.json({ error: 'Cross-site request rejected.' }, { status: 403 })
   }
   return NextResponse.next()
 }
 
 export const config = {
-  matcher: ['/api/:path*'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 }
