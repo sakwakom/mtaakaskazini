@@ -886,8 +886,8 @@ export function PitchCollectorDemo({
     <div
       className={
         cleanMode
-          ? 'fixed inset-0 z-[100] flex h-screen flex-col overflow-hidden bg-[#07100a] text-white antialiased'
-          : '-my-6 flex min-h-[calc(100vh-108px)] flex-col bg-[#07100a] text-white antialiased sm:-my-8 md:-my-12 lg:h-[calc(100vh-108px)] lg:overflow-hidden'
+          ? 'fixed inset-0 z-[100] flex min-h-dvh flex-col overflow-x-clip overflow-y-auto bg-[#07100a] text-white antialiased'
+          : 'flex min-h-dvh flex-col bg-[#07100a] text-white antialiased'
       }
     >
       <style>{`
@@ -927,7 +927,7 @@ export function PitchCollectorDemo({
       `}</style>
 
       {/* STUDIO TOP TOOLBAR */}
-      <header className="sticky top-0 z-30 border-b border-white/15 bg-[#0a0f0c]/95 px-3 py-1 backdrop-blur">
+      <header className="sticky top-0 z-30 shrink-0 border-b border-white/15 bg-[#0a0f0c]/95 px-3 py-1 backdrop-blur">
         <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-1.5">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <h1 className="headline whitespace-nowrap text-sm tracking-wide text-white sm:text-base">
@@ -1177,8 +1177,8 @@ export function PitchCollectorDemo({
       {/* DEMO STAGE */}
       <div
         ref={stageRef}
-        className={`flex min-h-0 flex-1 justify-center overflow-hidden ${
-          cleanMode && device === 'desktop' ? 'px-0 py-0' : 'px-3 py-1.5'
+        className={`flex w-full flex-[1_0_auto] items-start justify-center overflow-x-clip ${
+          cleanMode && device === 'desktop' ? 'px-0 py-0' : 'px-2 py-2 sm:px-3'
         }`}
       >
         <div
@@ -1186,8 +1186,8 @@ export function PitchCollectorDemo({
             device === 'mobile'
               ? 'my-auto rounded-[36px] border-[8px] border-[#1f2c24] bg-[#0d1410] p-2 shadow-[0_24px_80px_rgba(0,0,0,0.65)]'
               : cleanMode
-                ? 'flex h-full min-h-0 w-full flex-col'
-                : 'flex h-full min-h-0 w-full max-w-[1600px] flex-col rounded-md border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.6)]'
+                ? 'flex w-full flex-col'
+                : 'flex w-full max-w-[1600px] flex-col rounded-md border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.6)]'
           }
         >
           {device === 'mobile' && (
@@ -1197,10 +1197,10 @@ export function PitchCollectorDemo({
           )}
 
           <div
-            className={`relative overflow-hidden ${
+            className={`relative ${
               device === 'mobile'
-                ? 'rounded-[24px]'
-                : 'flex min-h-0 flex-1 flex-col rounded-sm'
+                ? 'overflow-hidden rounded-[24px]'
+                : 'flex w-full flex-col rounded-sm'
             }`}
             style={
               device === 'mobile'
@@ -1213,8 +1213,8 @@ export function PitchCollectorDemo({
           >
             <div
               ref={frameRef}
-              className={`relative flex flex-col overflow-hidden ${
-                device === 'mobile' ? 'origin-top-left' : 'h-full min-h-0 w-full flex-1'
+              className={`relative flex flex-col ${
+                device === 'mobile' ? 'origin-top-left overflow-hidden' : 'w-full flex-1'
               }`}
               style={
                 device === 'mobile'
@@ -1230,8 +1230,8 @@ export function PitchCollectorDemo({
               <div
                 data-theme={daylight ? 'daylight' : 'dark'}
                 data-density={device}
-                className={`collect-page demo-surface flex min-h-0 w-full flex-1 flex-col overflow-hidden ${
-                  device === 'mobile' ? 'gap-1.5 p-2' : 'gap-1 p-1.5'
+                className={`collect-page demo-surface flex w-full flex-1 flex-col ${
+                  device === 'mobile' ? 'gap-1.5 overflow-hidden p-2' : 'gap-1 p-1.5'
                 } ${daylight ? 'bg-[#f3f6f1] text-[#0b1610]' : 'bg-[#07100a] text-white'}`}
               >
                 {/* Scoreboard Strip */}
@@ -1361,7 +1361,7 @@ export function PitchCollectorDemo({
                   className={
                     device === 'mobile'
                       ? 'flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden'
-                      : 'grid min-h-0 flex-1 grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)] items-stretch gap-2 overflow-hidden'
+                      : 'grid grid-cols-1 items-stretch gap-2 lg:grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)]'
                   }
                 >
                   {/* Left: Pitch Map OR Position-Grouped Lineup Grid */}
@@ -1369,7 +1369,7 @@ export function PitchCollectorDemo({
                     className={`min-w-0 rounded-sm border border-white/15 bg-[#0a0f0c] text-white ${
                       device === 'mobile'
                         ? 'shrink-0 space-y-1.5 p-2'
-                        : 'flex h-full min-h-0 flex-col gap-1 overflow-hidden p-2'
+                        : 'flex flex-col gap-1 p-2'
                     }`}
                   >
                     <div className="flex shrink-0 items-center justify-between gap-2">
@@ -1423,7 +1423,7 @@ export function PitchCollectorDemo({
                         className={
                           device === 'mobile'
                             ? ''
-                            : 'flex min-h-0 flex-1 items-center justify-center overflow-hidden'
+                            : 'flex flex-1 items-center justify-center'
                         }
                       >
                         <TacticalPitchSvg
@@ -1435,7 +1435,7 @@ export function PitchCollectorDemo({
                           className={
                             device === 'mobile'
                               ? 'w-full h-auto block'
-                              : 'block h-full max-h-full w-auto max-w-full'
+                              : 'block h-auto w-full max-w-full'
                           }
                           onSelectPlayer={(tok) => {
                             const list =
@@ -1559,7 +1559,7 @@ export function PitchCollectorDemo({
                     className={`min-w-0 rounded-sm border border-white/15 bg-[#0a0f0c] text-white ${
                       device === 'mobile'
                         ? 'shrink-0 space-y-1.5 p-2'
-                        : 'flex h-full min-h-0 flex-col gap-1 overflow-hidden p-2'
+                        : 'flex flex-col gap-1 p-2'
                     }`}
                   >
                     <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 pb-1">
@@ -1764,24 +1764,70 @@ export function PitchCollectorDemo({
 
               {stepBanner}
 
-              {/* LOW-OPACITY FLOATING STEP BUBBLE (toggleable via Bubbles: On/Off) */}
+              {/* TRANSLUCENT FLOATING STEP BUBBLE (dismissible with X or Bubbles: On/Off) */}
               {showBubbles && (() => {
+                const bubbleSurface = daylight
+                  ? 'border-[#0f6e3a]/45 bg-[rgba(255,255,255,0.36)] text-[#0b1610] shadow-[0_8px_24px_rgba(11,22,16,0.12)] backdrop-blur-sm'
+                  : 'border-[#83c68e]/45 bg-[rgba(7,16,10,0.3)] text-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] backdrop-blur-sm'
+                const badgeClass = daylight
+                  ? 'bg-[#0f6e3a]/90 text-white'
+                  : 'bg-[#83c68e]/90 text-[#07100a]'
+                const metaClass = daylight
+                  ? 'text-[#0b5d2f] font-semibold'
+                  : 'text-[#83c68e] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]'
+                const titleClass = daylight
+                  ? '!text-[#0b1610]'
+                  : '!text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]'
+                const captionClass = daylight
+                  ? 'text-[#0b1610]/95 font-medium'
+                  : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]'
+                const closeButton = (
+                  <button
+                    type="button"
+                    data-demo-bubble-close="true"
+                    aria-label="Close explanation bubble"
+                    title="Close explanation bubble"
+                    onClick={() => setShowBubbles(false)}
+                    className={`pointer-events-auto relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border transition focus-visible:outline focus-visible:outline-2 ${
+                      daylight
+                        ? 'border-[#0b1610]/35 bg-[rgba(255,255,255,0.72)] text-[#0b1610] hover:border-[#0f6e3a] hover:bg-[#0f6e3a] hover:text-white focus-visible:outline-[#0f6e3a]'
+                        : 'border-white/35 bg-[rgba(0,0,0,0.28)] text-white hover:border-[#83c68e] hover:bg-[rgba(0,0,0,0.55)] hover:text-[#83c68e] focus-visible:outline-[#83c68e]'
+                    }`}
+                  >
+                    <svg
+                      viewBox="0 0 16 16"
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 4l8 8M12 4l-8 8" />
+                    </svg>
+                  </button>
+                )
                 if (device === 'mobile') {
                   return (
                     <div
                       aria-live="polite"
                       data-demo-bubble="true"
-                      className="pointer-events-none absolute bottom-16 left-2 right-2 z-30 rounded-md border border-[#83c68e]/65 bg-[#07100a]/72 px-2.5 py-1.5 text-white shadow-[0_10px_28px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-500"
+                      className={`pointer-events-none absolute bottom-16 left-2 right-2 z-30 rounded-md border px-2.5 py-1.5 transition-all duration-500 ${bubbleSurface}`}
                     >
-                      <div className="flex items-center gap-1.5">
-                        <span className="rounded-sm bg-[#83c68e] px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider text-[#07100a]">
-                          {currentStep.id}/{scenario.steps.length}
-                        </span>
-                        <span className="headline truncate text-xs text-white">
-                          {currentStep.title}
-                        </span>
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            className={`shrink-0 rounded-sm px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider ${badgeClass}`}
+                          >
+                            {currentStep.id}/{scenario.steps.length}
+                          </span>
+                          <span className={`headline truncate text-xs ${titleClass}`}>
+                            {currentStep.title}
+                          </span>
+                        </div>
+                        {closeButton}
                       </div>
-                      <p className="mt-0.5 font-mono text-[9.5px] leading-snug text-white/95">
+                      <p className={`mt-0.5 font-mono text-[9.5px] leading-snug ${captionClass}`}>
                         {activeCaption}
                       </p>
                     </div>
@@ -1791,20 +1837,27 @@ export function PitchCollectorDemo({
                   <div
                     aria-live="polite"
                     data-demo-bubble="true"
-                    className="pointer-events-none absolute bottom-[78px] right-5 z-30 w-[380px] max-w-[38vw] rounded-lg border border-[#83c68e]/65 bg-[#07100a]/68 px-3.5 py-2.5 text-white shadow-[0_12px_32px_rgba(0,0,0,0.38)] backdrop-blur-md transition-all duration-300 ease-out"
+                    className={`pointer-events-none absolute bottom-[78px] right-5 z-30 w-[380px] max-w-[90vw] rounded-lg border px-3.5 py-2.5 transition-all duration-300 ease-out sm:max-w-[38vw] ${bubbleSurface}`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-sm bg-[#83c68e] px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[#07100a]">
-                        Step {currentStep.id} of {scenario.steps.length}
-                      </span>
-                      <span className="font-mono text-[9.5px] uppercase tracking-wider text-[#83c68e]">
-                        {scenario.shortLabel}
-                      </span>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`shrink-0 rounded-sm px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-widest ${badgeClass}`}
+                        >
+                          Step {currentStep.id} of {scenario.steps.length}
+                        </span>
+                        <span
+                          className={`truncate font-mono text-[9.5px] uppercase tracking-wider ${metaClass}`}
+                        >
+                          {scenario.shortLabel}
+                        </span>
+                      </div>
+                      {closeButton}
                     </div>
-                    <p className="headline mt-1.5 text-[15px] leading-tight text-white">
+                    <p className={`headline mt-1.5 text-[15px] leading-tight ${titleClass}`}>
                       {currentStep.title}
                     </p>
-                    <p className="mt-1 font-mono text-[11px] leading-snug text-white/95">
+                    <p className={`mt-1 font-mono text-[11px] leading-snug ${captionClass}`}>
                       {activeCaption}
                     </p>
                   </div>
