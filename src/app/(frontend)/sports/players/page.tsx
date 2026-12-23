@@ -181,16 +181,31 @@ export default async function Page({
   if (teamPick) and.push({ team: { equals: teamPick } })
   if (q) and.push({ name: { like: q } })
   const players = teamIds.length
-    ? ((
-        await payload.find({
-          collection: 'squad-players',
-          where: { and },
-          sort: 'name',
-          limit: 3000,
-          pagination: false,
-          depth: 1,
-        })
-      ).docs as any[])
+    ? (
+        (
+          await payload.find({
+            collection: 'squad-players',
+            where: {
+              and: [
+                ...and,
+                { isMinor: { not_equals: true } },
+              ],
+            } as Where,
+            sort: 'name',
+            limit: 3000,
+            pagination: false,
+            depth: 1,
+            overrideAccess: false,
+          })
+        ).docs as any[]
+      ).filter((p) => {
+        const dob = p?.dateOfBirth ? new Date(String(p.dateOfBirth)) : null
+        const cutoff = new Date()
+        cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 18)
+        if (dob && !Number.isNaN(dob.getTime()) && dob > cutoff) return false
+        if (p?.team && typeof p.team === 'object' && p.team.isYouth) return false
+        return true
+      })
     : []
   const teamList = teamIds.length
     ? ((

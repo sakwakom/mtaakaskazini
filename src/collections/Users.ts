@@ -180,6 +180,35 @@ export const Users: CollectionConfig = {
       },
     },
     {
+      name: 'canViewMinors',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Authorized to view under-18 player data (internal only)',
+      access: {
+        update: ({ req }) => isAdmin(req.user),
+        create: ({ req }) => isAdmin(req.user),
+      },
+      admin: {
+        description:
+          'Granted only to authorized internal personnel or via an accepted email-bound invite link. Under-18 data is never public.',
+      },
+    },
+    {
+      name: 'authorizedMinorTeams',
+      type: 'relationship',
+      relationTo: 'teams',
+      hasMany: true,
+      label: 'Authorized youth teams (under-18 scope)',
+      access: {
+        update: ({ req }) => isAdmin(req.user),
+        create: ({ req }) => isAdmin(req.user),
+      },
+      admin: {
+        description:
+          'If set, restricts under-18 player visibility strictly to these teams.',
+      },
+    },
+    {
       name: 'creditBalance',
       type: 'number',
       min: 0,

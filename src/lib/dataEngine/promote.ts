@@ -8,16 +8,10 @@ import {
 import { idOf } from './auth'
 import { compileMatchLedger, type CompiledMatchResult, type LedgerRow } from './compiler'
 import type { EngineSportKind } from './dictionary'
+import { normalizeGlobalMatchStatus } from '@/lib/matchLists'
+import { shouldAnonymizeMatchMinors } from './minorSafeguarding'
 import { dataEngineCache } from './resilience'
 import { revalidateMatchCaches } from './revalidate'
-
-const STATUS_TO_GLOBAL: Record<string, string> = {
-  scheduled: 'scheduled',
-  live: 'live',
-  halftime: 'halftime',
-  finished: 'finished',
-  cancelled: 'cancelled',
-}
 
 async function ensureFallbackCompetition(payload: Payload, sportId: number | string) {
   const name = 'Community & Friendly Matches'
@@ -206,17 +200,45 @@ async function compileAndPersistShadow(
 
   const rows = await loadLedgerRows(payload, am)
   const acId = idOf(am.agentCompetition)
-  const acDoc: any = acId
-    ? await payload
-        .findByID({
-          collection: 'agent-competitions',
-          id: acId as any,
-          depth: 0,
-          overrideAccess: true,
-        })
-        .catch(() => null)
-    : null
-  const anonymizeMinorsPublic = Boolean(acDoc?.anonymizeMinorsPublic)
+  const homeTeamIdForPrivacy = idOf(am.homeTeam)
+  const awayTeamIdForPrivacy = idOf(am.awayTeam)
+  const [acDoc, homeTeamDoc, awayTeamDoc] = await Promise.all([
+    acId
+      ? payload
+          .findByID({
+            collection: 'agent-competitions',
+            id: acId as any,
+            depth: 0,
+            overrideAccess: true,
+          })
+          .catch(() => null)
+      : Promise.resolve(null),
+    homeTeamIdForPrivacy
+      ? payload
+          .findByID({
+            collection: 'teams',
+            id: homeTeamIdForPrivacy as any,
+            depth: 0,
+            overrideAccess: true,
+          })
+          .catch(() => null)
+      : Promise.resolve(null),
+    awayTeamIdForPrivacy
+      ? payload
+          .findByID({
+            collection: 'teams',
+            id: awayTeamIdForPrivacy as any,
+            depth: 0,
+            overrideAccess: true,
+          })
+          .catch(() => null)
+      : Promise.resolve(null),
+  ])
+  const anonymizeMinorsPublic = shouldAnonymizeMatchMinors({
+    competition: acDoc as any,
+    homeTeam: homeTeamDoc as any,
+    awayTeam: awayTeamDoc as any,
+  })
   const sportKind = (am.sportKind || 'football') as EngineSportKind
 
   const lastRow = rows[rows.length - 1]
@@ -289,9 +311,21 @@ export async function promoteAgentMatch(
   const competitionId = await resolveGlobalCompetition(payload, am)
   const sportKind = (am.sportKind || 'football') as EngineSportKind
 
+  const hideMinors = Boolean(am?.compiledStats?.anonymizeMinorsPublic)
   const mappedEvents: any[] = []
   for (const ev of compiled.globalEvents) {
     const teamRef = ev.teamSide === 'home' ? homeTeamId : awayTeamId
+    if (hideMinors) {
+      // Never leak under-18 player names/IDs onto public global match events.
+      mappedEvents.push({
+        type: ev.type,
+        ...(teamRef ? { teamRef } : {}),
+        team: ev.teamSide,
+        player: 'Youth Player',
+        minute: ev.minute,
+      })
+      continue
+    }
     const playerRef = await resolveSquadPlayer(payload, teamRef, ev.squadPlayerId, ev.playerName)
     let offRef: number | string | null = null
     let assistRef: number | string | null = null
@@ -328,7 +362,7 @@ export async function promoteAgentMatch(
     competition: competitionId,
     sport: idOf(am.sport),
     kickoff: am.kickoff,
-    status: STATUS_TO_GLOBAL[String(am.status ?? 'scheduled')] ?? 'scheduled',
+    status: normalizeGlobalMatchStatus(am.status),
     homeScore: compiled.homeScore,
     awayScore: compiled.awayScore,
     ...(sportKind === 'rugby'

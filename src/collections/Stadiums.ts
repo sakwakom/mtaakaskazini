@@ -196,6 +196,37 @@ export const Stadiums: CollectionConfig = {
           : 'Use a Google Maps link (https://maps.app.goo.gl/... or https://www.google.com/maps/...).',
     },
     {
+      type: 'row',
+      fields: [
+        {
+          name: 'lat',
+          type: 'number',
+          label: 'Latitude (optional)',
+          validate: (v: unknown) => {
+            if (v == null || v === '') return true
+            const n = Number(v)
+            return Number.isFinite(n) && n >= -90 && n <= 90
+              ? true
+              : 'Latitude must be between -90 and 90.'
+          },
+          admin: { description: 'Decimal degrees, e.g. -1.2921 for Nairobi.' },
+        },
+        {
+          name: 'lng',
+          type: 'number',
+          label: 'Longitude (optional)',
+          validate: (v: unknown) => {
+            if (v == null || v === '') return true
+            const n = Number(v)
+            return Number.isFinite(n) && n >= -180 && n <= 180
+              ? true
+              : 'Longitude must be between -180 and 180.'
+          },
+          admin: { description: 'Decimal degrees, e.g. 36.8219 for Nairobi.' },
+        },
+      ],
+    },
+    {
       name: 'ownership',
       type: 'select',
       label: 'Ownership',

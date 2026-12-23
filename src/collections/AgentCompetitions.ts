@@ -2,6 +2,7 @@
 import type { CollectionConfig, Where } from 'payload'
 import { isEditorOrAdmin, isSuperAgent } from '../access/roles'
 import { COMPETITION_FORMATS } from '../lib/matchLists'
+import { AGE_GROUP_OPTIONS, isYouthAgeGroup } from '../lib/dataEngine/minorSafeguarding'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 
@@ -36,6 +37,9 @@ export const AgentCompetitions: CollectionConfig = {
         if (operation === 'create' && !idOf(data.owner) && (req.user as any)?.id) {
           data.owner = (req.user as any).id
         }
+        if (isYouthAgeGroup(data.ageGroup)) {
+          data.anonymizeMinorsPublic = true
+        }
         return data
       },
     ],
@@ -54,6 +58,16 @@ export const AgentCompetitions: CollectionConfig = {
       ],
     },
     { name: 'format', type: 'select', defaultValue: 'league', options: COMPETITION_FORMATS },
+    {
+      name: 'ageGroup',
+      type: 'select',
+      defaultValue: 'senior',
+      index: true,
+      options: [...AGE_GROUP_OPTIONS],
+      admin: {
+        description: 'Youth/school competitions automatically hide under-18 player identities publicly.',
+      },
+    },
     { name: 'season', type: 'text' },
     { name: 'owner', type: 'relationship', relationTo: 'users', required: true, index: true },
     { name: 'invitedAgents', type: 'relationship', relationTo: 'users', hasMany: true },

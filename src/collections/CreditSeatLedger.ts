@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { APIError, type CollectionConfig, type Where } from 'payload'
-import { isAgent, isEditorOrAdmin } from '../access/roles'
+import { isEditorOrAdmin } from '../access/roles'
 
 export const CreditSeatLedger: CollectionConfig = {
   slug: 'credit-seat-ledger',
@@ -16,7 +16,8 @@ export const CreditSeatLedger: CollectionConfig = {
       if (!req.user) return false
       return { actor: { equals: req.user.id } }
     },
-    create: ({ req }) => isAgent(req.user),
+    // Strictly internal: only server-side ledger helpers with overrideAccess: true may append rows.
+    create: () => false,
     update: () => false,
     delete: () => false,
   },

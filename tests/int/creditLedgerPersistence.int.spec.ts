@@ -35,9 +35,38 @@ function makeFakePayload() {
         txDepth--
       },
       pool: {
-        async query(sql: string) {
+        seqCounter: 0,
+        locks: [] as string[],
+        async query(sql: string, params?: unknown[]) {
           if (sql.includes('CREATE SEQUENCE')) return { rows: [] }
-          if (sql.includes('nextval')) return { rows: [{ seq: rows.length + 1 }] }
+          if (sql.includes('pg_advisory_xact_lock')) {
+            this.locks.push(String(params?.[0] ?? ''))
+            return { rows: [] }
+          }
+          if (sql.includes('nextval') && sql.includes('generate_series')) {
+            const count = Math.max(1, Number(params?.[0] ?? 1))
+            const out: { seq: number }[] = []
+            for (let i = 0; i < count; i++) {
+              this.seqCounter += 1
+              out.push({ seq: this.seqCounter })
+            }
+            return { rows: out }
+          }
+          if (sql.includes('nextval')) {
+            this.seqCounter += 1
+            return { rows: [{ seq: this.seqCounter }] }
+          }
+          if (sql.includes('SUM("delta")') && sql.includes('"account_key" = $1')) {
+            const acct = String(params?.[0] ?? '')
+            const sum = rows
+              .filter((r) => r.accountKey === acct)
+              .reduce((s, r) => s + Number(r.delta ?? 0), 0)
+            return { rows: [{ balance: sum }] }
+          }
+          if (sql.includes('SUM("delta")')) {
+            const net = rows.reduce((s, r) => s + Number(r.delta ?? 0), 0)
+            return { rows: [{ net }] }
+          }
           return { rows: [] }
         },
       },

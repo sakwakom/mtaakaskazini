@@ -83,6 +83,8 @@ import { MatchEventLedger } from './collections/MatchEventLedger'
 import { CreditSeatLedger } from './collections/CreditSeatLedger'
 import { OutboxEvents } from './collections/OutboxEvents'
 import { ImportAudits } from './collections/ImportAudits'
+import { Organizations } from './collections/Organizations'
+import { ClubObligations } from './collections/ClubObligations'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -100,6 +102,7 @@ const COLLECTION_GROUPS: Record<string, string> = {
   sports: 'Sports',
   competitions: 'Sports',
   matches: 'Sports',
+  organizations: 'Sports',
   teams: 'Sports',
   'squad-players': 'Sports',
   lineups: 'Sports',
@@ -140,6 +143,7 @@ const COLLECTION_GROUPS: Record<string, string> = {
   'startup-niches': 'Business',
   'startup-raises': 'Business',
   'sponsorship-deals': 'Business',
+  'club-obligations': 'Business',
   'gate-reports': 'Business',
 
   // ── Ticketing & Merch ──
@@ -285,6 +289,8 @@ export default buildConfig({
     CreditSeatLedger,
     OutboxEvents,
     ImportAudits,
+    Organizations,
+    ClubObligations,
   ]),
 
   globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],

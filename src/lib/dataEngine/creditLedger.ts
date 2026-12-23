@@ -27,29 +27,52 @@ function assertCreditsEnabled(): void {
 
 let creditSeqEnsured = false
 
-/**
- * Dedicated Postgres sequence for the credit ledger. Never falls back to
- * `max(seq) + 1` in production — that read-then-write is race-prone.
- */
-export async function nextCreditLedgerSeq(payload: Payload): Promise<number> {
+function resolveQueryable(
+  payload: Payload,
+  transactionID?: string | number,
+): { query: (sql: string, params?: unknown[]) => Promise<{ rows?: any[] }> } | null {
   const db: any = (payload as any)?.db
-  const pool = db?.pool ?? db?.sessions
-  if (pool && typeof pool.query === 'function') {
-    const querySeq = async (): Promise<number> => {
-      const res = await pool.query("SELECT nextval('credit_seat_ledger_seq') AS seq;")
-      const val = Number(res?.rows?.[0]?.seq)
-      if (Number.isFinite(val) && val > 0) return val
-      throw new Error('credit_seat_ledger_seq returned an invalid value.')
+  const txSession = transactionID && db?.sessions ? db.sessions[transactionID] : null
+  if (txSession && typeof txSession.query === 'function') return txSession
+  if (db?.pool && typeof db.pool.query === 'function') return db.pool
+  return null
+}
+
+/**
+ * Allocates `count` strictly monotonic sequence values atomically from Postgres
+ * using `generate_series(1, $1)`. Never falls back to `max(seq) + 1` in production.
+ */
+export async function nextCreditLedgerSeqBatch(
+  payload: Payload,
+  count: number,
+  transactionID?: string | number,
+): Promise<number[]> {
+  const safeCount = Math.max(0, Math.floor(count))
+  if (safeCount === 0) return []
+  const queryable = resolveQueryable(payload, transactionID)
+  if (queryable) {
+    const querySeqs = async (): Promise<number[]> => {
+      const res = await queryable.query(
+        "SELECT nextval('credit_seat_ledger_seq') AS seq FROM generate_series(1, $1);",
+        [safeCount],
+      )
+      const vals = (res?.rows ?? [])
+        .map((r: any) => Number(r.seq))
+        .filter((n: number) => Number.isFinite(n) && n > 0)
+      if (vals.length === safeCount) return vals
+      throw new Error('credit_seat_ledger_seq returned an unexpected sequence count.')
     }
     try {
-      return await querySeq()
+      return await querySeqs()
     } catch (err: any) {
       const code = String(err?.code ?? err?.cause?.code ?? '')
       const msg = String(err?.message ?? '')
       if (!creditSeqEnsured && (code === '42P01' || /does not exist/i.test(msg))) {
-        await pool.query('CREATE SEQUENCE IF NOT EXISTS credit_seat_ledger_seq START 1 INCREMENT 1;')
+        await queryable.query(
+          'CREATE SEQUENCE IF NOT EXISTS credit_seat_ledger_seq START 1 INCREMENT 1;',
+        )
         creditSeqEnsured = true
-        return querySeq()
+        return querySeqs()
       }
       throw err
     }
@@ -59,8 +82,7 @@ export async function nextCreditLedgerSeq(payload: Payload): Promise<number> {
       'credit_seat_ledger_seq is unavailable (no Postgres pool). Refusing to derive sequence numbers in application memory in production.',
     )
   }
-  // Dev/test only: derive from the current max so the ledger still works
-  // without a pool. This path is never reachable in production.
+  // Dev/test only: derive from the current max when no pool exists.
   const latest = await payload
     .find({
       collection: 'credit-seat-ledger' as any,
@@ -70,8 +92,36 @@ export async function nextCreditLedgerSeq(payload: Payload): Promise<number> {
       overrideAccess: true,
     })
     .catch(() => null)
-  const prev = Number((latest?.docs?.[0] as any)?.seq ?? 0)
-  return prev + 1
+  const base = Number((latest?.docs?.[0] as any)?.seq ?? 0)
+  return Array.from({ length: safeCount }, (_, i) => base + i + 1)
+}
+
+/**
+ * Dedicated Postgres sequence for the credit ledger. Never falls back to
+ * `max(seq) + 1` in production — that read-then-write is race-prone.
+ */
+export async function nextCreditLedgerSeq(
+  payload: Payload,
+  transactionID?: string | number,
+): Promise<number> {
+  const [seq] = await nextCreditLedgerSeqBatch(payload, 1, transactionID)
+  return seq
+}
+
+async function lockAccountsInOrder(
+  payload: Payload,
+  accounts: string[],
+  transactionID?: string | number,
+): Promise<void> {
+  const queryable = resolveQueryable(payload, transactionID)
+  if (!queryable) return
+  // Deterministic lexical lock ordering prevents AB/BA deadlocks under concurrent transfers.
+  const ordered = Array.from(new Set(accounts)).sort()
+  for (const acct of ordered) {
+    await queryable.query('SELECT pg_advisory_xact_lock(hashtext($1));', [
+      `credit_seat_ledger:${acct}`,
+    ])
+  }
 }
 
 async function findRowsByIdempotencyPrefix(
@@ -109,6 +159,19 @@ async function balanceOf(
   accountKey: string,
   req?: { transactionID?: string | number },
 ): Promise<number> {
+  const queryable = resolveQueryable(payload, req?.transactionID)
+  if (queryable) {
+    const res = await queryable.query(
+      'SELECT COALESCE(SUM("delta"), 0)::bigint AS balance FROM "credit_seat_ledger" WHERE "account_key" = $1;',
+      [accountKey],
+    )
+    const raw = res?.rows?.[0]?.balance
+    const parsed = Number(raw ?? 0)
+    if (!Number.isSafeInteger(parsed)) {
+      throw new Error(`Invalid integer balance returned for ${accountKey}: ${String(raw)}`)
+    }
+    return parsed
+  }
   const res = await payload.find({
     collection: 'credit-seat-ledger' as any,
     where: { accountKey: { equals: accountKey } },
@@ -122,7 +185,8 @@ async function balanceOf(
 
 /**
  * Atomic, idempotent, double-entry transfer. Writes exactly two rows
- * (`:debit` and `:credit`) that sum to zero, inside one transaction.
+ * (`:debit` and `:credit`) that sum to zero, inside one transaction, with
+ * deterministic account-level advisory locks and batched Postgres sequence allocation.
  */
 export async function postCreditTransfer(
   payload: Payload,
@@ -140,6 +204,8 @@ export async function postCreditTransfer(
   }
 
   return runInAtomicTransaction(payload, async (tx) => {
+    await lockAccountsInOrder(payload, [input.fromAccount, input.toAccount], tx.transactionID)
+
     const existing = await findRowsByIdempotencyPrefix(payload, input.idempotencyKey, tx)
     if (existing.length > 0) return { applied: false, rows: existing }
 
@@ -153,8 +219,7 @@ export async function postCreditTransfer(
     const toBal = await balanceOf(payload, input.toAccount, tx)
     const nextTo = toBal + input.amount
 
-    const seq1 = await nextCreditLedgerSeq(payload)
-    const seq2 = seq1 + 1
+    const [seq1, seq2] = await nextCreditLedgerSeqBatch(payload, 2, tx.transactionID)
     const now = new Date().toISOString()
     const req = tx.transactionID ? { req: { transactionID: tx.transactionID } as any } : {}
 
@@ -219,9 +284,16 @@ export async function getCreditBalance(payload: Payload, accountKey: string): Pr
   return balanceOf(payload, accountKey)
 }
 
-/** True when the sum of every delta in the ledger is exactly zero. */
+/** True when the sum of every delta in the ledger is exactly zero (computed in SQL). */
 export async function verifyCreditLedgerBalanced(payload: Payload): Promise<boolean> {
   assertCreditsEnabled()
+  const queryable = resolveQueryable(payload)
+  if (queryable) {
+    const res = await queryable.query(
+      'SELECT COALESCE(SUM("delta"), 0)::bigint AS net FROM "credit_seat_ledger";',
+    )
+    return Number(res?.rows?.[0]?.net ?? 0) === 0
+  }
   const res = await payload.find({
     collection: 'credit-seat-ledger' as any,
     pagination: false,

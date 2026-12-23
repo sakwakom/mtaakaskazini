@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayloadClient } from '@/lib/articles'
 import { playerMinutes } from '@/lib/minutes'
+import { isMinorPlayer } from '@/lib/dataEngine/minorSafeguarding'
 
 export const revalidate = 60
 export const metadata = { title: 'Player career' }
@@ -31,17 +32,24 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const pid = Number(id)
   if (!Number.isInteger(pid)) notFound()
   const payload = await getPayloadClient()
-  const me: any = await payload.findByID({ collection: 'squad-players', id: pid, depth: 1 }).catch(() => null)
-  if (!me) notFound()
+  const me: any = await payload
+    .findByID({ collection: 'squad-players', id: pid, depth: 1, overrideAccess: false })
+    .catch(() => null)
+  if (!me || isMinorPlayer(me)) notFound()
 
   const root = idOf(me.samePerson) ?? me.id
   const linked = (
-    await payload.find({
-      collection: 'squad-players',
-      where: { or: [{ id: { equals: root } }, { samePerson: { equals: root } }] } as any,
-      depth: 1, limit: 50, pagination: false,
-    })
-  ).docs as any[]
+    (
+      await payload.find({
+        collection: 'squad-players',
+        where: { or: [{ id: { equals: root } }, { samePerson: { equals: root } }] } as any,
+        depth: 1,
+        limit: 50,
+        pagination: false,
+        overrideAccess: false,
+      })
+    ).docs as any[]
+  ).filter((r) => !isMinorPlayer(r))
   const records = linked.some((r) => r.id === me.id) ? linked : [me, ...linked]
   const ids = records.map((r) => r.id)
   const lineups = (

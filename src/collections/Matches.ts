@@ -49,6 +49,7 @@ import {
   EVENT_TYPES,
   EVENTS_FOR_SPORT,
   LEGACY_EVENT_TYPES,
+  MATCH_STATUS_OPTIONS,
   OFFICIAL_ROLES,
   sportKind,
 } from '../lib/matchLists'
@@ -942,13 +943,7 @@ export const Matches: CollectionConfig = {
       required: true,
       defaultValue: 'scheduled',
       index: true, // <-- ADDED INDEX
-      options: [
-        { label: 'Scheduled', value: 'scheduled' },
-        { label: 'Live', value: 'live' },
-        { label: 'Half time / break', value: 'halftime' },
-        { label: 'Finished', value: 'finished' },
-        { label: 'Postponed / cancelled', value: 'postponed' },
-      ],
+      options: [...MATCH_STATUS_OPTIONS],
       admin: {
         position: 'sidebar',
         description: 'A finished match needs both the home and the away score.',

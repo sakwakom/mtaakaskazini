@@ -57,3 +57,27 @@ export const COMPETITION_FORMATS = [
   { label: 'Tournament', value: 'tournament' },
   { label: 'Friendly', value: 'friendly' },
 ]
+
+export const MATCH_STATUS_OPTIONS = [
+  { label: 'Scheduled', value: 'scheduled' },
+  { label: 'Live', value: 'live' },
+  { label: 'Half time / break', value: 'halftime' },
+  { label: 'Finished', value: 'finished' },
+  { label: 'Postponed', value: 'postponed' },
+  { label: 'Cancelled', value: 'cancelled' },
+] as const
+
+export type MatchStatusValue = (typeof MATCH_STATUS_OPTIONS)[number]['value']
+
+export function isNonPlayedMatchStatus(status: unknown): boolean {
+  return status === 'postponed' || status === 'cancelled'
+}
+
+export function normalizeGlobalMatchStatus(status: unknown): MatchStatusValue {
+  const s = String(status ?? 'scheduled').toLowerCase()
+  if (s === 'live' || s === 'halftime' || s === 'finished' || s === 'postponed' || s === 'cancelled') {
+    return s
+  }
+  return 'scheduled'
+}
+

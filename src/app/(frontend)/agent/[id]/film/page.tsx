@@ -155,6 +155,7 @@ export default async function AgentMatchFilmPage({
           awayRoster,
         }}
         initialLedger={initialLedger}
+        currentUserId={String(user.id)}
       />
     </div>
   )

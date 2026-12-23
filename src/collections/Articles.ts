@@ -10,6 +10,7 @@ import type { CollectionConfig, Where } from 'payload'
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { articleBlocks } from '../blocks/articleBlocks'
+import { enqueueOutboxEvent } from '../lib/dataEngine/ledger'
 
 const slugify = (s: string) =>
   s
@@ -119,6 +120,35 @@ export const Articles: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [
+      async ({ doc, previousDoc, req, operation }) => {
+        const enteredPending =
+          doc?.status === 'pending' &&
+          (operation === 'create' || previousDoc?.status !== 'pending')
+        if (enteredPending && doc?.submittedByTeam) {
+          const teamId =
+            typeof doc.submittedByTeam === 'object' ? doc.submittedByTeam.id : doc.submittedByTeam
+          const res = await enqueueOutboxEvent(req.payload, {
+            eventType: 'ClubStorySubmitted',
+            topic: 'editorial.notification',
+            aggregateId: doc.id,
+            idempotencyKey: `club-story-pending:${String(doc.id)}:${String(doc.updatedAt ?? '')}`,
+            data: {
+              articleId: doc.id,
+              title: String(doc.title ?? ''),
+              teamId: teamId ?? null,
+              authorId: typeof doc.author === 'object' ? doc.author?.id : (doc.author ?? null),
+            },
+          })
+          if (!res.ok) {
+            req.payload.logger.error(
+              `Failed to enqueue ClubStorySubmitted outbox event for article ${String(doc.id)}: ${res.error}`,
+            )
+          }
+        }
+        return doc
+      },
+    ],
   },
 
   fields: [
@@ -202,6 +232,18 @@ export const Articles: CollectionConfig = {
       relationTo: 'users',
       required: true,
       admin: { position: 'sidebar' },
+    },
+    {
+      name: 'submittedByTeam',
+      type: 'relationship',
+      relationTo: 'teams',
+      label: 'Submitted by club / team (optional)',
+      index: true,
+      admin: {
+        position: 'sidebar',
+        description:
+          'When a club submits a story for review, editors are notified via the outbox queue.',
+      },
     },
     {
       name: 'category',

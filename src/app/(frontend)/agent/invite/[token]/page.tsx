@@ -34,7 +34,14 @@ export default async function AcceptInvitePage({
     inv?.agentCompetition && typeof inv.agentCompetition === 'object'
       ? inv.agentCompetition.name
       : null
-  const roleLabel = inv?.roleToGrant === 'super-agent' ? 'Super Agent' : 'Team Agent'
+  const roleLabel =
+    inv?.roleToGrant === 'super-agent'
+      ? 'Super Agent'
+      : inv?.roleToGrant === 'player-viewer'
+        ? 'Player Viewer'
+        : inv?.roleToGrant === 'individual-agent'
+          ? 'Individual Agent'
+          : 'Team Agent'
 
   return (
     <div className="mx-auto max-w-lg px-4 py-12">
@@ -46,6 +53,8 @@ export default async function AcceptInvitePage({
         roleLabel={roleLabel}
         teamLabel={teamLabel}
         compLabel={compLabel}
+        canViewMinors={Boolean(inv?.canViewMinors)}
+        invitedEmailHint={typeof inv?.invitedEmail === 'string' ? inv.invitedEmail : null}
         invalidReason={invalidReason}
       />
     </div>

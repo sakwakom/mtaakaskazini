@@ -77,7 +77,7 @@ export async function PATCH(
     if (!body) return jsonError('Invalid JSON body.')
 
     const updateData: Record<string, any> = {}
-    if (['scheduled', 'live', 'halftime', 'finished', 'cancelled'].includes(body.status)) {
+    if (['scheduled', 'live', 'halftime', 'finished', 'postponed', 'cancelled'].includes(body.status)) {
       updateData.status = body.status
     }
     if (typeof body.currentMinute === 'number' && body.currentMinute >= 0 && body.currentMinute <= 150) {

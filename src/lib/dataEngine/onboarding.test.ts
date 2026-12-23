@@ -10,6 +10,7 @@ import {
   enableHintsAndResetTour,
   isTourBlockedHotkey,
   markMicroTipSeen,
+  onboardingStorageKey,
   parseOnboardingState,
   resolveTourStep,
   shouldAutoStartTour,
@@ -93,3 +94,11 @@ test('isTourBlockedHotkey catches live tagging hotkeys cleanly', () => {
   assert.equal(isTourBlockedHotkey('ArrowRight'), false)
   assert.equal(isTourBlockedHotkey('Escape'), false)
 })
+
+test('onboardingStorageKey isolates progress per user on shared devices', () => {
+  assert.equal(onboardingStorageKey(null), 'ki-onboarding-v1:anon')
+  assert.equal(onboardingStorageKey('user-1'), 'ki-onboarding-v1:user-1')
+  assert.notEqual(onboardingStorageKey('user-1'), onboardingStorageKey('user-2'))
+  assert.equal(onboardingStorageKey('bad/key:chars!'), 'ki-onboarding-v1:badkeychars')
+})
+

@@ -67,12 +67,22 @@ export function SignUpForm() {
   const [state, action, pending] = useActionState(signUp, {})
 
   if (state.ok) {
+    const rawNext =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null
+    const safeNext = sanitizeRedirectPath(rawNext, '')
+    const loginHref = safeNext ? `/login?next=${encodeURIComponent(safeNext)}` : '/login'
     return (
       <div
         role="status"
         className="border border-dotted border-[#83c68e]/50 bg-[#83c68e]/10 p-4 font-mono text-sm text-[#83c68e]"
       >
-        {state.message}
+        <p>{state.message}</p>
+        <Link
+          href={loginHref}
+          className="mt-3 inline-block rounded-sm bg-[#83c68e] px-3 py-2 text-xs font-semibold uppercase tracking-widest text-[#101a14]"
+        >
+          {safeNext ? 'Continue to log in & accept invite' : 'Go to log in'}
+        </Link>
       </div>
     )
   }

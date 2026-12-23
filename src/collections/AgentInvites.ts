@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import crypto from 'node:crypto'
-import type { CollectionConfig, Where } from 'payload'
+import { APIError, type CollectionConfig, type Where } from 'payload'
 import { isEditorOrAdmin, isSuperAgent } from '../access/roles'
+import { validateMinorInviteRequirement } from '../lib/dataEngine/minorSafeguarding'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 
@@ -40,6 +41,17 @@ export const AgentInvites: CollectionConfig = {
           if (!data.token) {
             data.token = crypto.randomBytes(24).toString('hex')
           }
+        }
+        if (data.invitedEmail && typeof data.invitedEmail === 'string') {
+          data.invitedEmail = data.invitedEmail.trim().toLowerCase()
+        }
+        const check = validateMinorInviteRequirement({
+          canViewMinors: Boolean(data.canViewMinors),
+          invitedEmail: data.invitedEmail,
+          requireEmailAlways: process.env.REQUIRE_INVITE_EMAIL === 'true',
+        })
+        if (!check.ok) {
+          throw new APIError(check.error, 400)
         }
         return data
       },
@@ -82,7 +94,30 @@ export const AgentInvites: CollectionConfig = {
       },
     },
     { name: 'createdBy', type: 'relationship', relationTo: 'users', required: true, index: true },
-    { name: 'invitedEmail', type: 'email' },
+    { name: 'invitedEmail', type: 'email', index: true },
+    {
+      name: 'canViewMinors',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Authorize internal under-18 (youth) player access',
+      admin: {
+        description:
+          'Strictly requires an invited email. Grants the signed-up recipient internal-only access to under-18 records for the scoped team.',
+      },
+    },
+    {
+      name: 'emailStatus',
+      type: 'select',
+      defaultValue: 'pending',
+      options: [
+        { label: 'Pending', value: 'pending' },
+        { label: 'Sent', value: 'sent' },
+        { label: 'Not configured', value: 'not_configured' },
+        { label: 'Failed', value: 'failed' },
+      ],
+      admin: { readOnly: true },
+    },
+    { name: 'emailSentAt', type: 'date', admin: { readOnly: true } },
     {
       name: 'status',
       type: 'select',

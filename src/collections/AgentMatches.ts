@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { APIError, type CollectionConfig, type Where } from 'payload'
-import { isAgent, isEditorOrAdmin } from '../access/roles'
+import { isEditorOrAdmin, isAgent } from '../access/roles'
+import { MATCH_STATUS_OPTIONS } from '../lib/matchLists'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 
@@ -98,6 +99,14 @@ export const AgentMatches: CollectionConfig = {
     { name: 'globalMatch', type: 'relationship', relationTo: 'matches', index: true },
     { name: 'competition', type: 'relationship', relationTo: 'competitions', index: true },
     { name: 'agentCompetition', type: 'relationship', relationTo: 'agent-competitions' as any, index: true },
+    {
+      name: 'customCompetitionName',
+      type: 'text',
+      label: 'Custom competition / tournament name',
+      admin: {
+        description: 'Optional free-text competition label for ad-hoc friendlies or school tournaments.',
+      },
+    },
     { name: 'homeTeam', type: 'relationship', relationTo: 'teams', index: true },
     { name: 'awayTeam', type: 'relationship', relationTo: 'teams', index: true },
     { name: 'homeName', type: 'text', required: true },
@@ -153,13 +162,7 @@ export const AgentMatches: CollectionConfig = {
       type: 'select',
       defaultValue: 'scheduled',
       index: true,
-      options: [
-        { label: 'Scheduled', value: 'scheduled' },
-        { label: 'Live', value: 'live' },
-        { label: 'Half time', value: 'halftime' },
-        { label: 'Finished', value: 'finished' },
-        { label: 'Cancelled', value: 'cancelled' },
-      ],
+      options: [...MATCH_STATUS_OPTIONS],
     },
     { name: 'currentMinute', type: 'number', min: 0, max: 150, defaultValue: 0 },
     { name: 'homeScore', type: 'number', min: 0, defaultValue: 0 },

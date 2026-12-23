@@ -9,6 +9,8 @@ export function InviteAcceptClient({
   roleLabel,
   teamLabel,
   compLabel,
+  canViewMinors = false,
+  invitedEmailHint = null,
   invalidReason,
 }: {
   token: string
@@ -16,6 +18,8 @@ export function InviteAcceptClient({
   roleLabel: string
   teamLabel: string | null
   compLabel: string | null
+  canViewMinors?: boolean
+  invitedEmailHint?: string | null
   invalidReason: string | null
 }) {
   const router = useRouter()
@@ -70,6 +74,12 @@ export function InviteAcceptClient({
           Competition: <strong className="text-white">{compLabel}</strong>
         </p>
       )}
+      {canViewMinors && (
+        <p className="mt-3 rounded-sm border border-[#83c68e]/35 bg-[#83c68e]/10 p-3 text-xs text-[#c7e9cd]">
+          Includes internal-only authorization for protected under-18 records.
+          {invitedEmailHint ? ` Sign up or log in with ${invitedEmailHint} to activate access.` : ''}
+        </p>
+      )}
 
       {!loggedIn ? (
         <div className="mt-6 flex flex-wrap gap-3">
@@ -80,7 +90,7 @@ export function InviteAcceptClient({
             Log in to accept
           </Link>
           <Link
-            href="/signup"
+            href={`/signup?next=${encodeURIComponent(`/agent/invite/${token}`)}`}
             className="rounded-sm border border-white/25 px-4 py-3 font-mono text-xs uppercase tracking-widest text-white transition-colors hover:border-[#83c68e] hover:text-[#83c68e]"
           >
             Create account

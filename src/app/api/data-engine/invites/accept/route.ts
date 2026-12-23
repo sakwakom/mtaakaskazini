@@ -33,7 +33,7 @@ export async function POST(req: Request) {
       })
       return jsonError('Invite has expired.', 400)
     }
-    if (process.env.REQUIRE_INVITE_EMAIL === 'true' && !invite.invitedEmail) {
+    if ((process.env.REQUIRE_INVITE_EMAIL === 'true' || invite.canViewMinors) && !invite.invitedEmail) {
       return jsonError('Invite must specify an invited email address.', 400)
     }
     if (
@@ -85,10 +85,24 @@ export async function POST(req: Request) {
         })
       }
 
+      const userUpdate: Record<string, any> = { roles: nextRoles }
+      if (invite.canViewMinors) {
+        userUpdate.canViewMinors = true
+        const inviteTeamId = idOf(invite.team)
+        if (inviteTeamId != null) {
+          const existingTeams = (Array.isArray(user.authorizedMinorTeams) ? user.authorizedMinorTeams : [])
+            .map(idOf)
+            .filter(Boolean)
+          if (!existingTeams.some((t: any) => String(t) === String(inviteTeamId))) {
+            userUpdate.authorizedMinorTeams = [...existingTeams, inviteTeamId]
+          }
+        }
+      }
+
       await payload.update({
         collection: 'users',
         id: user.id,
-        data: { roles: nextRoles } as any,
+        data: userUpdate as any,
         overrideAccess: true,
         ...reqOpts,
       })
@@ -134,7 +148,12 @@ export async function POST(req: Request) {
       return jsonError('Invite has already been accepted or revoked.', 409)
     }
 
-    return NextResponse.json({ accepted: true, invite: outcome.updated, roles: nextRoles })
+    return NextResponse.json({
+      accepted: true,
+      invite: outcome.updated,
+      roles: nextRoles,
+      canViewMinorsGranted: Boolean(invite.canViewMinors),
+    })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to accept invite.'
     logDataEngine('error', 'invites.accept_failed', { requestId, error: message })

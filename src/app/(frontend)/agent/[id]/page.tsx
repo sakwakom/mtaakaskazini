@@ -136,6 +136,7 @@ export default async function CollectMatchPage({
         }}
         initialLedger={initialLedger}
         canExportCsv={getTierLimits(user).canExportCsv}
+        currentUserId={String(user.id)}
         dualJoinPath={
           am.collectionMode === 'dual-agent'
             ? `/agent/${am.id}?join=${encodeURIComponent(signDualJoinToken(am.id, 'away'))}`

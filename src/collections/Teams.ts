@@ -21,6 +21,7 @@ import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { COUNTY_OPTIONS, isKenya } from '../lib/counties'
 import { COUNTRY_OPTIONS, matchCountry } from '../lib/countries'
+import { AGE_GROUP_OPTIONS, isYouthAgeGroup } from '../lib/dataEngine/minorSafeguarding'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 
@@ -109,52 +110,74 @@ export const Teams: CollectionConfig = {
           const fid = fb?.docs?.[0]?.id
           if (fid) data.sport = fid
         }
+        // Youth / under-18 safeguarding: inherit from ageGroup or parent organization
+        const ageGroup = data.ageGroup !== undefined ? data.ageGroup : originalDoc?.ageGroup
+        if (isYouthAgeGroup(ageGroup)) {
+          data.isYouth = true
+        } else {
+          const orgId = idOf(data.organization !== undefined ? data.organization : originalDoc?.organization)
+          if (orgId) {
+            const org: any = await req.payload
+              .findByID({ collection: 'organizations' as any, id: orgId, depth: 0, overrideAccess: true })
+              .catch(() => null)
+            if (org?.isYouthDefault) data.isYouth = true
+          }
+        }
         return data
       },
     ],
     afterChange: [
       async ({ doc, previousDoc, req, operation }) => {
-        // If the team was updated and the name actually changed...
-        if (operation === 'update' && doc.name !== previousDoc.name) {
-          const oldName = previousDoc.name
-          const newName = doc.name
+        // Replace N+1 per-match update loop with a single parameterized SQL update when Postgres pool exists.
+        if (operation === 'update' && previousDoc?.name && doc.name !== previousDoc.name) {
+          const oldName = String(previousDoc.name)
+          const newName = String(doc.name)
 
           try {
-            // Find all historical matches where this team used the old name
-            const matches = await req.payload.find({
-              collection: 'matches',
-              where: {
-                or: [{ home: { equals: oldName } }, { away: { equals: oldName } }],
-              },
-              limit: 10000,
-              depth: 0,
-              overrideAccess: true,
-            })
-
-            // Update the text fields on those matches to match the new name
-            for (const m of matches.docs) {
-              const updateData: any = {}
-              if (m.home === oldName) updateData.home = newName
-              if (m.away === oldName) updateData.away = newName
-
-              if (Object.keys(updateData).length > 0) {
-                await req.payload.update({
-                  collection: 'matches',
-                  id: m.id,
-                  data: updateData,
-                  overrideAccess: true,
-                  // Skip the heavy draft-lineup hooks to prevent DB timeouts
-                  context: { skipHooks: true, skipDraftLineups: true },
-                })
+            const db: any = (req.payload as any)?.db
+            const pool = db?.pool
+            if (pool && typeof pool.query === 'function') {
+              const res = await pool.query(
+                `UPDATE "matches"
+                 SET "home" = CASE WHEN "home" = $1 THEN $2 ELSE "home" END,
+                     "away" = CASE WHEN "away" = $1 THEN $2 ELSE "away" END
+                 WHERE "home" = $1 OR "away" = $1;`,
+                [oldName, newName],
+              )
+              req.payload.logger.info(
+                `Team renamed from "${oldName}" to "${newName}". Atomically updated ${res?.rowCount ?? 0} historical matches.`,
+              )
+            } else {
+              const matches = await req.payload.find({
+                collection: 'matches',
+                where: {
+                  or: [{ home: { equals: oldName } }, { away: { equals: oldName } }],
+                },
+                limit: 500,
+                depth: 0,
+                overrideAccess: true,
+              })
+              for (const m of matches.docs) {
+                const updateData: any = {}
+                if (m.home === oldName) updateData.home = newName
+                if (m.away === oldName) updateData.away = newName
+                if (Object.keys(updateData).length > 0) {
+                  await req.payload.update({
+                    collection: 'matches',
+                    id: m.id,
+                    data: updateData,
+                    overrideAccess: true,
+                    context: { skipHooks: true, skipDraftLineups: true },
+                  })
+                }
               }
+              req.payload.logger.info(
+                `Team renamed from "${oldName}" to "${newName}". Updated ${matches.docs.length} historical matches.`,
+              )
             }
-
-            req.payload.logger.info(
-              `✅ Team renamed from "${oldName}" to "${newName}". Automatically updated ${matches.docs.length} historical matches.`,
-            )
           } catch (err) {
             req.payload.logger.error(
-              `❌ Failed to update historical match names from "${oldName}" to "${newName}": ${String(err)}`,
+              `Failed to update historical match names from "${oldName}" to "${newName}": ${String(err)}`,
             )
           }
         }
@@ -262,6 +285,38 @@ export const Teams: CollectionConfig = {
         { name: 'titles', type: 'number', min: 1, label: 'Times won' },
         { name: 'years', type: 'text', label: 'Seasons won (optional)', admin: { description: 'e.g. 2018, 2019, 2023' } },
       ],
+    },
+    {
+      name: 'organization',
+      type: 'relationship',
+      relationTo: 'organizations' as any,
+      index: true,
+      label: 'Parent organization / club / school (optional)',
+      admin: {
+        description:
+          'Groups senior, women, reserve, and youth squads under one parent club, school, or academy.',
+      },
+    },
+    {
+      name: 'ageGroup',
+      type: 'select',
+      defaultValue: 'senior',
+      index: true,
+      label: 'Age group',
+      options: [...AGE_GROUP_OPTIONS],
+      admin: {
+        description: 'Selecting U18, school, or younger automatically enables private under-18 safeguarding.',
+      },
+    },
+    {
+      name: 'isYouth',
+      type: 'checkbox',
+      defaultValue: false,
+      index: true,
+      label: 'Youth / Under-18 team (players are private — internal only)',
+      admin: {
+        description: 'Players on youth teams are never exposed on public endpoints or public pages.',
+      },
     },
     {
       name: 'owner',

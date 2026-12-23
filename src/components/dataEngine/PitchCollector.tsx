@@ -92,11 +92,13 @@ export function PitchCollector({
   initialLedger,
   canExportCsv,
   dualJoinPath = null,
+  currentUserId = null,
 }: {
   initialMatch: CollectorMatchProp
   initialLedger: LedgerRow[]
   canExportCsv: boolean
   dualJoinPath?: string | null
+  currentUserId?: string | null
 }) {
   const [match, setMatch] = useState<CollectorMatchProp>(initialMatch)
   const {
@@ -110,7 +112,7 @@ export function PitchCollector({
     refreshQueue,
     syncNow,
   } = useOfflineMatchSync(match.id, initialLedger, { pollLive: match.status === 'live' })
-  const onboarding = useOnboarding('pitchTagger')
+  const onboarding = useOnboarding('pitchTagger', currentUserId)
   const [copiedJoin, setCopiedJoin] = useState(false)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const regActionTokenRef = useRef(0)

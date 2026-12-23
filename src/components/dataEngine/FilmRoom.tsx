@@ -96,9 +96,11 @@ type TagConsoleMode = 'pad' | 'arrow' | 'player'
 export function FilmRoom({
   initialMatch,
   initialLedger,
+  currentUserId = null,
 }: {
   initialMatch: FilmMatchProp
   initialLedger: ExtendedLedgerRow[]
+  currentUserId?: string | null
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -119,7 +121,7 @@ export function FilmRoom({
     refreshQueue,
     syncNow,
   } = useOfflineMatchSync<ExtendedLedgerRow>(match.id, initialLedger)
-  const onboarding = useOnboarding('videoTagger')
+  const onboarding = useOnboarding('videoTagger', currentUserId)
   const [statusMsg, setStatusMsg] = useState('')
   const [daylightMode, setDaylightMode] = useState(false)
 

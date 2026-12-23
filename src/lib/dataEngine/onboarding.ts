@@ -53,6 +53,13 @@ export interface MicroTipDef {
 
 export const ONBOARDING_STORAGE_KEY = 'ki-onboarding-v1'
 
+export function onboardingStorageKey(userId?: string | number | null): string {
+  const raw = userId != null ? String(userId).trim() : ''
+  if (!raw) return `${ONBOARDING_STORAGE_KEY}:anon`
+  const safe = raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
+  return `${ONBOARDING_STORAGE_KEY}:${safe || 'anon'}`
+}
+
 export const DEFAULT_ONBOARDING_STATE: OnboardingState = {
   hintsEnabled: true,
   completedTours: {

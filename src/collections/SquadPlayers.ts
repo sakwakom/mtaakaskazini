@@ -11,11 +11,16 @@
  * formations are added in a later step.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { APIError, type CollectionConfig, type Payload } from 'payload'
+import { APIError, type CollectionConfig, type Payload, type Where } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { NATIONALITY_OPTIONS, matchNationality } from '../lib/countries'
 import { invalidateTeamImporterCache } from '../lib/importer/resilience'
 import { MAX_SHIRT_NUMBER, MIN_SHIRT_NUMBER } from '../lib/importer/constants'
+import {
+  isMinorByDob,
+  isYouthTeam,
+  squadPlayerReadAccess,
+} from '../lib/dataEngine/minorSafeguarding'
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
 const playerGenderOf = (teamGender: unknown) =>
@@ -56,7 +61,8 @@ export const SquadPlayers: CollectionConfig = {
       "Each player belongs to one team. Male players join men's teams and female players join women's teams. A shirt number can be used once per team. Goals are linked to these records.",
   },
   access: {
-    read: () => true,
+    // Under-18 player data is NEVER publicly accessible: internal staff or email-invite authorized users only.
+    read: ({ req }): boolean | Where => squadPlayerReadAccess(req.user) as boolean | Where,
     create: ({ req }) => isStaff(req.user),
     update: ({ req }) => isStaff(req.user),
     delete: ({ req }) => isEditorOrAdmin(req.user),
@@ -76,14 +82,19 @@ export const SquadPlayers: CollectionConfig = {
         if (data.nationality)
           data.nationality = matchNationality(data.nationality) ?? data.nationality
 
-        // no gender typed: take it from the team
+        // no gender typed: take it from the team; also enforce strict under-18 minor flag
         const teamId = idOf(data.team ?? originalDoc?.team)
+        let teamDoc: any = null
         if (teamId) {
-          const t: any = await req.payload
+          teamDoc = await req.payload
             .findByID({ collection: 'teams', id: teamId, depth: 0, overrideAccess: true })
             .catch(() => null)
-          const g = playerGenderOf(t?.gender)
+          const g = playerGenderOf(teamDoc?.gender)
           if (g) data.gender = g
+        }
+        const effectiveDob = data.dateOfBirth !== undefined ? data.dateOfBirth : originalDoc?.dateOfBirth
+        if (isMinorByDob(effectiveDob) || isYouthTeam(teamDoc)) {
+          data.isMinor = true
         }
         return data
       },
@@ -304,6 +315,17 @@ export const SquadPlayers: CollectionConfig = {
         if (new Date(t).getUTCFullYear() < 1950) return 'Check the year: it is before 1950.'
         return true
       }) as any,
+    },
+    {
+      name: 'isMinor',
+      type: 'checkbox',
+      defaultValue: false,
+      index: true,
+      label: 'Under 18 (private — internal authorized access only)',
+      admin: {
+        description:
+          'Automatically ticked when Date of birth is under 18 or the team is a youth/school team. Protected records are never exposed publicly.',
+      },
     },
     {
       name: 'injuries',

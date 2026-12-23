@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   DEFAULT_ONBOARDING_STATE,
-  ONBOARDING_STORAGE_KEY,
+  onboardingStorageKey,
   completeTour,
   disableHintsGlobally,
   enableHintsAndResetTour,
@@ -16,25 +16,26 @@ import {
   type TourId,
 } from '@/lib/dataEngine/onboarding'
 
-function readStoredState(): OnboardingState {
+function readStoredState(storageKey: string): OnboardingState {
   if (typeof window === 'undefined') return DEFAULT_ONBOARDING_STATE
   try {
-    return parseOnboardingState(window.localStorage.getItem(ONBOARDING_STORAGE_KEY))
+    return parseOnboardingState(window.localStorage.getItem(storageKey))
   } catch {
     return DEFAULT_ONBOARDING_STATE
   }
 }
 
-function writeStoredState(next: OnboardingState) {
+function writeStoredState(storageKey: string, next: OnboardingState) {
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify(next))
+    window.localStorage.setItem(storageKey, JSON.stringify(next))
   } catch {
     // Ignore storage quota/privacy failures cleanly
   }
 }
 
-export function useOnboarding(tourId: TourId) {
+export function useOnboarding(tourId: TourId, userId?: string | number | null) {
+  const storageKey = onboardingStorageKey(userId)
   const [state, setState] = useState<OnboardingState>(DEFAULT_ONBOARDING_STATE)
   const [hydrated, setHydrated] = useState(false)
   const [activeTour, setActiveTour] = useState(false)
@@ -45,8 +46,9 @@ export function useOnboarding(tourId: TourId) {
   const steps = getTourSteps(tourId)
 
   useEffect(() => {
+    autoLaunchedRef.current = false
     const raf = window.requestAnimationFrame(() => {
-      const loaded = readStoredState()
+      const loaded = readStoredState(storageKey)
       setState(loaded)
       setHydrated(true)
       if (!autoLaunchedRef.current && shouldAutoStartTour(loaded, tourId)) {
@@ -56,15 +58,18 @@ export function useOnboarding(tourId: TourId) {
       }
     })
     return () => window.cancelAnimationFrame(raf)
-  }, [tourId])
+  }, [storageKey, tourId])
 
-  const commitState = useCallback((updater: (prev: OnboardingState) => OnboardingState) => {
-    setState((prev) => {
-      const next = updater(prev)
-      writeStoredState(next)
-      return next
-    })
-  }, [])
+  const commitState = useCallback(
+    (updater: (prev: OnboardingState) => OnboardingState) => {
+      setState((prev) => {
+        const next = updater(prev)
+        writeStoredState(storageKey, next)
+        return next
+      })
+    },
+    [storageKey],
+  )
 
   const startTour = useCallback(() => {
     setActiveMicroTip(null)
