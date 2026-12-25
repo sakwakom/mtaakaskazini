@@ -181,9 +181,31 @@ export function CollectorHub({
   }, [])
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw-collect.js', { scope: '/' }).catch(() => {})
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return
+    const host = window.location.hostname
+    const isDevOrPreview =
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.startsWith('ais-dev-') ||
+      host.endsWith('.run.app')
+    if (isDevOrPreview) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .catch(() => {})
+      if ('caches' in window) {
+        caches
+          .keys()
+          .then((keys) =>
+            Promise.all(keys.filter((k) => k.startsWith('ki-collect-')).map((k) => caches.delete(k))),
+          )
+          .catch(() => {})
+      }
+      return
     }
+    navigator.serviceWorker
+      .register('/sw-collect.js', { scope: '/', updateViaCache: 'none' })
+      .catch(() => {})
   }, [])
 
   useEffect(() => {

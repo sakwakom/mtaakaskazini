@@ -90,4 +90,13 @@ All 43 one-off scripts remain recoverable in Git history, while their operationa
 - Kept interactive client fetches (live tagging, Film Room, quiz actions, error reporting, analytics) while keeping public SEO/content pages server-rendered.
 - Noted `alertCooldownMap` (`src/lib/observability/logger.ts`) and `rateLimit.ts` as non-authoritative single-instance in-memory throttles; move to Redis/DB when scaling horizontally.
 
+## [2026-12-25] Preview Crash Fix: `sw-collect.js` Poisoned Webpack Dev Chunks
+- **Root cause:** Visiting `/agent` registered `/sw-collect.js` (`scope: '/'`) with `ki-collect-shell-v3`, which only treated `localhost`/`127.0.0.1` as dev and cached ALL `/_next/static/` chunks **cache-first forever** on `ais-dev-*.run.app`. After dev restarts, `webpack.js?v=<ts>` loaded fresh while un-hashed dev chunks (`app-pages-internals.js`, `app/(frontend)/layout.js`) came back stale from SW cache, throwing `TypeError: Cannot read properties of undefined (reading 'call')` at `options.factory`.
+- **Fix:**
+  - Bumped `public/sw-collect.js` to `ki-collect-shell-v4` (purges `v3` on activate), skipped `/Kaskazini`, bypassed SW caching completely for `/_next/static/` on dev/preview hosts (`localhost`, `127.0.0.1`, `ais-dev-*`, `*.run.app`), and only cached production `/_next/static/` responses with `Cache-Control: immutable`.
+  - Updated `CollectorHub.tsx` to unregister SW + clear `ki-collect-*` caches on dev/preview hosts and use `updateViaCache: 'none'` in production.
+  - Added `allowedDevOrigins` for `*.run.app` and `Cache-Control: no-store, must-revalidate` for `/sw-collect.js` in `next.config.ts`.
+  - Moved `middleware.ts` -> `src/middleware.ts` (required for Next.js `src/app/`) and returned `404` on unused `/api/graphql` and `/api/graphql-playground` routes.
+
+
 

@@ -43,6 +43,7 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
+  allowedDevOrigins: ['*.run.app', 'ais-dev-qvhvgcfmxnaltlbcnq7gye-685447287421.europe-west1.run.app'],
   eslint: {
     // Standalone demo deployments only serve /demo (which already passes ESLint).
     ignoreDuringBuilds: process.env.DEMO_ONLY_MODE === 'true',
@@ -109,6 +110,12 @@ const nextConfig: NextConfig = {
             key: cspHeaderKey,
             value: [...baseCsp, 'frame-ancestors *'].join('; '),
           },
+        ],
+      },
+      {
+        source: '/sw-collect.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store, must-revalidate' },
         ],
       },
     ]
