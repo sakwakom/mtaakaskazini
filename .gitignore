@@ -61,4 +61,11 @@ loading-gaps.txt
 backups/
 theme-audit.txt
 NEXT_CHAT_CONTEXT.md
-NEXT_CHAT_CONTEXT.md
+
+# local context dumps and verification screenshots
+*-context*.txt
+*_dump.txt
+context-dump.txt
+startup-bundle.txt
+kpl-*.txt
+.agent-verify.png

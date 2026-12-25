@@ -14,5 +14,5 @@
   - Commercial read-only roles: `player-scout` (`Player Scout`), `player-agent` (`Player Agent`).
   - Dynamic feature toggles via `scouting-tier-permissions` global (`Free`, `Pro`, `Enterprise`), co-branding API with CORS-safe base64 logos, and mandatory KI attribution.
 
-## Legacy Script Quarantine
-Historical one-off migration/backfill scripts under `scripts/` are retained untouched for traceability; never execute ad-hoc scripts in production without reading them first and verifying against `migration-guard.mjs`.
+## Legacy Script Policy
+Historical one-off migration/backfill scripts previously under `scripts/archive/` have been distilled into `lessons.md` and removed from the working tree (still recoverable in Git history). Never execute ad-hoc scripts in production without reading them first and verifying against `scripts/migration-guard.mjs`.

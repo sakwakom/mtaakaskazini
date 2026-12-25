@@ -5,7 +5,8 @@ All scripts target the current `src/payload.config.ts` and require a working `.e
 (`DATABASE_URL`, `PAYLOAD_SECRET`).
 
 **Run without `--apply` first.** Most support a dry-run mode that prints what
-would change. Never run `archive/` scripts again unless you know what you're undoing.
+would change. Historical one-off scripts were distilled into `lessons.md` and
+removed from the working tree (still available in Git history).
 
 ## `check-db.mjs` (top level)
 
@@ -61,17 +62,13 @@ stadium is genuinely double-booked (e.g. Afraha on 14 Nov had both a KPL match
 and a WPL match), both will be inserted. Verify posters don't collide before
 `--apply`.
 
-## `archive/` — applied, one-off, superseded
+## `archive/` — retired to `lessons.md`
 
-**Do not run.** Kept for reproducibility and audit trail.
+The 43 historical one-off scripts previously stored here (data repairs,
+superseded stadium/index scripts, lineup imports `-v4` through `-v11`, audits,
+and fixture setup) were distilled into `lessons.md` and removed from the
+working tree. They remain recoverable in Git history if ever needed.
 
-- `fix-*.mjs` (17) — one-off data repairs
-- `add-rugby-stadiums*.mjs` (3) — superseded by `src/migrations/`
-- `apply-image-lineups*.mjs` (7) — latest is `-v11`
-- `audit-*.mjs`, `find-*.mjs` (6) — one-off audits
-- `create-all-kenya-cups`, `create-blakblad-fixtures`, `create-missing-kenya-cup-men`, `add-caf-a` — one-off fixture setup
-- `cleanup-and-link`, `clear-constituencies`, `backfill-stadium-ownership`, `link-all-rugby-stadiums`, `link-masaku`, `reconcile-kenya-cup-men` — one-off data cleanup
-- `add-indexes.mjs` — paired with `src/migrations/20261111_143802_add_performance_indexes.ts`
 ## Importing payload config from a script
 
 Scripts under `scripts/` (top level) can use:
