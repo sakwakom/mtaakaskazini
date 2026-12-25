@@ -1,8 +1,9 @@
 /**
  * robots.ts
- * /robots.txt: lets search engines crawl the public site, blocks aggressive AI/scraper bots,
- * and keeps crawlers out of admin, API, scheduled jobs, internal Data Engine/demo surfaces,
+ * /robots.txt: lets search engines crawl the public site (including JS/CSS), blocks aggressive
+ * AI/scraper bots, and keeps crawlers out of API, scheduled jobs, internal Data Engine/demo surfaces,
  * and account/form pages. Uploaded media (/api/media/) stays open for article images.
+ * The custom admin route is intentionally omitted here and marked noindex via middleware headers.
  */
 import type { MetadataRoute } from 'next'
 import { absUrl } from '@/lib/site'
@@ -30,7 +31,6 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: '*',
         allow: ['/', '/api/media/'],
         disallow: [
-          '/Kaskazini',
           '/agent/',
           '/admin-dashboard/',
           '/demo/',

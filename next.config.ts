@@ -42,6 +42,7 @@ const EMBED_FRAME_HOSTS = [
 const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  productionBrowserSourceMaps: false,
   eslint: {
     // Standalone demo deployments only serve /demo (which already passes ESLint).
     ignoreDuringBuilds: process.env.DEMO_ONLY_MODE === 'true',

@@ -51,7 +51,7 @@ export const QuizPlayers: CollectionConfig = {
     },
     { name: 'phoneVerified', type: 'checkbox', defaultValue: false },
     { name: 'phoneCodeHash', type: 'text', admin: { hidden: true }, access: { read: () => false } },
-    { name: 'phoneCodeExpires', type: 'date', admin: { hidden: true } },
+    { name: 'phoneCodeExpires', type: 'date', admin: { hidden: true }, access: { read: () => false } },
     {
       name: 'rank',
       type: 'select',
@@ -145,6 +145,7 @@ export const QuizPlayers: CollectionConfig = {
       min: 1910,
       max: 2100,
       admin: { hidden: true, description: 'Used strictly to classify age band for safeguarding.' },
+      access: { read: ({ req }) => isAdmin(req.user) },
     },
     {
       name: 'ageBand',

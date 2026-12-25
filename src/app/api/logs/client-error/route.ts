@@ -7,6 +7,7 @@
  * - Logs structured JSON via logRouteEvent and persists to `error-logs` when Postgres is connected
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import crypto from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
@@ -14,21 +15,26 @@ import { createRequestId, logRouteEvent } from '@/lib/logger'
 import { hashIp, sanitizeClientErrorPayload } from '@/lib/observability'
 import { logAppError } from '@/lib/observability/logger'
 import { RateLimitError, enforceRateLimit } from '@/lib/rateLimit'
+import { getClientIp } from '@/lib/requestIp'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const MAX_BODY_BYTES = 16 * 1024
 
-function getClientIp(req: Request): string {
-  const xff = req.headers.get('x-forwarded-for')
-  if (xff) return xff.split(',')[0]?.trim() || 'unknown'
-  return req.headers.get('x-real-ip')?.trim() || 'unknown'
+function ipHashSalt(): string {
+  const configured = (process.env.PAYLOAD_SECRET || '').trim()
+  if (configured.length > 0) return configured
+  const g = globalThis as { __kaskaziniObsSalt?: string }
+  if (!g.__kaskaziniObsSalt) {
+    g.__kaskaziniObsSalt = crypto.randomBytes(32).toString('hex')
+  }
+  return g.__kaskaziniObsSalt
 }
 
 export async function POST(req: Request) {
   const requestId = createRequestId()
-  const ipHash = hashIp(getClientIp(req), process.env.PAYLOAD_SECRET || 'kaskazini-obs')
+  const ipHash = hashIp(getClientIp(req.headers), ipHashSalt())
 
   try {
     enforceRateLimit(`client-error:${ipHash}`, 20, 60_000)

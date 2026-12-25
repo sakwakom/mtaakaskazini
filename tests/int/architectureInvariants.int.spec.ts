@@ -313,4 +313,46 @@ describe('Architecture invariants & fast-check property suite', () => {
     expect(validStatuses.has(normalizeGlobalMatchStatus('postponed'))).toBe(true)
     expect(normalizeGlobalMatchStatus('bogus')).toBe('scheduled')
   })
+
+  it('enforces public-surface hardening, API field hiding, and SEO-safe admin hiding', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const { default: robots } = await import('@/app/robots')
+    const { QuizPlayers } = await import('@/collections/QuizPlayers')
+
+    // 1. Custom admin URL must stay OUT of robots.txt (noindex header handles search hiding)
+    const robotsOut = robots()
+    const allDisallows = (Array.isArray(robotsOut.rules) ? robotsOut.rules : [robotsOut.rules]).flatMap(
+      (r) => (Array.isArray(r.disallow) ? r.disallow : r.disallow ? [r.disallow] : []),
+    )
+    expect(allDisallows.some((p) => p.toLowerCase().includes('kaskazini'))).toBe(false)
+    expect(allDisallows.some((p) => p === '/_next/' || p === '/_next')).toBe(false)
+
+    // 2. Sensitive QuizPlayers fields must be stripped via field-level access.read
+    const fields = QuizPlayers.fields as any[]
+    const phoneCodeHash = fields.find((f) => f.name === 'phoneCodeHash')
+    const phoneCodeExpires = fields.find((f) => f.name === 'phoneCodeExpires')
+    const birthYear = fields.find((f) => f.name === 'birthYear')
+    expect(phoneCodeHash?.access?.read?.({ req: { user: null } })).toBe(false)
+    expect(phoneCodeExpires?.access?.read?.({ req: { user: null } })).toBe(false)
+    expect(birthYear?.access?.read?.({ req: { user: null } })).toBe(false)
+    expect(birthYear?.access?.read?.({ req: { user: { id: 1, role: 'reader', roles: ['reader'] } } })).toBe(false)
+    expect(birthYear?.access?.read?.({ req: { user: { id: 1, role: 'admin', roles: ['admin'] } } })).toBe(true)
+
+    // 3. Static config assertions: no poweredByHeader, no browser source maps, GraphQL disabled
+    const nextCfg = fs.readFileSync(path.resolve(process.cwd(), 'next.config.ts'), 'utf8')
+    expect(nextCfg).toContain('poweredByHeader: false')
+    expect(nextCfg).toContain('productionBrowserSourceMaps: false')
+
+    const payloadCfg = fs.readFileSync(path.resolve(process.cwd(), 'src/payload.config.ts'), 'utf8')
+    expect(payloadCfg).toMatch(/graphQL\s*:\s*\{[\s\S]*?disable\s*:\s*true/)
+
+    // 4. Internal uploaded docs/screenshots must not sit inside public/assets/aistudio
+    expect(fs.existsSync(path.resolve(process.cwd(), 'public/assets/aistudio'))).toBe(false)
+
+    // 5. Next.js src/app/ requires src/middleware.ts (root middleware.ts is silently ignored)
+    expect(fs.existsSync(path.resolve(process.cwd(), 'src/middleware.ts'))).toBe(true)
+    expect(fs.existsSync(path.resolve(process.cwd(), 'middleware.ts'))).toBe(false)
+  })
 })
+

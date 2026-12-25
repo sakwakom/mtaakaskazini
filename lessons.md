@@ -75,3 +75,19 @@ All 43 one-off scripts remain recoverable in Git history, while their operationa
 - Updated `.gitignore` to ignore `*-context*.txt`, `*_dump.txt`, `context-dump.txt`, `startup-bundle.txt`, `kpl-*.txt`, and `.agent-verify.png`, and deduplicated `NEXT_CHAT_CONTEXT.md`.
 - Trimmed `README.md` from ~12,875 lines (14+ repeated directory-tree dumps) down to the concise setup guide and fixed the admin path note from `/admin` to `/Kaskazini`.
 
+## [2026-12-25] Playbook Invariants, Public-File Relocation & Hardening Audit
+
+### Applied Changes
+- **Relocated uploaded files out of `public/`:** Moved `public/assets/aistudio/` (8 `.md` files + 10 screenshots) to `docs/archive/aistudio-uploads/` so internal specs/handoffs are no longer downloadable on the live web.
+- **Folded `playbook-pointer_349cc448.md` invariants into `docs/SECURITY.md`:** Documented all 10 core invariants (R-01, R-03, R-04, R-14, R-27, R-28, R-46, L-3, R-50, R-47/R-48), the edge/infrastructure checklist (Cloudflare WAF, Nginx/Caddy dot-file deny), and the rule to never silently ignore uploaded `.md` files.
+- **Next.js & Payload hardening:** Explicitly set `productionBrowserSourceMaps: false` in `next.config.ts` (`poweredByHeader: false` was already set); disabled unused GraphQL (`graphQL: { disable: true, disablePlaygroundInProduction: true }`) in `src/payload.config.ts`.
+- **Crawler & scanner protection:** Removed `/Kaskazini` from `src/app/robots.ts` so scanners do not discover the custom admin route; added `src/lib/requestSecurity.ts` + `middleware.ts` to emit `X-Robots-Tag: noindex, nofollow` on `/Kaskazini` and return `404` for hidden dot-file probes (`/.env`, `/.git`, `/.htaccess`, encoded `%2e` variants) while keeping `/.well-known/` open.
+- **API field privacy & client-error hardening:** Added field-level `access.read` restrictions to `QuizPlayers.phoneCodeExpires` (`() => false`) and `QuizPlayers.birthYear` (`isAdmin`) because `admin.hidden: true` alone does not strip REST responses. Switched `src/app/api/logs/client-error/route.ts` to hardened `getClientIp(req.headers)` from `@/lib/requestIp` and removed the hardcoded `'kaskazini-obs'` salt fallback.
+- **Tests:** Added `src/lib/requestSecurity.test.ts` and a hardening invariant check in `tests/int/architectureInvariants.int.spec.ts`.
+
+### Deliberate Non-Changes
+- Did **not** rename `/api` (would break 30+ client fetches, `/api/media/file/**` images, embeds, cron hooks, and tests). Protected instead by collection permissions, CSRF checks, and auth.
+- Kept interactive client fetches (live tagging, Film Room, quiz actions, error reporting, analytics) while keeping public SEO/content pages server-rendered.
+- Noted `alertCooldownMap` (`src/lib/observability/logger.ts`) and `rateLimit.ts` as non-authoritative single-instance in-memory throttles; move to Redis/DB when scaling horizontally.
+
+

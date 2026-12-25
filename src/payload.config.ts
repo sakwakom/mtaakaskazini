@@ -204,6 +204,11 @@ export default buildConfig({
   routes: {
     admin: '/Kaskazini',
   },
+  // Disable unused GraphQL endpoint & playground so scanners cannot introspect schema
+  graphQL: {
+    disable: true,
+    disablePlaygroundInProduction: true,
+  },
   email: process.env.RESEND_API_KEY
     ? resendAdapter({
         defaultFromAddress: process.env.EMAIL_FROM || 'onboarding@resend.dev',
