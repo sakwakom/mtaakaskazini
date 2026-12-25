@@ -5,8 +5,10 @@
 import Link from 'next/link'
 import { RANK_VIEWS, fmtMs, kes } from '@/lib/quizCore'
 import type { RankRow } from '@/lib/quizRank'
+import { RankBadge } from './RankBadge'
 
 export function RankTabs({ base, current }: { base: string; current: string }) {
+  const sep = base.includes('?') ? '&' : '?'
   return (
     <div className="mb-6 flex gap-2 overflow-x-auto border-b border-rule pb-px" id="rankings">
       {RANK_VIEWS.map((v) => {
@@ -14,7 +16,7 @@ export function RankTabs({ base, current }: { base: string; current: string }) {
         return (
           <Link
             key={v.id}
-            href={`${base}?r=${v.id}#rankings`}
+            href={`${base}${sep}r=${v.id}#rankings`}
             className={`kicker whitespace-nowrap border-b-2 px-4 py-3 transition-colors ${
               on
                 ? 'border-accent font-bold text-text'
@@ -55,7 +57,14 @@ export function LeaderTable({ rows, showWon }: { rows: RankRow[]; showWon?: bool
               className="border-b border-rule last:border-0 hover:bg-neutral-50 dark:hover:bg-neutral-900/50 transition-colors"
             >
               <td className="px-4 py-3 font-bold tabular-nums">{i + 1}</td>
-              <td className="px-4 py-3 font-bold text-text">{r.username}</td>
+              <td className="px-4 py-3 font-bold text-text">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href={`/quiz/u/${encodeURIComponent(r.username)}`} className="hover:underline">
+                    {r.username}
+                  </Link>
+                  <RankBadge rank={r.rank} />
+                </div>
+              </td>
               <td className="px-4 py-3 text-right font-bold tabular-nums">{r.score}</td>
               <td className="px-4 py-3 text-right tabular-nums text-neutral-500">{fmtMs(r.ms)}</td>
               <td className="px-4 py-3 text-right tabular-nums text-neutral-500">{r.plays}</td>

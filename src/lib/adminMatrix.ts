@@ -65,7 +65,7 @@ export function getMatrixEntities(payload: Payload): MatrixEntity[] {
   })
 
   // --- 2. AUTO-DISCOVER ALL COLLECTIONS ---
-  const ignore = ['users', 'payload-preferences', 'payload-migrations', 'search', 'page-views', 'contact-messages', 'subscribers', 'notification-prefs']
+  const ignore = ['users', 'payload-preferences', 'payload-migrations', 'search', 'page-views', 'contact-messages', 'subscribers', 'notification-prefs', 'matrix-saved-views']
 
   payload.config.collections.forEach((coll) => {
     if (ignore.includes(coll.slug)) return

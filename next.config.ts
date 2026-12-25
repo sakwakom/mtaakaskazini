@@ -1,4 +1,6 @@
 import { withPayload } from '@payloadcms/next/withPayload'
+import dotenv from 'dotenv'
+import fs from 'fs'
 import type { NextConfig } from 'next'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -7,6 +9,13 @@ const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
 const isProd = process.env.NODE_ENV === 'production'
+
+if (!isProd && fs.existsSync(path.join(dirname, '.env'))) {
+  const currentDb = process.env.DATABASE_URL || ''
+  if (!currentDb || currentDb.startsWith('mongodb://127.0.0.1/your-database-name')) {
+    dotenv.config({ path: path.join(dirname, '.env'), override: true })
+  }
+}
 
 // Hosts allowed inside iframes. Generated from src/lib/embeds.ts; tests/int/cspHosts.int.spec.ts fails if they drift apart.
 const EMBED_FRAME_HOSTS = [
@@ -38,7 +47,7 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: process.env.DEMO_ONLY_MODE === 'true',
   },
   async headers() {
-    const cspDirectives = [
+    const baseCsp = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://www.googletagmanager.com https://plausible.io https://*.clarity.ms https://connect.facebook.net",
       "img-src 'self' data: blob: https:",
@@ -52,12 +61,15 @@ const nextConfig: NextConfig = {
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
-      ...(isProd ? ["frame-ancestors 'none'"] : []),
     ]
+    const cspHeaderKey =
+      process.env.CSP_ENFORCE === 'true'
+        ? 'Content-Security-Policy'
+        : 'Content-Security-Policy-Report-Only'
 
     return [
       {
-        source: '/(.*)',
+        source: '/((?!quiz/embed(?:/|$)).*)',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -73,11 +85,28 @@ const nextConfig: NextConfig = {
             : []),
           {
             // report-only until CSP_ENFORCE=true is set at BUILD time (headers() is evaluated during the build)
-            key:
-              process.env.CSP_ENFORCE === 'true'
-                ? 'Content-Security-Policy'
-                : 'Content-Security-Policy-Report-Only',
-            value: cspDirectives.join('; '),
+            key: cspHeaderKey,
+            value: [...baseCsp, ...(isProd ? ["frame-ancestors 'none'"] : [])].join('; '),
+          },
+        ],
+      },
+      {
+        source: '/quiz/embed/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          ...(isProd
+            ? [
+                {
+                  key: 'Strict-Transport-Security',
+                  value: 'max-age=31536000; includeSubDomains',
+                },
+              ]
+            : []),
+          {
+            key: cspHeaderKey,
+            value: [...baseCsp, 'frame-ancestors *'].join('; '),
           },
         ],
       },
@@ -102,13 +131,20 @@ const nextConfig: NextConfig = {
       '.js': ['.ts', '.tsx', '.js', '.jsx'],
       '.mjs': ['.mts', '.mjs'],
     }
+    webpackConfig.watchOptions = {
+      ...(webpackConfig.watchOptions ?? {}),
+      ignored: [
+        '**/.git/**',
+        '**/.playwright-cli/**',
+        '**/backups/**',
+        '**/node_modules/**',
+      ],
+    }
 
     return webpackConfig
   },
-  experimental: {
-    turbo: {
-      root: path.resolve(dirname),
-    },
+  turbopack: {
+    root: path.resolve(dirname),
   },
 }
 

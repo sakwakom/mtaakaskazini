@@ -12,6 +12,13 @@ import { LogoutButton } from './LogoutButton'
 import { SectionSubNav } from './SectionSubNav'
 import { Wordmark } from './Wordmark'
 import { HeaderNavLink } from './HeaderNavLink'
+import {
+  DEFAULT_SITE_CONTROLS,
+  isNavEnabled,
+  isPathEnabled,
+  type NavControlKey,
+  type SiteControlsState,
+} from '@/lib/siteControls'
 
 type MegaItem = {
   title: string
@@ -372,30 +379,52 @@ async function getFeaturedStory() {
 const menuLink =
   'block px-4 py-2.5 font-mono text-[11px] uppercase tracking-widest text-white/60 hover:text-[#83c68e] hover:bg-white/5 transition-colors'
 
-export async function Header() {
+export async function Header({ controls }: { controls?: SiteControlsState } = {}) {
+  const c = controls ?? DEFAULT_SITE_CONTROLS
   const user = await getCurrentUser()
   const featured = await getFeaturedStory()
 
-  const navItems = [
+  const allNavItems: {
+    key: string
+    navKey: NavControlKey
+    label: string
+    href: string
+    mega: MegaColumn[]
+  }[] = [
     {
       key: 'the-analyst',
+      navKey: 'theAnalyst',
       label: 'The Analyst',
       href: '/sports/the-analyst',
       mega: MEGA_MENUS.analyst,
     },
-    { key: 'features', label: 'Features', href: '/features', mega: MEGA_MENUS.features },
-    { key: 'livescores', label: 'Livescores', href: '/livescores', mega: MEGA_MENUS.livescores },
-    { key: 'quiz', label: 'Quiz', href: '/quiz', mega: MEGA_MENUS.quiz },
-    { key: 'polls', label: 'Polls', href: '/polls', mega: MEGA_MENUS.polls },
-    { key: 'jobs', label: 'Jobs', href: '/jobs', mega: MEGA_MENUS.jobs },
-    { key: 'events', label: 'Events', href: '/events', mega: MEGA_MENUS.events },
+    { key: 'features', navKey: 'features', label: 'Features', href: '/features', mega: MEGA_MENUS.features },
+    { key: 'livescores', navKey: 'livescores', label: 'Livescores', href: '/livescores', mega: MEGA_MENUS.livescores },
+    { key: 'quiz', navKey: 'quiz', label: 'Quiz', href: '/quiz', mega: MEGA_MENUS.quiz },
+    { key: 'polls', navKey: 'polls', label: 'Polls', href: '/polls', mega: MEGA_MENUS.polls },
+    { key: 'jobs', navKey: 'jobs', label: 'Jobs', href: '/jobs', mega: MEGA_MENUS.jobs },
+    { key: 'events', navKey: 'events', label: 'Events', href: '/events', mega: MEGA_MENUS.events },
   ]
 
+  const navItems = allNavItems
+    .filter((n) => isNavEnabled(c, n.navKey) && isPathEnabled(c, n.href))
+    .map((n) => ({
+      ...n,
+      mega: n.mega
+        .map((col) => ({
+          ...col,
+          items: col.items.filter((item) => isPathEnabled(c, item.href)),
+        }))
+        .filter((col) => col.items.length > 0),
+    }))
+
+  const visibleSectionKeys = SECTION_KEYS.filter((k) => isPathEnabled(c, SECTIONS[k].base))
+
   const mobile = [
-    ...SECTION_KEYS.map((k) => ({ href: SECTIONS[k].base, label: SECTIONS[k].title })),
+    ...visibleSectionKeys.map((k) => ({ href: SECTIONS[k].base, label: SECTIONS[k].title })),
     ...navItems.map((n) => ({ href: n.href, label: n.label })),
-    { href: '/subscribe', label: 'Subscribe' },
-    { href: '/#newsletter', label: 'Newsletter' },
+    ...(isNavEnabled(c, 'subscribe') ? [{ href: '/subscribe', label: 'Subscribe' }] : []),
+    ...(isNavEnabled(c, 'newsletterLink') ? [{ href: '/#newsletter', label: 'Newsletter' }] : []),
   ]
 
   // pages that light up each menu: its own page, plus its dropdown pages that no other menu owns
@@ -404,16 +433,17 @@ export async function Header() {
   const matchFor = (n: (typeof navItems)[number]) => {
     const others = navItems.filter((x) => x.key !== n.key).map((x) => pathOf(x.href))
     const own = pathOf(n.href)
-    const items = n.mega.flatMap((c) => c.items.map((i) => pathOf(i.href)))
+    const items = n.mega.flatMap((col) => col.items.map((i) => pathOf(i.href)))
     return [...new Set([own, ...items])].filter((p) => p === own || !others.some((o) => underOwn(p, o)))
   }
 
   return (
     <header className="sticky top-0 w-full z-50 bg-[#101a14]">
       {/* Top Utility Bar */}
+      {isNavEnabled(c, 'topUtilityBar') && (
       <div className="bg-[#0a0a0a] py-2 border-b border-dotted border-white/15">
         <ul className="font-mono text-[10px] flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 px-3 text-white/60 uppercase tracking-widest sm:gap-x-3">
-          {SECTION_KEYS.map((k, i) => (
+          {visibleSectionKeys.map((k, i) => (
             <li key={k} className="flex items-center gap-1.5 sm:gap-3 shrink-0">
               {i > 0 && (
                 <span aria-hidden="true" className="opacity-30">
@@ -449,6 +479,7 @@ export async function Header() {
           )}
         </ul>
       </div>
+      )}
 
       {/* Fixed Full-Width Main Nav */}
       <div className="border-b border-dotted border-white/15">
@@ -539,33 +570,39 @@ export async function Header() {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-            <Link
-              href="/#newsletter"
-              prefetch={false}
-              className="font-mono text-[11px] uppercase tracking-widest text-white/40 hover:text-[#83c68e] transition-colors hidden md:inline"
-            >
-              Newsletter
-            </Link>
-            <Link href="/subscribe" prefetch={false} className="btn-cta hidden sm:inline-flex">
-              Subscribe
-            </Link>
-            <Link
-              href="/search"
-              aria-label="Search"
-              className="flex h-8 w-8 items-center justify-center border border-dotted border-white/30 bg-transparent hover:border-[#83c68e] text-white/60 hover:text-[#83c68e] transition-all"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
+            {isNavEnabled(c, 'newsletterLink') && (
+              <Link
+                href="/#newsletter"
+                prefetch={false}
+                className="font-mono text-[11px] uppercase tracking-widest text-white/40 hover:text-[#83c68e] transition-colors hidden md:inline"
               >
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-3.5-3.5" />
-              </svg>
-            </Link>
+                Newsletter
+              </Link>
+            )}
+            {isNavEnabled(c, 'subscribe') && (
+              <Link href="/subscribe" prefetch={false} className="btn-cta hidden sm:inline-flex">
+                Subscribe
+              </Link>
+            )}
+            {isNavEnabled(c, 'search') && (
+              <Link
+                href="/search"
+                aria-label="Search"
+                className="flex h-8 w-8 items-center justify-center border border-dotted border-white/30 bg-transparent hover:border-[#83c68e] text-white/60 hover:text-[#83c68e] transition-all"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+              </Link>
+            )}
 
             <details className="relative">
               <summary
@@ -668,7 +705,7 @@ export async function Header() {
         </div>
       </div>
 
-      <SectionSubNav />
+      {isNavEnabled(c, 'sectionSubNav') && <SectionSubNav />}
     </header>
   )
 }

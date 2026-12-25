@@ -7,12 +7,13 @@
  * and display, phone and username validation.
  */
 export const TZ = 'Africa/Nairobi'
-export type Period = 'daily' | 'weekly' | 'monthly' | 'overall'
-export const PERIODS: Period[] = ['daily', 'weekly', 'monthly', 'overall']
+export type Period = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'overall'
+export const PERIODS: Period[] = ['daily', 'weekly', 'monthly', 'yearly', 'overall']
 export const PERIOD_LABEL: Record<Period, string> = {
   daily: 'Daily',
   weekly: 'Weekly',
   monthly: 'Monthly',
+  yearly: 'Year wrap',
   overall: 'Overall',
 }
 
@@ -33,11 +34,24 @@ export function periodKeys(d: Date = new Date()) {
   t.setUTCDate(t.getUTCDate() + 4 - dow)
   const wy = t.getUTCFullYear()
   const wk = Math.ceil(((t.getTime() - Date.UTC(wy, 0, 1)) / 86400000 + 1) / 7)
-  return { day: `${y}-${pad(m)}-${pad(day)}`, week: `${wy}-W${pad(wk)}`, month: `${y}-${pad(m)}` }
+  return {
+    day: `${y}-${pad(m)}-${pad(day)}`,
+    week: `${wy}-W${pad(wk)}`,
+    month: `${y}-${pad(m)}`,
+    year: `${y}`,
+  }
 }
 
 export const keyOfPeriod = (p: Period, k = periodKeys()) =>
-  p === 'daily' ? k.day : p === 'weekly' ? k.week : p === 'monthly' ? k.month : 'overall'
+  p === 'daily'
+    ? k.day
+    : p === 'weekly'
+      ? k.week
+      : p === 'monthly'
+        ? k.month
+        : p === 'yearly'
+          ? k.year
+          : 'overall'
 
 export function previousKey(p: Period): string {
   const k = periodKeys()
@@ -47,6 +61,7 @@ export function previousKey(p: Period): string {
     const [y, m] = k.month.split('-').map(Number)
     return m === 1 ? `${y - 1}-12` : `${y}-${pad(m - 1)}`
   }
+  if (p === 'yearly') return String(Number(k.year) - 1)
   return 'overall'
 }
 
@@ -57,6 +72,7 @@ export const RANK_VIEWS: { id: string; label: string; period: Period; prev: bool
   { id: 'lastweek', label: 'Last week', period: 'weekly', prev: true },
   { id: 'month', label: 'This month', period: 'monthly', prev: false },
   { id: 'lastmonth', label: 'Last month', period: 'monthly', prev: true },
+  { id: 'year', label: 'Year wrap', period: 'yearly', prev: false },
   { id: 'overall', label: 'Overall', period: 'overall', prev: false },
 ]
 
@@ -87,16 +103,18 @@ export const rightAnswerText = (q: QDoc) =>
     ? (optionTexts(q)[(q.correctOption ?? 1) - 1] ?? '')
     : (answerLines(q)[0] ?? '')
 
-export const norm = (s: string) =>
-  s
+const DEFAULT_STOPWORDS_RE = /\b(the|a|an|ya|wa|la|na|kwa|za|ni)\b/g
+
+export const norm = (s: string, ignoreDefaultWords = true) => {
+  const base = s
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/&/g, ' and ')
     .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\b(the|a|an)\b/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+  const stripped = ignoreDefaultWords ? base.replace(DEFAULT_STOPWORDS_RE, ' ') : base
+  return stripped.replace(/\s+/g, ' ').trim()
+}
 
 function lev(a: string, b: string) {
   if (!a.length) return b.length
@@ -112,12 +130,18 @@ function lev(a: string, b: string) {
   return prev[b.length]
 }
 
-export function grade(q: QDoc, option: number | null, text: string): boolean {
+export function grade(
+  q: QDoc,
+  option: number | null,
+  text: string,
+  opts?: { ignoreDefaultWords?: boolean },
+): boolean {
   if (q.type === 'choice') return option !== null && option === (q.correctOption ?? 0) - 1
-  const n = norm(text)
+  const ignoreDefault = opts?.ignoreDefaultWords !== false
+  const n = norm(text, ignoreDefault)
   if (!n) return false
   return answerLines(q).some((a) => {
-    const na = norm(a)
+    const na = norm(a, ignoreDefault)
     return n === na || (na.length >= 6 && lev(n, na) <= 1)
   })
 }

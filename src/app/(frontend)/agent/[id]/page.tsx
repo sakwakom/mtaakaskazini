@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { isAgent } from '@/access/roles'
 import { DualJoinClient } from '@/components/dataEngine/DualJoinClient'
 import { PitchCollector, type RosterSlot } from '@/components/dataEngine/PitchCollector'
+import { ClientErrorBoundary } from '@/components/ClientErrorBoundary'
 import { getPayloadClient } from '@/lib/articles'
 import { getDataEngineUser } from '@/lib/auth'
 import { signDualJoinToken, verifyDualJoinToken } from '@/lib/dataEngine/dualJoin'
@@ -119,30 +120,32 @@ export default async function CollectMatchPage({
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-3 py-4 xl:px-5">
-      <PitchCollector
-        initialMatch={{
-          id: String(am.id),
-          label: am.label || `${am.homeName} v ${am.awayName}`,
-          sportKind,
-          homeName: am.homeName,
-          awayName: am.awayName,
-          status: am.status || 'scheduled',
-          currentMinute: Number(am.currentMinute ?? 0),
-          collectionMode: am.collectionMode === 'dual-agent' ? 'dual-agent' : 'single-agent',
-          liveSyncApproved: Boolean(am.liveSyncApproved),
-          approvalStatus: am.approvalStatus || 'draft',
-          homeRoster,
-          awayRoster,
-        }}
-        initialLedger={initialLedger}
-        canExportCsv={getTierLimits(user).canExportCsv}
-        currentUserId={String(user.id)}
-        dualJoinPath={
-          am.collectionMode === 'dual-agent'
-            ? `/agent/${am.id}?join=${encodeURIComponent(signDualJoinToken(am.id, 'away'))}`
-            : null
-        }
-      />
+      <ClientErrorBoundary workspace="pitch-collector" fallbackTitle="Match tagger hit a snag">
+        <PitchCollector
+          initialMatch={{
+            id: String(am.id),
+            label: am.label || `${am.homeName} v ${am.awayName}`,
+            sportKind,
+            homeName: am.homeName,
+            awayName: am.awayName,
+            status: am.status || 'scheduled',
+            currentMinute: Number(am.currentMinute ?? 0),
+            collectionMode: am.collectionMode === 'dual-agent' ? 'dual-agent' : 'single-agent',
+            liveSyncApproved: Boolean(am.liveSyncApproved),
+            approvalStatus: am.approvalStatus || 'draft',
+            homeRoster,
+            awayRoster,
+          }}
+          initialLedger={initialLedger}
+          canExportCsv={getTierLimits(user).canExportCsv}
+          currentUserId={String(user.id)}
+          dualJoinPath={
+            am.collectionMode === 'dual-agent'
+              ? `/agent/${am.id}?join=${encodeURIComponent(signDualJoinToken(am.id, 'away'))}`
+              : null
+          }
+        />
+      </ClientErrorBoundary>
     </div>
   )
 }

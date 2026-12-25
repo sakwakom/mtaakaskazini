@@ -16,6 +16,7 @@ import type { Where } from 'payload'
 import { ChartCard } from '@/components/ChartCard'
 import { Donut } from '@/components/Donut'
 import { KpiStrip } from '@/components/KpiStrip'
+import { PageCharts } from '@/components/PageCharts'
 import { Scatter } from '@/components/Scatter'
 import { shortComp } from '@/lib/abbrev'
 import { getPayloadClient } from '@/lib/articles'
@@ -324,6 +325,7 @@ export default async function Page({
   return (
     <div className="py-8">
       <h1 className="headline mb-3 border-b border-ink pb-4 text-5xl md:text-6xl">Players</h1>
+      <PageCharts page="players" slot="top" className="mb-6" />
       <nav className="mb-2 flex gap-1 overflow-x-auto" aria-label="Sport">
         {sports.map((s: any) => (
           <Link
@@ -696,6 +698,8 @@ export default async function Page({
           )}
         </>
       )}
+      <PageCharts page="players" slot="middle" className="mt-8" />
+      <PageCharts page="players" slot="bottom" className="mt-8" />
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { unstable_cache } from 'next/cache'
 import Link from 'next/link'
 import type { Where } from 'payload'
 import { BarList } from '@/components/BarList'
+import { PageCharts } from '@/components/PageCharts'
 import { getPayloadClient } from '@/lib/articles'
 import { matchCounty } from '@/lib/counties'
 import { safeHttp } from '@/lib/events'
@@ -379,6 +380,7 @@ export default async function StadiumsPage({
           Find a pitch near you on Pata Grao →
         </Link>
       </p>
+      <PageCharts page="stadiums" slot="top" className="mb-6" />
 
       <form
         action="/sports/stadiums"
@@ -870,6 +872,8 @@ export default async function StadiumsPage({
         read much into. Stadiums whose ownership has not been set yet are left out when you filter
         by ownership or managing authority.
       </p>
+      <PageCharts page="stadiums" slot="middle" className="mt-8" />
+      <PageCharts page="stadiums" slot="bottom" className="mt-8" />
     </div>
   )
 }

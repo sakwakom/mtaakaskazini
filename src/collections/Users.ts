@@ -12,6 +12,7 @@ import { BSKY_RE, TWITTER_RE, blueskyHandle, httpsOn, twitterHandle } from '../l
 import { SITE_NAME, getSiteUrl } from '@/lib/site'
 import { getClientIp } from '../lib/requestIp'
 import { RateLimitError, enforceRateLimit } from '../lib/rateLimit'
+import { isValidBrandHttpsUrl } from '../lib/dataEngine/scoutingPermissions'
 
 const clean = (s: string) => s.replace(/[<>&"']/g, '')
 
@@ -139,17 +140,20 @@ export const Users: CollectionConfig = {
         { label: 'Author', value: 'author' },
         { label: 'Editor', value: 'editor' },
         { label: 'Admin', value: 'admin' },
-        { label: 'Team Agent', value: 'team-agent' },
-        { label: 'Super Agent', value: 'super-agent' },
-        { label: 'Individual Agent', value: 'individual-agent' },
+        { label: 'Club Data Operator', value: 'team-agent' },
+        { label: 'Lead Data Supervisor', value: 'super-agent' },
+        { label: 'Data Tagging Operator', value: 'individual-agent' },
         { label: 'Player Viewer', value: 'player-viewer' },
+        { label: 'Player Scout', value: 'player-scout' },
+        { label: 'Player Agent', value: 'player-agent' },
       ],
       access: {
         update: ({ req }) => isAdmin(req.user),
         create: ({ req }) => isAdmin(req.user),
       },
       admin: {
-        description: 'Additive roles (Data Engine agents can hold team-agent or super-agent alongside reader/author).',
+        description:
+          'Additive roles. Commercial roles (Player Scout / Player Agent) grant read-only Lab visuals access without video-tagging pipelines.',
       },
     },
     {
@@ -177,6 +181,77 @@ export const Users: CollectionConfig = {
       },
       admin: {
         description: 'Trained/approved Kaskazini data collector.',
+      },
+    },
+    {
+      name: 'scoutingTier',
+      type: 'select',
+      defaultValue: 'free',
+      label: 'Scouting tier',
+      options: [
+        { label: 'Free Tier', value: 'free' },
+        { label: 'Pro Tier', value: 'pro' },
+        { label: 'Enterprise Tier', value: 'enterprise' },
+      ],
+      access: {
+        update: ({ req }) => isAdmin(req.user),
+        create: ({ req }) => isAdmin(req.user),
+      },
+      admin: {
+        description:
+          'Controls commercial Lab visual capabilities from the Scouting Tier Permissions global. Never bypasses minor safeguarding.',
+      },
+    },
+    {
+      name: 'verifiedPro',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Verified pro scout / agent',
+      access: {
+        update: ({ req }) => isEditorOrAdmin(req.user),
+        create: ({ req }) => isEditorOrAdmin(req.user),
+      },
+      admin: {
+        description:
+          'Required alongside team authorization before viewing under-18 player stats. Paid tier alone never grants access.',
+      },
+    },
+    {
+      name: 'brandDisplayName',
+      type: 'text',
+      maxLength: 60,
+      label: 'Co-brand display name',
+      admin: {
+        description: 'Optional name displayed in the co-brand bar on exported Lab visuals.',
+      },
+    },
+    {
+      name: 'brandHandle',
+      type: 'text',
+      maxLength: 40,
+      label: 'Co-brand handle',
+      admin: {
+        description: 'e.g. @scoutke',
+      },
+    },
+    {
+      name: 'brandUrl',
+      type: 'text',
+      maxLength: 160,
+      label: 'Co-brand HTTPS URL',
+      admin: {
+        description: 'Optional https:// website shown on exported cards.',
+      },
+      validate: (v: unknown) =>
+        isValidBrandHttpsUrl(v) ? true : 'Use a valid public https:// URL.',
+    },
+    {
+      name: 'brandLogo',
+      type: 'upload',
+      relationTo: 'media',
+      label: 'Co-brand logo (PNG, JPG, or WebP, max 1 MB)',
+      admin: {
+        description: 'Small square logo shown in exported Lab visual co-brand bars.',
       },
     },
     {

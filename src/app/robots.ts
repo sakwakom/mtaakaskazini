@@ -1,20 +1,40 @@
 /**
  * robots.ts
- * /robots.txt: lets search engines crawl the public site and keeps them out of the admin, API,
- * scheduled jobs, staff pages, the Buy ticket redirect and account or form pages. Uploaded images
- * (/api/media/) stay open so article images can be found. Points to the sitemap.
+ * /robots.txt: lets search engines crawl the public site, blocks aggressive AI/scraper bots,
+ * and keeps crawlers out of admin, API, scheduled jobs, internal Data Engine/demo surfaces,
+ * and account/form pages. Uploaded media (/api/media/) stays open for article images.
  */
 import type { MetadataRoute } from 'next'
 import { absUrl } from '@/lib/site'
 
+const AI_SCRAPER_BOTS = [
+  'GPTBot',
+  'ClaudeBot',
+  'anthropic-ai',
+  'Bytespider',
+  'CCBot',
+  'Google-Extended',
+  'PerplexityBot',
+  'Meta-ExternalAgent',
+  'Amazonbot',
+]
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
+      ...AI_SCRAPER_BOTS.map((userAgent) => ({
+        userAgent,
+        disallow: ['/'],
+      })),
       {
         userAgent: '*',
         allow: ['/', '/api/media/'],
         disallow: [
           '/Kaskazini',
+          '/agent/',
+          '/admin-dashboard/',
+          '/demo/',
+          '/data-trove/',
           '/api/',
           '/cron/',
           '/go/',

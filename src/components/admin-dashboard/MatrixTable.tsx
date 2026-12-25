@@ -1,6 +1,18 @@
 'use client'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { MatrixEntity } from '@/lib/adminMatrix'
+import PushChartModal from './PushChartModal'
+
+interface SavedView {
+  id: string
+  name: string
+  search: string
+  filters: Record<string, string>
+  sort: string
+  visibility: 'shared' | 'private'
+  createdByName?: string
+  canDelete?: boolean
+}
 
 export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
   const [data, setData] = useState<any>(null)
@@ -12,7 +24,12 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
   const [lookups, setLookups] = useState<Record<string, { label: string; value: string }[]>>({})
   const [viewMode, setViewMode] = useState<'table' | 'chart'>('table')
   const [chartType, setChartType] = useState<'bar' | 'pie'>('bar')
-  const [savedViews, setSavedViews] = useState<{ id: string, name: string, search: string, filters: Record<string, string>, sort: string }[]>([])
+  const [savedViews, setSavedViews] = useState<SavedView[]>([])
+  const [savingViewOpen, setSavingViewOpen] = useState(false)
+  const [newViewName, setNewViewName] = useState('')
+  const [newViewVisibility, setNewViewVisibility] = useState<'shared' | 'private'>('shared')
+  const [viewStatus, setViewStatus] = useState('')
+  const [pushModalOpen, setPushModalOpen] = useState(false)
 
   const fetchData = () => {
     setLoading(true)
@@ -30,34 +47,66 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
       .catch(() => setLoading(false))
   }
 
-  // Load saved views from LocalStorage
-  useEffect(() => {
-    const stored = localStorage.getItem(`ki_saved_views_${entity.slug}`)
-    if (stored) {
-      try { setSavedViews(JSON.parse(stored)) } catch (e) {}
-    }
+  const loadSavedViews = useCallback(() => {
+    fetch(`/api/admin-dashboard/saved-views?entity=${encodeURIComponent(entity.slug)}`)
+      .then((r) => (r.ok ? r.json() : { views: [] }))
+      .then((json) => {
+        if (Array.isArray(json.views)) setSavedViews(json.views)
+      })
+      .catch(() => {})
   }, [entity.slug])
 
-  const handleSaveView = () => {
-    const name = prompt('Name this view (e.g., "Gor Mahia Goals"):')
-    if (!name) return
-    const newView = { id: Date.now().toString(), name, search, filters, sort }
-    const updated = [...savedViews, newView]
-    setSavedViews(updated)
-    localStorage.setItem(`ki_saved_views_${entity.slug}`, JSON.stringify(updated))
+  useEffect(() => {
+    loadSavedViews()
+  }, [loadSavedViews])
+
+  const handleSaveView = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmed = newViewName.trim()
+    if (trimmed.length < 2) {
+      setViewStatus('Enter a view name (at least 2 characters).')
+      return
+    }
+    setViewStatus('')
+    const res = await fetch('/api/admin-dashboard/saved-views', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        entitySlug: entity.slug,
+        name: trimmed,
+        search,
+        filters,
+        sort,
+        visibility: newViewVisibility,
+      }),
+    })
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      setViewStatus(json.error || 'Could not save view.')
+      return
+    }
+    if (json.view) setSavedViews((prev) => [json.view, ...prev])
+    setNewViewName('')
+    setSavingViewOpen(false)
+    setViewStatus(`Saved "${trimmed}" (${newViewVisibility}).`)
   }
 
-  const handleDeleteView = (e: React.MouseEvent, id: string) => {
+  const handleDeleteView = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation()
-    const updated = savedViews.filter(v => v.id !== id)
-    setSavedViews(updated)
-    localStorage.setItem(`ki_saved_views_${entity.slug}`, JSON.stringify(updated))
+    const res = await fetch(`/api/admin-dashboard/saved-views/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+    if (!res.ok) {
+      setViewStatus('Could not delete saved view.')
+      return
+    }
+    setSavedViews((prev) => prev.filter((v) => v.id !== id))
   }
 
-  const handleApplyView = (view: any) => {
-    setSearch(view.search)
-    setFilters(view.filters)
-    setSort(view.sort)
+  const handleApplyView = (view: SavedView) => {
+    setSearch(view.search || '')
+    setFilters(view.filters || {})
+    setSort(view.sort || '')
     setPage(1)
   }
 
@@ -125,25 +174,76 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
 
   return (
     <div className="space-y-4">
-      {/* Saved Views */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2">
-        <span className="text-xs font-mono text-gray-500 uppercase tracking-widest shrink-0">Saved Views:</span>
-        {savedViews.length === 0 && <span className="text-xs text-gray-600 italic">No views saved yet.</span>}
-        {savedViews.map(v => (
-          <button
-            key={v.id}
-            onClick={() => handleApplyView(v)}
-            className="group flex items-center gap-2 bg-[#1a2e22] hover:bg-[#21402f] border border-[#2a4a3a] text-[#83c68e] px-3 py-1.5 rounded-full text-xs font-mono whitespace-nowrap transition-colors"
-          >
-            {v.name}
-            <span 
-              onClick={(e) => handleDeleteView(e, v.id)}
-              className="opacity-0 group-hover:opacity-100 hover:text-red-400 font-bold ml-1 transition-opacity"
+      {/* Saved Views (PostgreSQL-backed, shared across devices) */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2 overflow-x-auto pb-1">
+          <span className="text-xs font-mono text-gray-500 uppercase tracking-widest shrink-0">Saved Views:</span>
+          {savedViews.length === 0 && <span className="text-xs text-gray-600 italic">No views saved yet.</span>}
+          {savedViews.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              onClick={() => handleApplyView(v)}
+              title={`${v.visibility === 'shared' ? 'Shared' : 'Private'} view${v.createdByName ? ` by ${v.createdByName}` : ''}`}
+              className="group flex items-center gap-2 bg-[#1a2e22] hover:bg-[#21402f] border border-[#2a4a3a] text-[#83c68e] px-3 py-1.5 rounded-full text-xs font-mono whitespace-nowrap transition-colors"
             >
-              &times;
-            </span>
-          </button>
-        ))}
+              <span>{v.name}</span>
+              <span className="text-[10px] uppercase text-gray-400">
+                {v.visibility === 'private' ? 'priv' : 'team'}
+              </span>
+              {v.canDelete && (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Delete saved view ${v.name}`}
+                  onClick={(e) => handleDeleteView(e, v.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') handleDeleteView(e as any, v.id)
+                  }}
+                  className="opacity-70 group-hover:opacity-100 hover:text-red-400 font-bold ml-1 transition-opacity"
+                >
+                  &times;
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {savingViewOpen && (
+          <form onSubmit={handleSaveView} className="flex flex-wrap items-center gap-2 rounded-lg border border-[#2a4a3a] bg-[#0d1411] p-3">
+            <input
+              type="text"
+              aria-label="Saved view name"
+              placeholder='View name (e.g. "Gor Mahia Goals")'
+              value={newViewName}
+              onChange={(e) => setNewViewName(e.target.value)}
+              className="min-w-[200px] flex-1 rounded border border-[#2a4a3a] bg-[#1a2e22] px-3 py-1.5 font-mono text-xs text-white focus:border-[#83c68e] focus:outline-none"
+            />
+            <select
+              aria-label="View visibility"
+              value={newViewVisibility}
+              onChange={(e) => setNewViewVisibility(e.target.value as 'shared' | 'private')}
+              className="rounded border border-[#2a4a3a] bg-[#1a2e22] px-3 py-1.5 font-mono text-xs text-white"
+            >
+              <option value="shared">Shared with team</option>
+              <option value="private">Private (only me)</option>
+            </select>
+            <button
+              type="submit"
+              className="rounded bg-[#83c68e] px-3 py-1.5 font-mono text-xs font-bold uppercase text-[#0a0f0d]"
+            >
+              Save
+            </button>
+            <button
+              type="button"
+              onClick={() => setSavingViewOpen(false)}
+              className="rounded border border-white/20 px-3 py-1.5 font-mono text-xs uppercase text-gray-300"
+            >
+              Cancel
+            </button>
+          </form>
+        )}
+        {viewStatus && <p className="font-mono text-xs text-[#83c68e]">{viewStatus}</p>}
       </div>
 
       {/* Controls */}
@@ -267,18 +367,28 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
           )}
           
           <button
-            onClick={handleSaveView}
+            type="button"
+            onClick={() => setSavingViewOpen((v) => !v)}
             className="bg-[#1a2e22] text-[#83c68e] border border-[#2a4a3a] font-bold uppercase tracking-wider text-xs px-4 py-3 rounded hover:bg-[#21402f] transition-colors whitespace-nowrap"
           >
             Save View
           </button>
           <button
+            type="button"
+            onClick={() => setPushModalOpen(true)}
+            className="bg-[#1a2e22] text-white border border-[#83c68e] font-bold uppercase tracking-wider text-xs px-4 py-3 rounded hover:bg-[#21402f] transition-colors whitespace-nowrap"
+          >
+            Push to Frontend
+          </button>
+          <button
+            type="button"
             onClick={() => handleExport('csv')}
             className="bg-[#83c68e] text-[#0a0f0d] font-bold uppercase tracking-wider text-xs px-6 py-3 rounded hover:bg-[#9ddaa8] transition-colors whitespace-nowrap"
           >
             Export CSV
           </button>
           <button
+            type="button"
             onClick={() => handleExport('pdf')}
             className="bg-[#2a4a3a] text-[#83c68e] border border-[#83c68e] font-bold uppercase tracking-wider text-xs px-6 py-3 rounded hover:bg-[#1a2e22] transition-colors whitespace-nowrap"
           >
@@ -433,6 +543,19 @@ export default function MatrixTable({ entity }: { entity: MatrixEntity }) {
           </div>
         </div>
       )}
+
+      <PushChartModal
+        open={pushModalOpen}
+        onClose={() => setPushModalOpen(false)}
+        entitySlug={entity.slug}
+        entityName={entity.name}
+        defaultColumns={entity.defaultColumns}
+        defaultChartType={chartType}
+        rows={Array.isArray(data?.docs) ? data.docs : []}
+        search={search}
+        filters={filters}
+        sort={sort}
+      />
     </div>
   )
 }

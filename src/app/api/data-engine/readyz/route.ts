@@ -47,14 +47,14 @@ export async function GET() {
     const message = err instanceof Error ? err.message : String(err)
     logDataEngine('error', 'readyz.check_failed', { requestId, error: message })
     return NextResponse.json(
-      { ok: false, requestId, checks, error: message },
-      { status: 503 },
+      { ok: false, requestId, checks, error: 'Database readiness check failed' },
+      { status: 503, headers: { 'Cache-Control': 'no-store, max-age=0' } },
     )
   }
 
   const ready = checks.payloadSecret.ok && checks.database.ok && checks.outbox.ok
   return NextResponse.json(
     { ok: ready, requestId, checks, ts: new Date().toISOString() },
-    { status: ready ? 200 : 503 },
+    { status: ready ? 200 : 503, headers: { 'Cache-Control': 'no-store, max-age=0' } },
   )
 }

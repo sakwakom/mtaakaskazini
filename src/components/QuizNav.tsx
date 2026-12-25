@@ -7,6 +7,11 @@ import Link from 'next/link'
 
 const LINKS: [string, string][] = [
   ['/quiz', 'Quizzes'],
+  ['/quiz/leaderboard', 'Leaderboard'],
+  ['/quiz/counties', 'Counties'],
+  ['/quiz/quests', 'Quests'],
+  ['/quiz/tournaments', 'Leagues & 1v1'],
+  ['/quiz/trivia-night', 'Trivia Night'],
   ['/quiz/create', 'Create'],
   ['/quiz/groups', 'My groups'],
   ['/quiz/profile', 'Profile and payouts'],

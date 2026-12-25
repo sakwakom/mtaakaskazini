@@ -1,11 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { redirect } from 'next/navigation'
-import { isAgent } from '@/access/roles'
+import { canAccessLabVisuals, isAgent } from '@/access/roles'
 import { VisualsBuilder, type VisualPlayerAggregate } from '@/components/dataEngine/VisualsBuilder'
 import { getPayloadClient } from '@/lib/articles'
 import { getDataEngineUser } from '@/lib/auth'
+import { resolveBrandLogoDataUri } from '@/lib/dataEngine/brandLogoDataUri'
 import { compileMatchLedger, type LedgerRow } from '@/lib/dataEngine/compiler'
 import { getScopedMatchesWhere } from '@/lib/dataEngine/scope'
+import {
+  canCommercialUserViewMinorStats,
+  resolveScoutingCapabilities,
+  sanitizeBrandHandle,
+} from '@/lib/dataEngine/scoutingPermissions'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,19 +27,40 @@ export default async function AgentVisualsPage({
   const payload = await getPayloadClient()
   const user: any = await getDataEngineUser(payload)
   if (!user) redirect('/login?next=/agent/visuals')
-  if (!isAgent(user)) redirect('/agent')
-  const scopedWhere = await getScopedMatchesWhere(payload, user)
+  if (!canAccessLabVisuals(user)) redirect('/agent')
 
-  const matchesRes = await payload.find({
-    collection: 'agent-matches',
-    where: scopedWhere as any,
-    sort: '-kickoff',
-    limit: 120,
-    depth: 0,
-    overrideAccess: true,
-  })
+  const isCommercialOnly = !isAgent(user)
+  const scopedWhere = isCommercialOnly
+    ? { status: { in: ['published', 'final', 'completed'] } }
+    : await getScopedMatchesWhere(payload, user)
 
-  const allMatches = matchesRes.docs as any[]
+  const [globalDoc, matchesRes] = await Promise.all([
+    payload
+      .findGlobal({ slug: 'scouting-tier-permissions' as any, overrideAccess: true })
+      .catch(() => null),
+    payload.find({
+      collection: 'agent-matches',
+      where: scopedWhere as any,
+      sort: '-kickoff',
+      limit: 120,
+      depth: 0,
+      overrideAccess: true,
+    }),
+  ])
+
+  const capabilities = resolveScoutingCapabilities(user, globalDoc as any)
+  const logo = capabilities.coBrandCards
+    ? await resolveBrandLogoDataUri(payload, user.brandLogo)
+    : { dataUri: null, logoId: null }
+
+  const rawMatches = matchesRes.docs as any[]
+  // Commercial tier NEVER bypasses underage safeguarding checks
+  const allMatches = isCommercialOnly
+    ? rawMatches.filter((m) => {
+        if (!m?.isYouthMatch && !m?.containsMinors) return true
+        return canCommercialUserViewMinorStats(user, { teamId: idOf(m.homeTeam) ?? idOf(m.awayTeam) })
+      })
+    : rawMatches
   const matches = focusMatchId ? allMatches.filter((m) => String(m.id) === focusMatchId) : allMatches
   const matchIds = matches.map((m) => m.id)
 
@@ -159,6 +186,22 @@ export default async function AgentVisualsPage({
     }
   }
 
-  const matchSummaries = allMatches.map((m) => ({ id: String(m.id), label: m.label || `${m.homeName} v ${m.awayName}` }))
-  return <VisualsBuilder players={Array.from(agg.values())} matches={matchSummaries} activeMatchId={focusMatchId} />
+  const matchSummaries = allMatches.map((m) => ({
+    id: String(m.id),
+    label: m.label || `${m.homeName} v ${m.awayName}`,
+  }))
+  return (
+    <VisualsBuilder
+      players={Array.from(agg.values())}
+      matches={matchSummaries}
+      activeMatchId={focusMatchId}
+      capabilities={capabilities}
+      branding={{
+        displayName: String(user.brandDisplayName ?? '').slice(0, 60),
+        handle: sanitizeBrandHandle(user.brandHandle),
+        url: String(user.brandUrl ?? '').slice(0, 160),
+        logoDataUri: logo.dataUri,
+      }}
+    />
+  )
 }

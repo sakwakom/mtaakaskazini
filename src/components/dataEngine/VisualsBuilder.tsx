@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
@@ -10,6 +10,17 @@ import {
   type MetricDef,
   type VisualPlayerAggregate,
 } from '@/lib/dataEngine/visualsMetrics'
+import {
+  DEFAULT_SCOUTING_TIER_MATRIX,
+  type ScoutingTierCapabilities,
+} from '@/lib/dataEngine/scoutingPermissions'
+
+export type VisualBrandingInfo = {
+  displayName?: string
+  handle?: string
+  url?: string
+  logoDataUri?: string | null
+}
 
 export {
   FOOTBALL_METRICS,
@@ -61,10 +72,14 @@ export function VisualsBuilder({
   players,
   matches = [],
   activeMatchId = '',
+  capabilities = DEFAULT_SCOUTING_TIER_MATRIX.free,
+  branding: initialBranding,
 }: {
   players: VisualPlayerAggregate[]
   matches?: { id: string; label: string }[]
   activeMatchId?: string
+  capabilities?: ScoutingTierCapabilities
+  branding?: VisualBrandingInfo
 }) {
   const router = useRouter()
   const cardSvgRef = useRef<SVGSVGElement | null>(null)
@@ -75,6 +90,48 @@ export function VisualsBuilder({
   const [scaleMode, setScaleMode] = useState<'total' | 'per90'>('per90')
   const [exporting, setExporting] = useState(false)
   const [shareMsg, setShareMsg] = useState('')
+  const [brandName, setBrandName] = useState(initialBranding?.displayName ?? '')
+  const [brandHandle, setBrandHandle] = useState(initialBranding?.handle ?? '')
+  const [brandUrl, setBrandUrl] = useState(initialBranding?.url ?? '')
+  const [brandLogoUri, setBrandLogoUri] = useState<string | null>(initialBranding?.logoDataUri ?? null)
+  const [savingBrand, setSavingBrand] = useState(false)
+  const [brandMsg, setBrandMsg] = useState('')
+
+  const hasCoBrand =
+    capabilities.coBrandCards &&
+    Boolean(brandName.trim() || brandHandle.trim() || brandUrl.trim() || brandLogoUri)
+
+  async function saveBranding(e: React.FormEvent) {
+    e.preventDefault()
+    if (!capabilities.coBrandCards || savingBrand) return
+    setSavingBrand(true)
+    setBrandMsg('')
+    try {
+      const res = await fetch('/api/data-engine/scouting/branding', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          displayName: brandName.trim(),
+          handle: brandHandle.trim(),
+          url: brandUrl.trim(),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setBrandMsg(data?.error || 'Could not save co-branding.')
+        return
+      }
+      setBrandName(data?.branding?.displayName ?? brandName)
+      setBrandHandle(data?.branding?.handle ?? brandHandle)
+      setBrandUrl(data?.branding?.url ?? brandUrl)
+      if (data?.branding?.logoDataUri !== undefined) setBrandLogoUri(data.branding.logoDataUri)
+      setBrandMsg('Co-branding saved.')
+    } catch {
+      setBrandMsg('Network error saving co-branding.')
+    } finally {
+      setSavingBrand(false)
+    }
+  }
 
   const cohort = useMemo(
     () => players.filter((p) => p.sportKind === sportFilter),
@@ -85,20 +142,10 @@ export function VisualsBuilder({
   const [p1Key, setP1Key] = useState(cohort[0]?.key || '')
   const [p2Key, setP2Key] = useState(cohort[1]?.key || '')
   const [p3Key, setP3Key] = useState('')
-  const [xMetric, setXMetric] = useState<keyof VisualPlayerAggregate>(metrics[5]?.id || 'passesComplete')
-  const [yMetric, setYMetric] = useState<keyof VisualPlayerAggregate>(metrics[6]?.id || 'progPassesComplete')
+  const [rawXMetric, setXMetric] = useState<keyof VisualPlayerAggregate>(metrics[5]?.id || 'passesComplete')
+  const [rawYMetric, setYMetric] = useState<keyof VisualPlayerAggregate>(metrics[6]?.id || 'progPassesComplete')
 
-  useEffect(() => {
-    const resolved = resolveVisualAxesForSport(sportFilter, xMetric, yMetric)
-    if (resolved.xMetric !== xMetric) setXMetric(resolved.xMetric)
-    if (resolved.yMetric !== yMetric) setYMetric(resolved.yMetric)
-    if (cohort.length && !cohort.some((p) => p.key === p1Key)) {
-      setP1Key(cohort[0]?.key || '')
-    }
-    if (cohort.length > 1 && !cohort.some((p) => p.key === p2Key)) {
-      setP2Key(cohort[1]?.key || '')
-    }
-  }, [sportFilter, cohort, p1Key, p2Key, xMetric, yMetric])
+  const { xMetric, yMetric } = resolveVisualAxesForSport(sportFilter, rawXMetric, rawYMetric)
 
   const p1 = cohort.find((p) => p.key === p1Key) ?? cohort[0] ?? null
   const p2 = cohort.find((p) => p.key === p2Key) ?? cohort[1] ?? null
@@ -211,19 +258,22 @@ export function VisualsBuilder({
       <div className="grid gap-4 rounded-sm border border-white/15 bg-[#0a0f0c] p-4 lg:grid-cols-[1.4fr_1fr]">
         <div className="flex flex-wrap items-center gap-2">
           {[
-            { id: 'pizza' as const, label: 'Pizza Chart' },
-            { id: 'compare' as const, label: 'Compare (2-3)' },
-            { id: 'scatter' as const, label: 'ScatterScout' },
-            { id: 'distribution' as const, label: 'Distribution' },
+            { id: 'pizza' as const, label: 'Pizza Chart', locked: false },
+            { id: 'compare' as const, label: 'Compare (2-3)', locked: !capabilities.sideBySideCompare },
+            { id: 'scatter' as const, label: 'ScatterScout', locked: false },
+            { id: 'distribution' as const, label: 'Distribution', locked: false },
           ].map((t) => (
             <button
               key={t.id}
               type="button"
+              disabled={t.locked}
               aria-pressed={mode === t.id}
-              onClick={() => setMode(t.id)}
-              className="rounded-sm px-3 py-2 font-mono text-xs uppercase tracking-widest"
+              title={t.locked ? 'Upgrade your scouting tier to unlock side-by-side comparisons' : undefined}
+              onClick={() => !t.locked && setMode(t.id)}
+              className="rounded-sm px-3 py-2 font-mono text-xs uppercase tracking-widest disabled:cursor-not-allowed disabled:opacity-40"
             >
               {t.label}
+              {t.locked ? ' (Pro)' : ''}
             </button>
           ))}
         </div>
@@ -369,25 +419,84 @@ export function VisualsBuilder({
 
             <div className="space-y-2 border-t border-white/15 pt-4">
               <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
-                3. Export Branded Card
+                3. Co-Branding ({capabilities.tier.toUpperCase()} Tier)
               </p>
-              <button
-                type="button"
-                aria-busy={exporting}
-                disabled={exporting || !p1}
-                onClick={() => exportPngCard('download')}
-                className="btn-cta w-full rounded-sm px-4 py-3 font-mono text-xs font-semibold uppercase tracking-widest"
-              >
-                <span>{exporting ? 'Rendering PNG...' : 'Download 1080×1350 PNG'}</span>
-              </button>
-              <button
-                type="button"
-                disabled={exporting || !p1}
-                onClick={() => exportPngCard('share')}
-                className="w-full rounded-sm px-4 py-3 font-mono text-xs uppercase tracking-widest"
-              >
-                Share Visual Card
-              </button>
+              {capabilities.coBrandCards ? (
+                <form onSubmit={saveBranding} className="space-y-2">
+                  <input
+                    value={brandName}
+                    onChange={(e) => setBrandName(e.target.value)}
+                    placeholder="Display name / Agency"
+                    maxLength={60}
+                    className="w-full rounded-sm border border-white/20 bg-[#101a14] px-2.5 py-1.5 text-xs text-white"
+                  />
+                  <input
+                    value={brandHandle}
+                    onChange={(e) => setBrandHandle(e.target.value)}
+                    placeholder="@handle"
+                    maxLength={40}
+                    className="w-full rounded-sm border border-white/20 bg-[#101a14] px-2.5 py-1.5 text-xs text-white"
+                  />
+                  <input
+                    value={brandUrl}
+                    onChange={(e) => setBrandUrl(e.target.value)}
+                    placeholder="https://your-site.com"
+                    maxLength={160}
+                    className="w-full rounded-sm border border-white/20 bg-[#101a14] px-2.5 py-1.5 text-xs text-white"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingBrand}
+                    className="w-full rounded-sm border border-[#2a4a3a] bg-[#1a2e22] px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest text-white"
+                  >
+                    {savingBrand ? 'Saving...' : 'Save Co-Brand'}
+                  </button>
+                  {brandMsg && <p className="font-mono text-[10px] text-[#83c68e]">{brandMsg}</p>}
+                  <p className="text-[10px] text-white/45">
+                    Upload your logo (PNG/JPG/WebP, max 1 MB) on your user profile in Admin to embed it safely.
+                  </p>
+                </form>
+              ) : (
+                <p className="text-[11px] text-white/55">
+                  Add your own name, handle, website, and logo with a Pro or Enterprise scouting tier.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2 border-t border-white/15 pt-4">
+              <p className="font-mono text-xs uppercase tracking-widest text-[#83c68e]">
+                4. Export Branded Card
+              </p>
+              {capabilities.downloadCards ? (
+                <>
+                  <button
+                    type="button"
+                    aria-busy={exporting}
+                    disabled={exporting || !p1}
+                    onClick={() => exportPngCard('download')}
+                    className="btn-cta w-full rounded-sm px-4 py-3 font-mono text-xs font-semibold uppercase tracking-widest"
+                  >
+                    <span>{exporting ? 'Rendering PNG...' : 'Download 1080×1350 PNG'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={exporting || !p1}
+                    onClick={() => exportPngCard('share')}
+                    className="w-full rounded-sm px-4 py-3 font-mono text-xs uppercase tracking-widest"
+                  >
+                    Share Visual Card
+                  </button>
+                </>
+              ) : (
+                <p className="text-[11px] text-white/55">
+                  PNG card downloads are currently disabled for your scouting tier.
+                </p>
+              )}
+              {capabilities.monthlyExportLimit > 0 && (
+                <p className="font-mono text-[10px] text-white/45">
+                  Tier export cap: {capabilities.monthlyExportLimit}/month
+                </p>
+              )}
               {shareMsg && (
                 <p className="font-mono text-[11px] text-[#83c68e]">{shareMsg}</p>
               )}
@@ -401,24 +510,26 @@ export function VisualsBuilder({
               viewBox="0 0 540 675"
               className="w-full max-w-[540px] rounded-sm border border-white/15 bg-[#101a14] shadow-2xl"
             >
-              {/* Background + Subtle Kaskazini Intel Diagonal Watermark */}
+              {/* Background + Subtle Kaskazini Intel Diagonal Watermark (hidden only in white-label mode) */}
               <rect x="0" y="0" width="540" height="675" fill="#101a14" />
-              <g opacity="0.045" transform="rotate(-24 270 337)">
-                {[0, 140, 280, 420, 560].map((yPos) => (
-                  <text
-                    key={yPos}
-                    x="40"
-                    y={yPos}
-                    fill="#83c68e"
-                    fontSize="26"
-                    fontWeight="800"
-                    fontFamily="Anton, sans-serif"
-                    letterSpacing="4"
-                  >
-                    KASKAZINI INTEL · THE TRUE NORTH FOR INSIGHTS
-                  </text>
-                ))}
-              </g>
+              {!capabilities.whiteLabelMode && (
+                <g opacity="0.045" transform="rotate(-24 270 337)">
+                  {[0, 140, 280, 420, 560].map((yPos) => (
+                    <text
+                      key={yPos}
+                      x="40"
+                      y={yPos}
+                      fill="#83c68e"
+                      fontSize="26"
+                      fontWeight="800"
+                      fontFamily="Anton, sans-serif"
+                      letterSpacing="4"
+                    >
+                      KASKAZINI INTEL · THE TRUE NORTH FOR INSIGHTS
+                    </text>
+                  ))}
+                </g>
+              )}
 
               {/* Top Branded Header */}
               <rect x="20" y="20" width="500" height="84" rx="2" fill="#0a0f0c" stroke="rgba(255,255,255,0.16)" />
@@ -611,10 +722,49 @@ export function VisualsBuilder({
                 </g>
               )}
 
-              {/* Footer Watermark */}
+              {/* Optional Co-Brand Bar (CORS-safe inline base64 logo) */}
+              {hasCoBrand && (
+                <g>
+                  <rect x="20" y="582" width="500" height="34" rx="2" fill="#0f1f17" stroke="rgba(131,198,142,0.35)" />
+                  {brandLogoUri && (
+                    <image
+                      href={brandLogoUri}
+                      x="28"
+                      y="587"
+                      width="24"
+                      height="24"
+                      preserveAspectRatio="xMidYMid slice"
+                    />
+                  )}
+                  <text
+                    x={brandLogoUri ? '60' : '34'}
+                    y="603"
+                    fill="#ffffff"
+                    fontSize="10"
+                    fontWeight="700"
+                    fontFamily="Space Mono, monospace"
+                  >
+                    {[brandName.trim(), brandHandle.trim()].filter(Boolean).join(' · ')}
+                  </text>
+                  {brandUrl.trim() && (
+                    <text
+                      x="506"
+                      y="603"
+                      textAnchor="end"
+                      fill="#83c68e"
+                      fontSize="8.5"
+                      fontFamily="Space Mono, monospace"
+                    >
+                      {brandUrl.trim().replace(/^https:\/\//i, '').slice(0, 38)}
+                    </text>
+                  )}
+                </g>
+              )}
+
+              {/* Mandatory Footer Attribution (preserved even in white-label mode) */}
               <rect x="20" y="622" width="500" height="34" rx="2" fill="#0a0f0c" stroke="rgba(255,255,255,0.12)" />
-              <text x="34" y="643" fill="rgba(255,255,255,0.7)" fontSize="9" fontFamily="Space Mono, monospace">
-                kaskaziniintel.com/agent/visuals · Built from Data Engine Ledger
+              <text x="34" y="643" fill="rgba(255,255,255,0.78)" fontSize="9" fontFamily="Space Mono, monospace">
+                Powered by Kaskazini Intel · kaskaziniintel.com
               </text>
               <text x="506" y="643" textAnchor="end" fill="#83c68e" fontSize="9" fontWeight="700" fontFamily="Space Mono, monospace">
                 {cohort.length} PEER PLAYERS

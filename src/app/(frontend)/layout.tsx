@@ -19,6 +19,8 @@ import { BackToTop } from '@/components/BackToTop'
 import { getCurrentUser } from '@/lib/auth'
 import PreferenceCenter from '@/components/PreferenceCenter'
 import { isDemoOnlyMode } from '@/lib/demoOnly'
+import { getSiteControls } from '@/lib/siteControlsServer'
+import { isSectionEnabled } from '@/lib/siteControls'
 
 const anton = Anton({ weight: '400', subsets: ['latin'], variable: '--font-anton' })
 const serif = Source_Serif_4({ subsets: ['latin'], variable: '--font-serif' })
@@ -70,9 +72,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   const payload = await getPayloadClient()
   
-  const s = await payload
-    .findGlobal({ slug: 'analytics-settings', overrideAccess: true })
-    .catch(() => null)
+  const [s, controls] = await Promise.all([
+    payload
+      .findGlobal({ slug: 'analytics-settings', overrideAccess: true })
+      .catch(() => null),
+    getSiteControls(),
+  ])
 
   // --- New: Fetch Preference Center data ---
   const user = await getCurrentUser()
@@ -105,9 +110,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           Skip to content
         </a>
 
-        <Header />
-        <TickerTape />
-        <OfferTicker />
+        <Header controls={controls} />
+        {controls.maintenanceBannerEnabled && controls.maintenanceBannerText && (
+          <div
+            role="status"
+            className="border-b border-dotted border-[#83c68e]/40 bg-[#1a2e22] px-4 py-2 text-center font-mono text-xs text-[#83c68e]"
+          >
+            {controls.maintenanceBannerText}
+          </div>
+        )}
+        {isSectionEnabled(controls, 'tickerTape') && <TickerTape />}
+        {isSectionEnabled(controls, 'offerTicker') && <OfferTicker />}
 
         {/* Rule #8: Group with Spacing. Added py to push content away from header/footer */}
         <main
@@ -119,17 +132,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </main>
 
         <div className="mx-auto w-full min-w-0 max-w-[1400px] px-4 md:px-8 mt-auto">
-          <EventBanner />
-          <AdSlot slot="above-footer" />
+          {isSectionEnabled(controls, 'eventBanner') && <EventBanner />}
+          {isSectionEnabled(controls, 'adAboveFooter') && <AdSlot slot="above-footer" />}
         </div>
-        <Footer />
+        <Footer controls={controls} />
         <BackToTop />
 
         {/* --- New: Global Preference Center Popup --- */}
-        {user && (
-          <PreferenceCenter 
-            initialPrefs={prefs || {}} 
-            isSubscribedToNewsletter={isSubbed} 
+        {user && isSectionEnabled(controls, 'preferenceCenter') && (
+          <PreferenceCenter
+            initialPrefs={prefs || {}}
+            isSubscribedToNewsletter={isSubbed}
           />
         )}
         {/* ------------------------------------------- */}

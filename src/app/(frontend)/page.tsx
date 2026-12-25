@@ -17,6 +17,9 @@ import {
   CategoryColumn,
 } from '@/components/HomeBlocks'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
+import { getSiteControls } from '@/lib/siteControlsServer'
+import { isSectionEnabled } from '@/lib/siteControls'
+import { PageCharts } from '@/components/PageCharts'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +28,7 @@ const NEWS_ONLY = {
 }
 
 export default async function Home() {
-  const payload = await getPayloadClient()
+  const [payload, controls] = await Promise.all([getPayloadClient(), getSiteControls()])
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
 
   const [latest, picks, mostRead, feature, dataStory, people, sponsored, cats] = await Promise.all([
@@ -111,19 +114,22 @@ export default async function Home() {
 
   return (
     <div className="pb-12">
-      <AdSlot slot="home-top" />
+      {isSectionEnabled(controls, 'adHomeTop') && <AdSlot slot="home-top" />}
+      <PageCharts page="home" slot="top" className="mt-4" />
 
       {/* Band 1: three columns */}
       <div className="grid gap-8 py-10 lg:grid-cols-[240px_1fr_280px] lg:gap-10">
         {/* Left Sidebar: Most Read */}
-        <aside className="order-2 min-w-0 lg:order-1">
-          <Label>Most read this week</Label>
-          <div className="flex flex-col gap-2">
-            {mostRead.docs.map((a) => (
-              <ThumbRow key={a.id} a={a} />
-            ))}
-          </div>
-        </aside>
+        {isSectionEnabled(controls, 'homeMostRead') && (
+          <aside className="order-2 min-w-0 lg:order-1">
+            <Label>Most read this week</Label>
+            <div className="flex flex-col gap-2">
+              {mostRead.docs.map((a) => (
+                <ThumbRow key={a.id} a={a} />
+              ))}
+            </div>
+          </aside>
+        )}
 
         {/* Center: Hero & Main Feed */}
         <section className="order-1 min-w-0 lg:order-2 lg:border-x lg:border-rule lg:px-10">
@@ -145,45 +151,63 @@ export default async function Home() {
 
         {/* Right Sidebar: Picks & Livescores */}
         <aside className="order-3 min-w-0 flex flex-col gap-8">
-          <div>
-            <Label>Top picks</Label>
-            {picks.docs.map((a) => (
-              <TextRow key={a.id} a={a} />
-            ))}
-          </div>
-          {/* FIXED: Removed the grey background and border wrapper */}
-          <div className="pt-4 border-t border-rule">
-            <Livescore scroll />
-          </div>
-          <AdSlot slot="sidebar" />
+          {isSectionEnabled(controls, 'homeTopPicks') && (
+            <div>
+              <Label>Top picks</Label>
+              {picks.docs.map((a) => (
+                <TextRow key={a.id} a={a} />
+              ))}
+            </div>
+          )}
+          {isSectionEnabled(controls, 'homeLivescore') && (
+            <div className="pt-4 border-t border-rule">
+              <Livescore scroll />
+            </div>
+          )}
+          <PageCharts page="home" slot="sidebar" />
+          {isSectionEnabled(controls, 'adSidebar') && <AdSlot slot="sidebar" />}
         </aside>
       </div>
 
       {/* Band 2: quick strip */}
-      <QuickStrip label="Latest" articles={strip} />
+      {isSectionEnabled(controls, 'homeLatestStrip') && (
+        <QuickStrip label="Latest" articles={strip} />
+      )}
 
       {/* Band 3: full-width feature */}
-      <FeatureBand a={feature.docs[0]} label="Feature of the week" />
+      {isSectionEnabled(controls, 'homeFeatureBand') && (
+        <FeatureBand a={feature.docs[0]} label="Feature of the week" />
+      )}
 
       {/* Band 4: data story of the week, with an interactive visual */}
-      <DataStoryBlock a={dataStory.docs[0]} />
+      {isSectionEnabled(controls, 'homeDataStory') && (
+        <DataStoryBlock a={dataStory.docs[0]} />
+      )}
+
+      <PageCharts page="home" slot="middle" />
 
       {/* Band 5: Our People */}
-      <FeatureBand a={people.docs[0]} label="Our People" />
+      {isSectionEnabled(controls, 'homeOurPeople') && (
+        <FeatureBand a={people.docs[0]} label="Our People" />
+      )}
 
-      <AdSlot slot="home-middle" />
+      {isSectionEnabled(controls, 'adHomeMiddle') && <AdSlot slot="home-middle" />}
 
       {/* Band 6: category columns */}
-      <section className="border-t border-rule py-10 md:py-14">
-        <div className="grid gap-10 md:grid-cols-3 lg:gap-12">
-          {columns.map(({ cat, articles }) => (
-            <CategoryColumn key={cat.id} slug={cat.slug} title={cat.title} articles={articles} />
-          ))}
-        </div>
-      </section>
+      {isSectionEnabled(controls, 'homeCategories') && (
+        <section className="border-t border-rule py-10 md:py-14">
+          <div className="grid gap-10 md:grid-cols-3 lg:gap-12">
+            {columns.map(({ cat, articles }) => (
+              <CategoryColumn key={cat.id} slug={cat.slug} title={cat.title} articles={articles} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <PageCharts page="home" slot="bottom" />
 
       {/* Sponsored */}
-      {sponsored.docs.length > 0 && (
+      {isSectionEnabled(controls, 'homeSponsored') && sponsored.docs.length > 0 && (
         <section className="border-t border-rule py-8 md:py-12 bg-neutral-50 dark:bg-neutral-900/30 rounded-sm px-4 md:px-8">
           <div className="mx-auto max-w-[1400px]">
             <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">

@@ -7,8 +7,10 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayloadClient } from '@/lib/articles'
 import { requirePlayer, sameId } from '@/lib/quizAccess'
-import { createChallenge, leaveGroup } from '../../actions-groups'
+import { createChallenge, leaveGroup, updateGroupCountySettings } from '../../actions-groups'
 import { QuizNav, QuizNotice } from '@/components/QuizNav'
+import { ShareBar } from '@/components/ShareBar'
+import { COUNTY_OPTIONS } from '@/lib/counties'
 
 export const dynamic = 'force-dynamic'
 
@@ -64,7 +66,19 @@ export default async function GroupPage({
       <QuizNav />
       <QuizNotice msg={sp.msg} />
       <p className="kicker mb-1">Invite code (share it with friends)</p>
-      <p className="headline mb-6 text-4xl tracking-widest">{g.inviteCode}</p>
+      <p className="headline mb-2 text-4xl tracking-widest">{g.inviteCode}</p>
+      <ShareBar
+        path="/quiz/groups"
+        title={`Join my quiz group "${g.name}"`}
+        text={`Join my quiz group "${g.name}" on Kaskazini Intel using invite code ${g.inviteCode}`}
+      />
+      {owner && (
+        <p className="kicker mb-6">
+          <Link href="/quiz/tournaments" className="underline">
+            Start a group league or short tournament →
+          </Link>
+        </p>
+      )}
 
       <h2 className="kicker mb-2 border-b border-ink pb-1">Members ({(g.members ?? []).length})</h2>
       <p className="mb-6 text-sm">{(g.members ?? []).map((m: any) => m.username).join(', ')}</p>
@@ -120,6 +134,44 @@ export default async function GroupPage({
             The stake is only recorded. Settle it between yourselves.
           </p>
           <button className="kicker mt-3 bg-ink px-4 py-3 text-white hover:bg-accent">Start</button>
+        </form>
+      )}
+
+      {owner && (
+        <form action={updateGroupCountySettings} className="mb-8 border border-rule p-4">
+          <input type="hidden" name="groupId" value={g.id} />
+          <h2 className="kicker mb-2 font-bold">County Leaderboard Opt-In</h2>
+          <p className="mb-3 text-xs text-neutral-600">
+            Choose whether your group name appears on the public{' '}
+            <Link href="/quiz/counties?tab=groups" className="underline">
+              County Groups Leaderboard
+            </Link>
+            . Individual member profiles are never exposed.
+          </p>
+          <select
+            name="county"
+            defaultValue={g.county || ''}
+            className="mb-2 w-full border border-ink p-2 text-sm"
+          >
+            <option value="">No county selected</option>
+            {COUNTY_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <label className="mb-3 flex items-start gap-2 text-xs text-neutral-700">
+            <input
+              type="checkbox"
+              name="showOnCountyBoard"
+              defaultChecked={Boolean(g.showOnCountyBoard)}
+              className="mt-0.5"
+            />
+            <span>Show {g.name} on the public County Groups leaderboard</span>
+          </label>
+          <button className="kicker border border-ink px-4 py-2 hover:bg-ink hover:text-white">
+            Save county preference
+          </button>
         </form>
       )}
 

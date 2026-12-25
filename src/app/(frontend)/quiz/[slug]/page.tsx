@@ -8,11 +8,14 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
-import { canManageDoc } from '@/lib/quizAccess'
+import { canManageDoc, getPlayerFor, idOf, sameId } from '@/lib/quizAccess'
 import { prizeLines, resolveView } from '@/lib/quizCore'
+import { QUIZ_FORMAT_LABEL, type QuizFormatMode } from '@/lib/quizEconomy'
 import { rankings } from '@/lib/quizRank'
 import { LeaderTable, RankTabs } from '@/components/LeaderTable'
 import { QuizNav, QuizNotice } from '@/components/QuizNav'
+import { ShareBar } from '@/components/ShareBar'
+import { EmbedSnippetButton, KudosButton } from '@/components/QuizSocialButtons'
 import { Metadata } from 'next'
 import { pageMeta } from '@/lib/seo'
 
@@ -88,6 +91,10 @@ export default async function QuizPage({
   const org = typeof quiz.organisation === 'object' ? quiz.organisation : null
   const series = typeof quiz.series === 'object' ? quiz.series : null
   const prizes = prizeLines(quiz.prizes)
+  const viewerPlayer: any = user ? await getPlayerFor(user.id).catch(() => null) : null
+  const kudosIds: any[] = Array.isArray(quiz.kudosPlayers) ? quiz.kudosPlayers.map(idOf) : []
+  const liked = viewerPlayer ? kudosIds.some((id) => sameId(id, viewerPlayer.id)) : false
+  const fmtMode = (quiz.formatMode || 'classic') as QuizFormatMode
 
   return (
     <div className="mx-auto max-w-3xl py-10">
@@ -107,12 +114,22 @@ export default async function QuizPage({
         <img src={quiz.heroImage.url} alt="" className="mb-5 w-full" />
       )}
 
-      <h1 className="headline mb-3 text-5xl md:text-6xl">{quiz.title}</h1>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <h1 className="headline text-5xl md:text-6xl">{quiz.title}</h1>
+        {quiz.editorsPick && (
+          <span className="border border-accent px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-accent">
+            Editor&apos;s Pick
+          </span>
+        )}
+      </div>
       {quiz.description && <p className="mb-3 text-lg text-neutral-700">{quiz.description}</p>}
       <p className="kicker mb-4 text-neutral-500">
-        {(quiz.questions ?? []).length} questions ·{' '}
-        {quiz.timerEnabled ? `${quiz.secondsPerQuestion} seconds per question` : 'no timer'} · play{' '}
-        {LIMIT[quiz.playLimit ?? 'once']} · {quiz.status}
+        {(quiz.questions ?? []).length} questions · {QUIZ_FORMAT_LABEL[fmtMode] || 'Classic'} ·{' '}
+        {quiz.timerEnabled && fmtMode !== 'practice'
+          ? `${quiz.secondsPerQuestion} seconds per question`
+          : 'no timer'}{' '}
+        · play {LIMIT[quiz.playLimit ?? 'once']} · {Number(quiz.playCount ?? 0)} plays ·{' '}
+        {quiz.status}
         {quiz.visibility === 'private' ? ' · private' : ''}
       </p>
       {prizes.length > 0 && (
@@ -125,21 +142,37 @@ export default async function QuizPage({
           ))}
         </div>
       )}
-      {quiz.status === 'live' && quiz.visibility === 'public' && (
-        <Link
-          href={`/quiz/${slug}/play`}
-          className="kicker inline-block bg-ink px-5 py-3 text-white hover:bg-accent"
-        >
-          Play now
-        </Link>
-      )}
-      {quiz.status === 'live' && (
-        <Link
-          href="/quiz/groups"
-          className="kicker ml-2 inline-block border border-ink px-5 py-3 hover:bg-neutral-100"
-        >
-          Play with friends
-        </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        {quiz.status === 'live' && quiz.visibility === 'public' && (
+          <Link
+            href={`/quiz/${slug}/play`}
+            className="kicker inline-block bg-ink px-5 py-3 text-white hover:bg-accent"
+          >
+            Play now
+          </Link>
+        )}
+        {quiz.status === 'live' && (
+          <Link
+            href="/quiz/groups"
+            className="kicker inline-block border border-ink px-5 py-3 hover:bg-neutral-100"
+          >
+            Play with friends
+          </Link>
+        )}
+        {visible && (
+          <KudosButton
+            quizId={quiz.id}
+            initialCount={Number(quiz.kudosCount ?? kudosIds.length)}
+            initialLiked={liked}
+          />
+        )}
+        {visible && <EmbedSnippetButton slug={slug} title={quiz.title} />}
+      </div>
+      {visible && (
+        <ShareBar
+          path={`/quiz/${slug}`}
+          title={`Play "${quiz.title}" on Kaskazini Intel`}
+        />
       )}
       {quiz.attribution && <p className="kicker mt-4 text-neutral-500">{quiz.attribution}</p>}
       {manager && (

@@ -7,6 +7,12 @@ import { SITE_NAME, TAGLINE } from '@/lib/site'
 import { NewsletterForm } from './NewsletterForm'
 import { CookieSettingsButton } from './ThirdPartyAnalytics'
 import { Wordmark } from './Wordmark'
+import {
+  DEFAULT_SITE_CONTROLS,
+  isPathEnabled,
+  isSectionEnabled,
+  type SiteControlsState,
+} from '@/lib/siteControls'
 
 const SOCIALS = [
   { label: 'X', short: 'X', href: 'https://x.com/KaskaziniIntel' },
@@ -79,23 +85,30 @@ const COLUMNS = [
   },
 ]
 
-export function Footer() {
+export function Footer({ controls }: { controls?: SiteControlsState } = {}) {
+  const c = controls ?? DEFAULT_SITE_CONTROLS
   const socials = SOCIALS.filter((s) => s.href.startsWith('https://'))
+  const visibleColumns = COLUMNS.map((col) => ({
+    ...col,
+    links: col.links.filter((l) => isPathEnabled(c, l.href)),
+  })).filter((col) => col.links.length > 0)
 
   return (
     <>
-      <section
-        id="newsletter"
-        className="mt-12 border-t border-dotted border-white/15 bg-[#101a14]"
-      >
-        <div className="mx-auto max-w-[1400px] px-4 py-10 md:px-8">
-          <h3 className="font-display text-[26px] sm:text-[32px] text-white">Get the {SITE_NAME} digest</h3>
-          <p className="mb-4 font-sans text-[14px] text-white/60">
-            Sports, tech and people stories, straight to your inbox.
-          </p>
-          <NewsletterForm />
-        </div>
-      </section>
+      {isSectionEnabled(c, 'footerNewsletter') && (
+        <section
+          id="newsletter"
+          className="mt-12 border-t border-dotted border-white/15 bg-[#101a14]"
+        >
+          <div className="mx-auto max-w-[1400px] px-4 py-10 md:px-8">
+            <h3 className="font-display text-[26px] sm:text-[32px] text-white">Get the {SITE_NAME} digest</h3>
+            <p className="mb-4 font-sans text-[14px] text-white/60">
+              Sports, tech and people stories, straight to your inbox.
+            </p>
+            <NewsletterForm />
+          </div>
+        </section>
+      )}
 
       <footer className="bg-[#101a14] text-white">
         <div className="mx-auto max-w-[1400px] px-4 py-12 md:px-8">
@@ -117,7 +130,7 @@ export function Footer() {
           </p>
 
           <div className="mt-10 grid gap-8 border-t border-dotted border-white/15 pt-10 sm:grid-cols-2 lg:grid-cols-5">
-            {COLUMNS.map((col) => (
+            {visibleColumns.map((col) => (
               <nav key={col.title} aria-label={col.title}>
                 <h4 className="font-mono text-[11px] uppercase tracking-widest text-[#83c68e] mb-4">
                   {col.title}

@@ -204,11 +204,13 @@ export function PitchCollector({
     [match.awayRoster, match.sportKind],
   )
 
-  useEffect(() => {
+  const [prevInitialMatch, setPrevInitialMatch] = useState(initialMatch)
+  if (prevInitialMatch !== initialMatch) {
+    setPrevInitialMatch(initialMatch)
     setMatch(initialMatch)
     setClockRunning(initialMatch.status === 'live')
     setMinute(initialMatch.currentMinute || 0)
-  }, [initialMatch])
+  }
 
   useEffect(() => {
     return () => {

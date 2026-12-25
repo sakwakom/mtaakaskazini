@@ -13,9 +13,13 @@ import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
 import { verifyTurnstile } from '@/lib/turnstile'
 import { getPlayerFor } from '@/lib/quizAccess'
+import { grantInitialPlayerSetup } from '@/lib/quizBadges'
 import { NAME_RE, USERNAME_RE, normalizePhone } from '@/lib/quizCore'
 import { go } from '@/lib/quizNav'
 import { sendSmsDetailed, smsEnabled } from '@/lib/sms'
+import { isKenya, matchCounty } from '@/lib/counties'
+import { matchCountry } from '@/lib/countries'
+import { derivePlayerSafetyDefaults, resolveAgeBand } from '@/lib/quizSafety'
 
 const P = '/quiz/profile'
 const hash = (code: string) =>
@@ -38,6 +42,15 @@ export async function createProfile(form: FormData) {
   if (!user) go(P, 'Please log in first.')
   if (!user._verified) go(P, 'Please verify your email first.')
   if (await getPlayerFor(user.id)) go(P, 'You already have a quiz profile.')
+
+  const ageBand = resolveAgeBand(form.get('birthYear'))
+  if (!ageBand) {
+    go(P, 'Please enter your birth year to continue.')
+  }
+  if (ageBand === 'under13') {
+    go(P, 'Players under 13 use Safe Play mode without a stored profile. Head to /quiz to play.')
+  }
+  const safety = derivePlayerSafetyDefaults(ageBand, false)
 
   const parsed = ProfileSchema.safeParse({
     firstName: form.get('firstName') ?? '',
@@ -68,16 +81,42 @@ export async function createProfile(form: FormData) {
   })
   if (dupPhone.totalDocs) go(P, 'That phone number is already registered.')
 
+  const confirmLoc = form.get('confirmLocation') === 'on'
+  const rawCountry = String(form.get('country') ?? '').trim()
+  const rawCounty = String(form.get('county') ?? '').trim()
+  const country = matchCountry(rawCountry) ?? 'Kenya'
+  const county = isKenya(country) ? matchCounty(rawCounty) : null
+  const locationConfirmed = confirmLoc && (isKenya(country) ? Boolean(country) : true)
+
+  const rawBirthYear = Math.floor(Number(form.get('birthYear')))
   try {
-    await payload.create({
+    const created: any = await payload.create({
       collection: 'quiz-players',
-      data: { user: user.id, firstName, lastName, username, phone } as any,
+      data: {
+        user: user.id,
+        firstName,
+        lastName,
+        username,
+        phone,
+        rank: 'kurutu',
+        country,
+        county: county ?? undefined,
+        locationConfirmed,
+        birthYear: rawBirthYear,
+        ageBand,
+        isMinor: safety.isMinor,
+        guardianVerified: safety.guardianVerified,
+        publicLeaderboardOptIn: safety.publicLeaderboardOptIn,
+        soloRating: 1200,
+        soloMatches: 0,
+      } as any,
       overrideAccess: true,
     })
+    await grantInitialPlayerSetup(payload, created.id)
   } catch {
     go(P, 'Could not create the profile. Please try again.')
   }
-  go(P, 'Profile created. You can now play and create quizzes.')
+  go(P, 'Profile created with 100 KI Points and your Kurutu badge. Play on!')
 }
 
 export async function requestPhoneCode() {
@@ -133,3 +172,42 @@ export async function verifyPhoneCode(form: FormData) {
   })
   go(P, 'Phone verified.')
 }
+
+export async function updatePlayerLocation(form: FormData) {
+  const user: any = await getCurrentUser()
+  const player: any = user ? await getPlayerFor(user.id) : null
+  if (!player) go(P, 'Create your profile first.')
+
+  const country = matchCountry(form.get('country'))
+  if (!country) go(P, 'Please select a valid country.')
+  const rawCounty = String(form.get('county') ?? '').trim()
+  let county: string | null = null
+  if (isKenya(country) && rawCounty) {
+    county = matchCounty(rawCounty)
+    if (!county) go(P, 'Please select a valid Kenya county.')
+  }
+
+  const confirmed = form.get('confirmLocation') === 'on'
+  if (!confirmed) {
+    go(P, 'Please tick the confirmation box to save your country and county.')
+  }
+
+  const payload = await getPayloadClient()
+  await payload.update({
+    collection: 'quiz-players',
+    id: player.id,
+    data: {
+      country,
+      county: isKenya(country) ? county : null,
+      locationConfirmed: true,
+    } as any,
+    overrideAccess: true,
+  })
+  go(
+    P,
+    isKenya(country) && county
+      ? `Location confirmed: ${county}, Kenya.`
+      : `Location confirmed: ${country}.`,
+  )
+}
+

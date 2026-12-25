@@ -9,6 +9,7 @@ import { pageMeta } from '@/lib/seo'
 import Link from 'next/link'
 import { getPayloadClient } from '@/lib/articles'
 import { QuizNav, QuizNotice } from '@/components/QuizNav'
+import { ShareBar } from '@/components/ShareBar'
 import { SECTIONS, isSectionKey } from '@/lib/sections'
 import { scope as sectionScope } from '@/lib/sectionData'
 
@@ -22,8 +23,9 @@ export const dynamic = 'force-dynamic'
 const SOURCE: Record<string, string> = {
   manual: 'Quizzes created by users',
   api: 'Try past quizzes',
+  'web-topic': 'From web topic',
   'ai-articles': 'From our stories',
-  'ai-data': 'From our data',
+  'ai-data': 'From our site data',
   bank: 'From the question bank',
 }
 const PAGE = 24
@@ -127,14 +129,26 @@ export default async function QuizHub({ searchParams }: { searchParams: Promise<
           </Link>
         </p>
       )}
-      <p className="mb-6 border-l-4 border-accent bg-neutral-50 p-3 text-sm">
+      <p className="mb-4 border-l-4 border-accent bg-neutral-50 p-3 text-sm">
         Want a quiz on a topic?{' '}
         <Link href="/quiz/create" className="underline">
           Generate one
         </Link>{' '}
-        from any category using our stories, our data, past quizzes or the question bank built from
-        everyone&apos;s quizzes.
+        manually, from our site data, from our stories, from a live web topic search, or from the
+        question bank. Play solo for the{' '}
+        <Link href="/quiz/leaderboard" className="underline">
+          sitewide leaderboard
+        </Link>{' '}
+        or join{' '}
+        <Link href="/quiz/tournaments" className="underline">
+          leagues, short tournaments &amp; live 1v1
+        </Link>
+        .
       </p>
+      <ShareBar
+        path={sec && sp.category ? `/quiz?category=${encodeURIComponent(sp.category)}` : '/quiz'}
+        title={sec ? `${sec.title} quizzes on Kaskazini Intel` : 'Kaskazini Intel Quizzes'}
+      />
 
       {!sec && ser.docs.length > 0 && (
         <section className="mb-8">

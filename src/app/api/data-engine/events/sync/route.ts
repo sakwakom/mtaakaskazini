@@ -27,6 +27,8 @@ import {
   type ValidatableEvent,
 } from '@/lib/dataEngine/validation'
 import { RateLimitError, enforceRateLimit } from '@/lib/rateLimit'
+import { getPayloadClient } from '@/lib/articles'
+import { logAppError, logAuditEvent } from '@/lib/observability/logger'
 
 interface IncomingEvent {
   eventUuid: string
@@ -279,6 +281,21 @@ export async function POST(req: Request) {
     }
 
     if (batchRows.length === 0 && rejected.length > 0) {
+      await logAuditEvent(payload, {
+        category: 'validation-rejection',
+        action: 'events.sync_rejected',
+        summary: `Rejected all ${rejected.length} event(s) for match ${am.id}: ${rejected[0].reason}`,
+        entityId: am.id,
+        entityUuid: rejected[0].eventUuid ?? null,
+        ruleCode: rejected[0].code ?? null,
+        actorUser: user.id,
+        actorEmail: user.email ?? null,
+        afterSnapshot: {
+          acceptedCount: 0,
+          rejectedCount: rejected.length,
+          sample: rejected.slice(0, 10),
+        },
+      })
       return NextResponse.json(
         {
           error: rejected[0].reason,
@@ -289,6 +306,24 @@ export async function POST(req: Request) {
         },
         { status: 422 },
       )
+    }
+
+    if (rejected.length > 0) {
+      await logAuditEvent(payload, {
+        category: 'validation-rejection',
+        action: 'events.sync_partial_rejection',
+        summary: `Rejected ${rejected.length} of ${events.length} event(s) for match ${am.id}`,
+        entityId: am.id,
+        entityUuid: rejected[0].eventUuid ?? null,
+        ruleCode: rejected[0].code ?? null,
+        actorUser: user.id,
+        actorEmail: user.email ?? null,
+        afterSnapshot: {
+          queuedCount: batchRows.length,
+          rejectedCount: rejected.length,
+          sample: rejected.slice(0, 10),
+        },
+      })
     }
 
     let accepted: string[] = []
@@ -339,6 +374,16 @@ export async function POST(req: Request) {
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Event sync failed.'
     logDataEngine('error', 'events.sync_failed', { requestId, error: message })
+    const obsPayload = await getPayloadClient().catch(() => null)
+    await logAppError(obsPayload, {
+      severity: 'critical',
+      source: 'sync-worker',
+      layer: 'api-error',
+      route: '/api/data-engine/events/sync',
+      requestId,
+      message,
+      stackTrace: err instanceof Error ? err.stack : undefined,
+    })
     return NextResponse.json({ error: message, requestId }, { status: 500 })
   }
 }

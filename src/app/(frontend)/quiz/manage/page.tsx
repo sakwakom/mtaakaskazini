@@ -63,15 +63,23 @@ export default async function ManagePage({
   return (
     <div className="mx-auto max-w-3xl py-10">
       {head}
-      <h2 className="kicker mb-2 border-b border-ink pb-1">Quizzes</h2>
+      <h2 className="kicker mb-2 border-b border-ink pb-1">Quizzes &amp; creator stats</h2>
       <ul className="mb-8">
         {(quizzes.docs as any[]).map((q) => (
-          <li key={q.id} className="flex flex-wrap justify-between gap-2 border-b border-rule py-2">
-            <Link href={`/quiz/${q.slug}`} className="underline">
-              {q.title}
-            </Link>
-            <span className="kicker text-neutral-500">
-              {q.status} · {q.visibility}
+          <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-rule py-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href={`/quiz/${q.slug}`} className="font-bold underline">
+                {q.title}
+              </Link>
+              {q.editorsPick && (
+                <span className="border border-accent px-1.5 py-0.5 text-[10px] font-bold uppercase text-accent">
+                  Editor&apos;s Pick
+                </span>
+              )}
+            </div>
+            <span className="kicker text-neutral-500 tabular-nums">
+              {q.status} · {q.visibility} · {Number(q.playCount ?? 0)} plays ·{' '}
+              {Number(q.kudosCount ?? 0)} kudos
             </span>
             <Link href={`/quiz/manage/quiz/${q.id}`} className="kicker underline">
               Prizes and payouts

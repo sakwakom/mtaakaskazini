@@ -5,6 +5,7 @@ import { isAdmin, isSportsStaff, isTechStaff } from '@/access/roles'
 import { getMatrixEntities } from '@/lib/adminMatrix'
 import { getPayloadClient } from '@/lib/articles'
 import MatrixTable from '@/components/admin-dashboard/MatrixTable'
+import { ClientErrorBoundary } from '@/components/ClientErrorBoundary'
 
 export default async function MatrixEntityPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -31,7 +32,9 @@ export default async function MatrixEntityPage({ params }: { params: Promise<{ s
         </div>
       </div>
       
-      <MatrixTable entity={entity} />
+      <ClientErrorBoundary workspace={`matrix:${entity.slug}`} fallbackTitle="Data Matrix hit a snag">
+        <MatrixTable entity={entity} />
+      </ClientErrorBoundary>
     </div>
   )
 }

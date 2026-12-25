@@ -49,6 +49,14 @@ import * as migration_20261124_195541_restore_competition_fields from './2026112
 import * as migration_20261125_083115_add_video_tagger_acl_credit_ledger from './20261125_083115_add_video_tagger_acl_credit_ledger';
 import * as migration_20261127_075004_startup_raises_instruments_and_links from './20261127_075004_startup_raises_instruments_and_links';
 import * as migration_20261128_194645_add_team_honours from './20261128_194645_add_team_honours';
+import * as migration_20261223_173715_slices_1_to_3_schema from './20261223_173715_slices_1_to_3_schema';
+import * as migration_20261224_040000_site_controls_matrix_views_push_charts from './20261224_040000_site_controls_matrix_views_push_charts';
+import * as migration_20261224_060000_quiz_web_leagues_random_match from './20261224_060000_quiz_web_leagues_random_match';
+import * as migration_20261224_140000_add_error_logs from './20261224_140000_add_error_logs';
+import * as migration_20261224_150000_observability_settings_audit_alerts from './20261224_150000_observability_settings_audit_alerts';
+import * as migration_20261224_170000_quiz_sporcle_phases_1_to_3 from './20261224_170000_quiz_sporcle_phases_1_to_3';
+import * as migration_20261225_010000_quiz_phase4_geo_quests_trivia_elo from './20261225_010000_quiz_phase4_geo_quests_trivia_elo';
+import * as migration_20261225_070000_ratings_safety_scouting_tiers from './20261225_070000_ratings_safety_scouting_tiers';
 
 export const migrations = [
   {
@@ -304,6 +312,46 @@ export const migrations = [
   {
     up: migration_20261128_194645_add_team_honours.up,
     down: migration_20261128_194645_add_team_honours.down,
-    name: '20261128_194645_add_team_honours'
+    name: '20261128_194645_add_team_honours',
+  },
+  {
+    up: migration_20261223_173715_slices_1_to_3_schema.up,
+    down: migration_20261223_173715_slices_1_to_3_schema.down,
+    name: '20261223_173715_slices_1_to_3_schema'
+  },
+  {
+    up: migration_20261224_040000_site_controls_matrix_views_push_charts.up,
+    down: migration_20261224_040000_site_controls_matrix_views_push_charts.down,
+    name: '20261224_040000_site_controls_matrix_views_push_charts'
+  },
+  {
+    up: migration_20261224_060000_quiz_web_leagues_random_match.up,
+    down: migration_20261224_060000_quiz_web_leagues_random_match.down,
+    name: '20261224_060000_quiz_web_leagues_random_match'
+  },
+  {
+    up: migration_20261224_140000_add_error_logs.up,
+    down: migration_20261224_140000_add_error_logs.down,
+    name: '20261224_140000_add_error_logs'
+  },
+  {
+    up: migration_20261224_150000_observability_settings_audit_alerts.up,
+    down: migration_20261224_150000_observability_settings_audit_alerts.down,
+    name: '20261224_150000_observability_settings_audit_alerts'
+  },
+  {
+    up: migration_20261224_170000_quiz_sporcle_phases_1_to_3.up,
+    down: migration_20261224_170000_quiz_sporcle_phases_1_to_3.down,
+    name: '20261224_170000_quiz_sporcle_phases_1_to_3'
+  },
+  {
+    up: migration_20261225_010000_quiz_phase4_geo_quests_trivia_elo.up,
+    down: migration_20261225_010000_quiz_phase4_geo_quests_trivia_elo.down,
+    name: '20261225_010000_quiz_phase4_geo_quests_trivia_elo'
+  },
+  {
+    up: migration_20261225_070000_ratings_safety_scouting_tiers.up,
+    down: migration_20261225_070000_ratings_safety_scouting_tiers.down,
+    name: '20261225_070000_ratings_safety_scouting_tiers'
   },
 ];

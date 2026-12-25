@@ -5,6 +5,7 @@
  * round, deal structure, FX-protected flag, investors/parties, source, use of funds, and notes.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { revalidatePath, revalidateTag } from 'next/cache'
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { ROUNDS, parseAmount } from '../lib/raises'
@@ -119,6 +120,17 @@ export const StartupRaises: CollectionConfig = {
         }
 
         return data
+      },
+    ],
+    afterChange: [
+      ({ doc }) => {
+        try {
+          revalidatePath('/startups')
+          revalidateTag('startup-raises')
+        } catch {
+          // Safe outside Next.js request context (e.g. CLI scripts/seeds)
+        }
+        return doc
       },
     ],
   },

@@ -69,6 +69,24 @@ export default function AdminSidebar({ user, entities }: { user: any; entities: 
             <span className="truncate">Overview</span>
           </Link>
         </li>
+        {(isAdminUser || user?.role === 'editor') && (
+          <li key="SiteControls">
+            <Link
+              href="/admin-dashboard/site-controls"
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center gap-3 px-6 py-2 text-sm transition-colors ${
+                pathname === '/admin-dashboard/site-controls'
+                  ? 'bg-[#1a2e22] text-[#83c68e] border-r-2 border-[#83c68e]'
+                  : 'text-gray-400 hover:text-white hover:bg-[#16221b]'
+              }`}
+            >
+              <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+              </svg>
+              <span className="truncate">Site Controls</span>
+            </Link>
+          </li>
+        )}
 
         {['sports', 'tech', 'admin'].map(dept => {
           if (!canSeeDept(dept)) return null

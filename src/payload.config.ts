@@ -50,10 +50,14 @@ import { QuizPlayers } from './collections/QuizPlayers'
 import { QuizAttempts } from './collections/QuizAttempts'
 import { QuizGroups } from './collections/QuizGroups'
 import { QuizChallenges } from './collections/QuizChallenges'
+import { QuizTournaments } from './collections/QuizTournaments'
 import { QuizPayouts } from './collections/QuizPayouts'
 import { QuizThemes } from './collections/QuizThemes'
 import { QuizQuestions } from './collections/QuizQuestions'
 import { QuizFeedback } from './collections/QuizFeedback'
+import { QuizPointsLedger } from './collections/QuizPointsLedger'
+import { QuizQuests } from './collections/QuizQuests'
+import { QuizTriviaNights } from './collections/QuizTriviaNights'
 
 import { JobNiches } from './collections/JobNiches'
 import { Jobs } from './collections/Jobs'
@@ -85,6 +89,12 @@ import { OutboxEvents } from './collections/OutboxEvents'
 import { ImportAudits } from './collections/ImportAudits'
 import { Organizations } from './collections/Organizations'
 import { ClubObligations } from './collections/ClubObligations'
+import { MatrixSavedViews } from './collections/MatrixSavedViews'
+import { AuditLogs } from './collections/AuditLogs'
+import { ErrorLogs } from './collections/ErrorLogs'
+import { SiteControls } from './globals/SiteControls'
+import { ObservabilitySettings } from './globals/ObservabilitySettings'
+import { ScoutingTierPermissions } from './globals/ScoutingTierPermissions'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -137,6 +147,10 @@ const COLLECTION_GROUPS: Record<string, string> = {
   'quiz-series': 'Quiz',
   'quiz-themes': 'Quiz',
   'quiz-orgs': 'Quiz',
+  'quiz-tournaments': 'Quiz',
+  'quiz-points-ledger': 'Quiz',
+  'quiz-quests': 'Quiz',
+  'quiz-trivia-nights': 'Quiz',
 
   // ── Business ──
   startups: 'Business',
@@ -170,9 +184,12 @@ const COLLECTION_GROUPS: Record<string, string> = {
   'notification-prefs': 'Audience',
   'contact-messages': 'Audience',
 
-  // ── System ──
+  // ── System & Logs ──
   users: 'System',
   'page-views': 'System',
+  'matrix-saved-views': 'System',
+  'audit-logs': 'System & Logs',
+  'error-logs': 'System & Logs',
 }
 
 const withGroup = (collections: CollectionConfig[]): CollectionConfig[] =>
@@ -254,6 +271,7 @@ export default buildConfig({
     StartupRaises,
     QuizOrganisations,
     QuizSeries,
+    QuizTournaments,
     Quizzes,
     QuizPlayers,
     QuizAttempts,
@@ -263,6 +281,9 @@ export default buildConfig({
     QuizThemes,
     QuizQuestions,
     QuizFeedback,
+    QuizPointsLedger,
+    QuizQuests,
+    QuizTriviaNights,
     JobNiches,
     Jobs,
     Events,
@@ -291,9 +312,19 @@ export default buildConfig({
     ImportAudits,
     Organizations,
     ClubObligations,
+    MatrixSavedViews,
+    AuditLogs,
+    ErrorLogs,
   ]),
 
-  globals: [LivescoreSettings, AnalyticsSettings, TickerSettings],
+  globals: [
+    LivescoreSettings,
+    AnalyticsSettings,
+    TickerSettings,
+    SiteControls,
+    ObservabilitySettings,
+    ScoutingTierPermissions,
+  ],
 
   editor: lexicalEditor(),
   secret: (() => {

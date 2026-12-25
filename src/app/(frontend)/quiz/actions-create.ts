@@ -16,7 +16,8 @@ import { canManageDoc, requirePlayer, sameId } from '@/lib/quizAccess'
 import { parsePrizes, toQuizQuestions, type GenQuestion } from '@/lib/quizCore'
 import { TOPICS, OPENTDB_ATTRIBUTION, fetchOpenTrivia } from '@/lib/quizApi'
 import { articleSlugFromUrl, findArticle, generateFromArticles } from '@/lib/quizAi'
-import { generateFromData } from '@/lib/quizData'
+import { generateFromData, type DataTopic } from '@/lib/quizData'
+import { generateFromWebTopic, WEB_TOPIC_ATTRIBUTION } from '@/lib/quizWeb'
 import { ensureCategory, findCategory, generateFromBank } from '@/lib/quizTopics'
 import { parseManual } from '@/lib/quizBuild'
 import { go } from '@/lib/quizNav'
@@ -83,6 +84,11 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
       (await made({ source: { equals: 'ai-articles' } })).totalDocs >= 5
     )
       return { message: 'Daily limit reached: 5 AI quizzes.' }
+    if (
+      mode === 'web' &&
+      (await made({ source: { equals: 'web-topic' } })).totalDocs >= 5
+    )
+      return { message: 'Daily limit reached: 5 web topic quizzes.' }
   }
 
   // organisation and series
@@ -210,15 +216,35 @@ export async function createQuiz(_p: CreateState, form: FormData): Promise<Creat
     title = title || `Quiz: ${art.title}`.slice(0, 120)
     generatedFrom = `Article: ${art.title}`
   } else if (mode === 'data') {
-    const dt = ['sports', 'startups', 'mixed'].includes(String(form.get('dataTopic')))
-      ? (String(form.get('dataTopic')) as 'sports' | 'startups' | 'mixed')
-      : 'mixed'
+    const rawDt = String(form.get('dataTopic') ?? 'mixed')
+    const validTopics: DataTopic[] = [
+      'mixed',
+      'sports',
+      'startups',
+      'jobs-events',
+      'stories',
+      'people-places',
+    ]
+    const dt: DataTopic = validTopics.includes(rawDt as DataTopic) ? (rawDt as DataTopic) : 'mixed'
     const res = await generateFromData({ topic: dt, days, count })
     if (!res.ok) return { message: res.error }
     questions = res.questions
     source = 'ai-data'
-    title = title || `${mainTitle} data quiz${days ? `: last ${days} days` : ''}`
-    generatedFrom = `Our data: ${dt}, ${days ? `last ${days} days` : 'all time'}`
+    title = title || `${mainTitle} site data quiz${days ? `: last ${days} days` : ''}`
+    generatedFrom = `Our site data: ${dt}, ${days ? `last ${days} days` : 'all time'}`
+  } else if (mode === 'web') {
+    const webTopic = words(form.get('webTopic')).slice(0, 80)
+    const res = await generateFromWebTopic({
+      topic: webTopic,
+      count: clamp(count, 3, 20),
+      mode: answerMode,
+    })
+    if (!res.ok) return { message: res.error }
+    questions = res.questions
+    source = 'web-topic'
+    title = title || `${res.topic} quiz`.slice(0, 120)
+    generatedFrom = `Web topic (${res.usedAi ? 'AI-phrased' : 'verified summary'}): ${res.topic}`
+    attribution = WEB_TOPIC_ATTRIBUTION
   } else if (mode === 'bank') {
     const subIds = mainDoc
       ? (await Promise.all(subs.map((s) => findCategory(s, mainDoc.id)))).filter(

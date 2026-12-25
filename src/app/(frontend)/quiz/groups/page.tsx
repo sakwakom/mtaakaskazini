@@ -8,6 +8,7 @@ import { getPayloadClient } from '@/lib/articles'
 import { requirePlayer } from '@/lib/quizAccess'
 import { createGroup, joinGroup } from '../actions-groups'
 import { QuizNav, QuizNotice } from '@/components/QuizNav'
+import { COUNTY_OPTIONS } from '@/lib/counties'
 
 export const dynamic = 'force-dynamic'
 
@@ -81,6 +82,21 @@ export default async function GroupsPage({
             placeholder="Group name"
             className="mb-2 w-full border border-ink p-2"
           />
+          <select name="county" className="mb-2 w-full border border-ink p-2 text-sm">
+            <option value="">Represent a Kenya county (optional)</option>
+            {COUNTY_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <label className="mb-3 flex items-start gap-2 text-xs text-neutral-700">
+            <input type="checkbox" name="showOnCountyBoard" className="mt-0.5" />
+            <span>
+              List this group on the public County Groups leaderboard (no individual member names
+              shown)
+            </span>
+          </label>
           <button className="kicker bg-ink px-4 py-3 text-white hover:bg-accent">Create</button>
         </form>
         <form action={joinGroup}>

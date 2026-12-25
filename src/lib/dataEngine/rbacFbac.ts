@@ -4,6 +4,8 @@ import {
   isAgent,
   isEditorOrAdmin,
   isIndividualAgent,
+  isPlayerAgent,
+  isPlayerScout,
   isPlayerViewer,
   isSuperAgent,
 } from '@/access/roles'
@@ -25,6 +27,8 @@ export type DataEngineRole =
   | 'super-agent'
   | 'team-agent'
   | 'individual-agent'
+  | 'player-scout'
+  | 'player-agent'
   | 'player-viewer'
 
 export interface AccessDecision {
@@ -40,6 +44,8 @@ export function resolvePrimaryDataEngineRole(user: any): DataEngineRole | 'none'
   if (isSuperAgent(user)) return 'super-agent'
   if (isAgent(user) && !isIndividualAgent(user)) return 'team-agent'
   if (isIndividualAgent(user)) return 'individual-agent'
+  if (isPlayerScout(user)) return 'player-scout'
+  if (isPlayerAgent(user)) return 'player-agent'
   if (isPlayerViewer(user)) return 'player-viewer'
   return 'none'
 }
@@ -101,10 +107,13 @@ export function evaluateMatchVideoAccess(ctx: VideoAclContext): AccessDecision {
     return { allowed: true, role }
   }
 
-  if (role === 'player-viewer') {
+  if (role === 'player-viewer' || role === 'player-scout' || role === 'player-agent') {
     return {
       allowed: false,
-      reason: 'Player viewers can only view their own tagged clips.',
+      reason:
+        role === 'player-viewer'
+          ? 'Player viewers can only view their own tagged clips.'
+          : 'Commercial scout and agent accounts have read-only Lab visuals access, not video-tagging pipelines.',
       role,
     }
   }

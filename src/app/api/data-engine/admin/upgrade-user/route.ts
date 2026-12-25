@@ -5,6 +5,8 @@ import { authenticateRequest, jsonError } from '@/lib/dataEngine/auth'
 import { newEventUuid } from '@/lib/dataEngine/dictionary'
 import { enqueueOutboxEvent, persistCreditAdjustment } from '@/lib/dataEngine/ledger'
 import { createRequestId, logDataEngine } from '@/lib/dataEngine/logger'
+import { getPayloadClient } from '@/lib/articles'
+import { logAppError, logAuditEvent } from '@/lib/observability/logger'
 
 const ALLOWED_AGENT_ROLES = new Set([
   'reader',
@@ -44,6 +46,16 @@ export async function GET(req: Request) {
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to list users.'
     logDataEngine('error', 'admin.upgrade_list_failed', { requestId, error: message })
+    const obsPayload = await getPayloadClient().catch(() => null)
+    await logAppError(obsPayload, {
+      severity: 'error',
+      source: 'server-api',
+      layer: 'api-error',
+      route: '/api/data-engine/admin/upgrade-user',
+      requestId,
+      message,
+      stackTrace: err instanceof Error ? err.stack : undefined,
+    })
     return NextResponse.json({ error: message, requestId }, { status: 500 })
   }
 }
@@ -124,6 +136,29 @@ export async function POST(req: Request) {
     }
 
     if (Object.keys(updateData).length > 0 || creditGrant !== 0) {
+      await logAuditEvent(payload, {
+        category: 'auth-security',
+        action: 'admin.user_upgraded',
+        summary: `Updated user ${target.id} (tier/roles/credits)`,
+        entityId: target.id,
+        actorUser: user.id,
+        actorEmail: user.email ?? null,
+        beforeSnapshot: {
+          agentTier: target.agentTier ?? 'free',
+          verifiedAgent: Boolean(target.verifiedAgent),
+          roles: Array.isArray(target.roles) ? target.roles : [target.role || 'reader'],
+          creditBalance: Number(target.creditBalance ?? 0),
+        },
+        afterSnapshot: {
+          agentTier: updateData.agentTier ?? target.agentTier ?? 'free',
+          verifiedAgent: updateData.verifiedAgent ?? Boolean(target.verifiedAgent),
+          roles:
+            updateData.roles ??
+            (Array.isArray(target.roles) ? target.roles : [target.role || 'reader']),
+          creditDelta: creditGrant,
+          creditBalance: balanceAfter,
+        },
+      })
       const auditRes = await enqueueOutboxEvent(payload, {
         eventType: 'AdminUserUpgraded',
         topic: 'admin.user.upgraded',
@@ -159,6 +194,16 @@ export async function POST(req: Request) {
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to upgrade user.'
     logDataEngine('error', 'admin.upgrade_failed', { requestId, error: message })
+    const obsPayload = await getPayloadClient().catch(() => null)
+    await logAppError(obsPayload, {
+      severity: 'error',
+      source: 'server-api',
+      layer: 'api-error',
+      route: '/api/data-engine/admin/upgrade-user',
+      requestId,
+      message,
+      stackTrace: err instanceof Error ? err.stack : undefined,
+    })
     return NextResponse.json({ error: message, requestId }, { status: 500 })
   }
 }

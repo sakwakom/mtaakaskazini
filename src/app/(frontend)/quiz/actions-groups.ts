@@ -13,6 +13,7 @@ import { idOf, requirePlayer, sameId } from '@/lib/quizAccess'
 import { randomCode } from '@/lib/quizCore'
 import { challengeStandings } from '@/lib/quizRank'
 import { go, safeBack } from '@/lib/quizNav'
+import { matchCounty } from '@/lib/counties'
 
 export async function createGroup(form: FormData) {
   const r = await requirePlayer()
@@ -27,6 +28,8 @@ export async function createGroup(form: FormData) {
     overrideAccess: true,
   })
   if (mine.totalDocs >= 10) go('/quiz/groups', 'You can own up to 10 groups.')
+  const county = matchCounty(form.get('county'))
+  const showOnCountyBoard = Boolean(county) && form.get('showOnCountyBoard') === 'on'
   let g: any = null
   for (let i = 0; i < 5 && !g; i++) {
     try {
@@ -37,6 +40,8 @@ export async function createGroup(form: FormData) {
           owner: r.player.id,
           members: [r.player.id],
           inviteCode: randomCode(6),
+          county: county ?? undefined,
+          showOnCountyBoard,
         } as any,
         overrideAccess: true,
       })
@@ -247,3 +252,39 @@ export async function settleChallenge(form: FormData) {
   })
   go(back, 'Marked as settled between the players.')
 }
+
+export async function updateGroupCountySettings(form: FormData) {
+  const r = await requirePlayer()
+  if (!r.ok) go('/quiz/groups', r.message)
+  const groupId = Number(form.get('groupId'))
+  const back = `/quiz/groups/${groupId}`
+  const payload = await getPayloadClient()
+  const g: any = await payload
+    .findByID({ collection: 'quiz-groups', id: groupId, depth: 0, overrideAccess: true })
+    .catch(() => null)
+  if (!g || !sameId(g.owner, r.player.id)) {
+    go(back, 'Only the group owner can change county leaderboard settings.')
+  }
+  const rawCounty = String(form.get('county') ?? '').trim()
+  const county = rawCounty ? matchCounty(rawCounty) : null
+  if (rawCounty && !county) {
+    go(back, 'Please select a valid Kenya county.')
+  }
+  const showOnCountyBoard = Boolean(county) && form.get('showOnCountyBoard') === 'on'
+  await payload.update({
+    collection: 'quiz-groups',
+    id: g.id,
+    data: {
+      county: county ?? null,
+      showOnCountyBoard,
+    } as any,
+    overrideAccess: true,
+  })
+  go(
+    back,
+    showOnCountyBoard
+      ? `Updated! ${g.name} is now listed on the ${county} County group leaderboard.`
+      : 'Updated county leaderboard preference.',
+  )
+}
+

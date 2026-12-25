@@ -14,6 +14,7 @@
 import Link from 'next/link'
 import type { Where } from 'payload'
 import { BarList } from '@/components/BarList'
+import { PageCharts } from '@/components/PageCharts'
 import { getPayloadClient } from '@/lib/articles'
 import { COMPETITION_FORMATS } from '@/lib/matchLists'
 import { pageMeta } from '@/lib/seo'
@@ -139,6 +140,7 @@ export default async function TeamsByCountyPage({
         sport to count only that sport's teams and competitions. A team counts for a competition
         when it is on that competition's fixtures or results.
       </p>
+      <PageCharts page="teams" slot="top" className="mb-6" />
 
       <form action="/sports/teams" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <select name="sport" defaultValue={sportId ?? ''} className={sel} aria-label="Sport">
@@ -354,6 +356,8 @@ export default async function TeamsByCountyPage({
           ? ` ${noSport} older team${noSport === 1 ? ' has' : 's have'} no sport set yet: ${noSport === 1 ? 'it is' : 'they are'} counted only where ${noSport === 1 ? 'it appears' : 'they appear'} in this sport's competitions.`
           : ''}
       </p>
+      <PageCharts page="teams" slot="middle" className="mt-8" />
+      <PageCharts page="teams" slot="bottom" className="mt-8" />
     </div>
   )
 }

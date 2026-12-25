@@ -13,6 +13,7 @@ import { ChartCard } from '@/components/ChartCard'
 import { Donut } from '@/components/Donut'
 import { FacetTable, type FRow } from '@/components/FacetTable'
 import { KpiStrip } from '@/components/KpiStrip'
+import { PageCharts } from '@/components/PageCharts'
 import { RangeChart } from '@/components/RangeChart'
 import { SubTabs } from '@/components/SubTabs'
 import { getPayloadClient } from '@/lib/articles'
@@ -167,6 +168,7 @@ export default async function Page({
       <p className="kicker">Jobs</p>
       <h1 className="headline mb-3 border-b border-ink pb-4 text-5xl md:text-6xl">Jobs analysis</h1>
       <SubTabs tabs={TABS} current={view} label="Jobs analysis" />
+      <PageCharts page="jobs-analysis" slot="top" className="mb-6" />
       <p className="mb-4 text-sm">
         <Link href="/jobs" className="underline">
           &larr; All jobs
@@ -312,6 +314,8 @@ export default async function Page({
           )}
         </>
       )}
+      <PageCharts page="jobs-analysis" slot="middle" className="mt-8" />
+      <PageCharts page="jobs-analysis" slot="bottom" className="mt-8" />
     </div>
   )
 }

@@ -5,10 +5,17 @@
  * embed (an address from an allowed site such as Datawrapper). Attach visuals to any
  * article using the article's "Data visuals" field.
  */
+import { revalidatePath } from 'next/cache'
 import type { CollectionConfig } from 'payload'
 import { isEditorOrAdmin, isStaff } from '../access/roles'
 import { allowedHosts, isAllowedEmbed } from '../lib/embeds'
 import { parseChartData, type ChartKind } from '../lib/visualData'
+import {
+  CHART_SLOT_POSITIONS,
+  CHART_TARGET_PAGES,
+  getTargetPagePath,
+  isValidCustomChartPath,
+} from '../lib/matrixCharts'
 
 type Sibling = { siblingData: Record<string, unknown> }
 
@@ -28,6 +35,21 @@ export const Visuals: CollectionConfig = {
     update: ({ req }) => isStaff(req.user),
     delete: ({ req }) => isEditorOrAdmin(req.user),
   },
+  hooks: {
+    afterChange: [
+      ({ doc }) => {
+        try {
+          if (doc?.targetPage) {
+            revalidatePath(getTargetPagePath(String(doc.targetPage), doc.customPath as string | null))
+          }
+          revalidatePath('/data-trove')
+        } catch {
+          // Outside Next.js request context
+        }
+        return doc
+      },
+    ],
+  },
   fields: [
     { name: 'title', type: 'text', required: true },
 
@@ -40,6 +62,84 @@ export const Visuals: CollectionConfig = {
         position: 'sidebar',
         description:
           'Leave empty for a normal visual. Pick a category to list this chart on the From Our Past page.',
+      },
+    },
+    {
+      name: 'isPublished',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Published on frontend page',
+      admin: {
+        position: 'sidebar',
+        description: 'Turn off to immediately hide this pushed chart without deleting it.',
+      },
+    },
+    {
+      name: 'targetPage',
+      type: 'select',
+      label: 'Frontend target page',
+      options: CHART_TARGET_PAGES.map((p) => ({ label: p.label, value: p.value })),
+      admin: {
+        position: 'sidebar',
+        description: 'Pick where this pushed visual should appear.',
+      },
+    },
+    {
+      name: 'customPath',
+      type: 'text',
+      label: 'Custom path',
+      admin: {
+        position: 'sidebar',
+        condition: (d) => d?.targetPage === 'custom',
+        description: 'Public site path starting with /, e.g. /sports/football',
+      },
+      validate: (v: unknown, { siblingData }: Sibling) => {
+        if (siblingData?.targetPage !== 'custom') return true
+        return isValidCustomChartPath(String(v ?? '')) || 'Enter a valid public site path starting with /.'
+      },
+    },
+    {
+      name: 'slotPosition',
+      type: 'select',
+      defaultValue: 'middle',
+      label: 'Page slot',
+      options: CHART_SLOT_POSITIONS.map((s) => ({ label: s.label, value: s.value })),
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'sortOrder',
+      type: 'number',
+      defaultValue: 0,
+      label: 'Sort order',
+      admin: {
+        position: 'sidebar',
+        description: 'Lower numbers display first in the same slot.',
+      },
+    },
+    {
+      name: 'dataMode',
+      type: 'select',
+      defaultValue: 'snapshot',
+      label: 'Data mode',
+      options: [
+        { label: 'Snapshot (fixed CSV)', value: 'snapshot' },
+        { label: 'Live (auto-reaggregated from DB)', value: 'live' },
+      ],
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'sourceEntity',
+      type: 'text',
+      label: 'Source Matrix entity',
+      admin: { position: 'sidebar', readOnly: true },
+    },
+    {
+      name: 'liveQueryConfig',
+      type: 'json',
+      label: 'Live query configuration',
+      admin: {
+        condition: (d) => d?.dataMode === 'live',
+        description: 'Stores the Matrix entity, grouping field, filters, and sort used for live aggregation.',
       },
     },
     {

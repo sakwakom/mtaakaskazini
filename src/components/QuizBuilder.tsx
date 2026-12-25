@@ -16,9 +16,10 @@ type Opt = { id: number; name?: string; title?: string; label?: string }
 const MODES = [
   ['manual', 'Write your own'],
   ['topic', 'From a topic'],
+  ['web', 'From web topic'],
   ['articles', 'From our stories'],
   ['article', 'From one article'],
-  ['data', 'From our data'],
+  ['data', 'From our site data'],
   ['bank', 'From the question bank'],
 ] as const
 type Mode = (typeof MODES)[number][0]
@@ -198,17 +199,47 @@ export function QuizBuilder({ orgs, series, tags, topics, mains, themes, canNewM
         </div>
       )}
 
+      {mode === 'web' && (
+        <div className="grid gap-x-6 md:grid-cols-2">
+          <div className="md:col-span-2">
+            <Field t="Topic to search on the web">
+              <input
+                name="webTopic"
+                className={f}
+                maxLength={80}
+                required
+                placeholder="e.g. East African football history, Kenyan fintech, Mars exploration"
+              />
+            </Field>
+          </div>
+          {count(20)}
+          {answerStyle}
+          <p className="kicker text-neutral-500 md:col-span-2">
+            Pulls verified summaries from Wikipedia (CC BY-SA 4.0) with source links on every
+            question. When an AI key is configured, it writes richer multiple-choice and written
+            questions strictly from those sources.
+          </p>
+        </div>
+      )}
+
       {mode === 'data' && (
         <div className="grid gap-x-6 md:grid-cols-3">
-          <Field t="Data">
+          <Field t="Site data">
             <select name="dataTopic" className={f}>
-              <option value="mixed">Sports and startups</option>
-              <option value="sports">Sports (results and gates)</option>
-              <option value="startups">Startup raises</option>
+              <option value="mixed">Everything across the site</option>
+              <option value="sports">Sports (matches, gates, teams, competitions, stadiums)</option>
+              <option value="people-places">People &amp; places (teams, stadiums, adult players)</option>
+              <option value="startups">Startups &amp; funding raises</option>
+              <option value="jobs-events">Jobs &amp; events</option>
+              <option value="stories">Stories across all categories</option>
             </select>
           </Field>
           {days}
           {count(20)}
+          <p className="kicker text-neutral-500 md:col-span-3">
+            Builds verified questions directly from Kaskazini Intel records with no AI needed. Under-18
+            and youth players are strictly excluded.
+          </p>
         </div>
       )}
 
@@ -305,9 +336,9 @@ export function QuizBuilder({ orgs, series, tags, topics, mains, themes, canNewM
       >
         {pending ? 'Creating...' : 'Create the quiz'}
       </button>
-      {pending && ['articles', 'article'].includes(mode) && (
+      {pending && ['articles', 'article', 'web'].includes(mode) && (
         <p className="kicker mt-2 text-neutral-500">
-          The AI is writing the questions. This can take up to a minute.
+          Fetching sources and building questions. This can take up to a minute.
         </p>
       )}
     </form>

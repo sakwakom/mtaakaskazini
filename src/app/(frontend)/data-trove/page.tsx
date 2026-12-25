@@ -12,6 +12,7 @@ import type { ReactNode } from 'react'
 import type { Article } from '@/payload-types'
 import { AdSlot } from '@/components/AdSlot'
 import { Label, MidCard } from '@/components/HomeBlocks'
+import { PageCharts } from '@/components/PageCharts'
 import { VisualThumb } from '@/components/VisualThumb'
 import { getPayloadClient, publishedWhere } from '@/lib/articles'
 import { latestIn, scopeBySlug } from '@/lib/sectionData'
@@ -204,6 +205,7 @@ export default async function DataTrovePage() {
         Funding, history and football numbers, collected in one place.
       </p>
       <AdSlot slot="category-top" />
+      <PageCharts page="data-trove" slot="top" className="mb-8" />
 
       {top.length === 0 ? (
         <p className="kicker">No data yet.</p>
@@ -241,6 +243,8 @@ export default async function DataTrovePage() {
         blurb="Analysis from our sports desk."
         items={analyst}
       />
+      <PageCharts page="data-trove" slot="middle" className="mt-10" />
+      <PageCharts page="data-trove" slot="bottom" className="mt-10" />
     </div>
   )
 }

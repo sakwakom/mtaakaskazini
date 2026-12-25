@@ -24,12 +24,24 @@ export const isIndividualAgent = (user?: RoleUser) =>
 export const isPlayerViewer = (user?: RoleUser) =>
   !!user && hasRole(user, 'player-viewer')
 
+export const isPlayerScout = (user?: RoleUser) =>
+  !!user && hasRole(user, 'player-scout')
+
+export const isPlayerAgent = (user?: RoleUser) =>
+  !!user && hasRole(user, 'player-agent')
+
+export const isCommercialScoutingUser = (user?: RoleUser) =>
+  !!user && (hasRole(user, 'player-scout') || hasRole(user, 'player-agent'))
+
 export const isAgent = (user?: RoleUser) =>
   !!user &&
   (hasRole(user, 'team-agent') ||
     hasRole(user, 'super-agent') ||
     hasRole(user, 'individual-agent') ||
     isEditorOrAdmin(user))
+
+export const canAccessLabVisuals = (user?: RoleUser) =>
+  !!user && (isAgent(user) || isCommercialScoutingUser(user))
 
 export const isSuperAgent = (user?: RoleUser) =>
   !!user && (hasRole(user, 'super-agent') || isEditorOrAdmin(user))

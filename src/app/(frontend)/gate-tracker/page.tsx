@@ -15,6 +15,7 @@ import { ChartGrid } from '@/components/ChartGrid'
 import { Donut } from '@/components/Donut'
 import { DotRows } from '@/components/DotRows'
 import { KpiStrip } from '@/components/KpiStrip'
+import { PageCharts } from '@/components/PageCharts'
 import { SubTabs } from '@/components/SubTabs'
 import { TeamLines } from '@/components/TeamLines'
 import { TierRanges } from '@/components/TierRanges'
@@ -181,6 +182,7 @@ export default async function Page({
         current={view}
         label="Gate views"
       />
+      <PageCharts page="gate-tracker" slot="top" className="mb-6" />
 
       {!active ? (
         <p className="kicker">No competition is ticked to show on the analysis pages.</p>
@@ -451,6 +453,8 @@ export default async function Page({
           </ChartCard>
         </>
       )}
+      <PageCharts page="gate-tracker" slot="middle" className="mt-8" />
+      <PageCharts page="gate-tracker" slot="bottom" className="mt-8" />
     </div>
   )
 }

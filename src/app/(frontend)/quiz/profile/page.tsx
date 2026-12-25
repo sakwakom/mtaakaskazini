@@ -9,10 +9,20 @@ import Link from 'next/link'
 import { getPayloadClient } from '@/lib/articles'
 import { getCurrentUser } from '@/lib/auth'
 import { getPlayerFor, idOf } from '@/lib/quizAccess'
-import { kes, maskPhone, PERIOD_LABEL, type Period } from '@/lib/quizCore'
+import { computePlayerStats } from '@/lib/quizBadges'
+import { kes, maskPhone, periodKeys, PERIOD_LABEL, type Period } from '@/lib/quizCore'
+import { STREAK_SAVER_COST } from '@/lib/quizEconomy'
+import { canUseStreakSaver, getNextRankProgress, normalizeRank } from '@/lib/quizProgression'
 import { createProfile, requestPhoneCode, verifyPhoneCode } from '../actions-profile'
+import { redeemStreakSaver } from '../actions-social'
 import { Turnstile } from '@/components/Turnstile'
 import { QuizNav, QuizNotice } from '@/components/QuizNav'
+import { BadgesGrid, RankBadge, RankProgressCard } from '@/components/RankBadge'
+import { LocationConfirmCard } from '@/components/LocationConfirmCard'
+import { AgeBandGate } from '@/components/AgeBandGate'
+import { formatEloDisplay } from '@/lib/quizGeoElo'
+import { SOLO_DEFAULT_RATING } from '@/lib/quizRatings'
+import { getEloActivationStatus } from '@/lib/quizRank'
 
 export const dynamic = 'force-dynamic'
 const f = 'mb-3 w-full border border-ink p-2'
@@ -58,44 +68,45 @@ export default async function ProfilePage({
     return (
       <div className="mx-auto max-w-xl py-10">
         {head}
-        <p className="mb-2 text-neutral-700">
-          Quizzes are free and open to everyone. To play, register with your two names, a username
-          and a phone number.
-        </p>
-        <p className="mb-4 text-neutral-700">
-          Only your username is shown publicly. Your phone number stays private and is used only to
-          contact prize winners. If you are under 18, please ask a parent or guardian before you
-          register. Prizes for younger winners are handed to a parent or guardian.
-        </p>
-        <form action={createProfile}>
-          <div className="grid gap-x-3 sm:grid-cols-2">
-            <input name="firstName" required placeholder="First name" className={f} />
-            <input name="lastName" required placeholder="Last name" className={f} />
-          </div>
-          <input
-            name="username"
-            required
-            placeholder="Public username (3 to 20 letters, numbers, _)"
-            className={f}
-          />
-          <input
-            name="phone"
-            required
-            type="tel"
-            placeholder="Phone, e.g. 0712 345 678"
-            className={f}
-          />
-          <Turnstile />
-          <button className="kicker bg-ink px-4 py-3 text-white hover:bg-accent">
-            Create my profile
-          </button>
-        </form>
+        <AgeBandGate>
+          <p className="mb-2 mt-4 text-neutral-700">
+            Quizzes are free and open to everyone. To save progress, register with your two names, a
+            username and a phone number.
+          </p>
+          <p className="mb-4 text-neutral-700">
+            Only your username is shown publicly (if eligible). Your phone number stays private and
+            is used only to contact prize winners.
+          </p>
+          <form id="quiz-profile-form" action={createProfile}>
+            <div className="grid gap-x-3 sm:grid-cols-2">
+              <input name="firstName" required placeholder="First name" className={f} />
+              <input name="lastName" required placeholder="Last name" className={f} />
+            </div>
+            <input
+              name="username"
+              required
+              placeholder="Public username (3 to 20 letters, numbers, _)"
+              className={f}
+            />
+            <input
+              name="phone"
+              required
+              type="tel"
+              placeholder="Phone, e.g. 0712 345 678"
+              className={f}
+            />
+            <Turnstile />
+            <button className="kicker bg-ink px-4 py-3 text-white hover:bg-accent">
+              Create my profile
+            </button>
+          </form>
+        </AgeBandGate>
       </div>
     )
   }
 
   const payload = await getPayloadClient()
-  const [attempts, pays] = await Promise.all([
+  const [attempts, pays, stats, ledgerRes, eloStatus] = await Promise.all([
     payload.find({
       collection: 'quiz-attempts',
       where: { and: [{ player: { equals: player.id } }, { status: { equals: 'finished' } }] },
@@ -112,20 +123,143 @@ export default async function ProfilePage({
       depth: 0,
       overrideAccess: true,
     }),
+    computePlayerStats(payload, player),
+    payload.find({
+      collection: 'quiz-points-ledger',
+      where: { player: { equals: player.id } },
+      sort: '-createdAt',
+      limit: 10,
+      depth: 0,
+      overrideAccess: true,
+    }),
+    getEloActivationStatus(),
   ])
   const paid = (pays.docs as any[])
     .filter((p) => p.status === 'paid')
     .reduce((s, p) => s + (p.amountKes ?? 0), 0)
   const smsOn = process.env.NEXT_PUBLIC_SMS_ENABLED === 'true'
+  const rank = normalizeRank(player.rank)
+  const progress = getNextRankProgress(stats)
+  const badges: any[] = Array.isArray(player.badges) ? player.badges : []
+  const pointsBalance = Math.max(0, Math.floor(Number(player.pointsBalance ?? 0)))
+  const streakSaver = canUseStreakSaver({
+    lastPlayedDay: player.lastPlayedDay,
+    currentStreak: player.streakCount,
+    todayKey: periodKeys().day,
+  })
+  const ledgerRows = (ledgerRes.docs ?? []) as any[]
+  const eloInfo = formatEloDisplay(player.eloRating, player.eloMatches, eloStatus.active)
 
   return (
     <div className="mx-auto max-w-3xl py-10">
       {head}
-      <p className="headline text-3xl">{player.username}</p>
-      <p className="kicker text-neutral-500">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="headline text-3xl">{player.username}</p>
+          <RankBadge rank={rank} />
+        </div>
+        <Link
+          href={`/quiz/u/${encodeURIComponent(player.username)}`}
+          className="kicker underline"
+        >
+          View public profile →
+        </Link>
+      </div>
+      <p className="kicker mb-4 text-neutral-500">
         {player.firstName} {player.lastName} · {maskPhone(player.phone)} ·{' '}
         {player.phoneVerified ? 'phone verified' : 'phone not verified'}
       </p>
+
+      <div className="mb-4 grid gap-3 sm:grid-cols-5">
+        <div className="border border-rule p-3">
+          <p className="kicker text-neutral-500">Solo Skill</p>
+          <p className="headline text-3xl tabular-nums">
+            {Math.round(Number(player.soloRating) || SOLO_DEFAULT_RATING)}
+          </p>
+          <p className="text-[11px] text-neutral-500">
+            {Number(player.soloMatches ?? 0) < 5
+              ? `Provisional (${Number(player.soloMatches ?? 0)}/5)`
+              : `${Number(player.soloMatches ?? 0)} rated plays`}
+          </p>
+        </div>
+        <div className="border border-rule p-3">
+          <p className="kicker text-neutral-500">KI Points</p>
+          <p className="headline text-3xl tabular-nums">{pointsBalance}</p>
+          <p className="text-[11px] text-neutral-500">Helpers &amp; streak savers</p>
+        </div>
+        <div className="border border-rule p-3">
+          <p className="kicker text-neutral-500">Daily streak</p>
+          <p className="headline text-3xl tabular-nums">{Number(player.streakCount ?? 0)} days</p>
+          <p className="text-[11px] text-neutral-500">Best: {Number(player.longestStreak ?? 0)} days</p>
+        </div>
+        <div className="border border-rule p-3">
+          <p className="kicker text-neutral-500">Accuracy</p>
+          <p className="headline text-3xl tabular-nums">{stats.avgAccuracy}%</p>
+          <p className="text-[11px] text-neutral-500">{stats.finishedPlays} finished</p>
+        </div>
+        <div className="border border-rule p-3">
+          <p className="kicker text-neutral-500">1v1 Elo</p>
+          <p className="headline text-2xl tabular-nums">
+            {eloInfo.active ? eloInfo.label : 'Soon'}
+          </p>
+          <p className="text-[11px] text-neutral-500">
+            {eloInfo.active
+              ? `${Number(player.eloMatches ?? 0)} rated matches`
+              : `${eloStatus.activeLast7Days}/${eloStatus.minThreshold} (7d active)`}
+          </p>
+        </div>
+      </div>
+
+      <RankProgressCard
+        rank={progress.current.key}
+        nextLabel={progress.next?.label ?? null}
+        pct={progress.pct}
+        missing={progress.missing}
+      />
+
+      <LocationConfirmCard
+        initialCountry={player.country}
+        initialCounty={player.county}
+        initialConfirmed={Boolean(player.locationConfirmed)}
+      />
+
+      {streakSaver.allowed && (
+        <div className="my-4 flex flex-wrap items-center justify-between gap-3 border border-accent bg-neutral-50 p-3">
+          <p className="text-sm">
+            You missed yesterday! Save your <strong>{player.streakCount}-day streak</strong> for{' '}
+            <strong>{STREAK_SAVER_COST} KI Points</strong>.
+          </p>
+          <form action={redeemStreakSaver}>
+            <button
+              disabled={pointsBalance < STREAK_SAVER_COST}
+              className="kicker bg-ink px-4 py-2 text-white hover:bg-accent disabled:opacity-40"
+            >
+              Use Streak Saver ({STREAK_SAVER_COST} pts)
+            </button>
+          </form>
+        </div>
+      )}
+
+      <h2 className="kicker mb-2 mt-8 border-b border-ink pb-1">
+        Badges ({badges.length})
+      </h2>
+      <BadgesGrid badges={badges} />
+
+      {ledgerRows.length > 0 && (
+        <>
+          <h2 className="kicker mb-2 mt-8 border-b border-ink pb-1">Recent KI Points activity</h2>
+          <ul className="mb-4 text-sm">
+            {ledgerRows.map((entry) => (
+              <li key={entry.id} className="flex justify-between border-b border-rule py-1.5">
+                <span className="text-neutral-700">{String(entry.reason).replace(/-/g, ' ')}</span>
+                <span className="tabular-nums font-bold">
+                  {entry.delta > 0 ? `+${entry.delta}` : entry.delta} pts · bal {entry.balanceAfter}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       {smsOn && !player.phoneVerified && (
         <div className="my-4 border border-rule p-3">

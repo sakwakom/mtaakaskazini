@@ -92,6 +92,7 @@ export interface Config {
     'startup-raises': StartupRaise;
     'quiz-orgs': QuizOrg;
     'quiz-series': QuizSery;
+    'quiz-tournaments': QuizTournament;
     quizzes: Quiz;
     'quiz-players': QuizPlayer;
     'quiz-attempts': QuizAttempt;
@@ -101,6 +102,9 @@ export interface Config {
     'quiz-themes': QuizTheme;
     'quiz-questions': QuizQuestion;
     'quiz-feedback': QuizFeedback;
+    'quiz-points-ledger': QuizPointsLedger;
+    'quiz-quests': QuizQuest;
+    'quiz-trivia-nights': QuizTriviaNight;
     'job-niches': JobNich;
     jobs: Job;
     events: Event;
@@ -129,6 +133,9 @@ export interface Config {
     'import-audits': ImportAudit;
     organizations: Organization;
     'club-obligations': ClubObligation;
+    'matrix-saved-views': MatrixSavedView;
+    'audit-logs': AuditLog;
+    'error-logs': ErrorLog;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -182,6 +189,7 @@ export interface Config {
     'startup-raises': StartupRaisesSelect<false> | StartupRaisesSelect<true>;
     'quiz-orgs': QuizOrgsSelect<false> | QuizOrgsSelect<true>;
     'quiz-series': QuizSeriesSelect<false> | QuizSeriesSelect<true>;
+    'quiz-tournaments': QuizTournamentsSelect<false> | QuizTournamentsSelect<true>;
     quizzes: QuizzesSelect<false> | QuizzesSelect<true>;
     'quiz-players': QuizPlayersSelect<false> | QuizPlayersSelect<true>;
     'quiz-attempts': QuizAttemptsSelect<false> | QuizAttemptsSelect<true>;
@@ -191,6 +199,9 @@ export interface Config {
     'quiz-themes': QuizThemesSelect<false> | QuizThemesSelect<true>;
     'quiz-questions': QuizQuestionsSelect<false> | QuizQuestionsSelect<true>;
     'quiz-feedback': QuizFeedbackSelect<false> | QuizFeedbackSelect<true>;
+    'quiz-points-ledger': QuizPointsLedgerSelect<false> | QuizPointsLedgerSelect<true>;
+    'quiz-quests': QuizQuestsSelect<false> | QuizQuestsSelect<true>;
+    'quiz-trivia-nights': QuizTriviaNightsSelect<false> | QuizTriviaNightsSelect<true>;
     'job-niches': JobNichesSelect<false> | JobNichesSelect<true>;
     jobs: JobsSelect<false> | JobsSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
@@ -219,6 +230,9 @@ export interface Config {
     'import-audits': ImportAuditsSelect<false> | ImportAuditsSelect<true>;
     organizations: OrganizationsSelect<false> | OrganizationsSelect<true>;
     'club-obligations': ClubObligationsSelect<false> | ClubObligationsSelect<true>;
+    'matrix-saved-views': MatrixSavedViewsSelect<false> | MatrixSavedViewsSelect<true>;
+    'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
+    'error-logs': ErrorLogsSelect<false> | ErrorLogsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -230,11 +244,17 @@ export interface Config {
     'livescore-settings': LivescoreSetting;
     'analytics-settings': AnalyticsSetting;
     'ticker-settings': TickerSetting;
+    'site-controls': SiteControl;
+    'observability-settings': ObservabilitySetting;
+    'scouting-tier-permissions': ScoutingTierPermission;
   };
   globalsSelect: {
     'livescore-settings': LivescoreSettingsSelect<false> | LivescoreSettingsSelect<true>;
     'analytics-settings': AnalyticsSettingsSelect<false> | AnalyticsSettingsSelect<true>;
     'ticker-settings': TickerSettingsSelect<false> | TickerSettingsSelect<true>;
+    'site-controls': SiteControlsSelect<false> | SiteControlsSelect<true>;
+    'observability-settings': ObservabilitySettingsSelect<false> | ObservabilitySettingsSelect<true>;
+    'scouting-tier-permissions': ScoutingTierPermissionsSelect<false> | ScoutingTierPermissionsSelect<true>;
   };
   locale: null;
   user: User & {
@@ -276,16 +296,51 @@ export interface User {
   departments?: ('sports' | 'tech' | 'news')[] | null;
   role: 'reader' | 'author' | 'editor' | 'admin';
   /**
-   * Additive roles (Data Engine agents can hold team-agent or super-agent alongside reader/author).
+   * Additive roles. Commercial roles (Player Scout / Player Agent) grant read-only Lab visuals access without video-tagging pipelines.
    */
   roles?:
-    | ('reader' | 'author' | 'editor' | 'admin' | 'team-agent' | 'super-agent' | 'individual-agent' | 'player-viewer')[]
+    | (
+        | 'reader'
+        | 'author'
+        | 'editor'
+        | 'admin'
+        | 'team-agent'
+        | 'super-agent'
+        | 'individual-agent'
+        | 'player-viewer'
+        | 'player-scout'
+        | 'player-agent'
+      )[]
     | null;
   agentTier?: ('free' | 'pro' | 'enterprise') | null;
   /**
    * Trained/approved Kaskazini data collector.
    */
   verifiedAgent?: boolean | null;
+  /**
+   * Controls commercial Lab visual capabilities from the Scouting Tier Permissions global. Never bypasses minor safeguarding.
+   */
+  scoutingTier?: ('free' | 'pro' | 'enterprise') | null;
+  /**
+   * Required alongside team authorization before viewing under-18 player stats. Paid tier alone never grants access.
+   */
+  verifiedPro?: boolean | null;
+  /**
+   * Optional name displayed in the co-brand bar on exported Lab visuals.
+   */
+  brandDisplayName?: string | null;
+  /**
+   * e.g. @scoutke
+   */
+  brandHandle?: string | null;
+  /**
+   * Optional https:// website shown on exported cards.
+   */
+  brandUrl?: string | null;
+  /**
+   * Small square logo shown in exported Lab visual co-brand bars.
+   */
+  brandLogo?: (number | null) | Media;
   /**
    * Granted only to authorized internal personnel or via an accepted email-bound invite link. Under-18 data is never public.
    */
@@ -331,6 +386,25 @@ export interface User {
   loginAttempts?: number | null;
   lockUntil?: string | null;
   password?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1095,25 +1169,6 @@ export interface Competition {
   createdAt: string;
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
  * Parent clubs, schools, academies, and federations that manage one or more teams across sports and age groups.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1549,6 +1604,50 @@ export interface Visual {
    * Leave empty for a normal visual. Pick a category to list this chart on the From Our Past page.
    */
   pastCategory?: (number | null) | PastCategory;
+  /**
+   * Turn off to immediately hide this pushed chart without deleting it.
+   */
+  isPublished?: boolean | null;
+  /**
+   * Pick where this pushed visual should appear.
+   */
+  targetPage?:
+    | (
+        | 'home'
+        | 'sports'
+        | 'players'
+        | 'teams'
+        | 'stadiums'
+        | 'startups'
+        | 'gate-tracker'
+        | 'jobs-analysis'
+        | 'data-trove'
+        | 'custom'
+      )
+    | null;
+  /**
+   * Public site path starting with /, e.g. /sports/football
+   */
+  customPath?: string | null;
+  slotPosition?: ('top' | 'middle' | 'bottom' | 'sidebar') | null;
+  /**
+   * Lower numbers display first in the same slot.
+   */
+  sortOrder?: number | null;
+  dataMode?: ('snapshot' | 'live') | null;
+  sourceEntity?: string | null;
+  /**
+   * Stores the Matrix entity, grouping field, filters, and sort used for live aggregation.
+   */
+  liveQueryConfig?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   kind: 'chart' | 'map' | 'timeline' | 'embed';
   chartType?: ('line' | 'bar' | 'pie' | 'doughnut' | 'scatter') | null;
   /**
@@ -4149,6 +4248,260 @@ export interface QuizSery {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-tournaments".
+ */
+export interface QuizTournament {
+  id: number;
+  title: string;
+  slug?: string | null;
+  description?: string | null;
+  format: 'league' | 'short-tournament';
+  participantMode: 'group' | 'individual';
+  visibility: 'public' | 'invite-only';
+  status: 'open' | 'active' | 'closed';
+  joinCode: string;
+  createdBy: number | QuizPlayer;
+  hostGroup?: (number | null) | QuizGroup;
+  quizzes?: (number | Quiz)[] | null;
+  groups?: (number | QuizGroup)[] | null;
+  players?: (number | QuizPlayer)[] | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  maxParticipants?: number | null;
+  winnerGroup?: (number | null) | QuizGroup;
+  winnerPlayer?: (number | null) | QuizPlayer;
+  /**
+   * One row per period and place, e.g. Weekly, place 1, KES 5,000. Payment is manual and recorded under Quiz payouts.
+   */
+  prizes?:
+    | {
+        period: 'daily' | 'weekly' | 'monthly' | 'overall';
+        place: number;
+        amountKes?: number | null;
+        gift?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-players".
+ */
+export interface QuizPlayer {
+  id: number;
+  user: number | User;
+  firstName: string;
+  lastName: string;
+  username: string;
+  usernameLower?: string | null;
+  /**
+   * Private. Used only to contact prize winners (or their parent or guardian).
+   */
+  phone: string;
+  phoneVerified?: boolean | null;
+  phoneCodeHash?: string | null;
+  phoneCodeExpires?: string | null;
+  rank?: ('kurutu' | 'stude' | 'master' | 'otero') | null;
+  streakCount?: number | null;
+  longestStreak?: number | null;
+  lastPlayedDay?: string | null;
+  pointsBalance?: number | null;
+  /**
+   * Earned badges persist even if a quiz is retired or closed.
+   */
+  badges?:
+    | {
+        code: string;
+        label: string;
+        description?: string | null;
+        awardedAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * One-way followers of this player profile.
+   */
+  followers?: (number | QuizPlayer)[] | null;
+  /**
+   * User-confirmed country shown in 1v1 Country-vs-Country matches.
+   */
+  country?: string | null;
+  /**
+   * User-confirmed Kenya county used strictly for aggregate County Leaderboards (never exposes individual profiles there).
+   */
+  county?:
+    | (
+        | 'Baringo'
+        | 'Bomet'
+        | 'Bungoma'
+        | 'Busia'
+        | 'Elgeyo-Marakwet'
+        | 'Embu'
+        | 'Garissa'
+        | 'Homa Bay'
+        | 'Isiolo'
+        | 'Kajiado'
+        | 'Kakamega'
+        | 'Kericho'
+        | 'Kiambu'
+        | 'Kilifi'
+        | 'Kirinyaga'
+        | 'Kisii'
+        | 'Kisumu'
+        | 'Kitui'
+        | 'Kwale'
+        | 'Laikipia'
+        | 'Lamu'
+        | 'Machakos'
+        | 'Makueni'
+        | 'Mandera'
+        | 'Marsabit'
+        | 'Meru'
+        | 'Migori'
+        | 'Mombasa'
+        | "Murang'a"
+        | 'Nairobi'
+        | 'Nakuru'
+        | 'Nandi'
+        | 'Narok'
+        | 'Nyamira'
+        | 'Nyandarua'
+        | 'Nyeri'
+        | 'Samburu'
+        | 'Siaya'
+        | 'Taita-Taveta'
+        | 'Tana River'
+        | 'Tharaka-Nithi'
+        | 'Trans-Nzoia'
+        | 'Turkana'
+        | 'Uasin Gishu'
+        | 'Vihiga'
+        | 'Wajir'
+        | 'West Pokot'
+      )
+    | null;
+  /**
+   * True only after the player explicitly confirms their country/county.
+   */
+  locationConfirmed?: boolean | null;
+  /**
+   * 1v1 Elo rating (activates once daily active players threshold is met).
+   */
+  eloRating?: number | null;
+  /**
+   * Completed 1v1 Elo-rated matches played.
+   */
+  eloMatches?: number | null;
+  /**
+   * Difficulty-adjusted site-wide solo skill rating (active from Play #1).
+   */
+  soloRating?: number | null;
+  /**
+   * Completed solo-rated quiz attempts.
+   */
+  soloMatches?: number | null;
+  /**
+   * Used strictly to classify age band for safeguarding.
+   */
+  birthYear?: number | null;
+  /**
+   * Neutral age band used for Safe Play and safeguarding.
+   */
+  ageBand?: ('under13' | '13-17' | '18+') | null;
+  /**
+   * True for players under 18. Unverified minors are excluded from public leaderboards.
+   */
+  isMinor?: boolean | null;
+  /**
+   * Verified guardian/club authorization allowing opted-in participation.
+   */
+  guardianVerified?: boolean | null;
+  /**
+   * Optional youth club or guardian-managed team link.
+   */
+  guardianTeam?: (number | null) | Team;
+  /**
+   * False by default for minors. Controls visibility on public leaderboards and Elo.
+   */
+  publicLeaderboardOptIn?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-groups".
+ */
+export interface QuizGroup {
+  id: number;
+  name: string;
+  owner: number | QuizPlayer;
+  members?: (number | QuizPlayer)[] | null;
+  inviteCode: string;
+  /**
+   * Optional Kenya county represented by this group.
+   */
+  county?:
+    | (
+        | 'Baringo'
+        | 'Bomet'
+        | 'Bungoma'
+        | 'Busia'
+        | 'Elgeyo-Marakwet'
+        | 'Embu'
+        | 'Garissa'
+        | 'Homa Bay'
+        | 'Isiolo'
+        | 'Kajiado'
+        | 'Kakamega'
+        | 'Kericho'
+        | 'Kiambu'
+        | 'Kilifi'
+        | 'Kirinyaga'
+        | 'Kisii'
+        | 'Kisumu'
+        | 'Kitui'
+        | 'Kwale'
+        | 'Laikipia'
+        | 'Lamu'
+        | 'Machakos'
+        | 'Makueni'
+        | 'Mandera'
+        | 'Marsabit'
+        | 'Meru'
+        | 'Migori'
+        | 'Mombasa'
+        | "Murang'a"
+        | 'Nairobi'
+        | 'Nakuru'
+        | 'Nandi'
+        | 'Narok'
+        | 'Nyamira'
+        | 'Nyandarua'
+        | 'Nyeri'
+        | 'Samburu'
+        | 'Siaya'
+        | 'Taita-Taveta'
+        | 'Tana River'
+        | 'Tharaka-Nithi'
+        | 'Trans-Nzoia'
+        | 'Turkana'
+        | 'Uasin Gishu'
+        | 'Vihiga'
+        | 'Wajir'
+        | 'West Pokot'
+      )
+    | null;
+  /**
+   * When enabled (and county is set), the group name appears on the public county groups leaderboard. Individual member profiles are never shown.
+   */
+  showOnCountyBoard?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quizzes".
  */
 export interface Quiz {
@@ -4170,7 +4523,7 @@ export interface Quiz {
    */
   subCategories?: (number | Category)[] | null;
   theme?: (number | null) | QuizTheme;
-  source: 'manual' | 'api' | 'ai-articles' | 'ai-data' | 'bank';
+  source: 'manual' | 'api' | 'web-topic' | 'ai-articles' | 'ai-data' | 'bank';
   status: 'draft' | 'pending' | 'live' | 'closed';
   visibility: 'public' | 'private';
   owner?: (number | null) | User;
@@ -4182,6 +4535,20 @@ export interface Quiz {
    * Seconds allowed for every question.
    */
   secondsPerQuestion?: number | null;
+  formatMode?: ('classic' | 'practice' | 'minefield' | 'forced-order') | null;
+  ignoreDefaultWords?: boolean | null;
+  editorsPick?: boolean | null;
+  playCount?: number | null;
+  kudosCount?: number | null;
+  /**
+   * Rolling average player score % used for solo skill rating difficulty.
+   */
+  difficultyAvgPct?: number | null;
+  /**
+   * Number of completed attempts counted toward difficulty average.
+   */
+  difficultyAttempts?: number | null;
+  kudosPlayers?: (number | QuizPlayer)[] | null;
   /**
    * For auto quizzes: what they were built from.
    */
@@ -4243,27 +4610,6 @@ export interface QuizTheme {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "quiz-players".
- */
-export interface QuizPlayer {
-  id: number;
-  user: number | User;
-  firstName: string;
-  lastName: string;
-  username: string;
-  usernameLower?: string | null;
-  /**
-   * Private. Used only to contact prize winners (or their parent or guardian).
-   */
-  phone: string;
-  phoneVerified?: boolean | null;
-  phoneCodeHash?: string | null;
-  phoneCodeExpires?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quiz-attempts".
  */
 export interface QuizAttempt {
@@ -4272,6 +4618,7 @@ export interface QuizAttempt {
   series?: (number | null) | QuizSery;
   player: number | QuizPlayer;
   challenge?: (number | null) | QuizChallenge;
+  tournament?: (number | null) | QuizTournament;
   status?: ('in_progress' | 'finished') | null;
   currentIndex?: number | null;
   questionSentAt?: string | null;
@@ -4283,9 +4630,20 @@ export interface QuizAttempt {
         ms?: number | null;
         points?: number | null;
         timedOut?: boolean | null;
+        revealed?: boolean | null;
         id?: string | null;
       }[]
     | null;
+  helpersUsed?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  minefieldEnded?: boolean | null;
   score?: number | null;
   totalMs?: number | null;
   startedAt?: string | null;
@@ -4303,28 +4661,21 @@ export interface QuizAttempt {
 export interface QuizChallenge {
   id: number;
   quiz: number | Quiz;
+  mode: 'group' | 'individual' | 'random';
+  visibility?: ('invite-only' | 'public') | null;
   groups?: (number | QuizGroup)[] | null;
+  players?: (number | QuizPlayer)[] | null;
   createdBy: number | QuizPlayer;
   joinCode: string;
-  status?: ('open' | 'closed') | null;
+  status?: ('waiting' | 'open' | 'closed') | null;
+  matchedAt?: string | null;
   stakeKes?: number | null;
   stakeNote?: string | null;
   winnerGroup?: (number | null) | QuizGroup;
+  winnerPlayer?: (number | null) | QuizPlayer;
   settled?: boolean | null;
   settledNote?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "quiz-groups".
- */
-export interface QuizGroup {
-  id: number;
-  name: string;
-  owner: number | QuizPlayer;
-  members?: (number | QuizPlayer)[] | null;
-  inviteCode: string;
+  eloApplied?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4404,6 +4755,148 @@ export interface QuizFeedback {
   player: number | QuizPlayer;
   status?: ('open' | 'changed' | 'kept') | null;
   response?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Append-only ledger of KI Points earned and spent on quiz helpers and savers.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-points-ledger".
+ */
+export interface QuizPointsLedger {
+  id: number;
+  player: number | QuizPlayer;
+  delta: number;
+  reason:
+    | 'initial-grant'
+    | 'daily-play'
+    | 'perfect-quiz'
+    | 'streak-bonus'
+    | 'helper-peek'
+    | 'helper-length'
+    | 'helper-eliminate'
+    | 'helper-reveal'
+    | 'streak-saver'
+    | 'minefield-saver'
+    | 'quest-reward'
+    | 'admin-adjust';
+  balanceAfter: number;
+  quiz?: (number | null) | Quiz;
+  attempt?: (number | null) | QuizAttempt;
+  idempotencyKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-quests".
+ */
+export interface QuizQuest {
+  id: number;
+  title: string;
+  slug: string;
+  description?: string | null;
+  category?: (number | null) | Category;
+  quizzes: (number | Quiz)[];
+  /**
+   * Optional Kaskazini Intel stories paired with this quest.
+   */
+  relatedArticles?: (number | Article)[] | null;
+  rewardPoints?: number | null;
+  /**
+   * Optional persistent badge code awarded on completion.
+   */
+  rewardBadgeCode?: string | null;
+  featured?: boolean | null;
+  status?: ('draft' | 'live') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-trivia-nights".
+ */
+export interface QuizTriviaNight {
+  id: number;
+  title: string;
+  joinCode: string;
+  host: number | QuizPlayer;
+  event?: (number | null) | Event;
+  quiz: number | Quiz;
+  status?: ('lobby' | 'live' | 'ended') | null;
+  currentQuestionIndex?: number | null;
+  showAnswer?: boolean | null;
+  /**
+   * Team scoreboard entries: [{ teamName, score, lastAnswerIndex, lastCorrect, updatedAt }].
+   */
+  entries?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events".
+ */
+export interface Event {
+  id: number;
+  title: string;
+  slug?: string | null;
+  type:
+    | 'conference'
+    | 'meetup'
+    | 'workshop'
+    | 'hackathon'
+    | 'match'
+    | 'race'
+    | 'education'
+    | 'music'
+    | 'networking'
+    | 'expo'
+    | 'community'
+    | 'other';
+  focus: 'tech' | 'sports' | 'other';
+  format: 'in-person' | 'online' | 'hybrid';
+  description: string;
+  image?: (number | null) | Media;
+  /**
+   * Nairobi time (EAT).
+   */
+  startsAt: string;
+  endsAt?: string | null;
+  venue?: string | null;
+  city?: string | null;
+  address?: string | null;
+  /**
+   * Paste a share link from Google Maps. Without one, we link to a Maps search for the address.
+   */
+  mapUrl?: string | null;
+  country?: string | null;
+  onlineUrl?: string | null;
+  isFree?: boolean | null;
+  priceFrom?: number | null;
+  priceCurrency?: ('KES' | 'USD' | 'EUR' | 'GBP' | 'UGX' | 'TZS' | 'RWF' | 'NGN' | 'ZAR') | null;
+  ticketUrl?: string | null;
+  organiser: string;
+  organiserUrl?: string | null;
+  status: 'draft' | 'pending' | 'live' | 'cancelled';
+  owner?: (number | null) | User;
+  pinnedUntil?: string | null;
+  bannerUntil?: string | null;
+  tickerUntil?: string | null;
+  tickerText?: string | null;
+  /**
+   * e.g. M-Pesa code and amount. Never shown publicly.
+   */
+  paymentNote?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4489,64 +4982,6 @@ export interface Job {
   status: 'draft' | 'pending' | 'live' | 'closed';
   featured?: boolean | null;
   owner?: (number | null) | User;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "events".
- */
-export interface Event {
-  id: number;
-  title: string;
-  slug?: string | null;
-  type:
-    | 'conference'
-    | 'meetup'
-    | 'workshop'
-    | 'hackathon'
-    | 'match'
-    | 'race'
-    | 'education'
-    | 'music'
-    | 'networking'
-    | 'expo'
-    | 'community'
-    | 'other';
-  focus: 'tech' | 'sports' | 'other';
-  format: 'in-person' | 'online' | 'hybrid';
-  description: string;
-  image?: (number | null) | Media;
-  /**
-   * Nairobi time (EAT).
-   */
-  startsAt: string;
-  endsAt?: string | null;
-  venue?: string | null;
-  city?: string | null;
-  address?: string | null;
-  /**
-   * Paste a share link from Google Maps. Without one, we link to a Maps search for the address.
-   */
-  mapUrl?: string | null;
-  country?: string | null;
-  onlineUrl?: string | null;
-  isFree?: boolean | null;
-  priceFrom?: number | null;
-  priceCurrency?: ('KES' | 'USD' | 'EUR' | 'GBP' | 'UGX' | 'TZS' | 'RWF' | 'NGN' | 'ZAR') | null;
-  ticketUrl?: string | null;
-  organiser: string;
-  organiserUrl?: string | null;
-  status: 'draft' | 'pending' | 'live' | 'cancelled';
-  owner?: (number | null) | User;
-  pinnedUntil?: string | null;
-  bannerUntil?: string | null;
-  tickerUntil?: string | null;
-  tickerText?: string | null;
-  /**
-   * e.g. M-Pesa code and amount. Never shown publicly.
-   */
-  paymentNote?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -5370,6 +5805,113 @@ export interface ClubObligation {
   createdAt: string;
 }
 /**
+ * Saved filter, search, and sort views for the Data Matrix, synced across devices.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matrix-saved-views".
+ */
+export interface MatrixSavedView {
+  id: number;
+  name: string;
+  entitySlug: string;
+  search?: string | null;
+  filters?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  sort?: string | null;
+  visibility: 'shared' | 'private';
+  createdBy: number | User;
+  createdByName?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Immutable audit log of mutations, validation rejections, governance decisions, and security/role updates.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs".
+ */
+export interface AuditLog {
+  id: number;
+  category: 'mutation' | 'validation-rejection' | 'governance' | 'auth-security';
+  action: string;
+  summary: string;
+  entityId?: string | null;
+  entityUuid?: string | null;
+  ruleCode?: string | null;
+  actorUser?: (number | null) | User;
+  actorEmail?: string | null;
+  beforeSnapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  afterSnapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Client crashes, server API errors, sync worker failures, and QA rejections. Secrets, tokens, and PII are stripped before storage.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "error-logs".
+ */
+export interface ErrorLog {
+  id: number;
+  severity: 'critical' | 'error' | 'warning' | 'hard-refusal' | 'soft-warning' | 'info';
+  source: 'client-crash' | 'server-api' | 'sync-worker';
+  layer?: ('client-crash' | 'api-error' | 'validation-rejection' | 'auth-security') | null;
+  message: string;
+  route?: string | null;
+  entityId?: string | null;
+  offlineQueueSize?: number | null;
+  requestId?: string | null;
+  workspace?: string | null;
+  ruleCode?: string | null;
+  recordUuid?: string | null;
+  componentStack?: string | null;
+  /**
+   * Server-only stack trace (visible to admins only).
+   */
+  stackTrace?: string | null;
+  viewMode?: string | null;
+  pendingQueueSize?: number | null;
+  context?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  actorUserId?: string | null;
+  ipHash?: string | null;
+  userAgent?: string | null;
+  resolved?: boolean | null;
+  resolvedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
@@ -5485,6 +6027,10 @@ export interface PayloadLockedDocument {
         value: number | QuizSery;
       } | null)
     | ({
+        relationTo: 'quiz-tournaments';
+        value: number | QuizTournament;
+      } | null)
+    | ({
         relationTo: 'quizzes';
         value: number | Quiz;
       } | null)
@@ -5519,6 +6065,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'quiz-feedback';
         value: number | QuizFeedback;
+      } | null)
+    | ({
+        relationTo: 'quiz-points-ledger';
+        value: number | QuizPointsLedger;
+      } | null)
+    | ({
+        relationTo: 'quiz-quests';
+        value: number | QuizQuest;
+      } | null)
+    | ({
+        relationTo: 'quiz-trivia-nights';
+        value: number | QuizTriviaNight;
       } | null)
     | ({
         relationTo: 'job-niches';
@@ -5631,6 +6189,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'club-obligations';
         value: number | ClubObligation;
+      } | null)
+    | ({
+        relationTo: 'matrix-saved-views';
+        value: number | MatrixSavedView;
+      } | null)
+    | ({
+        relationTo: 'audit-logs';
+        value: number | AuditLog;
+      } | null)
+    | ({
+        relationTo: 'error-logs';
+        value: number | ErrorLog;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -5685,6 +6255,12 @@ export interface UsersSelect<T extends boolean = true> {
   roles?: T;
   agentTier?: T;
   verifiedAgent?: T;
+  scoutingTier?: T;
+  verifiedPro?: T;
+  brandDisplayName?: T;
+  brandHandle?: T;
+  brandUrl?: T;
+  brandLogo?: T;
   canViewMinors?: T;
   authorizedMinorTeams?: T;
   creditBalance?: T;
@@ -6314,6 +6890,14 @@ export interface GateReportsSelect<T extends boolean = true> {
 export interface VisualsSelect<T extends boolean = true> {
   title?: T;
   pastCategory?: T;
+  isPublished?: T;
+  targetPage?: T;
+  customPath?: T;
+  slotPosition?: T;
+  sortOrder?: T;
+  dataMode?: T;
+  sourceEntity?: T;
+  liveQueryConfig?: T;
   kind?: T;
   chartType?: T;
   chartData?: T;
@@ -6464,6 +7048,41 @@ export interface QuizSeriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-tournaments_select".
+ */
+export interface QuizTournamentsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  format?: T;
+  participantMode?: T;
+  visibility?: T;
+  status?: T;
+  joinCode?: T;
+  createdBy?: T;
+  hostGroup?: T;
+  quizzes?: T;
+  groups?: T;
+  players?: T;
+  startsAt?: T;
+  endsAt?: T;
+  maxParticipants?: T;
+  winnerGroup?: T;
+  winnerPlayer?: T;
+  prizes?:
+    | T
+    | {
+        period?: T;
+        place?: T;
+        amountKes?: T;
+        gift?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quizzes_select".
  */
 export interface QuizzesSelect<T extends boolean = true> {
@@ -6484,6 +7103,14 @@ export interface QuizzesSelect<T extends boolean = true> {
   playLimit?: T;
   timerEnabled?: T;
   secondsPerQuestion?: T;
+  formatMode?: T;
+  ignoreDefaultWords?: T;
+  editorsPick?: T;
+  playCount?: T;
+  kudosCount?: T;
+  difficultyAvgPct?: T;
+  difficultyAttempts?: T;
+  kudosPlayers?: T;
   generatedFrom?: T;
   attribution?: T;
   questions?:
@@ -6531,6 +7158,34 @@ export interface QuizPlayersSelect<T extends boolean = true> {
   phoneVerified?: T;
   phoneCodeHash?: T;
   phoneCodeExpires?: T;
+  rank?: T;
+  streakCount?: T;
+  longestStreak?: T;
+  lastPlayedDay?: T;
+  pointsBalance?: T;
+  badges?:
+    | T
+    | {
+        code?: T;
+        label?: T;
+        description?: T;
+        awardedAt?: T;
+        id?: T;
+      };
+  followers?: T;
+  country?: T;
+  county?: T;
+  locationConfirmed?: T;
+  eloRating?: T;
+  eloMatches?: T;
+  soloRating?: T;
+  soloMatches?: T;
+  birthYear?: T;
+  ageBand?: T;
+  isMinor?: T;
+  guardianVerified?: T;
+  guardianTeam?: T;
+  publicLeaderboardOptIn?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -6543,6 +7198,7 @@ export interface QuizAttemptsSelect<T extends boolean = true> {
   series?: T;
   player?: T;
   challenge?: T;
+  tournament?: T;
   status?: T;
   currentIndex?: T;
   questionSentAt?: T;
@@ -6555,8 +7211,11 @@ export interface QuizAttemptsSelect<T extends boolean = true> {
         ms?: T;
         points?: T;
         timedOut?: T;
+        revealed?: T;
         id?: T;
       };
+  helpersUsed?: T;
+  minefieldEnded?: T;
   score?: T;
   totalMs?: T;
   startedAt?: T;
@@ -6576,6 +7235,8 @@ export interface QuizGroupsSelect<T extends boolean = true> {
   owner?: T;
   members?: T;
   inviteCode?: T;
+  county?: T;
+  showOnCountyBoard?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -6585,15 +7246,21 @@ export interface QuizGroupsSelect<T extends boolean = true> {
  */
 export interface QuizChallengesSelect<T extends boolean = true> {
   quiz?: T;
+  mode?: T;
+  visibility?: T;
   groups?: T;
+  players?: T;
   createdBy?: T;
   joinCode?: T;
   status?: T;
+  matchedAt?: T;
   stakeKes?: T;
   stakeNote?: T;
   winnerGroup?: T;
+  winnerPlayer?: T;
   settled?: T;
   settledNote?: T;
+  eloApplied?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -6672,6 +7339,56 @@ export interface QuizFeedbackSelect<T extends boolean = true> {
   player?: T;
   status?: T;
   response?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-points-ledger_select".
+ */
+export interface QuizPointsLedgerSelect<T extends boolean = true> {
+  player?: T;
+  delta?: T;
+  reason?: T;
+  balanceAfter?: T;
+  quiz?: T;
+  attempt?: T;
+  idempotencyKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-quests_select".
+ */
+export interface QuizQuestsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  category?: T;
+  quizzes?: T;
+  relatedArticles?: T;
+  rewardPoints?: T;
+  rewardBadgeCode?: T;
+  featured?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-trivia-nights_select".
+ */
+export interface QuizTriviaNightsSelect<T extends boolean = true> {
+  title?: T;
+  joinCode?: T;
+  host?: T;
+  event?: T;
+  quiz?: T;
+  status?: T;
+  currentQuestionIndex?: T;
+  showAnswer?: T;
+  entries?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -7386,6 +8103,69 @@ export interface ClubObligationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matrix-saved-views_select".
+ */
+export interface MatrixSavedViewsSelect<T extends boolean = true> {
+  name?: T;
+  entitySlug?: T;
+  search?: T;
+  filters?: T;
+  sort?: T;
+  visibility?: T;
+  createdBy?: T;
+  createdByName?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs_select".
+ */
+export interface AuditLogsSelect<T extends boolean = true> {
+  category?: T;
+  action?: T;
+  summary?: T;
+  entityId?: T;
+  entityUuid?: T;
+  ruleCode?: T;
+  actorUser?: T;
+  actorEmail?: T;
+  beforeSnapshot?: T;
+  afterSnapshot?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "error-logs_select".
+ */
+export interface ErrorLogsSelect<T extends boolean = true> {
+  severity?: T;
+  source?: T;
+  layer?: T;
+  message?: T;
+  route?: T;
+  entityId?: T;
+  offlineQueueSize?: T;
+  requestId?: T;
+  workspace?: T;
+  ruleCode?: T;
+  recordUuid?: T;
+  componentStack?: T;
+  stackTrace?: T;
+  viewMode?: T;
+  pendingQueueSize?: T;
+  context?: T;
+  actorUserId?: T;
+  ipHash?: T;
+  userAgent?: T;
+  resolved?: T;
+  resolvedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents_select".
  */
 export interface PayloadLockedDocumentsSelect<T extends boolean = true> {
@@ -7519,6 +8299,356 @@ export interface TickerSetting {
   createdAt?: string | null;
 }
 /**
+ * Toggle pages, navigation menus, homepage sections, ads, and pushed charts on or off without touching code. Admin, login, and health endpoints can never be locked out.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-controls".
+ */
+export interface SiteControl {
+  id: number;
+  pages?: {
+    /**
+     * Live match scores & calendar.
+     */
+    livescores?: boolean | null;
+    /**
+     * Quizzes, profiles, groups, and builder.
+     */
+    quiz?: boolean | null;
+    /**
+     * Community polls and results.
+     */
+    polls?: boolean | null;
+    /**
+     * Jobs listings, analysis, and posting.
+     */
+    jobs?: boolean | null;
+    /**
+     * Events calendar and submissions.
+     */
+    events?: boolean | null;
+    /**
+     * Startup raises tracker & analysis.
+     */
+    startups?: boolean | null;
+    /**
+     * Club gate collection tracker.
+     */
+    gateTracker?: boolean | null;
+    /**
+     * Historical datasets & From Our Past.
+     */
+    dataTrove?: boolean | null;
+    /**
+     * Interactive data journalism index.
+     */
+    data?: boolean | null;
+    /**
+     * People and community stories.
+     */
+    ourStories?: boolean | null;
+    /**
+     * Long-form editorial features.
+     */
+    features?: boolean | null;
+    /**
+     * Sports match discovery & venues.
+     */
+    pataGrao?: boolean | null;
+    /**
+     * Club jerseys directory.
+     */
+    jerseys?: boolean | null;
+    /**
+     * Public demo sandbox routes.
+     */
+    demo?: boolean | null;
+  };
+  nav?: {
+    /**
+     * Section switcher bar above the main header.
+     */
+    topUtilityBar?: boolean | null;
+    /**
+     * Secondary category strip under the header.
+     */
+    sectionSubNav?: boolean | null;
+    /**
+     * Header dropdown for stats & analyst pages.
+     */
+    theAnalyst?: boolean | null;
+    /**
+     * Header dropdown for editorial features.
+     */
+    features?: boolean | null;
+    /**
+     * Header dropdown for live scores.
+     */
+    livescores?: boolean | null;
+    /**
+     * Header dropdown for quizzes.
+     */
+    quiz?: boolean | null;
+    /**
+     * Header dropdown for polls.
+     */
+    polls?: boolean | null;
+    /**
+     * Header dropdown for jobs.
+     */
+    jobs?: boolean | null;
+    /**
+     * Header dropdown for events.
+     */
+    events?: boolean | null;
+    /**
+     * Newsletter anchor link in header.
+     */
+    newsletterLink?: boolean | null;
+    /**
+     * Primary Subscribe CTA in header.
+     */
+    subscribe?: boolean | null;
+    /**
+     * Search button in header.
+     */
+    search?: boolean | null;
+  };
+  sections?: {
+    /**
+     * Editorial ticker bar under the header.
+     */
+    tickerTape?: boolean | null;
+    /**
+     * Ticket/merch offers ticker bar.
+     */
+    offerTicker?: boolean | null;
+    /**
+     * Global banner shown above the footer.
+     */
+    eventBanner?: boolean | null;
+    /**
+     * Master switch for all Matrix charts pushed to frontend pages.
+     */
+    globalChartsEnabled?: boolean | null;
+    /**
+     * Banner ad at the top of the homepage.
+     */
+    adHomeTop?: boolean | null;
+    /**
+     * Banner ad mid-way down the homepage.
+     */
+    adHomeMiddle?: boolean | null;
+    /**
+     * Sidebar ad unit on the homepage.
+     */
+    adSidebar?: boolean | null;
+    /**
+     * Global ad unit above the footer.
+     */
+    adAboveFooter?: boolean | null;
+    /**
+     * Left column most-read stories on homepage.
+     */
+    homeMostRead?: boolean | null;
+    /**
+     * Right sidebar editor picks on homepage.
+     */
+    homeTopPicks?: boolean | null;
+    /**
+     * Livescore panel in homepage right sidebar.
+     */
+    homeLivescore?: boolean | null;
+    /**
+     * Horizontal strip of latest stories.
+     */
+    homeLatestStrip?: boolean | null;
+    /**
+     * Full-width feature band.
+     */
+    homeFeatureBand?: boolean | null;
+    /**
+     * Interactive data story band on homepage.
+     */
+    homeDataStory?: boolean | null;
+    /**
+     * Full-width Our People spotlight band.
+     */
+    homeOurPeople?: boolean | null;
+    /**
+     * Three-column category roundup band.
+     */
+    homeCategories?: boolean | null;
+    /**
+     * Sponsored content band on homepage.
+     */
+    homeSponsored?: boolean | null;
+    /**
+     * Digest signup section above footer.
+     */
+    footerNewsletter?: boolean | null;
+    /**
+     * Floating notification preference center for logged-in users.
+     */
+    preferenceCenter?: boolean | null;
+  };
+  maintenanceBannerEnabled?: boolean | null;
+  /**
+   * Displayed calmly at the top of the public site when enabled.
+   */
+  maintenanceBannerText?: string | null;
+  updatedByName?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Configure who receives error and outage email alerts, minimum severity per recipient, and anti-spam cooldown minutes. Falls back to ADMIN_ALERT_EMAILS env var when empty.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "observability-settings".
+ */
+export interface ObservabilitySetting {
+  id: number;
+  /**
+   * Master toggle to mute outbound alert emails during planned maintenance.
+   */
+  emailAlertsEnabled?: boolean | null;
+  /**
+   * Minimum minutes between duplicate email alerts for the same source, route, and error message.
+   */
+  cooldownMinutes?: number | null;
+  /**
+   * Add multiple admins or leads. Pause any recipient temporarily using their Active toggle.
+   */
+  alertRecipients?:
+    | {
+        email: string;
+        /**
+         * e.g. Lead Engineer, Data QA Lead
+         */
+        name?: string | null;
+        minSeverity: 'critical' | 'error' | 'warning';
+        active?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Toggle commercial features per scouting tier live without redeploying. Paid tiers never bypass underage player safeguarding.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "scouting-tier-permissions".
+ */
+export interface ScoutingTierPermission {
+  id: number;
+  free?: {
+    /**
+     * View percentile radars and match-adjusted visual metrics.
+     */
+    accessAdvancedMetrics?: boolean | null;
+    /**
+     * Compare two players on a single visual card.
+     */
+    sideBySideCompare?: boolean | null;
+    /**
+     * Allow exporting 1080×1350 PNG cards from the Lab.
+     */
+    downloadCards?: boolean | null;
+    /**
+     * Add custom name, handle, HTTPS link, and logo to exported visuals.
+     */
+    coBrandCards?: boolean | null;
+    /**
+     * Removes the heavy diagonal background watermark while retaining the mandatory "Powered by Kaskazini Intel" corner attribution.
+     */
+    whiteLabelMode?: boolean | null;
+    /**
+     * Allow downloading underlying aggregated stats tables.
+     */
+    exportRawStats?: boolean | null;
+    /**
+     * Allow submitting priority video-analysis requests.
+     */
+    requestCustomVideo?: boolean | null;
+    /**
+     * Soft/enforced monthly PNG/data export cap. Set to 0 for unlimited.
+     */
+    monthlyExportLimit?: number | null;
+  };
+  pro?: {
+    /**
+     * View percentile radars and match-adjusted visual metrics.
+     */
+    accessAdvancedMetrics?: boolean | null;
+    /**
+     * Compare two players on a single visual card.
+     */
+    sideBySideCompare?: boolean | null;
+    /**
+     * Allow exporting 1080×1350 PNG cards from the Lab.
+     */
+    downloadCards?: boolean | null;
+    /**
+     * Add custom name, handle, HTTPS link, and logo to exported visuals.
+     */
+    coBrandCards?: boolean | null;
+    /**
+     * Removes the heavy diagonal background watermark while retaining the mandatory "Powered by Kaskazini Intel" corner attribution.
+     */
+    whiteLabelMode?: boolean | null;
+    /**
+     * Allow downloading underlying aggregated stats tables.
+     */
+    exportRawStats?: boolean | null;
+    /**
+     * Allow submitting priority video-analysis requests.
+     */
+    requestCustomVideo?: boolean | null;
+    /**
+     * Soft/enforced monthly PNG/data export cap. Set to 0 for unlimited.
+     */
+    monthlyExportLimit?: number | null;
+  };
+  enterprise?: {
+    /**
+     * View percentile radars and match-adjusted visual metrics.
+     */
+    accessAdvancedMetrics?: boolean | null;
+    /**
+     * Compare two players on a single visual card.
+     */
+    sideBySideCompare?: boolean | null;
+    /**
+     * Allow exporting 1080×1350 PNG cards from the Lab.
+     */
+    downloadCards?: boolean | null;
+    /**
+     * Add custom name, handle, HTTPS link, and logo to exported visuals.
+     */
+    coBrandCards?: boolean | null;
+    /**
+     * Removes the heavy diagonal background watermark while retaining the mandatory "Powered by Kaskazini Intel" corner attribution.
+     */
+    whiteLabelMode?: boolean | null;
+    /**
+     * Allow downloading underlying aggregated stats tables.
+     */
+    exportRawStats?: boolean | null;
+    /**
+     * Allow submitting priority video-analysis requests.
+     */
+    requestCustomVideo?: boolean | null;
+    /**
+     * Soft/enforced monthly PNG/data export cap. Set to 0 for unlimited.
+     */
+    monthlyExportLimit?: number | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "livescore-settings_select".
  */
@@ -7572,6 +8702,140 @@ export interface TickerSettingsSelect<T extends boolean = true> {
         startsAt?: T;
         endsAt?: T;
         id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-controls_select".
+ */
+export interface SiteControlsSelect<T extends boolean = true> {
+  pages?:
+    | T
+    | {
+        livescores?: T;
+        quiz?: T;
+        polls?: T;
+        jobs?: T;
+        events?: T;
+        startups?: T;
+        gateTracker?: T;
+        dataTrove?: T;
+        data?: T;
+        ourStories?: T;
+        features?: T;
+        pataGrao?: T;
+        jerseys?: T;
+        demo?: T;
+      };
+  nav?:
+    | T
+    | {
+        topUtilityBar?: T;
+        sectionSubNav?: T;
+        theAnalyst?: T;
+        features?: T;
+        livescores?: T;
+        quiz?: T;
+        polls?: T;
+        jobs?: T;
+        events?: T;
+        newsletterLink?: T;
+        subscribe?: T;
+        search?: T;
+      };
+  sections?:
+    | T
+    | {
+        tickerTape?: T;
+        offerTicker?: T;
+        eventBanner?: T;
+        globalChartsEnabled?: T;
+        adHomeTop?: T;
+        adHomeMiddle?: T;
+        adSidebar?: T;
+        adAboveFooter?: T;
+        homeMostRead?: T;
+        homeTopPicks?: T;
+        homeLivescore?: T;
+        homeLatestStrip?: T;
+        homeFeatureBand?: T;
+        homeDataStory?: T;
+        homeOurPeople?: T;
+        homeCategories?: T;
+        homeSponsored?: T;
+        footerNewsletter?: T;
+        preferenceCenter?: T;
+      };
+  maintenanceBannerEnabled?: T;
+  maintenanceBannerText?: T;
+  updatedByName?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "observability-settings_select".
+ */
+export interface ObservabilitySettingsSelect<T extends boolean = true> {
+  emailAlertsEnabled?: T;
+  cooldownMinutes?: T;
+  alertRecipients?:
+    | T
+    | {
+        email?: T;
+        name?: T;
+        minSeverity?: T;
+        active?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "scouting-tier-permissions_select".
+ */
+export interface ScoutingTierPermissionsSelect<T extends boolean = true> {
+  free?:
+    | T
+    | {
+        accessAdvancedMetrics?: T;
+        sideBySideCompare?: T;
+        downloadCards?: T;
+        coBrandCards?: T;
+        whiteLabelMode?: T;
+        exportRawStats?: T;
+        requestCustomVideo?: T;
+        monthlyExportLimit?: T;
+      };
+  pro?:
+    | T
+    | {
+        accessAdvancedMetrics?: T;
+        sideBySideCompare?: T;
+        downloadCards?: T;
+        coBrandCards?: T;
+        whiteLabelMode?: T;
+        exportRawStats?: T;
+        requestCustomVideo?: T;
+        monthlyExportLimit?: T;
+      };
+  enterprise?:
+    | T
+    | {
+        accessAdvancedMetrics?: T;
+        sideBySideCompare?: T;
+        downloadCards?: T;
+        coBrandCards?: T;
+        whiteLabelMode?: T;
+        exportRawStats?: T;
+        requestCustomVideo?: T;
+        monthlyExportLimit?: T;
       };
   updatedAt?: T;
   createdAt?: T;

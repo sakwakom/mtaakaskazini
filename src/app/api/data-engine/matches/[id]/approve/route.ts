@@ -4,6 +4,8 @@ import { isEditorOrAdmin } from '@/access/roles'
 import { authenticateRequest, jsonError, parseId } from '@/lib/dataEngine/auth'
 import { createRequestId, logDataEngine } from '@/lib/dataEngine/logger'
 import { promoteAgentMatch } from '@/lib/dataEngine/promote'
+import { getPayloadClient } from '@/lib/articles'
+import { logAppError, logAuditEvent } from '@/lib/observability/logger'
 
 export async function POST(req: Request, context: { params: Promise<{ id: string }> }) {
   const requestId = createRequestId()
@@ -23,6 +25,11 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     const reject = body.action === 'reject'
 
     if (reject) {
+      const beforeSnapshot = {
+        approvalStatus: am.approvalStatus ?? null,
+        liveSyncApproved: Boolean(am.liveSyncApproved),
+        reviewNote: am.reviewNote ?? null,
+      }
       const updated = await payload.update({
         collection: 'agent-matches',
         id: am.id,
@@ -33,9 +40,28 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
         } as any,
         overrideAccess: true,
       })
+      await logAuditEvent(payload, {
+        category: 'governance',
+        action: 'match.rejected',
+        summary: `Rejected agent match ${am.id}`,
+        entityId: am.id,
+        actorUser: user.id,
+        actorEmail: user.email ?? null,
+        beforeSnapshot,
+        afterSnapshot: {
+          approvalStatus: 'rejected',
+          liveSyncApproved: false,
+          reviewNote: body.reviewNote ?? null,
+        },
+      })
       return NextResponse.json({ match: updated, promotedMatchId: null })
     }
 
+    const beforeSnapshot = {
+      approvalStatus: am.approvalStatus ?? null,
+      liveSyncApproved: Boolean(am.liveSyncApproved),
+      reviewNote: am.reviewNote ?? null,
+    }
     const liveSync = body.liveSyncApproved !== undefined ? Boolean(body.liveSyncApproved) : true
     await payload.update({
       collection: 'agent-matches',
@@ -50,6 +76,21 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
 
     // The approval endpoint is the ONLY caller of promoteAgentMatch.
     const { compiled, promotedMatchId } = await promoteAgentMatch(payload, am.id)
+    await logAuditEvent(payload, {
+      category: 'governance',
+      action: 'match.approved',
+      summary: `Approved agent match ${am.id} (promoted: ${promotedMatchId ?? 'none'})`,
+      entityId: am.id,
+      actorUser: user.id,
+      actorEmail: user.email ?? null,
+      beforeSnapshot,
+      afterSnapshot: {
+        approvalStatus: 'approved',
+        liveSyncApproved: liveSync,
+        promotedMatchId: promotedMatchId ?? null,
+        reviewNote: body.reviewNote ?? null,
+      },
+    })
     return NextResponse.json({
       approved: true,
       liveSyncApproved: liveSync,
@@ -59,6 +100,16 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Approval failed.'
     logDataEngine('error', 'matches.approve_failed', { requestId, error: message })
+    const obsPayload = await getPayloadClient().catch(() => null)
+    await logAppError(obsPayload, {
+      severity: 'error',
+      source: 'server-api',
+      layer: 'api-error',
+      route: '/api/data-engine/matches/[id]/approve',
+      requestId,
+      message,
+      stackTrace: err instanceof Error ? err.stack : undefined,
+    })
     return NextResponse.json({ error: message, requestId }, { status: 500 })
   }
 }

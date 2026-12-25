@@ -15,6 +15,7 @@ import { toRaiseRow, usdShort, type RaiseRow } from '@/lib/raises'
 import { NicheRaiseChart } from '@/components/RaiseChart'
 import { RaiseExplorer } from '@/components/RaiseExplorer'
 import { AdSlot } from '@/components/AdSlot'
+import { PageCharts } from '@/components/PageCharts'
 import { STARTUP_TABS, SubTabs } from '@/components/SubTabs'
 
 // Cache the page for 1 hour
@@ -134,6 +135,7 @@ export default async function StartupsPage({
 
       <SubTabs tabs={STARTUP_TABS} current="overview" label="Startup pages" />
       <AdSlot slot="category-top" />
+      <PageCharts page="startups" slot="top" className="mb-8" />
 
       {years.length > 1 && (
         <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
@@ -194,6 +196,8 @@ export default async function StartupsPage({
           </section>
         </>
       )}
+      <PageCharts page="startups" slot="middle" className="mt-10" />
+      <PageCharts page="startups" slot="bottom" className="mt-10" />
     </div>
   )
 }

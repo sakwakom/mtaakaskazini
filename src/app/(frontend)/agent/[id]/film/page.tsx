@@ -2,6 +2,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { isAgent } from '@/access/roles'
 import { FilmRoom, type ExtendedLedgerRow, type VideoSegment } from '@/components/dataEngine/FilmRoom'
+import { ClientErrorBoundary } from '@/components/ClientErrorBoundary'
 import type { RosterSlot } from '@/components/dataEngine/PitchCollector'
 import { getPayloadClient } from '@/lib/articles'
 import { getDataEngineUser } from '@/lib/auth'
@@ -135,28 +136,30 @@ export default async function AgentMatchFilmPage({
 
   return (
     <div className="min-h-screen bg-[#101a14] pb-12">
-      <FilmRoom
-        initialMatch={{
-          id: String(am.id),
-          label: am.label || `${am.homeName} v ${am.awayName}`,
-          sportKind: am.sportKind === 'rugby' ? 'rugby' : 'football',
-          homeName: am.homeName,
-          awayName: am.awayName,
-          status: am.status || 'scheduled',
-          taggingState: am.taggingState || 'queued',
-          approvalStatus: am.approvalStatus || 'draft',
-          isSandbox: Boolean(am.isSandbox),
-          filmUrl: am.filmUrl || '',
-          filmFormation: am.filmFormation || '4-2-3-1',
-          filmNotes: am.filmNotes || '',
-          videoSegments,
-          homeAttackDirection1H: am.homeAttackDirection1H === 'rtl' ? 'rtl' : 'ltr',
-          homeRoster,
-          awayRoster,
-        }}
-        initialLedger={initialLedger}
-        currentUserId={String(user.id)}
-      />
+      <ClientErrorBoundary workspace="film-room" fallbackTitle="Film room hit a snag">
+        <FilmRoom
+          initialMatch={{
+            id: String(am.id),
+            label: am.label || `${am.homeName} v ${am.awayName}`,
+            sportKind: am.sportKind === 'rugby' ? 'rugby' : 'football',
+            homeName: am.homeName,
+            awayName: am.awayName,
+            status: am.status || 'scheduled',
+            taggingState: am.taggingState || 'queued',
+            approvalStatus: am.approvalStatus || 'draft',
+            isSandbox: Boolean(am.isSandbox),
+            filmUrl: am.filmUrl || '',
+            filmFormation: am.filmFormation || '4-2-3-1',
+            filmNotes: am.filmNotes || '',
+            videoSegments,
+            homeAttackDirection1H: am.homeAttackDirection1H === 'rtl' ? 'rtl' : 'ltr',
+            homeRoster,
+            awayRoster,
+          }}
+          initialLedger={initialLedger}
+          currentUserId={String(user.id)}
+        />
+      </ClientErrorBoundary>
     </div>
   )
 }

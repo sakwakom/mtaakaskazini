@@ -4,6 +4,11 @@ import { InviteAcceptClient } from './InviteAcceptClient'
 
 export const dynamic = 'force-dynamic'
 
+function isInviteExpired(expiresAt: unknown): boolean {
+  if (!expiresAt) return false
+  return new Date(String(expiresAt)).getTime() < Date.now()
+}
+
 export default async function AcceptInvitePage({
   params,
 }: {
@@ -24,7 +29,7 @@ export default async function AcceptInvitePage({
   let invalidReason: string | null = null
   if (!inv) invalidReason = 'This invite link is invalid.'
   else if (inv.status !== 'pending') invalidReason = `This invite has already been ${inv.status}.`
-  else if (inv.expiresAt && new Date(inv.expiresAt).getTime() < Date.now()) {
+  else if (isInviteExpired(inv.expiresAt)) {
     invalidReason = 'This invite link has expired.'
   }
 

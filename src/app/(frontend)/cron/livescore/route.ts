@@ -8,6 +8,7 @@
  * the windows (testing); the daily cap still applies.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { revalidatePath } from 'next/cache'
 import type { Payload } from 'payload'
 import { getPayloadClient } from '@/lib/articles'
 import { NAIROBI } from '@/lib/livescore'
@@ -276,5 +277,11 @@ export async function GET(req: Request) {
     data: { lastResult: `${time} ${result}` },
     overrideAccess: true,
   })
+  try {
+    revalidatePath('/livescores')
+    revalidatePath('/match/[id]', 'page')
+  } catch {
+    // Non-fatal outside active Next.js cache context
+  }
   return Response.json({ requestId, result, used: b.used, limit: b.limit, interval })
 }

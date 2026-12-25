@@ -20,6 +20,11 @@ const th = 'py-2 pr-3 text-right'
 const dateText = (d: any) =>
   d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Nairobi' }) : ''
 
+function computeAgeYears(dob: Date | null): number | null {
+  if (!dob || Number.isNaN(dob.getTime())) return null
+  return Math.floor((Date.now() - dob.getTime()) / 31557600000)
+}
+
 type Row = {
   key: string; season: string; comp: string; club: string; rugby: boolean
   apps: number | null; minutes: number | null
@@ -139,7 +144,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
       ).docs[0] ?? null
     : null
   const dob = me.dateOfBirth ? new Date(me.dateOfBirth) : null
-  const age = dob ? Math.floor((Date.now() - dob.getTime()) / 31557600000) : null
+  const age = computeAgeYears(dob)
   return (
     <div className="mx-auto max-w-5xl">
       <Link href="/sports/players" className="kicker transition-colors hover:text-accent hover:underline">Players</Link>

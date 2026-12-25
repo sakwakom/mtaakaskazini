@@ -21,10 +21,28 @@ export async function budget(): Promise<Budget> {
   const s = (await payload.findGlobal({ slug: 'livescore-settings', overrideAccess: true })) as any
   const date = todayNairobi()
   const used = s.usageDate === date ? (s.usageCount ?? 0) : 0
+  const limit = Number(s.dailyLimit ?? 90)
   const b: Budget = {
     used,
-    limit: s.dailyLimit ?? 90,
+    limit,
     spend: async () => {
+      const pool = (payload as any)?.db?.pool
+      if (pool && typeof pool.query === 'function') {
+        const res = await pool.query(
+          `UPDATE "livescore_settings"
+             SET "usage_count" = CASE WHEN "usage_date" = $1 THEN COALESCE("usage_count", 0) + 1 ELSE 1 END,
+                 "usage_date" = $1,
+                 "last_fetch_at" = NOW()
+           WHERE CASE WHEN "usage_date" = $1 THEN COALESCE("usage_count", 0) ELSE 0 END < $2
+           RETURNING "usage_count"`,
+          [date, limit],
+        )
+        if (!res?.rows?.length) {
+          throw new Error('daily call limit reached')
+        }
+        b.used = Number(res.rows[0].usage_count)
+        return
+      }
       b.used++
       await payload.updateGlobal({
         slug: 'livescore-settings',
@@ -64,6 +82,7 @@ export async function callApi(b: Budget, key: string, path: string): Promise<any
   const res = await fetch(`${API}/${path}`, {
     headers: { 'x-apisports-key': key },
     cache: 'no-store',
+    signal: AbortSignal.timeout(10_000),
   })
   if (!res.ok) throw new Error(`API returned ${res.status}`)
   const json = await res.json()
